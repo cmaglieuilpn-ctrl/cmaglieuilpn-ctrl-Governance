@@ -224,7 +224,7 @@
           </select>
         </div>
 
-        <!-- 4. Filtro Contratto (da tabella anagrafico) -->
+        <!-- 4. Filtro Contratto (da tabella anagrafico, sotto-filtrato per Piattaforma, Reparto e Attività Lavorativa) -->
         <div class="lg:col-span-3">
           <label for="contractFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
             Contratto
@@ -1432,16 +1432,45 @@
     }
 
     /**
-     * Popola il filtro "Contratto" leggendo i valori distinti dalla tabella anagrafico.
+     * Popola il filtro "Contratto" leggendo i valori distinti dalla tabella anagrafico,
+     * sotto-filtrato in base a Piattaforma, Reparto e Attività Lavorativa.
      */
     function populateContractDropdown() {
       const currentVal = els.contractFilter.value;
-      els.contractFilter.innerHTML = '<option value="ALL">Tutti i contratti</option>';
+      const selectedPlatform = els.platformFilter ? els.platformFilter.value : 'ALL';
+      const selectedDept = els.departmentSelect ? els.departmentSelect.value : 'ALL';
+      const selectedActivity = els.activityFilter ? els.activityFilter.value : 'ALL';
+
+      const scopedEmployees = state.employees.filter(row => {
+        const deptObj = resolveDepartmentObj(row);
+        const deptPlatform = getDepartmentPlatformValue(deptObj);
+
+        if (selectedPlatform === 'NONE') {
+          if (deptPlatform !== null) return false;
+        } else if (selectedPlatform !== 'ALL') {
+          if (deptPlatform !== selectedPlatform) return false;
+        }
+
+        if (selectedDept === 'NONE') {
+          if (row.IDReparto !== null && row.IDReparto !== undefined) return false;
+        } else if (selectedDept !== 'ALL') {
+          if (String(row.IDReparto) !== selectedDept) return false;
+        }
+
+        const empActivity = getEmployeeActivityValue(row);
+        if (selectedActivity === 'NONE') {
+          if (empActivity !== null) return false;
+        } else if (selectedActivity !== 'ALL') {
+          if (empActivity !== selectedActivity) return false;
+        }
+
+        return true;
+      });
 
       const countsByContract = new Map();
       let withoutContractCount = 0;
 
-      for (const emp of state.employees) {
+      for (const emp of scopedEmployees) {
         const contract = getEmployeeContractValue(emp);
         if (contract === null) {
           withoutContractCount++;
@@ -1453,6 +1482,8 @@
       const sortedContracts = [...countsByContract.entries()].sort((a, b) =>
         a[0].localeCompare(b[0], 'it', { numeric: true })
       );
+
+      els.contractFilter.innerHTML = `<option value="ALL">Tutti i contratti (${sortedContracts.length})</option>`;
 
       for (const [contractLabel, count] of sortedContracts) {
         const opt = document.createElement('option');
@@ -1470,6 +1501,8 @@
 
       if ([...els.contractFilter.options].some(o => o.value === currentVal)) {
         els.contractFilter.value = currentVal;
+      } else {
+        els.contractFilter.value = 'ALL';
       }
     }
 
@@ -1836,13 +1869,18 @@
     els.platformFilter.addEventListener('change', () => {
       populateDepartmentDropdown();
       populateActivityDropdown();
+      populateContractDropdown();
       renderDashboard();
     });
     els.departmentSelect.addEventListener('change', () => {
       populateActivityDropdown();
+      populateContractDropdown();
       renderDashboard();
     });
-    els.activityFilter.addEventListener('change', renderDashboard);
+    els.activityFilter.addEventListener('change', () => {
+      populateContractDropdown();
+      renderDashboard();
+    });
     els.contractFilter.addEventListener('change', renderDashboard);
     els.searchInput.addEventListener('input', renderDashboard);
     els.visibilityFilter.addEventListener('change', renderDashboard);
@@ -1855,6 +1893,7 @@
       els.departmentSelect.value = 'ALL';
       populateActivityDropdown();
       els.activityFilter.value = 'ALL';
+      populateContractDropdown();
       els.contractFilter.value = 'ALL';
       els.searchInput.value = '';
       els.visibilityFilter.value = 'VISIBLE';
