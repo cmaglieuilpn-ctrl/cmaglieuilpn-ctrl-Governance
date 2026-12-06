@@ -145,7 +145,7 @@
             Copia SQL
           </button>
         </div>
-        <pre id="sqlHintCode" class="overflow-x-auto text-emerald-300 leading-relaxed">GRANT SELECT ON TABLE public."CICC_Tbl_Dati_Archivio_anagrafico", public."CICC_Tbl_Dati_Dipendente", public."CICC_Tbl_Impostazioni_Reparto" TO anon, authenticated;</pre>
+        <pre id="sqlHintCode" class="overflow-x-auto text-emerald-300 leading-relaxed">GRANT SELECT ON TABLE public."CICC_Tbl_Dati_Archivio_anagrafico", public."CICC_Tbl_Dati_Dipendente", public."CICC_Tbl_Impostazioni_Reparto", public."Tbl_Impostazioni_Piattaforme" TO anon, authenticated;</pre>
       </div>
     </section>
 
@@ -194,10 +194,10 @@
     <!-- Barra Filtri Principale -->
     <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
-        <!-- 1. Filtro IDPiattaforma (da tabella reparto) -->
+        <!-- 1. Filtro Piattaforma (IDPiattaforma -> Piattaforma da Tbl_Impostazioni_Piattaforme) -->
         <div class="lg:col-span-3">
           <label for="platformFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-            IDPiattaforma
+            Piattaforma
           </label>
           <select id="platformFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
             <option value="ALL">Tutte le piattaforme</option>
@@ -471,6 +471,7 @@
     const STORAGE_KEY_ANON = 'supabase_cicc_anon_key';
 
     const state = {
+      platforms: [],       // Record da Tbl_Impostazioni_Piattaforme
       departments: [],     // Record da CICC_Tbl_Impostazioni_Reparto
       employees: [],       // Record da CICC_Tbl_Dati_Dipendente + relazioni
       sortCol: null,       // 'employee' | 'department' | 'shift' | 'period' | 'status' | 'notes' | null
@@ -545,6 +546,30 @@
       const val = deptObj.IDPiattaforma ?? deptObj.idpiattaforma ?? deptObj.IDPIATTAFORMA ?? null;
       if (val === null || val === undefined || String(val).trim() === '') return null;
       return String(val).trim();
+    }
+
+    /**
+     * Restituisce il nome Piattaforma dalla tabella Tbl_Impostazioni_Piattaforme
+     * a partire da IDPiattaforma.
+     */
+    function getPlatformDisplayName(platId) {
+      if (platId === null || platId === undefined || String(platId).trim() === '') {
+        return 'Senza piattaforma';
+      }
+      const key = String(platId).trim();
+      const found = state.platforms.find(p => {
+        const pid = p.IDPiattaforma ?? p.idpiattaforma ?? p.IDPIATTAFORMA ?? p.ID ?? null;
+        return pid !== null && pid !== undefined && String(pid).trim() === key;
+      });
+
+      if (found) {
+        const nomePiattaforma = found.Piattaforma ?? found.piattaforma ?? found.PIATTAFORMA ?? found.Nome ?? null;
+        if (nomePiattaforma !== null && nomePiattaforma !== undefined && String(nomePiattaforma).trim() !== '') {
+          return String(nomePiattaforma).trim();
+        }
+      }
+
+      return `IDPiattaforma ${key}`;
     }
 
     /**
@@ -1029,10 +1054,18 @@
       }
 
       hideError();
-      setLoading(true, 'Caricamento reparti in corso...');
+      setLoading(true, 'Caricamento piattaforme e reparti in corso...');
       state.isDemo = false;
 
       try {
+        const platforms = await fetchAllRowsPaginated(
+          baseUrl,
+          apiKey,
+          'Tbl_Impostazioni_Piattaforme',
+          '*',
+          'IDPiattaforma.asc'
+        );
+
         const departments = await fetchAllRowsPaginated(
           baseUrl,
           apiKey,
@@ -1053,6 +1086,7 @@
           }
         );
 
+        state.platforms = platforms;
         state.departments = departments;
         state.employees = employees;
 
@@ -1091,6 +1125,11 @@
     function loadDemoData() {
       hideError();
       state.isDemo = true;
+
+      state.platforms = [
+        { IDPiattaforma: 1, Piattaforma: 'Area Nord / Produzione', Sigla: 'PRD' },
+        { IDPiattaforma: 2, Piattaforma: 'Area Sud / Logistica & QA', Sigla: 'LOGQA' }
+      ];
 
       state.departments = [
         { ID: 1, NomeReparto: 'Produzione Linea A', Reparto: 'Produzione Linea A', Contatore: 'PRD-A', IDPiattaforma: 1 },
@@ -1191,26 +1230,33 @@
         }
       }
 
-      const sortedPlatforms = [...deptCountsByPlatform.entries()].sort((a, b) => {
-        const numA = Number(a[0]);
-        const numB = Number(b[0]);
-        if (!Number.isNaN(numA) && !Number.isNaN(numB)) {
-          return numA - numB;
+      const platformKeys = new Set([...deptCountsByPlatform.keys()]);
+      for (const p of state.platforms) {
+        const pid = p.IDPiattaforma ?? p.idpiattaforma ?? p.IDPIATTAFORMA ?? p.ID ?? null;
+        if (pid !== null && pid !== undefined && String(pid).trim() !== '') {
+          platformKeys.add(String(pid).trim());
         }
-        return a[0].localeCompare(b[0], 'it');
-      });
+      }
 
-      for (const [platVal, deptCount] of sortedPlatforms) {
+      const sortedPlatforms = [...platformKeys]
+        .map(platVal => ({
+          id: platVal,
+          name: getPlatformDisplayName(platVal),
+          deptCount: deptCountsByPlatform.get(platVal) || 0
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'it', { numeric: true }));
+
+      for (const plat of sortedPlatforms) {
         const opt = document.createElement('option');
-        opt.value = platVal;
-        opt.textContent = `IDPiattaforma ${platVal} (${deptCount} ${deptCount === 1 ? 'reparto' : 'reparti'})`;
+        opt.value = plat.id;
+        opt.textContent = `${plat.name} (${plat.deptCount} ${plat.deptCount === 1 ? 'reparto' : 'reparti'})`;
         els.platformFilter.appendChild(opt);
       }
 
       if (deptsWithoutPlatform > 0) {
         const optNone = document.createElement('option');
         optNone.value = 'NONE';
-        optNone.textContent = `Senza IDPiattaforma (${deptsWithoutPlatform})`;
+        optNone.textContent = `Senza piattaforma (${deptsWithoutPlatform})`;
         els.platformFilter.appendChild(optNone);
       }
 
@@ -1403,6 +1449,7 @@
           const empInfo = getEmployeeDisplayInfo(row);
           const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
           const nomeReparto = getDepartmentNomeReparto(deptObj, row.IDReparto);
+          const platName = deptPlatform !== null ? getPlatformDisplayName(deptPlatform) : '';
 
           const haystack = [
             empInfo.fullName,
@@ -1411,6 +1458,7 @@
             nomeReparto,
             String(row.IDReparto ?? ''),
             deptPlatform || '',
+            platName,
             empActivity || '',
             empContract || '',
             row.Note || '',
@@ -1545,7 +1593,7 @@
         els.departmentIdNameSummary.classList.add('hidden');
         els.emptyState.classList.remove('hidden');
         els.emptyTitle.textContent = 'Nessun dipendente corrisponde ai filtri';
-        els.emptySubtitle.textContent = 'Prova a cambiare IDPiattaforma, reparto, attività lavorativa, contratto, stato periodo, mese/anno, attivare anche i record nascosti o svuotare la ricerca testuale.';
+        els.emptySubtitle.textContent = 'Prova a cambiare Piattaforma, reparto, attività lavorativa, contratto, stato periodo, mese/anno, attivare anche i record nascosti o svuotare la ricerca testuale.';
         return;
       }
 
@@ -1558,6 +1606,7 @@
         const deptObj = resolveDepartmentObj(row);
         const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
         const deptPlatform = getDepartmentPlatformValue(deptObj);
+        const platLabel = deptPlatform !== null ? getPlatformDisplayName(deptPlatform) : null;
 
         const isVis = row.Visibile === 1 || row.Visibile === true || row.Visibile === -1;
         const activeToday = isRecordActiveToday(row);
@@ -1571,8 +1620,8 @@
           ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200">Turno ${escapeHtml(row.Turnazione)}</span>`
           : `<span class="text-xs text-slate-400">—</span>`;
 
-        const platformBadge = deptPlatform !== null
-          ? `<span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">Piattaforma ${escapeHtml(deptPlatform)}</span>`
+        const platformBadge = platLabel !== null
+          ? `<span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(platLabel)}</span>`
           : '';
 
         const statusBadge = isVis
@@ -1648,11 +1697,12 @@
       const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
       const nomeReparto = getDepartmentNomeReparto(deptObj, row.IDReparto);
       const deptPlatform = getDepartmentPlatformValue(deptObj);
+      const platLabel = deptPlatform !== null ? getPlatformDisplayName(deptPlatform) : null;
       const isVis = row.Visibile === 1 || row.Visibile === true || row.Visibile === -1;
 
       document.getElementById('modalDeptBadge').textContent = `${deptLabel} • NomeReparto: ${nomeReparto}`;
       document.getElementById('modalEmployeeName').textContent = empInfo.fullName;
-      document.getElementById('modalEmployeeIds').textContent = `ID Dipendente: ${row.IDDipendente} • IDReparto: ${row.IDReparto ?? '—'} • ${empInfo.subtitle}${deptPlatform !== null ? ` • IDPiattaforma Reparto: ${deptPlatform}` : ''}`;
+      document.getElementById('modalEmployeeIds').textContent = `ID Dipendente: ${row.IDDipendente} • IDReparto: ${row.IDReparto ?? '—'} • ${empInfo.subtitle}${deptPlatform !== null ? ` • Piattaforma: ${platLabel} (ID ${deptPlatform})` : ''}`;
       document.getElementById('modalDateFrom').textContent = formatDateIT(row.DA);
       document.getElementById('modalDateTo').textContent = formatDateIT(row.AL);
       document.getElementById('modalShift').textContent = row.Turnazione !== null && row.Turnazione !== undefined ? `Turno ${row.Turnazione}` : 'Non specificata';
