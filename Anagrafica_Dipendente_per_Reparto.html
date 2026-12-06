@@ -194,7 +194,17 @@
     <!-- Barra Filtri Principale -->
     <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
-        <!-- 1. Filtro Piattaforma (IDPiattaforma -> Piattaforma da Tbl_Impostazioni_Piattaforme) -->
+        <!-- 0. Filtro Anno (da Tbl_Impostazioni_Piattaforme -> a cascata su Piattaforma, Reparto, Attività Lavorativa, Contratto) -->
+        <div class="lg:col-span-3">
+          <label for="yearFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            Anno Piattaforma
+          </label>
+          <select id="yearFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="ALL">Tutti gli anni</option>
+          </select>
+        </div>
+
+        <!-- 1. Filtro Piattaforma (IDPiattaforma -> Piattaforma da Tbl_Impostazioni_Piattaforme, sotto-filtrata per Anno) -->
         <div class="lg:col-span-3">
           <label for="platformFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
             Piattaforma
@@ -204,7 +214,7 @@
           </select>
         </div>
 
-        <!-- 2. Filtro Reparto -->
+        <!-- 2. Filtro Reparto (sotto-filtrato per Anno e Piattaforma) -->
         <div class="lg:col-span-3">
           <label for="departmentSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
             Seleziona Reparto
@@ -214,7 +224,7 @@
           </select>
         </div>
 
-        <!-- 3. Filtro Attività Lavorativa (Professione da Tbl_Impostazioni_Professione, sotto-filtrata per Piattaforma e Reparto) -->
+        <!-- 3. Filtro Attività Lavorativa (Professione da Tbl_Impostazioni_Professione, sotto-filtrata per Anno, Piattaforma e Reparto) -->
         <div class="lg:col-span-3">
           <label for="activityFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
             Attività Lavorativa
@@ -224,7 +234,7 @@
           </select>
         </div>
 
-        <!-- 4. Filtro Contratto (da tabella anagrafico, sotto-filtrato per Piattaforma, Reparto e Attività Lavorativa) -->
+        <!-- 4. Filtro Contratto (da tabella anagrafico, sotto-filtrato per Anno, Piattaforma, Reparto e Attività Lavorativa) -->
         <div class="lg:col-span-3">
           <label for="contractFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
             Contratto
@@ -503,6 +513,7 @@
       kpiActiveToday: document.getElementById('kpiActiveToday'),
       kpiDepartments: document.getElementById('kpiDepartments'),
       kpiSelectedDept: document.getElementById('kpiSelectedDept'),
+      yearFilter: document.getElementById('yearFilter'),
       platformFilter: document.getElementById('platformFilter'),
       departmentSelect: document.getElementById('departmentSelect'),
       activityFilter: document.getElementById('activityFilter'),
@@ -537,6 +548,31 @@
 
     function normalizeSupabaseBaseUrl(rawUrl) {
       return String(rawUrl || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+    }
+
+    /**
+     * Estrae il campo "Anno" da un record di Tbl_Impostazioni_Piattaforme.
+     */
+    function getPlatformYearValue(platObj) {
+      if (!platObj) return null;
+      const val = platObj.Anno ?? platObj.anno ?? platObj.ANNO ?? null;
+      if (val === null || val === undefined || String(val).trim() === '') return null;
+      return String(val).trim();
+    }
+
+    /**
+     * Restituisce l'anno associato a un IDPiattaforma tramite Tbl_Impostazioni_Piattaforme.
+     */
+    function getPlatformYearById(platId) {
+      if (platId === null || platId === undefined || String(platId).trim() === '') {
+        return null;
+      }
+      const key = String(platId).trim();
+      const found = state.platforms.find(p => {
+        const pid = p.IDPiattaforma ?? p.idpiattaforma ?? p.IDPIATTAFORMA ?? p.ID ?? null;
+        return pid !== null && pid !== undefined && String(pid).trim() === key;
+      });
+      return found ? getPlatformYearValue(found) : null;
     }
 
     /**
@@ -1135,6 +1171,7 @@
         state.departments = departments;
         state.employees = employees;
 
+        populateYearDropdown();
         populatePlatformDropdown();
         populateDepartmentDropdown();
         populateActivityDropdown();
@@ -1172,8 +1209,9 @@
       state.isDemo = true;
 
       state.platforms = [
-        { IDPiattaforma: 1, Piattaforma: 'Area Nord / Produzione', Sigla: 'PRD' },
-        { IDPiattaforma: 2, Piattaforma: 'Area Sud / Logistica & QA', Sigla: 'LOGQA' }
+        { IDPiattaforma: 1, Piattaforma: 'Area Nord / Produzione', Sigla: 'PRD', Anno: 2026 },
+        { IDPiattaforma: 2, Piattaforma: 'Area Sud / Logistica & QA', Sigla: 'LOGQA', Anno: 2026 },
+        { IDPiattaforma: 3, Piattaforma: 'Area Nord / Produzione 2025', Sigla: 'PRD25', Anno: 2025 }
       ];
 
       state.professions = [
@@ -1187,7 +1225,8 @@
         { ID: 1, NomeReparto: 'Produzione Linea A', Reparto: 'Produzione Linea A', Contatore: 'PRD-A', IDPiattaforma: 1 },
         { ID: 2, NomeReparto: 'Logistica e Magazzino', Reparto: 'Logistica e Magazzino', Contatore: 'LOG-01', IDPiattaforma: 2 },
         { ID: 3, NomeReparto: 'Controllo Qualità', Reparto: 'Controllo Qualità', Contatore: 'QA-02', IDPiattaforma: 2 },
-        { ID: 4, NomeReparto: 'Manutenzione Impianti', Reparto: 'Manutenzione Impianti', Contatore: 'MNT-01', IDPiattaforma: null }
+        { ID: 4, NomeReparto: 'Manutenzione Impianti', Reparto: 'Manutenzione Impianti', Contatore: 'MNT-01', IDPiattaforma: null },
+        { ID: 5, NomeReparto: 'Produzione Linea B (2025)', Reparto: 'Produzione Linea B (2025)', Contatore: 'PRD-B25', IDPiattaforma: 3 }
       ];
 
       state.employees = [
@@ -1196,7 +1235,7 @@
           IDReparto: 1,
           IDArchivio: 50101,
           Turnazione: 1,
-          DA: '2025-01-10T00:00:00',
+          DA: '2026-01-10T00:00:00',
           AL: '2027-12-31T00:00:00',
           Note: 'Capoturno Linea A - Abilitato carrello elevatore e conduzione presse.',
           Visibile: 1,
@@ -1208,7 +1247,7 @@
           IDReparto: 1,
           IDArchivio: 50102,
           Turnazione: 2,
-          DA: '2025-03-01T00:00:00',
+          DA: '2026-03-01T00:00:00',
           AL: null,
           Note: 'Assegnazione permanente secondo turno.',
           Visibile: 1,
@@ -1220,7 +1259,7 @@
           IDReparto: 2,
           IDArchivio: 50108,
           Turnazione: 1,
-          DA: '2025-02-15T00:00:00',
+          DA: '2026-02-15T00:00:00',
           AL: '2026-11-30T00:00:00',
           Note: 'Gestione spedizioni e ricevimento merci.',
           Visibile: 1,
@@ -1250,9 +1289,22 @@
           Visibile: 1,
           CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50122, Cognome: 'De Luca', Nome: 'Andrea', Matricola: 'MAT-052', 'Attività Lavorativa': null, Contratto: null },
           CICC_Tbl_Impostazioni_Reparto: { ID: 4, NomeReparto: 'Manutenzione Impianti', Reparto: 'Manutenzione Impianti', IDPiattaforma: null }
+        },
+        {
+          IDDipendente: 106,
+          IDReparto: 5,
+          IDArchivio: 50130,
+          Turnazione: 1,
+          DA: '2025-01-15T00:00:00',
+          AL: '2025-12-31T00:00:00',
+          Note: 'Piano turni annuale esercizio 2025.',
+          Visibile: 1,
+          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50130, Cognome: 'Conti', Nome: 'Davide', Matricola: 'MAT-095', 'Attività Lavorativa': 1, Contratto: 'Tempo Indeterminato' },
+          CICC_Tbl_Impostazioni_Reparto: { ID: 5, NomeReparto: 'Produzione Linea B (2025)', Reparto: 'Produzione Linea B (2025)', IDPiattaforma: 3 }
         }
       ];
 
+      populateYearDropdown();
       populatePlatformDropdown();
       populateDepartmentDropdown();
       populateActivityDropdown();
@@ -1263,11 +1315,61 @@
     }
 
     // =========================================================================
-    // POPOLAMENTO FILTRI & RENDERING TABELLA
+    // POPOLAMENTO FILTRI A CASCATA & RENDERING TABELLA
     // =========================================================================
+
+    function matchesSelectedYear(platId, selectedYear) {
+      if (!selectedYear || selectedYear === 'ALL') return true;
+      const platYear = getPlatformYearById(platId);
+      if (selectedYear === 'NONE') return platYear === null;
+      return platYear === selectedYear;
+    }
+
+    function populateYearDropdown() {
+      const currentVal = els.yearFilter.value;
+      els.yearFilter.innerHTML = '<option value="ALL">Tutti gli anni</option>';
+
+      const yearCounts = new Map();
+      let withoutYearCount = 0;
+
+      for (const p of state.platforms) {
+        const yr = getPlatformYearValue(p);
+        if (yr === null) {
+          withoutYearCount++;
+        } else {
+          yearCounts.set(yr, (yearCounts.get(yr) || 0) + 1);
+        }
+      }
+
+      const sortedYears = [...yearCounts.entries()].sort((a, b) =>
+        b[0].localeCompare(a[0], 'it', { numeric: true })
+      );
+
+      for (const [yr, count] of sortedYears) {
+        const opt = document.createElement('option');
+        opt.value = yr;
+        opt.textContent = `${yr} (${count} ${count === 1 ? 'piattaforma' : 'piattaforme'})`;
+        els.yearFilter.appendChild(opt);
+      }
+
+      if (withoutYearCount > 0) {
+        const optNone = document.createElement('option');
+        optNone.value = 'NONE';
+        optNone.textContent = `Senza anno (${withoutYearCount})`;
+        els.yearFilter.appendChild(optNone);
+      }
+
+      if ([...els.yearFilter.options].some(o => o.value === currentVal)) {
+        els.yearFilter.value = currentVal;
+      } else {
+        els.yearFilter.value = 'ALL';
+      }
+    }
 
     function populatePlatformDropdown() {
       const currentVal = els.platformFilter.value;
+      const selectedYear = els.yearFilter ? els.yearFilter.value : 'ALL';
+
       els.platformFilter.innerHTML = '<option value="ALL">Tutte le piattaforme</option>';
 
       const deptCountsByPlatform = new Map();
@@ -1276,8 +1378,10 @@
       for (const dept of state.departments) {
         const plat = getDepartmentPlatformValue(dept);
         if (plat === null) {
-          deptsWithoutPlatform++;
-        } else {
+          if (selectedYear === 'ALL' || selectedYear === 'NONE') {
+            deptsWithoutPlatform++;
+          }
+        } else if (matchesSelectedYear(plat, selectedYear)) {
           deptCountsByPlatform.set(plat, (deptCountsByPlatform.get(plat) || 0) + 1);
         }
       }
@@ -1286,7 +1390,15 @@
       for (const p of state.platforms) {
         const pid = p.IDPiattaforma ?? p.idpiattaforma ?? p.IDPIATTAFORMA ?? p.ID ?? null;
         if (pid !== null && pid !== undefined && String(pid).trim() !== '') {
-          platformKeys.add(String(pid).trim());
+          const key = String(pid).trim();
+          const pYear = getPlatformYearValue(p);
+          const matchesYear = selectedYear === 'ALL'
+            ? true
+            : (selectedYear === 'NONE' ? pYear === null : pYear === selectedYear);
+
+          if (matchesYear) {
+            platformKeys.add(key);
+          }
         }
       }
 
@@ -1294,6 +1406,7 @@
         .map(platVal => ({
           id: platVal,
           name: getPlatformDisplayName(platVal),
+          year: getPlatformYearById(platVal),
           deptCount: deptCountsByPlatform.get(platVal) || 0
         }))
         .sort((a, b) => a.name.localeCompare(b.name, 'it', { numeric: true }));
@@ -1301,11 +1414,12 @@
       for (const plat of sortedPlatforms) {
         const opt = document.createElement('option');
         opt.value = plat.id;
-        opt.textContent = `${plat.name} (${plat.deptCount} ${plat.deptCount === 1 ? 'reparto' : 'reparti'})`;
+        const yearSuffix = (selectedYear === 'ALL' && plat.year) ? ` • ${plat.year}` : '';
+        opt.textContent = `${plat.name}${yearSuffix} (${plat.deptCount} ${plat.deptCount === 1 ? 'reparto' : 'reparti'})`;
         els.platformFilter.appendChild(opt);
       }
 
-      if (deptsWithoutPlatform > 0) {
+      if (deptsWithoutPlatform > 0 && (selectedYear === 'ALL' || selectedYear === 'NONE')) {
         const optNone = document.createElement('option');
         optNone.value = 'NONE';
         optNone.textContent = `Senza piattaforma (${deptsWithoutPlatform})`;
@@ -1314,18 +1428,30 @@
 
       if ([...els.platformFilter.options].some(o => o.value === currentVal)) {
         els.platformFilter.value = currentVal;
+      } else {
+        els.platformFilter.value = 'ALL';
       }
     }
 
     function populateDepartmentDropdown() {
       const currentVal = els.departmentSelect.value;
+      const selectedYear = els.yearFilter ? els.yearFilter.value : 'ALL';
       const selectedPlatform = els.platformFilter ? els.platformFilter.value : 'ALL';
 
       const visibleDepartments = state.departments.filter(dept => {
-        if (selectedPlatform === 'ALL') return true;
         const deptPlat = getDepartmentPlatformValue(dept);
-        if (selectedPlatform === 'NONE') return deptPlat === null;
-        return deptPlat === selectedPlatform;
+
+        if (selectedPlatform === 'NONE') {
+          if (deptPlat !== null) return false;
+        } else if (selectedPlatform !== 'ALL') {
+          if (deptPlat !== selectedPlatform) return false;
+        }
+
+        if (selectedYear !== 'ALL') {
+          if (!matchesSelectedYear(deptPlat, selectedYear)) return false;
+        }
+
+        return true;
       });
 
       els.departmentSelect.innerHTML = '<option value="ALL">Tutti i reparti (' + visibleDepartments.length + ')</option>';
@@ -1350,7 +1476,7 @@
       }
 
       const unassignedCount = state.employees.filter(e => e.IDReparto === null || e.IDReparto === undefined).length;
-      if (unassignedCount > 0 && selectedPlatform === 'ALL') {
+      if (unassignedCount > 0 && selectedPlatform === 'ALL' && selectedYear === 'ALL') {
         const optNone = document.createElement('option');
         optNone.value = 'NONE';
         optNone.textContent = `Senza reparto assegnato (${unassignedCount})`;
@@ -1365,17 +1491,21 @@
     }
 
     /**
-     * Popola il filtro "Attività Lavorativa" con il campo "Professione"
-     * (da Tbl_Impostazioni_Professione), sotto-filtrato in base a Piattaforma e Reparto.
+     * Filtra i dipendenti in base ai filtri a monte (Anno -> Piattaforma -> Reparto -> opzionale Attività).
      */
-    function populateActivityDropdown() {
-      const currentVal = els.activityFilter.value;
+    function getScopedEmployeesForCascade({ includeActivity = false } = {}) {
+      const selectedYear = els.yearFilter ? els.yearFilter.value : 'ALL';
       const selectedPlatform = els.platformFilter ? els.platformFilter.value : 'ALL';
       const selectedDept = els.departmentSelect ? els.departmentSelect.value : 'ALL';
+      const selectedActivity = els.activityFilter ? els.activityFilter.value : 'ALL';
 
-      const scopedEmployees = state.employees.filter(row => {
+      return state.employees.filter(row => {
         const deptObj = resolveDepartmentObj(row);
         const deptPlatform = getDepartmentPlatformValue(deptObj);
+
+        if (selectedYear !== 'ALL') {
+          if (!matchesSelectedYear(deptPlatform, selectedYear)) return false;
+        }
 
         if (selectedPlatform === 'NONE') {
           if (deptPlatform !== null) return false;
@@ -1389,8 +1519,26 @@
           if (String(row.IDReparto) !== selectedDept) return false;
         }
 
+        if (includeActivity) {
+          const empActivity = getEmployeeActivityValue(row);
+          if (selectedActivity === 'NONE') {
+            if (empActivity !== null) return false;
+          } else if (selectedActivity !== 'ALL') {
+            if (empActivity !== selectedActivity) return false;
+          }
+        }
+
         return true;
       });
+    }
+
+    /**
+     * Popola il filtro "Attività Lavorativa" con il campo "Professione"
+     * (da Tbl_Impostazioni_Professione), sotto-filtrata per Anno, Piattaforma e Reparto.
+     */
+    function populateActivityDropdown() {
+      const currentVal = els.activityFilter.value;
+      const scopedEmployees = getScopedEmployeesForCascade({ includeActivity: false });
 
       const countsByProfession = new Map();
       let withoutProfessionCount = 0;
@@ -1433,39 +1581,11 @@
 
     /**
      * Popola il filtro "Contratto" leggendo i valori distinti dalla tabella anagrafico,
-     * sotto-filtrato in base a Piattaforma, Reparto e Attività Lavorativa.
+     * sotto-filtrato per Anno, Piattaforma, Reparto e Attività Lavorativa.
      */
     function populateContractDropdown() {
       const currentVal = els.contractFilter.value;
-      const selectedPlatform = els.platformFilter ? els.platformFilter.value : 'ALL';
-      const selectedDept = els.departmentSelect ? els.departmentSelect.value : 'ALL';
-      const selectedActivity = els.activityFilter ? els.activityFilter.value : 'ALL';
-
-      const scopedEmployees = state.employees.filter(row => {
-        const deptObj = resolveDepartmentObj(row);
-        const deptPlatform = getDepartmentPlatformValue(deptObj);
-
-        if (selectedPlatform === 'NONE') {
-          if (deptPlatform !== null) return false;
-        } else if (selectedPlatform !== 'ALL') {
-          if (deptPlatform !== selectedPlatform) return false;
-        }
-
-        if (selectedDept === 'NONE') {
-          if (row.IDReparto !== null && row.IDReparto !== undefined) return false;
-        } else if (selectedDept !== 'ALL') {
-          if (String(row.IDReparto) !== selectedDept) return false;
-        }
-
-        const empActivity = getEmployeeActivityValue(row);
-        if (selectedActivity === 'NONE') {
-          if (empActivity !== null) return false;
-        } else if (selectedActivity !== 'ALL') {
-          if (empActivity !== selectedActivity) return false;
-        }
-
-        return true;
-      });
+      const scopedEmployees = getScopedEmployeesForCascade({ includeActivity: true });
 
       const countsByContract = new Map();
       let withoutContractCount = 0;
@@ -1507,6 +1627,7 @@
     }
 
     function getFilteredEmployees() {
+      const selectedYear = els.yearFilter.value;
       const selectedPlatform = els.platformFilter.value;
       const selectedDept = els.departmentSelect.value;
       const selectedActivity = els.activityFilter.value;
@@ -1519,6 +1640,11 @@
       const filtered = state.employees.filter(row => {
         const deptObj = resolveDepartmentObj(row);
         const deptPlatform = getDepartmentPlatformValue(deptObj);
+        const platYear = getPlatformYearById(deptPlatform);
+
+        if (selectedYear !== 'ALL') {
+          if (!matchesSelectedYear(deptPlatform, selectedYear)) return false;
+        }
 
         if (selectedPlatform === 'NONE') {
           if (deptPlatform !== null) return false;
@@ -1572,6 +1698,7 @@
             String(row.IDReparto ?? ''),
             deptPlatform || '',
             platName,
+            platYear || '',
             empActivity || '',
             empContract || '',
             row.Note || '',
@@ -1656,6 +1783,10 @@
       els.kpiSelectedDept.textContent = selectedOptionText;
 
       const activeFilters = [];
+      if (els.yearFilter.value !== 'ALL') {
+        const yearOptionText = els.yearFilter.options[els.yearFilter.selectedIndex]?.text || els.yearFilter.value;
+        activeFilters.push(`Anno: ${yearOptionText}`);
+      }
       if (els.platformFilter.value !== 'ALL') {
         const platOptionText = els.platformFilter.options[els.platformFilter.selectedIndex]?.text || els.platformFilter.value;
         activeFilters.push(`Piattaforma: ${platOptionText}`);
@@ -1706,7 +1837,7 @@
         els.departmentIdNameSummary.classList.add('hidden');
         els.emptyState.classList.remove('hidden');
         els.emptyTitle.textContent = 'Nessun dipendente corrisponde ai filtri';
-        els.emptySubtitle.textContent = 'Prova a cambiare Piattaforma, reparto, attività lavorativa, contratto, stato periodo, mese/anno, attivare anche i record nascosti o svuotare la ricerca testuale.';
+        els.emptySubtitle.textContent = 'Prova a cambiare Anno, Piattaforma, reparto, attività lavorativa, contratto, stato periodo, mese/anno, attivare anche i record nascosti o svuotare la ricerca testuale.';
         return;
       }
 
@@ -1811,11 +1942,12 @@
       const nomeReparto = getDepartmentNomeReparto(deptObj, row.IDReparto);
       const deptPlatform = getDepartmentPlatformValue(deptObj);
       const platLabel = deptPlatform !== null ? getPlatformDisplayName(deptPlatform) : null;
+      const platYear = deptPlatform !== null ? getPlatformYearById(deptPlatform) : null;
       const isVis = row.Visibile === 1 || row.Visibile === true || row.Visibile === -1;
 
       document.getElementById('modalDeptBadge').textContent = `${deptLabel} • NomeReparto: ${nomeReparto}`;
       document.getElementById('modalEmployeeName').textContent = empInfo.fullName;
-      document.getElementById('modalEmployeeIds').textContent = `ID Dipendente: ${row.IDDipendente} • IDReparto: ${row.IDReparto ?? '—'} • ${empInfo.subtitle}${deptPlatform !== null ? ` • Piattaforma: ${platLabel} (ID ${deptPlatform})` : ''}`;
+      document.getElementById('modalEmployeeIds').textContent = `ID Dipendente: ${row.IDDipendente} • IDReparto: ${row.IDReparto ?? '—'} • ${empInfo.subtitle}${deptPlatform !== null ? ` • Piattaforma: ${platLabel} (ID ${deptPlatform}${platYear ? `, Anno ${platYear}` : ''})` : ''}`;
       document.getElementById('modalDateFrom').textContent = formatDateIT(row.DA);
       document.getElementById('modalDateTo').textContent = formatDateIT(row.AL);
       document.getElementById('modalShift').textContent = row.Turnazione !== null && row.Turnazione !== undefined ? `Turno ${row.Turnazione}` : 'Non specificata';
@@ -1866,6 +1998,13 @@
       loadDemoData();
     });
 
+    els.yearFilter.addEventListener('change', () => {
+      populatePlatformDropdown();
+      populateDepartmentDropdown();
+      populateActivityDropdown();
+      populateContractDropdown();
+      renderDashboard();
+    });
     els.platformFilter.addEventListener('change', () => {
       populateDepartmentDropdown();
       populateActivityDropdown();
@@ -1888,6 +2027,8 @@
     els.monthYearFilter.addEventListener('change', renderDashboard);
 
     els.resetFiltersBtn.addEventListener('click', () => {
+      els.yearFilter.value = 'ALL';
+      populatePlatformDropdown();
       els.platformFilter.value = 'ALL';
       populateDepartmentDropdown();
       els.departmentSelect.value = 'ALL';
