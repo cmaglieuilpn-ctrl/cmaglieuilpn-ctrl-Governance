@@ -379,6 +379,19 @@
           </tbody>
         </table>
       </div>
+
+      <!-- Riepilogo IDReparto e NomeReparto sotto l'elenco dipendenti -->
+      <div id="departmentIdNameSummary" class="hidden border-t border-slate-200 bg-slate-50/70 px-5 py-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+            Riferimento Reparti nell'elenco (IDReparto • NomeReparto)
+          </span>
+          <span id="departmentSummaryCount" class="text-xs text-slate-500">0 reparti</span>
+        </div>
+        <div id="departmentIdNameList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <!-- Elementi IDReparto + NomeReparto generati dinamicamente -->
+        </div>
+      </div>
     </section>
 
   </main>
@@ -507,6 +520,9 @@
       emptySubtitle: document.getElementById('emptySubtitle'),
       tableWrapper: document.getElementById('tableWrapper'),
       employeesTableBody: document.getElementById('employeesTableBody'),
+      departmentIdNameSummary: document.getElementById('departmentIdNameSummary'),
+      departmentSummaryCount: document.getElementById('departmentSummaryCount'),
+      departmentIdNameList: document.getElementById('departmentIdNameList'),
       detailModal: document.getElementById('detailModal'),
       closeModalBtn: document.getElementById('closeModalBtn'),
       closeModalFooterBtn: document.getElementById('closeModalFooterBtn'),
@@ -614,6 +630,28 @@
       return null;
     }
 
+    /**
+     * Estrae esplicitamente NomeReparto dalla tabella reparto (CICC_Tbl_Impostazioni_Reparto),
+     * con fallback su altri campi descrittivi se NomeReparto non è valorizzato.
+     */
+    function getDepartmentNomeReparto(deptObj, fallbackId) {
+      if (!deptObj && (fallbackId === null || fallbackId === undefined)) {
+        return 'Nessun reparto assegnato';
+      }
+      if (!deptObj) {
+        return `Reparto #${fallbackId}`;
+      }
+
+      const nomeRepartoKeys = ['NomeReparto', 'nomereparto', 'NOMEREPARTO', 'Nome_Reparto', 'Nome Reparto'];
+      for (const key of nomeRepartoKeys) {
+        if (deptObj[key] !== null && deptObj[key] !== undefined && String(deptObj[key]).trim() !== '') {
+          return String(deptObj[key]).trim();
+        }
+      }
+
+      return getDepartmentLabel(deptObj, fallbackId);
+    }
+
     function getDepartmentLabel(deptObj, fallbackId) {
       if (!deptObj && (fallbackId === null || fallbackId === undefined)) {
         return 'Nessun reparto assegnato';
@@ -623,8 +661,9 @@
       }
 
       const candidateKeys = [
+        'NomeReparto', 'nomereparto', 'NOMEREPARTO',
         'Reparto', 'reparto', 'REPARTO',
-        'DReparto', 'Descrizione', 'NomeReparto',
+        'DReparto', 'Descrizione',
         'Nome', 'Titolo', 'Contatore', 'Codice Assegnazione'
       ];
 
@@ -907,6 +946,7 @@
         els.loadingState.classList.remove('hidden');
         els.emptyState.classList.add('hidden');
         els.tableWrapper.classList.add('hidden');
+        els.departmentIdNameSummary.classList.add('hidden');
       } else {
         els.loadingState.classList.add('hidden');
       }
@@ -1053,10 +1093,10 @@
       state.isDemo = true;
 
       state.departments = [
-        { ID: 1, Reparto: 'Produzione Linea A', Contatore: 'PRD-A', IDPiattaforma: 1 },
-        { ID: 2, Reparto: 'Logistica e Magazzino', Contatore: 'LOG-01', IDPiattaforma: 2 },
-        { ID: 3, Reparto: 'Controllo Qualità', Contatore: 'QA-02', IDPiattaforma: 2 },
-        { ID: 4, Reparto: 'Manutenzione Impianti', Contatore: 'MNT-01', IDPiattaforma: null }
+        { ID: 1, NomeReparto: 'Produzione Linea A', Reparto: 'Produzione Linea A', Contatore: 'PRD-A', IDPiattaforma: 1 },
+        { ID: 2, NomeReparto: 'Logistica e Magazzino', Reparto: 'Logistica e Magazzino', Contatore: 'LOG-01', IDPiattaforma: 2 },
+        { ID: 3, NomeReparto: 'Controllo Qualità', Reparto: 'Controllo Qualità', Contatore: 'QA-02', IDPiattaforma: 2 },
+        { ID: 4, NomeReparto: 'Manutenzione Impianti', Reparto: 'Manutenzione Impianti', Contatore: 'MNT-01', IDPiattaforma: null }
       ];
 
       state.employees = [
@@ -1070,7 +1110,7 @@
           Note: 'Capoturno Linea A - Abilitato carrello elevatore e conduzione presse.',
           Visibile: 1,
           CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50101, Cognome: 'Rossi', Nome: 'Marco', Matricola: 'MAT-104', 'Attività lavorativa': 'Operaio Specializzato', Contratto: 'Tempo Indeterminato' },
-          CICC_Tbl_Impostazioni_Reparto: { ID: 1, Reparto: 'Produzione Linea A', IDPiattaforma: 1 }
+          CICC_Tbl_Impostazioni_Reparto: { ID: 1, NomeReparto: 'Produzione Linea A', Reparto: 'Produzione Linea A', IDPiattaforma: 1 }
         },
         {
           IDDipendente: 102,
@@ -1082,7 +1122,7 @@
           Note: 'Assegnazione permanente secondo turno.',
           Visibile: 1,
           CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: 'MAT-118', 'Attività lavorativa': 'Addetto Produzione', Contratto: 'Tempo Determinato' },
-          CICC_Tbl_Impostazioni_Reparto: { ID: 1, Reparto: 'Produzione Linea A', IDPiattaforma: 1 }
+          CICC_Tbl_Impostazioni_Reparto: { ID: 1, NomeReparto: 'Produzione Linea A', Reparto: 'Produzione Linea A', IDPiattaforma: 1 }
         },
         {
           IDDipendente: 103,
@@ -1094,7 +1134,7 @@
           Note: 'Gestione spedizioni e ricevimento merci.',
           Visibile: 1,
           CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50108, Cognome: 'Furlan', Nome: 'Luca', Matricola: 'MAT-209', 'Attività lavorativa': 'Magazziniere / Carrellista', Contratto: 'Somministrazione' },
-          CICC_Tbl_Impostazioni_Reparto: { ID: 2, Reparto: 'Logistica e Magazzino', IDPiattaforma: 2 }
+          CICC_Tbl_Impostazioni_Reparto: { ID: 2, NomeReparto: 'Logistica e Magazzino', Reparto: 'Logistica e Magazzino', IDPiattaforma: 2 }
         },
         {
           IDDipendente: 104,
@@ -1106,7 +1146,7 @@
           Note: 'Contratto a termine concluso, archiviato.',
           Visibile: 0,
           CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50115, Cognome: 'Zanetti', Nome: 'Chiara', Matricola: 'MAT-087', 'Attività lavorativa': 'Tecnico Controllo Qualità', Contratto: 'Tempo Determinato' },
-          CICC_Tbl_Impostazioni_Reparto: { ID: 3, Reparto: 'Controllo Qualità', IDPiattaforma: 2 }
+          CICC_Tbl_Impostazioni_Reparto: { ID: 3, NomeReparto: 'Controllo Qualità', Reparto: 'Controllo Qualità', IDPiattaforma: 2 }
         },
         {
           IDDipendente: 105,
@@ -1118,7 +1158,7 @@
           Note: 'Reperibilità fine settimana su impianti elettrici e pneumatici.',
           Visibile: 1,
           CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50122, Cognome: 'De Luca', Nome: 'Andrea', Matricola: 'MAT-052', 'Attività lavorativa': null, Contratto: null },
-          CICC_Tbl_Impostazioni_Reparto: { ID: 4, Reparto: 'Manutenzione Impianti', IDPiattaforma: null }
+          CICC_Tbl_Impostazioni_Reparto: { ID: 4, NomeReparto: 'Manutenzione Impianti', Reparto: 'Manutenzione Impianti', IDPiattaforma: null }
         }
       ];
 
@@ -1362,11 +1402,14 @@
         if (query) {
           const empInfo = getEmployeeDisplayInfo(row);
           const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
+          const nomeReparto = getDepartmentNomeReparto(deptObj, row.IDReparto);
 
           const haystack = [
             empInfo.fullName,
             empInfo.subtitle,
             deptLabel,
+            nomeReparto,
+            String(row.IDReparto ?? ''),
             deptPlatform || '',
             empActivity || '',
             empContract || '',
@@ -1382,6 +1425,59 @@
       });
 
       return sortEmployeesList(filtered);
+    }
+
+    /**
+     * Aggiorna il blocco sotto l'elenco dipendenti con IDReparto e NomeReparto
+     * presi dalla tabella reparto per i reparti presenti nei dipendenti filtrati.
+     */
+    function renderDepartmentIdNameSummary(filteredEmployees) {
+      if (!filteredEmployees || filteredEmployees.length === 0) {
+        els.departmentIdNameSummary.classList.add('hidden');
+        els.departmentIdNameList.innerHTML = '';
+        return;
+      }
+
+      const uniqueDeptsMap = new Map();
+
+      for (const row of filteredEmployees) {
+        const deptObj = resolveDepartmentObj(row);
+        const idReparto = row.IDReparto ?? deptObj?.ID ?? null;
+        const key = idReparto !== null && idReparto !== undefined ? String(idReparto) : 'NONE';
+
+        if (!uniqueDeptsMap.has(key)) {
+          uniqueDeptsMap.set(key, {
+            idReparto: idReparto !== null && idReparto !== undefined ? String(idReparto) : '—',
+            nomeReparto: getDepartmentNomeReparto(deptObj, idReparto),
+            count: 1
+          });
+        } else {
+          uniqueDeptsMap.get(key).count += 1;
+        }
+      }
+
+      const items = [...uniqueDeptsMap.values()].sort((a, b) =>
+        a.nomeReparto.localeCompare(b.nomeReparto, 'it', { numeric: true })
+      );
+
+      els.departmentSummaryCount.textContent = `${items.length} ${items.length === 1 ? 'reparto' : 'reparti'}`;
+      els.departmentIdNameList.innerHTML = items.map(item => `
+        <div class="flex items-center justify-between gap-3 rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="shrink-0 font-mono font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
+              IDReparto: ${escapeHtml(item.idReparto)}
+            </span>
+            <span class="font-semibold text-indigo-700 truncate" title="${escapeHtml(item.nomeReparto)}">
+              NomeReparto: ${escapeHtml(item.nomeReparto)}
+            </span>
+          </div>
+          <span class="shrink-0 text-[11px] font-medium text-slate-500">
+            ${item.count} ${item.count === 1 ? 'dip.' : 'dip.'}
+          </span>
+        </div>
+      `).join('');
+
+      els.departmentIdNameSummary.classList.remove('hidden');
     }
 
     function renderDashboard() {
@@ -1437,6 +1533,7 @@
 
       if (state.employees.length === 0) {
         els.tableWrapper.classList.add('hidden');
+        els.departmentIdNameSummary.classList.add('hidden');
         els.emptyState.classList.remove('hidden');
         els.emptyTitle.textContent = 'Nessun dato caricato';
         els.emptySubtitle.innerHTML = 'Verifica le credenziali nel pannello <strong>Connessione</strong> oppure usa <strong>Prova con Dati Demo</strong>.';
@@ -1445,6 +1542,7 @@
 
       if (filtered.length === 0) {
         els.tableWrapper.classList.add('hidden');
+        els.departmentIdNameSummary.classList.add('hidden');
         els.emptyState.classList.remove('hidden');
         els.emptyTitle.textContent = 'Nessun dipendente corrisponde ai filtri';
         els.emptySubtitle.textContent = 'Prova a cambiare IDPiattaforma, reparto, attività lavorativa, contratto, stato periodo, mese/anno, attivare anche i record nascosti o svuotare la ricerca testuale.';
@@ -1531,6 +1629,8 @@
           </tr>
         `;
       }).join('');
+
+      renderDepartmentIdNameSummary(filtered);
     }
 
     // =========================================================================
@@ -1546,12 +1646,13 @@
       const empContract = getEmployeeContractValue(row);
       const deptObj = resolveDepartmentObj(row);
       const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
+      const nomeReparto = getDepartmentNomeReparto(deptObj, row.IDReparto);
       const deptPlatform = getDepartmentPlatformValue(deptObj);
       const isVis = row.Visibile === 1 || row.Visibile === true || row.Visibile === -1;
 
-      document.getElementById('modalDeptBadge').textContent = deptLabel;
+      document.getElementById('modalDeptBadge').textContent = `${deptLabel} • NomeReparto: ${nomeReparto}`;
       document.getElementById('modalEmployeeName').textContent = empInfo.fullName;
-      document.getElementById('modalEmployeeIds').textContent = `ID Dipendente: ${row.IDDipendente} • ${empInfo.subtitle}${deptPlatform !== null ? ` • IDPiattaforma Reparto: ${deptPlatform}` : ''}`;
+      document.getElementById('modalEmployeeIds').textContent = `ID Dipendente: ${row.IDDipendente} • IDReparto: ${row.IDReparto ?? '—'} • ${empInfo.subtitle}${deptPlatform !== null ? ` • IDPiattaforma Reparto: ${deptPlatform}` : ''}`;
       document.getElementById('modalDateFrom').textContent = formatDateIT(row.DA);
       document.getElementById('modalDateTo').textContent = formatDateIT(row.AL);
       document.getElementById('modalShift').textContent = row.Turnazione !== null && row.Turnazione !== undefined ? `Turno ${row.Turnazione}` : 'Non specificata';
