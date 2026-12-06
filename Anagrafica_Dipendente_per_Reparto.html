@@ -595,9 +595,9 @@
       platforms: [],       // Record da Tbl_Impostazioni_Piattaforme
       professions: [],     // Record da Tbl_Impostazioni_Professione
       departments: [],     // Record da CICC_Tbl_Impostazioni_Reparto
-      registry: [],        // Record da CICC_Tbl_Dati_Archivio_anagrafico
+      registry: [],        // Record demo o caricati solo dopo il login
       employees: [],       // Record da CICC_Tbl_Dati_Dipendente + relazioni
-      currentUser: null,   // Utente autenticato dall'anagrafico
+      currentUser: null,   // Utente autenticato
       sortCol: null,       // 'employee' | 'department' | 'shift' | 'period' | 'status' | 'notes' | null
       sortDir: 'asc',      // 'asc' | 'desc'
       isDemo: false
@@ -672,7 +672,7 @@
     };
 
     // =========================================================================
-    // FUNZIONI LOGIN UTENTE DA TABELLA ANAGRAFICO
+    // FUNZIONI LOGIN UTENTE VIA RPC cicc_verifica_login (O DEMO LOCALE)
     // =========================================================================
 
     function normalizeAccountPart(str) {
@@ -683,9 +683,6 @@
         .toLowerCase();
     }
 
-    /**
-     * Genera l'account atteso: prima lettera del nome + "." + cognome.
-     */
     function buildAccountFromArchRow(archRow) {
       if (!archRow) return '';
       const nome = String(archRow.Nome ?? archRow.NOME ?? archRow.nome ?? '').trim();
@@ -706,39 +703,12 @@
       return String(val);
     }
 
-    function getAllArchRows() {
-      const map = new Map();
-
-      const addRow = (row) => {
-        if (!row || typeof row !== 'object') return;
-        const idKey = row.IDARCHIVIO ?? row.IDArchivio ?? row.idarchivio ?? row.ID ?? buildAccountFromArchRow(row);
-        if (idKey !== null && idKey !== undefined && String(idKey).trim() !== '') {
-          const k = String(idKey).trim();
-          if (!map.has(k)) {
-            map.set(k, row);
-          } else {
-            map.set(k, { ...map.get(k), ...row });
-          }
-        }
-      };
-
-      for (const r of state.registry) addRow(r);
-      for (const emp of state.employees) {
-        if (emp && emp.CICC_Tbl_Dati_Archivio_anagrafico) {
-          addRow(emp.CICC_Tbl_Dati_Archivio_anagrafico);
-        }
-      }
-
-      return [...map.values()];
-    }
-
-    function authenticateUser(accountInput, passwordInput) {
+    function authenticateDemoUser(accountInput, passwordInput) {
       const normalizedAccount = normalizeAccountPart(accountInput);
       const inputPassword = String(passwordInput ?? '');
       if (!normalizedAccount || !inputPassword) return null;
 
-      const candidates = getAllArchRows();
-      for (const archRow of candidates) {
+      for (const archRow of state.registry) {
         const expectedAccount = buildAccountFromArchRow(archRow);
         const storedPassword = getPasswordFromArchRow(archRow);
 
@@ -753,6 +723,61 @@
       }
 
       return null;
+    }
+
+    async function verifyLoginViaRpc(accountInput, passwordInput) {
+      const normalizedAccount = normalizeAccountPart(accountInput);
+      const inputPassword = String(passwordInput ?? '');
+      if (!normalizedAccount || !inputPassword) {
+        return null;
+      }
+
+      if (state.isDemo) {
+        return authenticateDemoUser(normalizedAccount, inputPassword);
+      }
+
+      const baseUrl = normalizeSupabaseBaseUrl(els.supabaseUrl.value);
+      const apiKey = els.supabaseKey.value.trim();
+
+      if (!baseUrl || !apiKey || apiKey === 'INSERISCI_QUI_LA_TUA_ANON_PUBLIC_KEY') {
+        throw new Error('Credenziali Supabase non configurate.');
+      }
+
+      const rpcUrl = `${baseUrl}/rest/v1/rpc/cicc_verifica_login`;
+      const res = await fetch(rpcUrl, {
+        method: 'POST',
+        headers: {
+          'apikey': apiKey,
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          p_account: normalizedAccount,
+          p_password: inputPassword
+        })
+      });
+
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody?.message || `Errore RPC (${res.status}) durante la verifica login.`);
+      }
+
+      const data = await res.json();
+      const row = Array.isArray(data) ? data[0] : data;
+
+      if (!row || !row.ok) {
+        return null;
+      }
+
+      const acc = String(row.account || normalizedAccount).trim();
+      const cognome = String(row.cognome || '').trim();
+      const nome = String(row.nome || '').trim();
+
+      return {
+        account: acc,
+        fullName: `${cognome} ${nome}`.trim() || acc
+      };
     }
 
     function setLoggedUser(userObj) {
@@ -786,7 +811,9 @@
     }
 
     function openLoginModal() {
-      els.loginErrorBox.classList.add('hidden');
+      els.loginErrorBox.classList.remove('bg-rose-50', 'border-rose-200', 'text-rose-700');
+      els.loginErrorBox.classList.add('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-700');
+      els.loginErrorBox.textContent = 'Credenziali non valide. Verifica account e password nell\'anagrafico.';
       els.loginForm.reset();
       els.loginModal.classList.remove('hidden');
       setTimeout(() => els.loginAccountInput.focus(), 50);
@@ -1330,7 +1357,11 @@
       return allRows;
     }
 
-    async function fetchFromSupabase() {
+    /**
+     * Carica i dati da Supabase. Se `onlyLookupTables` è true (prima del login),
+     * non scarica i record anagrafici e dipendenti finché l'utente non accede.
+     */
+    async function fetchFromSupabase({ onlyLookupTables = false } = {}) {
       const baseUrl = normalizeSupabaseBaseUrl(els.supabaseUrl.value);
       const apiKey = els.supabaseKey.value.trim();
 
@@ -1354,7 +1385,9 @@
       }
 
       hideError();
-      setLoading(true, 'Caricamento piattaforme, professioni, anagrafico e reparti in corso...');
+      setLoading(true, onlyLookupTables
+        ? 'Verifica connessione e tabelle di supporto in corso...'
+        : 'Caricamento piattaforme, professioni, reparti e dipendenti in corso...');
       state.isDemo = false;
 
       try {
@@ -1382,30 +1415,25 @@
           'ID.asc'
         );
 
-        const registry = await fetchAllRowsPaginated(
-          baseUrl,
-          apiKey,
-          'CICC_Tbl_Dati_Archivio_anagrafico',
-          '*',
-          ''
-        );
-
-        const empSelect = encodeURIComponent('*,CICC_Tbl_Dati_Archivio_anagrafico(*),CICC_Tbl_Impostazioni_Reparto(*)');
-        const employees = await fetchAllRowsPaginated(
-          baseUrl,
-          apiKey,
-          'CICC_Tbl_Dati_Dipendente',
-          empSelect,
-          'IDDipendente.asc',
-          (loadedCount) => {
-            setLoading(true, `Caricamento dipendenti in corso... (${loadedCount} record scaricati)`);
-          }
-        );
+        let employees = state.employees;
+        if (!onlyLookupTables || state.currentUser) {
+          const empSelect = encodeURIComponent('*,CICC_Tbl_Dati_Archivio_anagrafico(*),CICC_Tbl_Impostazioni_Reparto(*)');
+          employees = await fetchAllRowsPaginated(
+            baseUrl,
+            apiKey,
+            'CICC_Tbl_Dati_Dipendente',
+            empSelect,
+            'IDDipendente.asc',
+            (loadedCount) => {
+              setLoading(true, `Caricamento dipendenti in corso... (${loadedCount} record scaricati)`);
+            }
+          );
+        }
 
         state.platforms = platforms;
         state.professions = professions;
         state.departments = departments;
-        state.registry = registry;
+        state.registry = [];
         state.employees = employees;
 
         populateYearDropdown();
@@ -1414,12 +1442,16 @@
         populateActivityDropdown();
         populateContractDropdown();
         renderDashboard();
-        setConnectionStatus('connected', `Connesso • ${state.employees.length} record`);
+
+        const statusLabel = state.currentUser
+          ? `Connesso • ${state.employees.length} record`
+          : 'Connesso • In attesa login';
+        setConnectionStatus('connected', statusLabel);
         els.configPanel.classList.add('hidden');
 
         if (!state.currentUser) {
           openLoginModal();
-        } else {
+        } else if (!onlyLookupTables) {
           showToast(`Caricati tutti i ${state.employees.length} dipendenti e ${state.departments.length} reparti`);
         }
 
@@ -2228,24 +2260,42 @@
       if (e.target === els.loginModal) closeLoginModal();
     });
 
-    els.loginForm.addEventListener('submit', (e) => {
+    els.loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const accountVal = els.loginAccountInput.value;
       const passwordVal = els.loginPasswordInput.value;
 
-      const authenticated = authenticateUser(accountVal, passwordVal);
-      if (!authenticated) {
-        els.loginErrorBox.classList.remove('hidden');
-        return;
-      }
-
+      els.submitLoginBtn.disabled = true;
+      els.submitLoginBtn.textContent = 'Verifica...';
       els.loginErrorBox.classList.add('hidden');
-      closeLoginModal();
-      setLoggedUser(authenticated);
-      showToast(`Accesso effettuato come ${authenticated.fullName}`);
+
+      try {
+        const authenticated = await verifyLoginViaRpc(accountVal, passwordVal);
+        if (!authenticated) {
+          els.loginErrorBox.textContent = 'Credenziali non valide. Verifica account e password nell\'anagrafico.';
+          els.loginErrorBox.classList.remove('hidden');
+          return;
+        }
+
+        els.loginErrorBox.classList.add('hidden');
+        closeLoginModal();
+        setLoggedUser(authenticated);
+        showToast(`Accesso effettuato come ${authenticated.fullName}`);
+
+        if (!state.isDemo && state.employees.length === 0) {
+          await fetchFromSupabase({ onlyLookupTables: false });
+        }
+      } catch (err) {
+        els.loginErrorBox.textContent = err?.message || 'Errore durante la verifica del login.';
+        els.loginErrorBox.classList.remove('hidden');
+      } finally {
+        els.submitLoginBtn.disabled = false;
+        els.submitLoginBtn.textContent = 'Accedi';
+      }
     });
 
     els.logoutBtn.addEventListener('click', () => {
+      state.employees = [];
       setLoggedUser(null);
       showToast('Sessione utente chiusa');
     });
@@ -2274,7 +2324,7 @@
 
     els.configForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      fetchFromSupabase();
+      fetchFromSupabase({ onlyLookupTables: !state.currentUser });
     });
 
     els.loadDemoBtn.addEventListener('click', () => {
@@ -2330,7 +2380,7 @@
       if (state.isDemo) {
         loadDemoData();
       } else {
-        fetchFromSupabase();
+        fetchFromSupabase({ onlyLookupTables: false });
       }
     });
 
@@ -2389,7 +2439,7 @@
       els.supabaseUrl.value = finalUrl;
       els.supabaseKey.value = finalKey;
 
-      fetchFromSupabase();
+      fetchFromSupabase({ onlyLookupTables: !state.currentUser });
     });
   </script>
 </body>
