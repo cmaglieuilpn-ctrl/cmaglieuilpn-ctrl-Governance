@@ -281,6 +281,49 @@
         </div>
       </section>
 
+      <!-- Nuova Sezione Azioni / Viste Rapide -->
+      <section id="quickActionsSection" class="bg-white rounded-2xl border border-slate-200 px-5 py-4 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Viste e Ricerche Rapide</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Seleziona una modalità operativa da configurare</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="fullShiftBtn"
+            type="button"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-300 hover:border-brand-200 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Turno Completo
+          </button>
+
+          <button
+            id="whoIsHereTodayBtn"
+            type="button"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-300 hover:border-emerald-200 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Chi ce oggi
+          </button>
+
+          <button
+            id="searchByEmployeeBtn"
+            type="button"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-300 hover:border-indigo-200 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            Ricerca per dipendete
+          </button>
+        </div>
+      </section>
+
       <!-- Tabella Risultati -->
       <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <!-- Stato caricamento -->
@@ -581,6 +624,9 @@
       resetSortBtn: document.getElementById('resetSortBtn'),
       resetFiltersBtn: document.getElementById('resetFiltersBtn'),
       refreshDataBtn: document.getElementById('refreshDataBtn'),
+      fullShiftBtn: document.getElementById('fullShiftBtn'),
+      whoIsHereTodayBtn: document.getElementById('whoIsHereTodayBtn'),
+      searchByEmployeeBtn: document.getElementById('searchByEmployeeBtn'),
       loadingState: document.getElementById('loadingState'),
       loadingText: document.getElementById('loadingText'),
       emptyState: document.getElementById('emptyState'),
@@ -2265,6 +2311,19 @@
       } else {
         fetchFromSupabase({ onlyLookupTables: false });
       }
+    });
+
+    // Placeholder per i nuovi bottoni da implementare successivamente
+    els.fullShiftBtn.addEventListener('click', () => {
+      showToast('Turno Completo: funzione in arrivo');
+    });
+
+    els.whoIsHereTodayBtn.addEventListener('click', () => {
+      showToast('Chi ce oggi: funzione in arrivo');
+    });
+
+    els.searchByEmployeeBtn.addEventListener('click', () => {
+      showToast('Ricerca per dipendete: funzione in arrivo');
     });
 
     els.employeesTableBody.addEventListener('click', (e) => {
