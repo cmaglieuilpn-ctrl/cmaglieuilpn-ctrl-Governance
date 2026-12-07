@@ -64,14 +64,6 @@
           <span id="connectionText">Inizializzazione...</span>
         </span>
 
-        <button id="toggleConfigBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-xs transition cursor-pointer">
-          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          Connessione
-        </button>
-
         <button id="openLoginBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
@@ -91,62 +83,6 @@
 
   <!-- Contenuto Principale -->
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
-
-    <!-- Pannello Configurazione Supabase -->
-    <section id="configPanel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-5 transition-all">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-        <div>
-          <h2 class="text-base font-semibold text-slate-900">Configurazione Accesso Supabase</h2>
-          <p class="text-xs text-slate-500">Credenziali incorporate nello script. Puoi sovrascriverle temporaneamente da qui.</p>
-        </div>
-        <button id="loadDemoBtn" type="button" class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          Prova con Dati Demo
-        </button>
-      </div>
-
-      <form id="configForm" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-        <div class="md:col-span-5">
-          <label for="supabaseUrl" class="block text-xs font-medium text-slate-700 mb-1">URL Progetto Supabase</label>
-          <input
-            type="url"
-            id="supabaseUrl"
-            required
-            placeholder="https://xyz.supabase.co"
-            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
-          />
-        </div>
-        <div class="md:col-span-5">
-          <label for="supabaseKey" class="block text-xs font-medium text-slate-700 mb-1">Anon Public Key (API Key)</label>
-          <div class="relative">
-            <input
-              type="password"
-              id="supabaseKey"
-              required
-              placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-              class="w-full rounded-xl border border-slate-300 pl-3.5 pr-10 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
-            />
-            <button type="button" id="toggleKeyVisibility" title="Mostra/Nascondi chiave" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-              </svg>
-            </button>
-          </div>
-        </div>
-        <div class="md:col-span-2">
-          <button type="submit" id="connectBtn" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm px-4 py-2.5 shadow-sm transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            Ricarica
-          </button>
-        </div>
-      </form>
-    </section>
 
     <!-- Box Messaggi di Errore / Suggerimenti SQL -->
     <section id="errorBox" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-5 text-rose-900 space-y-3">
@@ -362,7 +298,7 @@
           </div>
           <h3 id="emptyTitle" class="text-base font-semibold text-slate-900">Nessun dato visualizzato</h3>
           <p id="emptySubtitle" class="text-sm text-slate-500 max-w-md mx-auto">
-            Controlla le credenziali di connessione oppure usa <strong>Prova con Dati Demo</strong>.
+            Premi <strong>Aggiorna</strong> per ricaricare i dati dal database.
           </p>
         </div>
 
@@ -582,13 +518,10 @@
   <script>
     // =========================================================================
     // CREDENZIALI SUPABASE INCORPORATE
-    // Sostituisci "INSERISCI_QUI_LA_TUA_ANON_PUBLIC_KEY" con la tua anon key
     // =========================================================================
-    const EMBEDDED_SUPABASE_URL = 'https://iruibthbogiktggdzrjh.supabase.co';
-    const EMBEDDED_SUPABASE_KEY = 'INSERISCI_QUI_LA_TUA_ANON_PUBLIC_KEY';
+    const SUPABASE_URL = 'https://iruibthbogiktggdzrjh.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_ZDcIzD4liZx6m3rMrSQdMw_RdKEE4Zy';
 
-    const STORAGE_KEY_URL = 'supabase_cicc_url';
-    const STORAGE_KEY_ANON = 'supabase_cicc_anon_key';
     const SESSION_USER_KEY = 'cicc_logged_user_v1';
 
     const state = {
@@ -605,13 +538,6 @@
 
     // Riferimenti DOM
     const els = {
-      configPanel: document.getElementById('configPanel'),
-      toggleConfigBtn: document.getElementById('toggleConfigBtn'),
-      configForm: document.getElementById('configForm'),
-      supabaseUrl: document.getElementById('supabaseUrl'),
-      supabaseKey: document.getElementById('supabaseKey'),
-      toggleKeyVisibility: document.getElementById('toggleKeyVisibility'),
-      loadDemoBtn: document.getElementById('loadDemoBtn'),
       userBadge: document.getElementById('userBadge'),
       userBadgeText: document.getElementById('userBadgeText'),
       openLoginBtn: document.getElementById('openLoginBtn'),
@@ -736,12 +662,8 @@
         return authenticateDemoUser(normalizedAccount, inputPassword);
       }
 
-      const baseUrl = normalizeSupabaseBaseUrl(els.supabaseUrl.value);
-      const apiKey = els.supabaseKey.value.trim();
-
-      if (!baseUrl || !apiKey || apiKey === 'INSERISCI_QUI_LA_TUA_ANON_PUBLIC_KEY') {
-        throw new Error('Credenziali Supabase non configurate.');
-      }
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
 
       const rpcUrl = `${baseUrl}/rest/v1/rpc/cicc_verifica_login`;
       const res = await fetch(rpcUrl, {
@@ -1362,27 +1284,8 @@
      * non scarica i record anagrafici e dipendenti finché l'utente non accede.
      */
     async function fetchFromSupabase({ onlyLookupTables = false } = {}) {
-      const baseUrl = normalizeSupabaseBaseUrl(els.supabaseUrl.value);
-      const apiKey = els.supabaseKey.value.trim();
-
-      if (!baseUrl || !apiKey || apiKey === 'INSERISCI_QUI_LA_TUA_ANON_PUBLIC_KEY') {
-        els.configPanel.classList.remove('hidden');
-        setConnectionStatus('error', 'Chiave mancante');
-        showError(
-          'Credenziali Supabase incomplete',
-          'Inserisci la tua Anon Public Key (eyJ...) nel campo qui sopra oppure nella costante EMBEDDED_SUPABASE_KEY nel codice HTML.'
-        );
-        return;
-      }
-
-      els.supabaseUrl.value = baseUrl;
-
-      try {
-        localStorage.setItem(STORAGE_KEY_URL, baseUrl);
-        localStorage.setItem(STORAGE_KEY_ANON, apiKey);
-      } catch (e) {
-        // Ignora eventuali restrizioni storage
-      }
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
 
       hideError();
       setLoading(true, onlyLookupTables
@@ -1447,7 +1350,6 @@
           ? `Connesso • ${state.employees.length} record`
           : 'Connesso • In attesa login';
         setConnectionStatus('connected', statusLabel);
-        els.configPanel.classList.add('hidden');
 
         if (!state.currentUser) {
           openLoginModal();
@@ -1458,7 +1360,6 @@
       } catch (err) {
         setLoading(false);
         setConnectionStatus('error', 'Errore connessione');
-        els.configPanel.classList.remove('hidden');
 
         const code = err?.body?.code || '';
         const msg = err?.body?.message || err?.message || 'Errore sconosciuto durante la chiamata REST.';
@@ -1593,7 +1494,6 @@
       populateActivityDropdown();
       populateContractDropdown();
       setConnectionStatus('demo', 'Modalità Demo attiva');
-      els.configPanel.classList.add('hidden');
 
       if (!state.currentUser) {
         openLoginModal();
@@ -2112,7 +2012,7 @@
         els.departmentIdNameSummary.classList.add('hidden');
         els.emptyState.classList.remove('hidden');
         els.emptyTitle.textContent = 'Nessun dato caricato';
-        els.emptySubtitle.innerHTML = 'Verifica le credenziali nel pannello <strong>Connessione</strong> oppure usa <strong>Prova con Dati Demo</strong>.';
+        els.emptySubtitle.innerHTML = 'Premi <strong>Aggiorna</strong> per ricaricare i dati dal database.';
         return;
       }
 
@@ -2314,23 +2214,6 @@
       renderDashboard();
     });
 
-    els.toggleConfigBtn.addEventListener('click', () => {
-      els.configPanel.classList.toggle('hidden');
-    });
-
-    els.toggleKeyVisibility.addEventListener('click', () => {
-      els.supabaseKey.type = els.supabaseKey.type === 'password' ? 'text' : 'password';
-    });
-
-    els.configForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      fetchFromSupabase({ onlyLookupTables: !state.currentUser });
-    });
-
-    els.loadDemoBtn.addEventListener('click', () => {
-      loadDemoData();
-    });
-
     els.yearFilter.addEventListener('change', () => {
       populatePlatformDropdown();
       populateDepartmentDropdown();
@@ -2421,24 +2304,6 @@
       }
 
       setLoggedUser(state.currentUser);
-
-      let savedUrl = '';
-      let savedKey = '';
-      try {
-        savedUrl = localStorage.getItem(STORAGE_KEY_URL) || '';
-        savedKey = localStorage.getItem(STORAGE_KEY_ANON) || '';
-      } catch (e) {
-        // Ignora eventuali restrizioni localStorage
-      }
-
-      const finalUrl = normalizeSupabaseBaseUrl(EMBEDDED_SUPABASE_URL || savedUrl);
-      const finalKey = (EMBEDDED_SUPABASE_KEY && EMBEDDED_SUPABASE_KEY !== 'INSERISCI_QUI_LA_TUA_ANON_PUBLIC_KEY')
-        ? EMBEDDED_SUPABASE_KEY.trim()
-        : savedKey.trim();
-
-      els.supabaseUrl.value = finalUrl;
-      els.supabaseKey.value = finalKey;
-
       fetchFromSupabase({ onlyLookupTables: !state.currentUser });
     });
   </script>
