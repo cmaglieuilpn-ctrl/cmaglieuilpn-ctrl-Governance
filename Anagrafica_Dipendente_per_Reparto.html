@@ -1348,44 +1348,43 @@
      * Carica le tabelle dei filtri e, solo se richiesto (`loadEmployees: true`),
      * scarica anche l'elenco dei dipendenti.
      */
-    async function fetchFromSupabase({ onlyLookupTables = false, loadEmployees = false } = {}) {
+    async function fetchFromSupabase({ onlyLookupTables = false, loadEmployees = false, forceRefresh = false } = {}) {
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
       const apiKey = SUPABASE_ANON_KEY.trim();
 
       hideError();
-      setLoading(true, loadEmployees
-        ? 'Caricamento dipendenti filtrati in corso...'
-        : 'Caricamento opzioni filtri in corso...');
+
+      const needLookups = forceRefresh || state.platforms.length === 0 || state.professions.length === 0 || state.departments.length === 0;
+      const needEmployees = loadEmployees && (forceRefresh || state.employees.length === 0);
+
+      if (needLookups || needEmployees) {
+        setLoading(true, needEmployees
+          ? 'Caricamento dipendenti in corso...'
+          : 'Caricamento opzioni filtri in corso...');
+      }
       state.isDemo = false;
 
       try {
-        const platforms = await fetchAllRowsPaginated(
-          baseUrl,
-          apiKey,
-          'Tbl_Impostazioni_Piattaforme',
-          '*',
-          'IDPiattaforma.asc'
-        );
+        let platforms = state.platforms;
+        let professions = state.professions;
+        let departments = state.departments;
 
-        const professions = await fetchAllRowsPaginated(
-          baseUrl,
-          apiKey,
-          'Tbl_Impostazioni_Professione',
-          '*',
-          'Professione.asc'
-        );
-
-        const departments = await fetchAllRowsPaginated(
-          baseUrl,
-          apiKey,
-          'CICC_Tbl_Impostazioni_Reparto',
-          '*',
-          'ID.asc'
-        );
+        if (needLookups) {
+          [platforms, professions, departments] = await Promise.all([
+            fetchAllRowsPaginated(baseUrl, apiKey, 'Tbl_Impostazioni_Piattaforme', '*', 'IDPiattaforma.asc'),
+            fetchAllRowsPaginated(baseUrl, apiKey, 'Tbl_Impostazioni_Professione', '*', 'Professione.asc'),
+            fetchAllRowsPaginated(baseUrl, apiKey, 'CICC_Tbl_Impostazioni_Reparto', '*', 'ID.asc')
+          ]);
+        }
 
         let employees = state.employees;
-        if (loadEmployees) {
-          const empSelect = encodeURIComponent('*,CICC_Tbl_Dati_Archivio_anagrafico(*),CICC_Tbl_Impostazioni_Reparto(*)');
+        if (needEmployees) {
+          const t0 = performance.now();
+          const selectedDept = els.departmentSelect ? els.departmentSelect.value : 'ALL';
+          const deptFilterQuery = (selectedDept && selectedDept !== 'ALL' && selectedDept !== 'NONE')
+            ? `&IDReparto=eq.${encodeURIComponent(selectedDept)}`
+            : '';
+          const empSelect = encodeURIComponent('*,CICC_Tbl_Dati_Archivio_anagrafico(*),CICC_Tbl_Impostazioni_Reparto(*)') + deptFilterQuery;
           employees = await fetchAllRowsPaginated(
             baseUrl,
             apiKey,
@@ -1396,6 +1395,7 @@
               setLoading(true, `Caricamento dipendenti in corso... (${loadedCount} record scaricati)`);
             }
           );
+          console.debug(`[CICC] Caricati ${employees.length} dipendenti in ${(performance.now() - t0).toFixed(0)} ms`);
         }
 
         state.platforms = platforms;
@@ -2326,7 +2326,9 @@
         renderDashboard();
         showToast('Filtri applicati in modalità demo');
       } else {
-        await fetchFromSupabase({ onlyLookupTables: false, loadEmployees: true });
+        const selectedDept = els.departmentSelect.value;
+        const shouldForce = (selectedDept && selectedDept !== 'ALL' && selectedDept !== 'NONE') || state.employees.length === 0;
+        await fetchFromSupabase({ onlyLookupTables: false, loadEmployees: true, forceRefresh: shouldForce });
       }
     });
 
@@ -2351,7 +2353,7 @@
       if (state.isDemo) {
         loadDemoData();
       } else {
-        fetchFromSupabase({ onlyLookupTables: false, loadEmployees: state.hasAppliedFilter });
+        fetchFromSupabase({ onlyLookupTables: false, loadEmployees: state.hasAppliedFilter, forceRefresh: true });
       }
     });
 
