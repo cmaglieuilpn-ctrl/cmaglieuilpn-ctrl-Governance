@@ -656,6 +656,11 @@
       return val === null || val === undefined ? '' : String(val).trim();
     }
 
+    function getShiftAbb(shiftRow) {
+      const val = shiftRow.Abb ?? shiftRow.abb ?? '';
+      return val === null || val === undefined ? '' : String(val).trim();
+    }
+
     function getShiftRuolo(shiftRow) {
       const val = shiftRow.Ruolo ?? shiftRow.ruolo ?? '';
       return val === null || val === undefined ? '' : String(val).trim();
@@ -925,6 +930,7 @@
               IDArchivio: archId,
               Data: iso,
               Turno: r.Turno ?? '',
+              Abb: r.Abb ?? r.abb ?? '',
               Ruolo: r.Ruolo ?? '',
               Ruolo1: r.Ruolo1 ?? '',
               Note: r.Note ?? ''
@@ -1116,11 +1122,13 @@
 
       for (const emp of state.employees) {
         days.forEach((dInfo, idx) => {
+          const demoTurno = patternA[(idx + emp.IDDipendente) % patternA.length];
           generatedShifts.push({
             ID: idCounter++,
             IDArchivio: emp.IDArchivio,
             Data: dInfo.iso,
-            Turno: patternA[(idx + emp.IDDipendente) % patternA.length],
+            Turno: demoTurno,
+            Abb: demoTurno,
             Ruolo: '',
             Ruolo1: '',
             Note: ''
@@ -1235,15 +1243,17 @@
         const cellsHtml = days.map(d => {
           const shiftRow = shiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
           const code = shiftRow ? getShiftCode(shiftRow) : '';
+          const abb = shiftRow ? getShiftAbb(shiftRow) : '';
+          const displayGridVal = abb;
           const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
           const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
-          if (code) rowShiftTotal++;
+          if (code || abb) rowShiftTotal++;
 
-          const badgeCls = getShiftBadgeClass(code);
+          const badgeCls = getShiftBadgeClass(displayGridVal);
           const colBg = d.isSunday ? 'bg-rose-50/35' : (d.isWeekend ? 'bg-amber-50/25' : '');
           const ruoloDesc = [ruolo ? `Ruolo: ${ruolo}` : '', ruolo1 ? `Ruolo 1: ${ruolo1}` : ''].filter(Boolean).join(' • ');
-          const titleAttr = `${empName} • ${d.iso}${code ? ` • Turno: ${code}` : ' • Nessun turno'}${ruoloDesc ? ` • ${ruoloDesc}` : ''}${note ? ` (${note})` : ''} — Clicca per modificare`;
+          const titleAttr = `${empName} • ${d.iso}${abb ? ` • Abb: ${abb}` : ''}${code ? ` • Turno: ${code}` : (!abb ? ' • Nessun turno' : '')}${ruoloDesc ? ` • ${ruoloDesc}` : ''}${note ? ` (${note})` : ''} — Clicca per modificare`;
 
           const rolesLineHtml = (ruolo || ruolo1)
             ? `<div class="mt-0.5 flex flex-col items-center gap-0.5 leading-none max-w-[68px]">
@@ -1261,9 +1271,9 @@
                   data-arch-id="${escapeHtml(shiftKey)}"
                   data-iso-date="${escapeHtml(d.iso)}"
                   title="${escapeHtml(titleAttr)}"
-                  class="w-9 h-7 rounded-lg border text-[11px] font-bold inline-flex items-center justify-center transition cursor-pointer ${badgeCls}"
+                  class="min-w-[36px] px-1.5 h-7 rounded-lg border text-[11px] font-bold inline-flex items-center justify-center transition cursor-pointer ${badgeCls}"
                 >
-                  ${code ? escapeHtml(code) : '·'}
+                  ${displayGridVal ? escapeHtml(displayGridVal) : '·'}
                 </button>
                 ${rolesLineHtml}
               </div>
