@@ -1,0 +1,3123 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Turnistica Personale • Supabase Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .sticky-col-shadow {
+      box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.08);
+    }
+    .matrix-scroll::-webkit-scrollbar {
+      height: 10px;
+      width: 10px;
+    }
+    .matrix-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .matrix-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .matrix-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Barra Superiore / Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[96rem] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Griglia Turnistica Personale</h1>
+            <span id="inheritedContextPill" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+              Dati trasmessi
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500">Vista filtrata da <span class="font-mono text-slate-600">CICC_Tbl_Dati_Turnistica</span></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+        <a id="backToRegistryLink" href="Anagrafica_Dipendente_per_Reparto.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          Anagrafica
+        </a>
+
+        <button type="button" id="refreshDataBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Aggiorna
+        </button>
+
+        <span id="userBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700 border border-brand-200">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+          <span id="userBadgeText">Utente</span>
+        </span>
+
+        <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+          <span id="connectionDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="connectionText">Inizializzazione...</span>
+        </span>
+
+        <button id="openLoginBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition cursor-pointer">
+          Accedi
+        </button>
+
+        <button id="logoutBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer">
+          Esci
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenuto Principale -->
+  <main class="max-w-[96rem] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5 flex-1">
+
+    <!-- Box Messaggi di Errore -->
+    <section id="errorBox" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-5 text-rose-900 space-y-3">
+      <div class="flex items-start gap-3">
+        <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <div class="flex-1 space-y-1">
+          <h3 id="errorTitle" class="text-sm font-semibold text-rose-900">Errore di caricamento</h3>
+          <p id="errorMessage" class="text-xs sm:text-sm text-rose-800"></p>
+        </div>
+      </div>
+
+      <div id="sqlHintContainer" class="hidden bg-slate-900 text-slate-100 rounded-xl p-4 text-xs font-mono space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Permessi richiesti su Supabase:</span>
+          <button type="button" id="copySqlBtn" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-sans transition cursor-pointer">
+            Copia SQL
+          </button>
+        </div>
+        <pre id="sqlHintCode" class="overflow-x-auto text-emerald-300 leading-relaxed">GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public."CICC_Tbl_Dati_Turnistica", public."CICC_Tbl_Dati_Archivio_anagrafico", public."CICC_Tbl_Dati_Dipendente", public."CICC_Tbl_Impostazioni_Reparto" TO anon, authenticated;</pre>
+      </div>
+    </section>
+
+    <!-- Contenitore Dashboard -->
+    <div id="dashboardContent" class="hidden space-y-5">
+
+      <!-- Schede Riepilogative (KPI) -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Reparto Trasmesso</p>
+            <p id="kpiDeptName" class="text-base sm:text-lg font-bold text-indigo-700 mt-1 truncate max-w-[210px]">—</p>
+            <p id="kpiDeptSub" class="text-xs text-slate-500 mt-0.5">IDReparto: —</p>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Periodo Trasmesso</p>
+            <p id="kpiMonthLabel" class="text-base sm:text-lg font-bold text-slate-900 mt-1 capitalize">—</p>
+            <p id="kpiDaysCount" class="text-xs text-slate-500 mt-0.5">0 giorni nel mese</p>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Personale in Griglia</p>
+            <p id="kpiEmployeesCount" class="text-2xl font-bold text-slate-900 mt-0.5">0</p>
+            <p id="kpiEmployeesSub" class="text-xs text-slate-500 mt-0.5">Dipendenti nel perimetro</p>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Turni Assegnati</p>
+            <p id="kpiShiftsCount" class="text-2xl font-bold text-sky-600 mt-0.5">0</p>
+            <p id="kpiShiftsSub" class="text-xs text-slate-500 mt-0.5">Celle valorizzate nel mese</p>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Barra Stato Dati Trasmessi (sola lettura, senza campi filtro) -->
+      <section class="bg-white rounded-2xl border border-slate-200 px-5 py-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-600">
+        <div id="transmittedSummary" class="font-medium text-slate-700">In attesa dei dati trasmessi...</div>
+        <div id="loadTimingText" class="text-slate-400 font-mono"></div>
+      </section>
+
+      <!-- Matrice Turni Mensile -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div id="loadingState" class="hidden p-12 text-center space-y-3">
+          <div class="inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin"></div>
+          <p id="loadingText" class="text-sm font-medium text-slate-600">Caricamento dati trasmessi in corso...</p>
+        </div>
+
+        <div id="emptyState" class="hidden p-12 text-center space-y-2">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <h3 id="emptyTitle" class="text-base font-semibold text-slate-900">Nessun dato di turnistica trovato</h3>
+          <p id="emptySubtitle" class="text-sm text-slate-500 max-w-md mx-auto">
+            Non risultano dipendenti o turni nel perimetro trasmesso.
+          </p>
+        </div>
+
+        <div id="matrixWrapper" class="hidden overflow-x-auto matrix-scroll">
+          <table class="min-w-full border-collapse text-left">
+            <thead id="matrixThead" class="bg-slate-50 border-b border-slate-200 select-none"></thead>
+            <tbody id="matrixTbody" class="divide-y divide-slate-100 bg-white text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Schermata di Attesa Login -->
+    <section id="loginGateCard" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-10 text-center space-y-4 max-w-lg mx-auto my-8">
+      <div class="w-14 h-14 rounded-2xl bg-brand-50 text-brand-600 mx-auto flex items-center justify-center">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </div>
+      <div class="space-y-1">
+        <h2 class="text-lg font-bold text-slate-900">Accesso Riservato</h2>
+        <p class="text-sm text-slate-500">Sessione non rilevata. Effettua il login per consultare la turnistica.</p>
+      </div>
+      <div class="flex items-center justify-center gap-3 pt-1">
+        <button id="gateLoginBtn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium shadow-sm transition cursor-pointer">
+          Accedi ora
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modale Login -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-5">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700 mb-1">Archivio Anagrafico</span>
+          <h3 class="text-lg font-bold text-slate-900">Login Utente</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Account: prima lettera del nome + punto + cognome (es. <span class="font-mono">m.rossi</span>)</p>
+        </div>
+        <button type="button" id="closeLoginModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="loginAccountInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Account</label>
+          <input type="text" id="loginAccountInput" required autocomplete="username" placeholder="es. m.rossi" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label for="loginPasswordInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Password</label>
+          <input type="password" id="loginPasswordInput" required autocomplete="current-password" placeholder="Inserisci password" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div id="loginErrorBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700">
+          Credenziali non valide.
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelLoginBtn" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium transition cursor-pointer">Annulla</button>
+          <button type="submit" id="submitLoginBtn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium shadow-sm transition cursor-pointer">Accedi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale Modifica Cella Turno -->
+  <div id="shiftCellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="cellModalTitle" class="text-base font-bold text-slate-900">Modifica Turno</h3>
+          <p id="cellModalSubtitle" class="text-xs text-slate-500 mt-0.5">—</p>
+        </div>
+        <button type="button" id="closeCellModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="shiftCellForm" class="space-y-4">
+        <div>
+          <label for="cellShiftCodeInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            Codice / Valore Turno
+          </label>
+          <input
+            type="text"
+            id="cellShiftCodeInput"
+            placeholder="es. M, P, N, R, F, 1, 2... (vuoto per rimuovere)"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          />
+        </div>
+        <div>
+          <label for="cellShiftNoteInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            Nota Turno (opzionale)
+          </label>
+          <input
+            type="text"
+            id="cellShiftNoteInput"
+            placeholder="Eventuale annotazione..."
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          />
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="clearCellShiftBtn" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer">
+            Svuota cella
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="cancelCellModalBtn" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium transition cursor-pointer">Annulla</button>
+            <button type="submit" id="saveCellShiftBtn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium shadow-sm transition cursor-pointer">Salva</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg">
+    Messaggio
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://iruibthbogiktggdzrjh.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_ZDcIzD4liZx6m3rMrSQdMw_RdKEE4Zy';
+
+    const SESSION_USER_KEY = 'cicc_logged_user_v1';
+    const SHARED_AUTH_KEY = 'cicc_shared_auth_v1';
+    const SHARED_DEMO_KEY = 'cicc_shared_demo_v1';
+    const SHARED_DEPT_KEY = 'cicc_selected_reparto_v1';
+    const SHARED_MONTH_KEY = 'cicc_selected_mese_v1';
+
+    const state = {
+      currentUser: null,
+      isDemo: false,
+      inheritedFromUrlOrStorage: false,
+      transmittedDept: 'ALL', // 'ALL' | 'NONE' | idReparto
+      transmittedMonth: '',   // 'YYYY-MM'
+      departmentObj: null,
+      employees: [],
+      shifts: [],
+      editingCell: null
+    };
+
+    const els = {
+      inheritedContextPill: document.getElementById('inheritedContextPill'),
+      userBadge: document.getElementById('userBadge'),
+      userBadgeText: document.getElementById('userBadgeText'),
+      connectionBadge: document.getElementById('connectionBadge'),
+      connectionDot: document.getElementById('connectionDot'),
+      connectionText: document.getElementById('connectionText'),
+      openLoginBtn: document.getElementById('openLoginBtn'),
+      logoutBtn: document.getElementById('logoutBtn'),
+      errorBox: document.getElementById('errorBox'),
+      errorTitle: document.getElementById('errorTitle'),
+      errorMessage: document.getElementById('errorMessage'),
+      sqlHintContainer: document.getElementById('sqlHintContainer'),
+      copySqlBtn: document.getElementById('copySqlBtn'),
+      sqlHintCode: document.getElementById('sqlHintCode'),
+      dashboardContent: document.getElementById('dashboardContent'),
+      loginGateCard: document.getElementById('loginGateCard'),
+      gateLoginBtn: document.getElementById('gateLoginBtn'),
+      kpiDeptName: document.getElementById('kpiDeptName'),
+      kpiDeptSub: document.getElementById('kpiDeptSub'),
+      kpiMonthLabel: document.getElementById('kpiMonthLabel'),
+      kpiDaysCount: document.getElementById('kpiDaysCount'),
+      kpiEmployeesCount: document.getElementById('kpiEmployeesCount'),
+      kpiEmployeesSub: document.getElementById('kpiEmployeesSub'),
+      kpiShiftsCount: document.getElementById('kpiShiftsCount'),
+      kpiShiftsSub: document.getElementById('kpiShiftsSub'),
+      transmittedSummary: document.getElementById('transmittedSummary'),
+      loadTimingText: document.getElementById('loadTimingText'),
+      refreshDataBtn: document.getElementById('refreshDataBtn'),
+      loadingState: document.getElementById('loadingState'),
+      loadingText: document.getElementById('loadingText'),
+      emptyState: document.getElementById('emptyState'),
+      emptyTitle: document.getElementById('emptyTitle'),
+      emptySubtitle: document.getElementById('emptySubtitle'),
+      matrixWrapper: document.getElementById('matrixWrapper'),
+      matrixThead: document.getElementById('matrixThead'),
+      matrixTbody: document.getElementById('matrixTbody'),
+      loginModal: document.getElementById('loginModal'),
+      loginForm: document.getElementById('loginForm'),
+      loginAccountInput: document.getElementById('loginAccountInput'),
+      loginPasswordInput: document.getElementById('loginPasswordInput'),
+      loginErrorBox: document.getElementById('loginErrorBox'),
+      closeLoginModalBtn: document.getElementById('closeLoginModalBtn'),
+      cancelLoginBtn: document.getElementById('cancelLoginBtn'),
+      submitLoginBtn: document.getElementById('submitLoginBtn'),
+      shiftCellModal: document.getElementById('shiftCellModal'),
+      cellModalTitle: document.getElementById('cellModalTitle'),
+      cellModalSubtitle: document.getElementById('cellModalSubtitle'),
+      shiftCellForm: document.getElementById('shiftCellForm'),
+      cellShiftCodeInput: document.getElementById('cellShiftCodeInput'),
+      cellShiftNoteInput: document.getElementById('cellShiftNoteInput'),
+      clearCellShiftBtn: document.getElementById('clearCellShiftBtn'),
+      closeCellModalBtn: document.getElementById('closeCellModalBtn'),
+      cancelCellModalBtn: document.getElementById('cancelCellModalBtn'),
+      saveCellShiftBtn: document.getElementById('saveCellShiftBtn'),
+      toast: document.getElementById('toast')
+    };
+
+    function readInheritedContext() {
+      const params = new URLSearchParams(window.location.search);
+
+      let inheritedUser = null;
+      const authParam = params.get('auth');
+      if (authParam) {
+        try {
+          const decoded = JSON.parse(decodeURIComponent(escape(atob(authParam))));
+          if (decoded && decoded.account) {
+            inheritedUser = decoded;
+            state.inheritedFromUrlOrStorage = true;
+          }
+        } catch (e) {}
+      }
+
+      if (!inheritedUser) {
+        for (const key of [SHARED_AUTH_KEY, SESSION_USER_KEY]) {
+          try {
+            const raw = localStorage.getItem(key) || sessionStorage.getItem(key);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && parsed.account) {
+                inheritedUser = parsed;
+                state.inheritedFromUrlOrStorage = true;
+                break;
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
+      let inheritedDemo = false;
+      if (params.get('demo') === '1') {
+        inheritedDemo = true;
+        state.inheritedFromUrlOrStorage = true;
+      } else {
+        try {
+          if (localStorage.getItem(SHARED_DEMO_KEY) === '1') {
+            inheritedDemo = true;
+            state.inheritedFromUrlOrStorage = true;
+          }
+        } catch (e) {}
+      }
+
+      let inheritedDept = 'ALL';
+      const deptParam = params.get('reparto');
+      if (deptParam && deptParam.trim() !== '') {
+        inheritedDept = deptParam.trim();
+        state.inheritedFromUrlOrStorage = true;
+      } else {
+        try {
+          const storedDept = sessionStorage.getItem(SHARED_DEPT_KEY) || localStorage.getItem(SHARED_DEPT_KEY);
+          if (storedDept && storedDept.trim() !== '') {
+            inheritedDept = storedDept.trim();
+            state.inheritedFromUrlOrStorage = true;
+          }
+        } catch (e) {}
+      }
+
+      let inheritedMonth = '';
+      const monthParam = params.get('mese');
+      if (monthParam && /^\d{4}-\d{2}$/.test(monthParam.trim())) {
+        inheritedMonth = monthParam.trim();
+        state.inheritedFromUrlOrStorage = true;
+      } else {
+        try {
+          const storedMonth = sessionStorage.getItem(SHARED_MONTH_KEY) || localStorage.getItem(SHARED_MONTH_KEY);
+          if (storedMonth && /^\d{4}-\d{2}$/.test(storedMonth.trim())) {
+            inheritedMonth = storedMonth.trim();
+            state.inheritedFromUrlOrStorage = true;
+          }
+        } catch (e) {}
+      }
+
+      if (!inheritedMonth) {
+        inheritedMonth = new Date().toISOString().slice(0, 7);
+      }
+
+      return { inheritedUser, inheritedDemo, inheritedDept, inheritedMonth };
+    }
+
+    function normalizeSupabaseBaseUrl(rawUrl) {
+      return String(rawUrl || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        els.toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    function setConnectionStatus(mode, label) {
+      els.connectionText.textContent = label;
+      els.connectionBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border';
+      els.connectionDot.className = 'w-2 h-2 rounded-full';
+
+      if (mode === 'connected') {
+        els.connectionBadge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+        els.connectionDot.classList.add('bg-emerald-500');
+      } else if (mode === 'demo') {
+        els.connectionBadge.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+        els.connectionDot.classList.add('bg-amber-500');
+      } else if (mode === 'error') {
+        els.connectionBadge.classList.add('bg-rose-50', 'text-rose-700', 'border-rose-200');
+        els.connectionDot.classList.add('bg-rose-500');
+      } else {
+        els.connectionBadge.classList.add('bg-slate-100', 'text-slate-600', 'border-slate-200');
+        els.connectionDot.classList.add('bg-slate-400');
+      }
+    }
+
+    function showError(title, message, showSqlHint = false) {
+      els.errorTitle.textContent = title;
+      els.errorMessage.textContent = message;
+      els.errorBox.classList.remove('hidden');
+      els.sqlHintContainer.classList.toggle('hidden', !showSqlHint);
+    }
+
+    function hideError() {
+      els.errorBox.classList.add('hidden');
+      els.sqlHintContainer.classList.add('hidden');
+    }
+
+    function setLoading(isLoading, message = 'Caricamento dati trasmessi in corso...') {
+      if (isLoading) {
+        els.loadingText.textContent = message;
+        els.loadingState.classList.remove('hidden');
+        els.emptyState.classList.add('hidden');
+        els.matrixWrapper.classList.add('hidden');
+      } else {
+        els.loadingState.classList.add('hidden');
+      }
+    }
+
+    function getDepartmentLabel(deptObj, fallbackId) {
+      if (!deptObj && (fallbackId === null || fallbackId === undefined || fallbackId === '')) {
+        return 'Nessun reparto assegnato';
+      }
+      if (!deptObj) return `Reparto #${fallbackId}`;
+      const keys = ['NomeReparto', 'nomereparto', 'NOMEREPARTO', 'Reparto', 'reparto', 'Descrizione', 'Nome', 'Contatore'];
+      for (const k of keys) {
+        if (deptObj[k] !== null && deptObj[k] !== undefined && String(deptObj[k]).trim() !== '') {
+          return String(deptObj[k]).trim();
+        }
+      }
+      return `Reparto #${deptObj.ID ?? fallbackId ?? '?'}`;
+    }
+
+    function getEmployeeName(empRow) {
+      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || null;
+      if (!arch) {
+        return empRow?.IDArchivio ? `Dipendente #${empRow.IDArchivio}` : `Record #${empRow?.IDDipendente ?? '?'}`;
+      }
+      const cognome = String(arch.Cognome ?? arch.COGNOME ?? arch.cognome ?? '').trim();
+      const nome = String(arch.Nome ?? arch.NOME ?? arch.nome ?? '').trim();
+      const nominativo = String(arch.Nominativo ?? arch.NOMINATIVO ?? arch.Dipendente ?? '').trim();
+      if (cognome || nome) return `${cognome} ${nome}`.trim();
+      if (nominativo) return nominativo;
+      return `Dipendente #${empRow.IDArchivio ?? empRow.IDDipendente}`;
+    }
+
+    function getEmployeeSubtitle(empRow) {
+      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || null;
+      const mat = arch?.Matricola ?? arch?.Codice ?? '';
+      const idDip = empRow?.IDDipendente ?? '—';
+      return mat ? `ID: ${idDip} • ${mat}` : `ID: ${idDip}`;
+    }
+
+    function getShiftEmployeeId(shiftRow) {
+      return shiftRow.IDDipendente ?? shiftRow.iddipendente ?? shiftRow.ID_Dipendente ?? null;
+    }
+
+    function getShiftDateIso(shiftRow) {
+      const raw = shiftRow.Data ?? shiftRow.data ?? shiftRow.Giorno ?? shiftRow.giorno ?? shiftRow.DataTurno ?? null;
+      if (!raw) return null;
+      const str = String(raw).trim();
+      const match = str.match(/^(\d{4}-\d{2}-\d{2})/);
+      if (match) return match[1];
+      const d = new Date(str);
+      if (Number.isNaN(d.getTime())) return null;
+      return d.toISOString().slice(0, 10);
+    }
+
+    function getShiftCode(shiftRow) {
+      const val = shiftRow.Turno ?? shiftRow.turno ?? shiftRow.CodiceTurno ?? shiftRow.Sigla ?? shiftRow.Valore ?? '';
+      return val === null || val === undefined ? '' : String(val).trim();
+    }
+
+    function getShiftNote(shiftRow) {
+      const val = shiftRow.Note ?? shiftRow.note ?? shiftRow.Annotazioni ?? '';
+      return val === null || val === undefined ? '' : String(val).trim();
+    }
+
+    function getShiftPrimaryKey(shiftRow) {
+      return shiftRow.ID ?? shiftRow.id ?? shiftRow.IDTurnistica ?? shiftRow.idturnistica ?? null;
+    }
+
+    function getMonthDays(monthYearStr) {
+      const valid = /^\d{4}-\d{2}$/.test(monthYearStr || '')
+        ? monthYearStr
+        : new Date().toISOString().slice(0, 7);
+      const [yStr, mStr] = valid.split('-');
+      const year = Number(yStr);
+      const monthIndex = Number(mStr) - 1;
+      const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+      const weekdayShort = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+
+      const days = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(year, monthIndex, d);
+        const mm = String(monthIndex + 1).padStart(2, '0');
+        const dd = String(d).padStart(2, '0');
+        const iso = `${year}-${mm}-${dd}`;
+        const dow = dt.getDay();
+        days.push({
+          day: d,
+          iso,
+          dow,
+          weekday: weekdayShort[dow],
+          isWeekend: dow === 0 || dow === 6,
+          isSunday: dow === 0
+        });
+      }
+      const firstIso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-01`;
+      const lastIso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
+      return { year, monthIndex, monthStr: valid, days, firstIso, lastIso };
+    }
+
+    function isEmployeeActiveInMonth(empRow, monthYearStr) {
+      if (!monthYearStr) return true;
+      const [yStr, mStr] = monthYearStr.split('-');
+      const year = Number(yStr);
+      const month = Number(mStr);
+      const monthStart = new Date(year, month - 1, 1, 0, 0, 0, 0);
+      const monthEnd = new Date(year, month, 0, 23, 59, 59, 999);
+
+      const start = empRow.DA ? new Date(empRow.DA) : null;
+      const end = empRow.AL ? new Date(empRow.AL) : null;
+
+      if (start && !Number.isNaN(start.getTime())) {
+        start.setHours(0, 0, 0, 0);
+        if (start > monthEnd) return false;
+      }
+      if (end && !Number.isNaN(end.getTime())) {
+        end.setHours(23, 59, 59, 999);
+        if (end < monthStart) return false;
+      }
+      return true;
+    }
+
+    function getShiftBadgeClass(code) {
+      const c = String(code || '').trim().toUpperCase();
+      if (!c) return 'bg-slate-50 text-slate-400 border-slate-200/80 hover:bg-brand-50 hover:border-brand-300';
+      if (['R', 'RIP', 'SM', 'S'].includes(c)) return 'bg-amber-50 text-amber-800 border-amber-300';
+      if (['F', 'FER', 'FE'].includes(c)) return 'bg-emerald-50 text-emerald-800 border-emerald-300';
+      if (['M', '1'].includes(c)) return 'bg-sky-50 text-sky-800 border-sky-300';
+      if (['P', '2'].includes(c)) return 'bg-indigo-50 text-indigo-800 border-indigo-300';
+      if (['N', '3'].includes(c)) return 'bg-purple-50 text-purple-800 border-purple-300';
+      return 'bg-brand-50 text-brand-800 border-brand-300';
+    }
+
+    // =========================================================================
+    // AUTENTICAZIONE
+    // =========================================================================
+
+    function normalizeAccountPart(str) {
+      return String(str || '')
+        .trim()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+    }
+
+    async function verifyLoginViaRpc(accountInput, passwordInput) {
+      const normalizedAccount = normalizeAccountPart(accountInput);
+      const inputPassword = String(passwordInput ?? '');
+      if (!normalizedAccount || !inputPassword) return null;
+
+      if (state.isDemo) {
+        return inputPassword === 'password123'
+          ? { account: normalizedAccount, fullName: normalizedAccount }
+          : null;
+      }
+
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const res = await fetch(`${baseUrl}/rest/v1/rpc/cicc_verifica_login`, {
+        method: 'POST',
+        headers: {
+          'apikey': apiKey,
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({ p_account: normalizedAccount, p_password: inputPassword })
+      });
+
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody?.message || `Errore RPC (${res.status}) durante il login.`);
+      }
+
+      const data = await res.json();
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row || !row.ok) return null;
+
+      const acc = String(row.account || normalizedAccount).trim();
+      const cognome = String(row.cognome || '').trim();
+      const nome = String(row.nome || '').trim();
+      return { account: acc, fullName: `${cognome} ${nome}`.trim() || acc };
+    }
+
+    function setLoggedUser(userObj) {
+      state.currentUser = userObj || null;
+      if (state.currentUser) {
+        try {
+          const raw = JSON.stringify(state.currentUser);
+          sessionStorage.setItem(SESSION_USER_KEY, raw);
+          localStorage.setItem(SESSION_USER_KEY, raw);
+          localStorage.setItem(SHARED_AUTH_KEY, raw);
+        } catch (e) {}
+
+        els.userBadgeText.textContent = `${state.currentUser.fullName} (${state.currentUser.account})`;
+        els.userBadge.classList.remove('hidden');
+        els.openLoginBtn.classList.add('hidden');
+        els.logoutBtn.classList.remove('hidden');
+        els.loginGateCard.classList.add('hidden');
+        els.dashboardContent.classList.remove('hidden');
+      } else {
+        try {
+          sessionStorage.removeItem(SESSION_USER_KEY);
+          localStorage.removeItem(SESSION_USER_KEY);
+          localStorage.removeItem(SHARED_AUTH_KEY);
+        } catch (e) {}
+
+        els.userBadge.classList.add('hidden');
+        els.openLoginBtn.classList.remove('hidden');
+        els.logoutBtn.classList.add('hidden');
+        els.dashboardContent.classList.add('hidden');
+        els.loginGateCard.classList.remove('hidden');
+      }
+    }
+
+    function openLoginModal() {
+      els.loginErrorBox.classList.add('hidden');
+      els.loginForm.reset();
+      els.loginModal.classList.remove('hidden');
+      setTimeout(() => els.loginAccountInput.focus(), 50);
+    }
+
+    function closeLoginModal() {
+      els.loginModal.classList.add('hidden');
+      els.loginErrorBox.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // CARICAMENTO OTTIMIZZATO DEI SOLI DATI TRASMESSI
+    // =========================================================================
+
+    async function fetchPaginated(baseUrl, apiKey, tableName, queryParams) {
+      const pageSize = 1000;
+      let from = 0;
+      let rows = [];
+
+      while (true) {
+        const to = from + pageSize - 1;
+        const url = `${baseUrl}/rest/v1/${tableName}?${queryParams}`;
+        const res = await fetch(url, {
+          headers: {
+            'apikey': apiKey,
+            'Authorization': `Bearer ${apiKey}`,
+            'Accept': 'application/json',
+            'Range-Unit': 'items',
+            'Range': `${from}-${to}`
+          }
+        });
+
+        if (res.status === 416) break;
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw { status: res.status, body: errBody, table: tableName };
+        }
+
+        const chunk = await res.json();
+        if (!Array.isArray(chunk) || chunk.length === 0) break;
+        rows = rows.concat(chunk);
+        if (chunk.length < pageSize) break;
+        from += pageSize;
+      }
+
+      return rows;
+    }
+
+    async function loadTransmittedDataFromSupabase() {
+      const t0 = performance.now();
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+
+      hideError();
+      setLoading(true, 'Caricamento rapido dati trasmessi...');
+      state.isDemo = false;
+
+      const deptFilter = state.transmittedDept;
+      const { monthStr, firstIso, lastIso } = getMonthDays(state.transmittedMonth);
+
+      try {
+        // 1. Reparto (solo se trasmesso un ID specifico)
+        let deptPromise = Promise.resolve(null);
+        if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
+          deptPromise = fetchPaginated(
+            baseUrl,
+            apiKey,
+            'CICC_Tbl_Impostazioni_Reparto',
+            `select=*&ID=eq.${encodeURIComponent(deptFilter)}`
+          ).then(arr => arr[0] || null);
+        }
+
+        // 2. Dipendenti filtrati già a livello di query per reparto trasmesso
+        let empQuery = 'select=IDDipendente,IDReparto,IDArchivio,DA,AL,Visibile,CICC_Tbl_Dati_Archivio_anagrafico(Cognome,Nome,Nominativo,Matricola,Codice)&order=IDDipendente.asc';
+        if (deptFilter === 'NONE') {
+          empQuery += '&IDReparto=is.null';
+        } else if (deptFilter !== 'ALL') {
+          empQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
+        }
+
+        // 3. Turnistica filtrata già per intervallo date del mese trasmesso
+        const shiftQuery = `select=*&Data=gte.${firstIso}&Data=lte.${lastIso}&order=Data.asc`;
+
+        const [deptObj, rawEmployees, rawShifts] = await Promise.all([
+          deptPromise,
+          fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Dipendente', empQuery),
+          fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', shiftQuery)
+        ]);
+
+        // Filtra dipendenti visibili e attivi nel mese trasmesso
+        const filteredEmployees = rawEmployees.filter(emp => {
+          const isVis = emp.Visibile === undefined || emp.Visibile === null || emp.Visibile === 1 || emp.Visibile === true || emp.Visibile === -1;
+          return isVis && isEmployeeActiveInMonth(emp, monthStr);
+        });
+
+        // Filtra turni solo per i dipendenti presenti nel perimetro trasmesso
+        const allowedEmpIds = new Set(filteredEmployees.map(e => String(e.IDDipendente)));
+        const filteredShifts = rawShifts.filter(s => {
+          const idDip = getShiftEmployeeId(s);
+          return idDip !== null && allowedEmpIds.has(String(idDip));
+        });
+
+        state.departmentObj = deptObj;
+        state.employees = filteredEmployees;
+        state.shifts = filteredShifts;
+
+        renderMatrix();
+        const elapsedMs = Math.round(performance.now() - t0);
+        els.loadTimingText.textContent = `Caricato in ${elapsedMs} ms`;
+        setConnectionStatus('connected', `Connesso • ${filteredShifts.length} turni`);
+      } catch (err) {
+        setLoading(false);
+        setConnectionStatus('error', 'Errore connessione');
+        const code = err?.body?.code || '';
+        const msg = err?.body?.message || err?.message || 'Errore durante il caricamento da Supabase.';
+        const isPermErr = err?.status === 401 || err?.status === 403 || code === '42501';
+        showError(`Errore Supabase (${err?.status || 'Rete'}) su ${err?.table || 'API'}`, `${msg}${code ? ` [${code}]` : ''}`, isPermErr);
+      }
+    }
+
+    function loadDemoTransmittedData() {
+      const t0 = performance.now();
+      hideError();
+      state.isDemo = true;
+
+      const deptFilter = state.transmittedDept;
+      const { monthStr, days } = getMonthDays(state.transmittedMonth);
+
+      const allDemoDepts = [
+        { ID: 1, NomeReparto: 'Produzione Linea A' },
+        { ID: 2, NomeReparto: 'Logistica e Magazzino' }
+      ];
+
+      state.departmentObj = (deptFilter !== 'ALL' && deptFilter !== 'NONE')
+        ? (allDemoDepts.find(d => String(d.ID) === String(deptFilter)) || { ID: deptFilter, NomeReparto: `Reparto #${deptFilter}` })
+        : null;
+
+      const allDemoEmployees = [
+        {
+          IDDipendente: 101,
+          IDReparto: 1,
+          IDArchivio: 50101,
+          DA: '2026-01-01',
+          AL: '2027-12-31',
+          Visibile: 1,
+          CICC_Tbl_Dati_Archivio_anagrafico: { Cognome: 'Rossi', Nome: 'Marco', Matricola: 'MAT-104' }
+        },
+        {
+          IDDipendente: 102,
+          IDReparto: 1,
+          IDArchivio: 50102,
+          DA: '2026-01-01',
+          AL: null,
+          Visibile: 1,
+          CICC_Tbl_Dati_Archivio_anagrafico: { Cognome: 'Bianchi', Nome: 'Elena', Matricola: 'MAT-118' }
+        },
+        {
+          IDDipendente: 103,
+          IDReparto: 2,
+          IDArchivio: 50108,
+          DA: '2026-01-01',
+          AL: null,
+          Visibile: 1,
+          CICC_Tbl_Dati_Archivio_anagrafico: { Cognome: 'Furlan', Nome: 'Luca', Matricola: 'MAT-209' }
+        }
+      ];
+
+      state.employees = allDemoEmployees.filter(emp => {
+        if (deptFilter === 'NONE') return emp.IDReparto === null || emp.IDReparto === undefined;
+        if (deptFilter !== 'ALL') return String(emp.IDReparto) === String(deptFilter);
+        return isEmployeeActiveInMonth(emp, monthStr);
+      });
+
+      const patternA = ['M', 'M', 'P', 'P', 'N', 'R', 'R'];
+      const generatedShifts = [];
+      let idCounter = 1;
+
+      for (const emp of state.employees) {
+        days.forEach((dInfo, idx) => {
+          generatedShifts.push({
+            ID: idCounter++,
+            IDDipendente: emp.IDDipendente,
+            Data: dInfo.iso,
+            Turno: patternA[(idx + emp.IDDipendente) % patternA.length],
+            Note: ''
+          });
+        });
+      }
+
+      state.shifts = generatedShifts;
+      renderMatrix();
+      const elapsedMs = Math.round(performance.now() - t0);
+      els.loadTimingText.textContent = `Demo in ${elapsedMs} ms`;
+      setConnectionStatus('demo', 'Modalità Demo attiva');
+    }
+
+    // =========================================================================
+    // RENDERING MATRICE MENSILE (SOLO DATI TRASMESSI)
+    // =========================================================================
+
+    function renderMatrix() {
+      setLoading(false);
+      if (!state.currentUser) return;
+
+      const deptFilter = state.transmittedDept;
+      const { year, monthIndex, days } = getMonthDays(state.transmittedMonth);
+      const monthLabel = new Date(year, monthIndex, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+
+      if (deptFilter === 'ALL') {
+        els.kpiDeptName.textContent = 'Tutti i reparti';
+        els.kpiDeptSub.textContent = 'IDReparto: Tutti';
+      } else if (deptFilter === 'NONE') {
+        els.kpiDeptName.textContent = 'Senza reparto assegnato';
+        els.kpiDeptSub.textContent = 'IDReparto: NULL';
+      } else {
+        els.kpiDeptName.textContent = getDepartmentLabel(state.departmentObj, deptFilter);
+        els.kpiDeptSub.textContent = `IDReparto: ${deptFilter}`;
+      }
+
+      els.kpiMonthLabel.textContent = monthLabel;
+      els.kpiDaysCount.textContent = `${days.length} giorni nel mese`;
+
+      const shiftMap = new Map();
+      const daySet = new Set(days.map(d => d.iso));
+      const empIdSet = new Set(state.employees.map(e => String(e.IDDipendente)));
+      let assignedShiftsCount = 0;
+
+      for (const s of state.shifts) {
+        const idDip = getShiftEmployeeId(s);
+        const iso = getShiftDateIso(s);
+        if (idDip === null || !iso || !daySet.has(iso)) continue;
+        shiftMap.set(`${String(idDip)}_${iso}`, s);
+        if (empIdSet.has(String(idDip)) && getShiftCode(s)) {
+          assignedShiftsCount++;
+        }
+      }
+
+      const sortedEmployees = [...state.employees].sort((a, b) =>
+        getEmployeeName(a).localeCompare(getEmployeeName(b), 'it')
+      );
+
+      els.kpiEmployeesCount.textContent = sortedEmployees.length;
+      els.kpiEmployeesSub.textContent = `Nel perimetro trasmesso`;
+      els.kpiShiftsCount.textContent = assignedShiftsCount;
+      els.kpiShiftsSub.textContent = `Turni valorizzati in ${monthLabel}`;
+
+      els.transmittedSummary.textContent = `Perimetro trasmesso • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel}`;
+
+      if (sortedEmployees.length === 0) {
+        els.matrixWrapper.classList.add('hidden');
+        els.emptyState.classList.remove('hidden');
+        els.emptyTitle.textContent = 'Nessun dipendente nel perimetro trasmesso';
+        els.emptySubtitle.textContent = 'Non risultano dipendenti attivi per il reparto e il mese trasmessi.';
+        return;
+      }
+
+      els.emptyState.classList.add('hidden');
+      els.matrixWrapper.classList.remove('hidden');
+
+      els.matrixThead.innerHTML = `
+        <tr>
+          <th scope="col" class="sticky left-0 z-20 bg-slate-100 px-4 py-3 text-xs font-semibold text-slate-700 uppercase tracking-wider min-w-[220px] border-r border-slate-200 sticky-col-shadow">
+            Dipendente
+          </th>
+          ${days.map(d => {
+            const weekendCls = d.isSunday
+              ? 'bg-rose-50/90 text-rose-700'
+              : (d.isWeekend ? 'bg-amber-50/70 text-amber-800' : 'text-slate-700');
+            return `
+              <th scope="col" class="px-1.5 py-2 text-center border-r border-slate-200/80 min-w-[46px] ${weekendCls}">
+                <div class="text-[10px] font-medium uppercase leading-none">${escapeHtml(d.weekday)}</div>
+                <div class="text-xs font-bold mt-1 leading-none">${d.day}</div>
+              </th>
+            `;
+          }).join('')}
+          <th scope="col" class="px-3 py-3 text-center text-xs font-semibold text-slate-700 uppercase tracking-wider min-w-[68px] bg-slate-100">
+            Tot.
+          </th>
+        </tr>
+      `;
+
+      els.matrixTbody.innerHTML = sortedEmployees.map(emp => {
+        const idDip = emp.IDDipendente;
+        const empName = getEmployeeName(emp);
+        const empSub = getEmployeeSubtitle(emp);
+        let rowShiftTotal = 0;
+
+        const cellsHtml = days.map(d => {
+          const shiftRow = shiftMap.get(`${String(idDip)}_${d.iso}`) || null;
+          const code = shiftRow ? getShiftCode(shiftRow) : '';
+          const note = shiftRow ? getShiftNote(shiftRow) : '';
+          if (code) rowShiftTotal++;
+
+          const badgeCls = getShiftBadgeClass(code);
+          const colBg = d.isSunday ? 'bg-rose-50/35' : (d.isWeekend ? 'bg-amber-50/25' : '');
+          const titleAttr = `${empName} • ${d.iso}${code ? ` • Turno: ${code}` : ' • Nessun turno'}${note ? ` (${note})` : ''} — Clicca per modificare`;
+
+          return `
+            <td class="p-1 text-center border-r border-slate-100 ${colBg}">
+              <button
+                type="button"
+                data-emp-id="${escapeHtml(idDip)}"
+                data-iso-date="${escapeHtml(d.iso)}"
+                title="${escapeHtml(titleAttr)}"
+                class="w-9 h-8 rounded-lg border text-[11px] font-bold inline-flex items-center justify-center transition cursor-pointer ${badgeCls}"
+              >
+                ${code ? escapeHtml(code) : '·'}
+              </button>
+            </td>
+          `;
+        }).join('');
+
+        return `
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="sticky left-0 z-10 bg-white px-4 py-2.5 border-r border-slate-200 sticky-col-shadow">
+              <div class="font-semibold text-slate-900 text-xs truncate max-w-[195px]" title="${escapeHtml(empName)}">${escapeHtml(empName)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(empSub)}</div>
+            </td>
+            ${cellsHtml}
+            <td class="px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70">
+              ${rowShiftTotal}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // MODIFICA E SALVATAGGIO CELLA TURNO
+    // =========================================================================
+
+    function openShiftCellModal(idDipendente, isoDate) {
+      const emp = state.employees.find(e => String(e.IDDipendente) === String(idDipendente));
+      const employeeName = emp ? getEmployeeName(emp) : `Dipendente #${idDipendente}`;
+      const existingRow = state.shifts.find(s =>
+        String(getShiftEmployeeId(s)) === String(idDipendente) && getShiftDateIso(s) === isoDate
+      ) || null;
+
+      state.editingCell = { idDipendente, isoDate, existingRow, employeeName };
+      els.cellModalTitle.textContent = employeeName;
+      els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDDipendente: ${idDipendente}`;
+      els.cellShiftCodeInput.value = existingRow ? getShiftCode(existingRow) : '';
+      els.cellShiftNoteInput.value = existingRow ? getShiftNote(existingRow) : '';
+      els.shiftCellModal.classList.remove('hidden');
+      setTimeout(() => els.cellShiftCodeInput.focus(), 40);
+    }
+
+    function closeShiftCellModal() {
+      els.shiftCellModal.classList.add('hidden');
+      state.editingCell = null;
+    }
+
+    async function persistShiftCell(newCode, newNote) {
+      if (!state.editingCell) return;
+      const { idDipendente, isoDate, existingRow } = state.editingCell;
+      const cleanCode = String(newCode || '').trim();
+      const cleanNote = String(newNote || '').trim();
+
+      if (state.isDemo) {
+        if (!cleanCode) {
+          if (existingRow) state.shifts = state.shifts.filter(s => s !== existingRow);
+        } else if (existingRow) {
+          existingRow.Turno = cleanCode;
+          existingRow.Note = cleanNote;
+        } else {
+          state.shifts.push({
+            ID: Date.now(),
+            IDDipendente: Number(idDipendente) || idDipendente,
+            Data: isoDate,
+            Turno: cleanCode,
+            Note: cleanNote
+          });
+        }
+        renderMatrix();
+        showToast('Turno aggiornato in modalità demo');
+        return;
+      }
+
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const pk = existingRow ? getShiftPrimaryKey(existingRow) : null;
+
+      const headers = {
+        'apikey': apiKey,
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Prefer': 'return=representation'
+      };
+
+      if (!cleanCode) {
+        if (existingRow && pk !== null && pk !== undefined) {
+          const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID=eq.${encodeURIComponent(pk)}`, {
+            method: 'DELETE',
+            headers
+          });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody?.message || `Errore DELETE (${res.status})`);
+          }
+        }
+        state.shifts = state.shifts.filter(s => s !== existingRow);
+        showToast('Turno rimosso');
+      } else if (existingRow && pk !== null && pk !== undefined) {
+        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID=eq.${encodeURIComponent(pk)}`, {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify({ Turno: cleanCode, Note: cleanNote || null })
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody?.message || `Errore PATCH (${res.status})`);
+        }
+        const updatedArr = await res.json();
+        const updatedRow = Array.isArray(updatedArr) && updatedArr[0] ? updatedArr[0] : { ...existingRow, Turno: cleanCode, Note: cleanNote };
+        state.shifts = state.shifts.map(s => (s === existingRow ? updatedRow : s));
+        showToast('Turno salvato');
+      } else {
+        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            IDDipendente: Number(idDipendente) || idDipendente,
+            Data: isoDate,
+            Turno: cleanCode,
+            Note: cleanNote || null
+          })
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody?.message || `Errore POST (${res.status})`);
+        }
+        const insertedArr = await res.json();
+        const insertedRow = Array.isArray(insertedArr) && insertedArr[0]
+          ? insertedArr[0]
+          : { IDDipendente: idDipendente, Data: isoDate, Turno: cleanCode, Note: cleanNote };
+        state.shifts.push(insertedRow);
+        showToast('Turno inserito');
+      }
+
+      renderMatrix();
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & AVVIO
+    // =========================================================================
+
+    els.openLoginBtn.addEventListener('click', openLoginModal);
+    els.gateLoginBtn.addEventListener('click', openLoginModal);
+    els.closeLoginModalBtn.addEventListener('click', closeLoginModal);
+    els.cancelLoginBtn.addEventListener('click', closeLoginModal);
+    els.loginModal.addEventListener('click', (e) => {
+      if (e.target === els.loginModal) closeLoginModal();
+    });
+
+    els.loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      els.submitLoginBtn.disabled = true;
+      els.submitLoginBtn.textContent = 'Verifica...';
+      els.loginErrorBox.classList.add('hidden');
+
+      try {
+        const user = await verifyLoginViaRpc(els.loginAccountInput.value, els.loginPasswordInput.value);
+        if (!user) {
+          els.loginErrorBox.textContent = 'Credenziali non valide.';
+          els.loginErrorBox.classList.remove('hidden');
+          return;
+        }
+        closeLoginModal();
+        setLoggedUser(user);
+        if (state.isDemo) loadDemoTransmittedData();
+        else await loadTransmittedDataFromSupabase();
+      } catch (err) {
+        els.loginErrorBox.textContent = err?.message || 'Errore durante il login.';
+        els.loginErrorBox.classList.remove('hidden');
+      } finally {
+        els.submitLoginBtn.disabled = false;
+        els.submitLoginBtn.textContent = 'Accedi';
+      }
+    });
+
+    els.logoutBtn.addEventListener('click', () => {
+      state.employees = [];
+      state.shifts = [];
+      setLoggedUser(null);
+      setConnectionStatus('idle', 'Disconnesso');
+      showToast('Sessione chiusa');
+    });
+
+    els.refreshDataBtn.addEventListener('click', () => {
+      if (!state.currentUser) return;
+      if (state.isDemo) loadDemoTransmittedData();
+      else loadTransmittedDataFromSupabase();
+    });
+
+    els.matrixTbody.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-emp-id][data-iso-date]');
+      if (btn) openShiftCellModal(btn.dataset.empId, btn.dataset.isoDate);
+    });
+
+    els.closeCellModalBtn.addEventListener('click', closeShiftCellModal);
+    els.cancelCellModalBtn.addEventListener('click', closeShiftCellModal);
+    els.shiftCellModal.addEventListener('click', (e) => {
+      if (e.target === els.shiftCellModal) closeShiftCellModal();
+    });
+
+    els.shiftCellForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      els.saveCellShiftBtn.disabled = true;
+      try {
+        await persistShiftCell(els.cellShiftCodeInput.value, els.cellShiftNoteInput.value);
+        closeShiftCellModal();
+      } catch (err) {
+        showToast(err?.message || 'Errore salvataggio turno');
+      } finally {
+        els.saveCellShiftBtn.disabled = false;
+      }
+    });
+
+    els.clearCellShiftBtn.addEventListener('click', async () => {
+      els.cellShiftCodeInput.value = '';
+      els.saveCellShiftBtn.disabled = true;
+      try {
+        await persistShiftCell('', els.cellShiftNoteInput.value);
+        closeShiftCellModal();
+      } catch (err) {
+        showToast(err?.message || 'Errore rimozione turno');
+      } finally {
+        els.saveCellShiftBtn.disabled = false;
+      }
+    });
+
+    els.copySqlBtn.addEventListener('click', () => {
+      navigator.clipboard?.writeText(els.sqlHintCode.textContent).catch(() => {});
+      showToast('Comando SQL copiato');
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const { inheritedUser, inheritedDemo, inheritedDept, inheritedMonth } = readInheritedContext();
+
+      state.isDemo = inheritedDemo;
+      state.transmittedDept = inheritedDept;
+      state.transmittedMonth = inheritedMonth;
+
+      if (state.inheritedFromUrlOrStorage) {
+        els.inheritedContextPill.classList.remove('hidden');
+      }
+
+      if (!inheritedUser) {
+        setLoggedUser(null);
+        setConnectionStatus('idle', 'In attesa di accesso');
+        return;
+      }
+
+      setLoggedUser(inheritedUser);
+      if (state.isDemo) {
+        loadDemoTransmittedData();
+      } else {
+        await loadTransmittedDataFromSupabase();
+      }
+    });
+  </script>
+</body>
+</html>
+```[cite: 3]
+
+---
+
+### 2. `Anagrafica_Dipendente_per_Reparto.html` ottimizzato (caricamento parallelo, indici `Map` e debounce)
+
+```html
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dipendenti per Reparto • Supabase Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Barra Superiore / Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Anagrafica Dipendenti per Reparto</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Consultazione ottimizzata da PostgreSQL / Supabase</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+        <span id="userBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700 border border-brand-200">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+          <span id="userBadgeText">Utente</span>
+        </span>
+
+        <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+          <span id="connectionDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="connectionText">Inizializzazione...</span>
+        </span>
+
+        <button id="openLoginBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition cursor-pointer">
+          Accedi
+        </button>
+
+        <button id="logoutBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer">
+          Esci
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenuto Principale -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+
+    <!-- Box Errori -->
+    <section id="errorBox" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-5 text-rose-900 space-y-3">
+      <div class="flex items-start gap-3">
+        <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <div class="flex-1 space-y-1">
+          <h3 id="errorTitle" class="text-sm font-semibold text-rose-900">Errore di caricamento</h3>
+          <p id="errorMessage" class="text-xs sm:text-sm text-rose-800"></p>
+        </div>
+      </div>
+
+      <div id="sqlHintContainer" class="hidden bg-slate-900 text-slate-100 rounded-xl p-4 text-xs font-mono space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Permessi richiesti su Supabase:</span>
+          <button type="button" id="copySqlBtn" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-sans transition cursor-pointer">
+            Copia SQL
+          </button>
+        </div>
+        <pre id="sqlHintCode" class="overflow-x-auto text-emerald-300 leading-relaxed">GRANT SELECT ON TABLE public."CICC_Tbl_Dati_Archivio_anagrafico", public."CICC_Tbl_Dati_Dipendente", public."CICC_Tbl_Impostazioni_Reparto", public."Tbl_Impostazioni_Piattaforme", public."Tbl_Impostazioni_Professione" TO anon, authenticated;</pre>
+      </div>
+    </section>
+
+    <!-- Dashboard -->
+    <div id="dashboardContent" class="hidden space-y-6">
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Dipendenti Filtrati</p>
+            <p id="kpiFiltered" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+            <p id="kpiFilteredSub" class="text-xs text-slate-500 mt-1">Su 0 totali caricati</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Attivi alla Data Odierna</p>
+            <p id="kpiActiveToday" class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-1">0</p>
+            <p class="text-xs text-slate-500 mt-1">Periodo DA - AL in corso</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Reparti Censiti</p>
+            <p id="kpiDepartments" class="text-2xl sm:text-3xl font-bold text-indigo-600 mt-1">0</p>
+            <p id="kpiSelectedDept" class="text-xs text-slate-500 mt-1 truncate max-w-[180px]">Tutti i reparti</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Barra Filtri -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+          <div class="lg:col-span-3">
+            <label for="yearFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Anno Piattaforma</label>
+            <select id="yearFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="ALL">Tutti gli anni</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-3">
+            <label for="platformFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Piattaforma</label>
+            <select id="platformFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="ALL">Tutte le piattaforme</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-3">
+            <label for="departmentSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Seleziona Reparto</label>
+            <select id="departmentSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="ALL">Tutti i reparti</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-3">
+            <label for="activityFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Attività Lavorativa</label>
+            <select id="activityFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="ALL">Tutte le professioni</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-3">
+            <label for="contractFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Contratto</label>
+            <select id="contractFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="ALL">Tutti i contratti</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-3">
+            <label for="searchInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Cerca Dipendente / Note</label>
+            <div class="relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input type="text" id="searchInput" placeholder="Nome, ID, contratto, note..." class="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+          </div>
+
+          <div class="lg:col-span-3">
+            <label for="visibilityFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Visibilità</label>
+            <select id="visibilityFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="ALL">Tutti gli stati</option>
+              <option value="VISIBLE" selected>Solo visibili</option>
+              <option value="HIDDEN">Solo nascosti</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-3">
+            <label for="activeStatusFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Stato Periodo</label>
+            <select id="activeStatusFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="ALL" selected>Tutti (Attivi e Non)</option>
+              <option value="ACTIVE">Attivo</option>
+              <option value="INACTIVE">Non attivo</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-3">
+            <label for="monthYearFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Mese / Anno</label>
+            <input type="month" id="monthYearFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
+          <div id="activeFilterSummary">Nessun filtro attivo</div>
+          <div class="flex items-center gap-3">
+            <span id="perfBadge" class="font-mono text-slate-400"></span>
+            <button type="button" id="resetSortBtn" class="text-slate-600 hover:text-slate-900 font-medium hover:underline cursor-pointer">Azzera ordinamento</button>
+            <button type="button" id="resetFiltersBtn" class="text-brand-600 hover:text-brand-700 font-medium hover:underline cursor-pointer">Reimposta filtri</button>
+            <button type="button" id="refreshDataBtn" class="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 font-medium cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Aggiorna
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Viste Rapide -->
+      <section id="quickActionsSection" class="bg-white rounded-2xl border border-slate-200 px-5 py-4 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Viste e Ricerche Rapide</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Trasmette reparto, mese e sessione attiva alla griglia turni</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="fullShiftBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-300 hover:border-brand-200 transition cursor-pointer">
+            Turno Completo
+          </button>
+          <button id="whoIsHereTodayBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-300 hover:border-emerald-200 transition cursor-pointer">
+            Chi ce oggi
+          </button>
+          <button id="searchByEmployeeBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-300 hover:border-indigo-200 transition cursor-pointer">
+            Ricerca per dipendete
+          </button>
+        </div>
+      </section>
+
+      <!-- Tabella Risultati -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div id="loadingState" class="hidden p-12 text-center space-y-3">
+          <div class="inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin"></div>
+          <p id="loadingText" class="text-sm font-medium text-slate-600">Interrogazione tabelle Supabase in corso...</p>
+        </div>
+
+        <div id="emptyState" class="p-12 text-center space-y-2">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+            </svg>
+          </div>
+          <h3 id="emptyTitle" class="text-base font-semibold text-slate-900">Nessun dato visualizzato</h3>
+          <p id="emptySubtitle" class="text-sm text-slate-500 max-w-md mx-auto">Premi <strong>Aggiorna</strong> per ricaricare i dati dal database.</p>
+        </div>
+
+        <div id="tableWrapper" class="hidden overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-left">
+            <thead class="bg-slate-50/80 select-none">
+              <tr>
+                <th scope="col" data-sort-col="employee" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
+                  <div class="inline-flex items-center gap-1.5"><span>Dipendente</span><span data-sort-indicator="employee" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span></div>
+                </th>
+                <th scope="col" data-sort-col="department" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
+                  <div class="inline-flex items-center gap-1.5"><span>Reparto</span><span data-sort-indicator="department" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span></div>
+                </th>
+                <th scope="col" data-sort-col="shift" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
+                  <div class="inline-flex items-center gap-1.5"><span>Turnazione</span><span data-sort-indicator="shift" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span></div>
+                </th>
+                <th scope="col" data-sort-col="period" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
+                  <div class="inline-flex items-center gap-1.5"><span>Periodo (DA - AL)</span><span data-sort-indicator="period" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span></div>
+                </th>
+                <th scope="col" data-sort-col="status" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
+                  <div class="inline-flex items-center gap-1.5"><span>Stato</span><span data-sort-indicator="status" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span></div>
+                </th>
+                <th scope="col" data-sort-col="notes" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
+                  <div class="inline-flex items-center gap-1.5"><span>Note</span><span data-sort-indicator="notes" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span></div>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="employeesTableBody" class="divide-y divide-slate-100 bg-white text-sm"></tbody>
+          </table>
+        </div>
+
+        <div id="departmentIdNameSummary" class="hidden border-t border-slate-200 bg-slate-50/70 px-5 py-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Riferimento Reparti nell'elenco (IDReparto • NomeReparto)</span>
+            <span id="departmentSummaryCount" class="text-xs text-slate-500">0 reparti</span>
+          </div>
+          <div id="departmentIdNameList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Gate Login -->
+    <section id="loginGateCard" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-10 text-center space-y-4 max-w-lg mx-auto my-8">
+      <div class="w-14 h-14 rounded-2xl bg-brand-50 text-brand-600 mx-auto flex items-center justify-center">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </div>
+      <div class="space-y-1">
+        <h2 class="text-lg font-bold text-slate-900">Accesso Riservato</h2>
+        <p class="text-sm text-slate-500">Effettua il login con il tuo account (<span class="font-mono text-slate-700">iniziale_nome.cognome</span>).</p>
+      </div>
+      <div class="flex items-center justify-center gap-3 pt-1">
+        <button id="gateLoginBtn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium shadow-sm transition cursor-pointer">Accedi ora</button>
+        <button id="gateDemoBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-sm font-medium transition cursor-pointer">Carica Dati Demo</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modale Login -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-5">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700 mb-1">Archivio Anagrafico</span>
+          <h3 class="text-lg font-bold text-slate-900">Login Utente</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Account: prima lettera del nome + punto + cognome (es. <span class="font-mono">m.rossi</span>)</p>
+        </div>
+        <button type="button" id="closeLoginModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="loginAccountInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Account</label>
+          <input type="text" id="loginAccountInput" required autocomplete="username" placeholder="es. m.rossi" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label for="loginPasswordInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Password</label>
+          <input type="password" id="loginPasswordInput" required autocomplete="current-password" placeholder="Inserisci password" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div id="loginErrorBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700">
+          Credenziali non valide. Verifica account e password nell'anagrafico.
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelLoginBtn" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium transition cursor-pointer">Annulla</button>
+          <button type="submit" id="submitLoginBtn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium shadow-sm transition cursor-pointer">Accedi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale Dettaglio -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span id="modalDeptBadge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 mb-1">Reparto</span>
+          <h3 id="modalEmployeeName" class="text-lg font-bold text-slate-900">Nome Cognome</h3>
+          <p id="modalEmployeeIds" class="text-xs text-slate-500">ID Dipendente: - • ID Archivio: -</p>
+        </div>
+        <button type="button" id="closeModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl text-xs">
+        <div><span class="text-slate-500 block">Dal</span><span id="modalDateFrom" class="font-semibold text-slate-800">-</span></div>
+        <div><span class="text-slate-500 block">Al</span><span id="modalDateTo" class="font-semibold text-slate-800">-</span></div>
+        <div><span class="text-slate-500 block">Turnazione</span><span id="modalShift" class="font-semibold text-slate-800">-</span></div>
+        <div><span class="text-slate-500 block">Visibilità</span><span id="modalVisibility" class="font-semibold text-slate-800">-</span></div>
+        <div><span class="text-slate-500 block">Attività lavorativa</span><span id="modalActivity" class="font-semibold text-slate-800">-</span></div>
+        <div><span class="text-slate-500 block">Contratto</span><span id="modalContract" class="font-semibold text-slate-800">-</span></div>
+      </div>
+
+      <div>
+        <span class="text-xs font-semibold text-slate-700 uppercase tracking-wider block mb-1">Note complete</span>
+        <div id="modalNotes" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-sm text-slate-700 whitespace-pre-wrap max-h-48 overflow-y-auto">Nessuna nota.</div>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="button" id="closeModalFooterBtn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition cursor-pointer">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg">Messaggio</div>
+
+  <script>
+    const SUPABASE_URL = 'https://iruibthbogiktggdzrjh.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_ZDcIzD4liZx6m3rMrSQdMw_RdKEE4Zy';
+
+    const SESSION_USER_KEY = 'cicc_logged_user_v1';
+    const SHARED_AUTH_KEY = 'cicc_shared_auth_v1';
+    const SHARED_DEMO_KEY = 'cicc_shared_demo_v1';
+    const SHARED_DEPT_KEY = 'cicc_selected_reparto_v1';
+    const SHARED_MONTH_KEY = 'cicc_selected_mese_v1';
+
+    const state = {
+      platforms: [],
+      professions: [],
+      departments: [],
+      registry: [],
+      employees: [],
+      platformById: new Map(),
+      professionById: new Map(),
+      departmentById: new Map(),
+      employeeById: new Map(),
+      currentUser: null,
+      sortCol: null,
+      sortDir: 'asc',
+      isDemo: false
+    };
+
+    const els = {
+      userBadge: document.getElementById('userBadge'),
+      userBadgeText: document.getElementById('userBadgeText'),
+      openLoginBtn: document.getElementById('openLoginBtn'),
+      logoutBtn: document.getElementById('logoutBtn'),
+      dashboardContent: document.getElementById('dashboardContent'),
+      loginGateCard: document.getElementById('loginGateCard'),
+      gateLoginBtn: document.getElementById('gateLoginBtn'),
+      gateDemoBtn: document.getElementById('gateDemoBtn'),
+      loginModal: document.getElementById('loginModal'),
+      loginForm: document.getElementById('loginForm'),
+      loginAccountInput: document.getElementById('loginAccountInput'),
+      loginPasswordInput: document.getElementById('loginPasswordInput'),
+      loginErrorBox: document.getElementById('loginErrorBox'),
+      closeLoginModalBtn: document.getElementById('closeLoginModalBtn'),
+      cancelLoginBtn: document.getElementById('cancelLoginBtn'),
+      submitLoginBtn: document.getElementById('submitLoginBtn'),
+      connectionBadge: document.getElementById('connectionBadge'),
+      connectionDot: document.getElementById('connectionDot'),
+      connectionText: document.getElementById('connectionText'),
+      errorBox: document.getElementById('errorBox'),
+      errorTitle: document.getElementById('errorTitle'),
+      errorMessage: document.getElementById('errorMessage'),
+      sqlHintContainer: document.getElementById('sqlHintContainer'),
+      copySqlBtn: document.getElementById('copySqlBtn'),
+      sqlHintCode: document.getElementById('sqlHintCode'),
+      kpiFiltered: document.getElementById('kpiFiltered'),
+      kpiFilteredSub: document.getElementById('kpiFilteredSub'),
+      kpiActiveToday: document.getElementById('kpiActiveToday'),
+      kpiDepartments: document.getElementById('kpiDepartments'),
+      kpiSelectedDept: document.getElementById('kpiSelectedDept'),
+      yearFilter: document.getElementById('yearFilter'),
+      platformFilter: document.getElementById('platformFilter'),
+      departmentSelect: document.getElementById('departmentSelect'),
+      activityFilter: document.getElementById('activityFilter'),
+      contractFilter: document.getElementById('contractFilter'),
+      searchInput: document.getElementById('searchInput'),
+      visibilityFilter: document.getElementById('visibilityFilter'),
+      activeStatusFilter: document.getElementById('activeStatusFilter'),
+      monthYearFilter: document.getElementById('monthYearFilter'),
+      activeFilterSummary: document.getElementById('activeFilterSummary'),
+      perfBadge: document.getElementById('perfBadge'),
+      resetSortBtn: document.getElementById('resetSortBtn'),
+      resetFiltersBtn: document.getElementById('resetFiltersBtn'),
+      refreshDataBtn: document.getElementById('refreshDataBtn'),
+      fullShiftBtn: document.getElementById('fullShiftBtn'),
+      whoIsHereTodayBtn: document.getElementById('whoIsHereTodayBtn'),
+      searchByEmployeeBtn: document.getElementById('searchByEmployeeBtn'),
+      loadingState: document.getElementById('loadingState'),
+      loadingText: document.getElementById('loadingText'),
+      emptyState: document.getElementById('emptyState'),
+      emptyTitle: document.getElementById('emptyTitle'),
+      emptySubtitle: document.getElementById('emptySubtitle'),
+      tableWrapper: document.getElementById('tableWrapper'),
+      employeesTableBody: document.getElementById('employeesTableBody'),
+      departmentIdNameSummary: document.getElementById('departmentIdNameSummary'),
+      departmentSummaryCount: document.getElementById('departmentSummaryCount'),
+      departmentIdNameList: document.getElementById('departmentIdNameList'),
+      detailModal: document.getElementById('detailModal'),
+      closeModalBtn: document.getElementById('closeModalBtn'),
+      closeModalFooterBtn: document.getElementById('closeModalFooterBtn'),
+      toast: document.getElementById('toast')
+    };
+
+    function rebuildIndexes() {
+      state.platformById.clear();
+      for (const p of state.platforms) {
+        const pid = p.IDPiattaforma ?? p.idpiattaforma ?? p.IDPIATTAFORMA ?? p.ID ?? null;
+        if (pid !== null && pid !== undefined && String(pid).trim() !== '') {
+          state.platformById.set(String(pid).trim(), p);
+        }
+      }
+
+      state.professionById.clear();
+      for (const prof of state.professions) {
+        const pid = prof.IDProfessione ?? prof.idprofessione ?? prof.IDPROFESSIONE ?? prof.ID ?? null;
+        if (pid !== null && pid !== undefined && String(pid).trim() !== '') {
+          state.professionById.set(String(pid).trim(), prof);
+        }
+      }
+
+      state.departmentById.clear();
+      for (const d of state.departments) {
+        if (d.ID !== null && d.ID !== undefined) {
+          state.departmentById.set(String(d.ID), d);
+        }
+      }
+
+      state.employeeById.clear();
+      for (const emp of state.employees) {
+        if (emp.IDDipendente !== null && emp.IDDipendente !== undefined) {
+          state.employeeById.set(String(emp.IDDipendente), emp);
+        }
+      }
+    }
+
+    function normalizeAccountPart(str) {
+      return String(str || '')
+        .trim()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+    }
+
+    function buildAccountFromArchRow(archRow) {
+      if (!archRow) return '';
+      const nome = String(archRow.Nome ?? archRow.NOME ?? archRow.nome ?? '').trim();
+      const cognome = String(archRow.Cognome ?? archRow.COGNOME ?? archRow.cognome ?? '').trim();
+      if (!nome || !cognome) return '';
+      const firstLetter = normalizeAccountPart(nome).charAt(0);
+      const cleanSurname = normalizeAccountPart(cognome).replace(/\s+/g, '');
+      return (firstLetter && cleanSurname) ? `${firstLetter}.${cleanSurname}` : '';
+    }
+
+    function getPasswordFromArchRow(archRow) {
+      if (!archRow) return null;
+      const val = archRow.password ?? archRow.Password ?? archRow.PASSWORD ?? null;
+      return (val === null || val === undefined) ? null : String(val);
+    }
+
+    function authenticateDemoUser(accountInput, passwordInput) {
+      const normalizedAccount = normalizeAccountPart(accountInput);
+      const inputPassword = String(passwordInput ?? '');
+      if (!normalizedAccount || !inputPassword) return null;
+
+      for (const archRow of state.registry) {
+        const expectedAccount = buildAccountFromArchRow(archRow);
+        const storedPassword = getPasswordFromArchRow(archRow);
+        if (expectedAccount && expectedAccount === normalizedAccount && storedPassword !== null && storedPassword === inputPassword) {
+          const nome = String(archRow.Nome ?? archRow.NOME ?? archRow.nome ?? '').trim();
+          const cognome = String(archRow.Cognome ?? archRow.COGNOME ?? archRow.cognome ?? '').trim();
+          return { account: expectedAccount, fullName: `${cognome} ${nome}`.trim() || expectedAccount };
+        }
+      }
+      return null;
+    }
+
+    async function verifyLoginViaRpc(accountInput, passwordInput) {
+      const normalizedAccount = normalizeAccountPart(accountInput);
+      const inputPassword = String(passwordInput ?? '');
+      if (!normalizedAccount || !inputPassword) return null;
+
+      if (state.isDemo) {
+        return authenticateDemoUser(normalizedAccount, inputPassword);
+      }
+
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+
+      const res = await fetch(`${baseUrl}/rest/v1/rpc/cicc_verifica_login`, {
+        method: 'POST',
+        headers: {
+          'apikey': apiKey,
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({ p_account: normalizedAccount, p_password: inputPassword })
+      });
+
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody?.message || `Errore RPC (${res.status}) durante la verifica login.`);
+      }
+
+      const data = await res.json();
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row || !row.ok) return null;
+
+      const acc = String(row.account || normalizedAccount).trim();
+      const cognome = String(row.cognome || '').trim();
+      const nome = String(row.nome || '').trim();
+      return { account: acc, fullName: `${cognome} ${nome}`.trim() || acc };
+    }
+
+    function setLoggedUser(userObj) {
+      state.currentUser = userObj || null;
+      if (state.currentUser) {
+        try {
+          const serializedUser = JSON.stringify(state.currentUser);
+          sessionStorage.setItem(SESSION_USER_KEY, serializedUser);
+          localStorage.setItem(SESSION_USER_KEY, serializedUser);
+          localStorage.setItem(SHARED_AUTH_KEY, serializedUser);
+          localStorage.setItem(SHARED_DEMO_KEY, state.isDemo ? '1' : '0');
+        } catch (e) {}
+        els.userBadgeText.textContent = `${state.currentUser.fullName} (${state.currentUser.account})`;
+        els.userBadge.classList.remove('hidden');
+        els.openLoginBtn.classList.add('hidden');
+        els.logoutBtn.classList.remove('hidden');
+        els.loginGateCard.classList.add('hidden');
+        els.dashboardContent.classList.remove('hidden');
+        renderDashboard();
+      } else {
+        try {
+          sessionStorage.removeItem(SESSION_USER_KEY);
+          localStorage.removeItem(SESSION_USER_KEY);
+          localStorage.removeItem(SHARED_AUTH_KEY);
+          localStorage.setItem(SHARED_DEMO_KEY, state.isDemo ? '1' : '0');
+        } catch (e) {}
+        els.userBadge.classList.add('hidden');
+        els.openLoginBtn.classList.remove('hidden');
+        els.logoutBtn.classList.add('hidden');
+        els.dashboardContent.classList.add('hidden');
+        els.loginGateCard.classList.remove('hidden');
+      }
+    }
+
+    function openLoginModal() {
+      els.loginErrorBox.classList.add('hidden');
+      els.loginForm.reset();
+      els.loginModal.classList.remove('hidden');
+      setTimeout(() => els.loginAccountInput.focus(), 50);
+    }
+
+    function closeLoginModal() {
+      els.loginModal.classList.add('hidden');
+      els.loginErrorBox.classList.add('hidden');
+    }
+
+    function normalizeSupabaseBaseUrl(rawUrl) {
+      return String(rawUrl || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+    }
+
+    function getPlatformYearValue(platObj) {
+      if (!platObj) return null;
+      const val = platObj.Anno ?? platObj.anno ?? platObj.ANNO ?? null;
+      return (val === null || val === undefined || String(val).trim() === '') ? null : String(val).trim();
+    }
+
+    function getPlatformYearById(platId) {
+      if (platId === null || platId === undefined || String(platId).trim() === '') return null;
+      const found = state.platformById.get(String(platId).trim());
+      return found ? getPlatformYearValue(found) : null;
+    }
+
+    function getDepartmentPlatformValue(deptObj) {
+      if (!deptObj) return null;
+      const val = deptObj.IDPiattaforma ?? deptObj.idpiattaforma ?? deptObj.IDPIATTAFORMA ?? null;
+      return (val === null || val === undefined || String(val).trim() === '') ? null : String(val).trim();
+    }
+
+    function getPlatformDisplayName(platId) {
+      if (platId === null || platId === undefined || String(platId).trim() === '') return 'Senza piattaforma';
+      const key = String(platId).trim();
+      const found = state.platformById.get(key);
+      if (found) {
+        const nomePiattaforma = found.Piattaforma ?? found.piattaforma ?? found.PIATTAFORMA ?? found.Nome ?? null;
+        if (nomePiattaforma !== null && nomePiattaforma !== undefined && String(nomePiattaforma).trim() !== '') {
+          return String(nomePiattaforma).trim();
+        }
+      }
+      return `IDPiattaforma ${key}`;
+    }
+
+    function getEmployeeActivityValue(empRow) {
+      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico;
+      if (!arch) return null;
+
+      let rawValue = null;
+      const candidateKeys = [
+        'Attività Lavorativa', 'Attivita Lavorativa', 'Attività lavorativa', 'Attivita lavorativa',
+        'Attività_lavorativa', 'Attivita_lavorativa', 'AttivitaLavorativa', 'AttivitàLavorativa',
+        'IDProfessione', 'idprofessione', 'Professione', 'professione', 'Attivita', 'Attività'
+      ];
+
+      for (const key of candidateKeys) {
+        if (arch[key] !== null && arch[key] !== undefined && String(arch[key]).trim() !== '') {
+          rawValue = String(arch[key]).trim();
+          break;
+        }
+      }
+
+      if (rawValue === null) return null;
+
+      const matchedProf = state.professionById.get(rawValue);
+      if (matchedProf) {
+        const nomeProfessione = matchedProf.Professione ?? matchedProf.professione ?? matchedProf.PROFESSIONE ?? null;
+        if (nomeProfessione !== null && nomeProfessione !== undefined && String(nomeProfessione).trim() !== '') {
+          return String(nomeProfessione).trim();
+        }
+      }
+      return rawValue;
+    }
+
+    function getEmployeeContractValue(empRow) {
+      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico;
+      if (!arch) return null;
+      const candidateKeys = ['Contratto', 'contratto', 'CONTRATTO', 'TipoContratto', 'Tipo Contratto', 'Tipo_contratto'];
+      for (const key of candidateKeys) {
+        if (arch[key] !== null && arch[key] !== undefined && String(arch[key]).trim() !== '') {
+          return String(arch[key]).trim();
+        }
+      }
+      return null;
+    }
+
+    function resolveDepartmentObj(empRow) {
+      if (empRow?.CICC_Tbl_Impostazioni_Reparto) return empRow.CICC_Tbl_Impostazioni_Reparto;
+      if (empRow?.IDReparto !== null && empRow?.IDReparto !== undefined) {
+        return state.departmentById.get(String(empRow.IDReparto)) || null;
+      }
+      return null;
+    }
+
+    function getDepartmentNomeReparto(deptObj, fallbackId) {
+      if (!deptObj && (fallbackId === null || fallbackId === undefined)) return 'Nessun reparto assegnato';
+      if (!deptObj) return `Reparto #${fallbackId}`;
+      for (const key of ['NomeReparto', 'nomereparto', 'NOMEREPARTO', 'Nome_Reparto', 'Nome Reparto']) {
+        if (deptObj[key] !== null && deptObj[key] !== undefined && String(deptObj[key]).trim() !== '') {
+          return String(deptObj[key]).trim();
+        }
+      }
+      return getDepartmentLabel(deptObj, fallbackId);
+    }
+
+    function getDepartmentLabel(deptObj, fallbackId) {
+      if (!deptObj && (fallbackId === null || fallbackId === undefined)) return 'Nessun reparto assegnato';
+      if (!deptObj) return `Reparto #${fallbackId}`;
+      for (const key of ['NomeReparto', 'nomereparto', 'NOMEREPARTO', 'Reparto', 'reparto', 'REPARTO', 'DReparto', 'Descrizione', 'Nome', 'Titolo', 'Contatore']) {
+        if (deptObj[key] !== null && deptObj[key] !== undefined && String(deptObj[key]).trim() !== '') {
+          return String(deptObj[key]).trim();
+        }
+      }
+      return `Reparto #${deptObj.ID ?? fallbackId ?? '?'}`;
+    }
+
+    function getEmployeeDisplayInfo(empRow) {
+      const arch = empRow.CICC_Tbl_Dati_Archivio_anagrafico || null;
+      const idArch = empRow.IDArchivio;
+
+      if (!arch) {
+        return {
+          fullName: idArch ? `Dipendente ID #${idArch}` : `Record #${empRow.IDDipendente}`,
+          subtitle: idArch ? `ID Archivio: ${idArch}` : 'Anagrafica non collegata',
+          initials: idArch ? String(idArch).slice(-2) : 'ND'
+        };
+      }
+
+      const cognome = arch.Cognome ?? arch.COGNOME ?? arch.cognome ?? '';
+      const nome = arch.Nome ?? arch.NOME ?? arch.nome ?? '';
+      const nominativo = arch.Nominativo ?? arch.NOMINATIVO ?? arch.Dipendente ?? '';
+
+      let fullName = '';
+      if (cognome || nome) fullName = `${String(cognome).trim()} ${String(nome).trim()}`.trim();
+      else if (nominativo) fullName = String(nominativo).trim();
+      else fullName = `Dipendente ID #${idArch}`;
+
+      const initials = fullName.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('') || 'DP';
+      const extraCode = arch.Matricola ?? arch.CodiceFiscale ?? arch.Codice ?? '';
+      const subtitle = extraCode ? `ID Archivio: ${idArch} • ${extraCode}` : `ID Archivio: ${idArch ?? '-'}`;
+      return { fullName, subtitle, initials };
+    }
+
+    function formatDateIT(isoStr) {
+      if (!isoStr) return '—';
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return String(isoStr);
+      return d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function formatMonthYearIT(monthYearStr) {
+      if (!monthYearStr) return '';
+      const [y, m] = monthYearStr.split('-');
+      const d = new Date(Number(y), Number(m) - 1, 1);
+      if (Number.isNaN(d.getTime())) return monthYearStr;
+      return d.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+    }
+
+    function isRecordActiveToday(row) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const start = row.DA ? new Date(row.DA) : null;
+      const end = row.AL ? new Date(row.AL) : null;
+      if (start && !Number.isNaN(start.getTime())) {
+        start.setHours(0, 0, 0, 0);
+        if (today < start) return false;
+      }
+      if (end && !Number.isNaN(end.getTime())) {
+        end.setHours(23, 59, 59, 999);
+        if (today > end) return false;
+      }
+      return true;
+    }
+
+    function isRecordActiveInMonth(row, monthYearStr) {
+      if (!monthYearStr) return true;
+      const [yearStr, monthStr] = monthYearStr.split('-');
+      const year = Number(yearStr);
+      const month = Number(monthStr);
+      if (!year || !month) return true;
+      const monthStart = new Date(year, month - 1, 1, 0, 0, 0, 0);
+      const monthEnd = new Date(year, month, 0, 23, 59, 59, 999);
+      const recStart = row.DA ? new Date(row.DA) : null;
+      const recEnd = row.AL ? new Date(row.AL) : null;
+      if (recStart && !Number.isNaN(recStart.getTime())) {
+        recStart.setHours(0, 0, 0, 0);
+        if (recStart > monthEnd) return false;
+      }
+      if (recEnd && !Number.isNaN(recEnd.getTime())) {
+        recEnd.setHours(23, 59, 59, 999);
+        if (recEnd < monthStart) return false;
+      }
+      return true;
+    }
+
+    function isRecordExpired(row) {
+      if (!row.AL) return false;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const end = new Date(row.AL);
+      if (Number.isNaN(end.getTime())) return false;
+      end.setHours(23, 59, 59, 999);
+      return today > end;
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        els.toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    function getSortValue(row, colKey) {
+      switch (colKey) {
+        case 'employee': return getEmployeeDisplayInfo(row).fullName.toLowerCase();
+        case 'department': return getDepartmentLabel(resolveDepartmentObj(row), row.IDReparto).toLowerCase();
+        case 'shift': {
+          const t = row.Turnazione;
+          if (t === null || t === undefined || String(t).trim() === '') return null;
+          const num = Number(t);
+          return Number.isNaN(num) ? String(t).toLowerCase() : num;
+        }
+        case 'period': {
+          if (!row.DA) return null;
+          const ts = new Date(row.DA).getTime();
+          return Number.isNaN(ts) ? String(row.DA) : ts;
+        }
+        case 'status': return (row.Visibile === 1 || row.Visibile === true || row.Visibile === -1) ? 1 : 0;
+        case 'notes': return row.Note ? String(row.Note).trim().toLowerCase() : '';
+        default: return '';
+      }
+    }
+
+    function sortEmployeesList(list) {
+      if (!state.sortCol) return list;
+      const factor = state.sortDir === 'asc' ? 1 : -1;
+      return [...list].sort((a, b) => {
+        const valA = getSortValue(a, state.sortCol);
+        const valB = getSortValue(b, state.sortCol);
+        const emptyA = valA === null || valA === undefined || valA === '';
+        const emptyB = valB === null || valB === undefined || valB === '';
+        if (emptyA && emptyB) return 0;
+        if (emptyA) return 1;
+        if (emptyB) return -1;
+        if (typeof valA === 'number' && typeof valB === 'number') return (valA - valB) * factor;
+        return String(valA).localeCompare(String(valB), 'it', { numeric: true }) * factor;
+      });
+    }
+
+    function handleColumnSort(colKey) {
+      if (state.sortCol !== colKey) {
+        state.sortCol = colKey;
+        state.sortDir = 'asc';
+      } else if (state.sortDir === 'asc') {
+        state.sortDir = 'desc';
+      } else {
+        state.sortCol = null;
+        state.sortDir = 'asc';
+      }
+      updateSortIndicators();
+      renderDashboard();
+    }
+
+    function updateSortIndicators() {
+      document.querySelectorAll('[data-sort-indicator]').forEach(el => {
+        const col = el.getAttribute('data-sort-indicator');
+        if (col === state.sortCol) {
+          el.textContent = state.sortDir === 'asc' ? '↑' : '↓';
+          el.className = 'text-brand-600 font-bold';
+        } else {
+          el.textContent = '⇅';
+          el.className = 'text-slate-400 group-hover:text-slate-700 font-bold';
+        }
+      });
+    }
+
+    function setConnectionStatus(mode, label) {
+      els.connectionText.textContent = label;
+      els.connectionBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border';
+      els.connectionDot.className = 'w-2 h-2 rounded-full';
+
+      if (mode === 'connected') {
+        els.connectionBadge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+        els.connectionDot.classList.add('bg-emerald-500');
+      } else if (mode === 'demo') {
+        els.connectionBadge.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+        els.connectionDot.classList.add('bg-amber-500');
+      } else if (mode === 'error') {
+        els.connectionBadge.classList.add('bg-rose-50', 'text-rose-700', 'border-rose-200');
+        els.connectionDot.classList.add('bg-rose-500');
+      } else {
+        els.connectionBadge.classList.add('bg-slate-100', 'text-slate-600', 'border-slate-200');
+        els.connectionDot.classList.add('bg-slate-400');
+      }
+    }
+
+    function showError(title, message, showSqlHint = false) {
+      els.errorTitle.textContent = title;
+      els.errorMessage.textContent = message;
+      els.errorBox.classList.remove('hidden');
+      els.sqlHintContainer.classList.toggle('hidden', !showSqlHint);
+    }
+
+    function hideError() {
+      els.errorBox.classList.add('hidden');
+      els.sqlHintContainer.classList.add('hidden');
+    }
+
+    function setLoading(isLoading, message = 'Interrogazione tabelle Supabase in corso...') {
+      if (isLoading) {
+        els.loadingText.textContent = message;
+        els.loadingState.classList.remove('hidden');
+        els.emptyState.classList.add('hidden');
+        els.tableWrapper.classList.add('hidden');
+        els.departmentIdNameSummary.classList.add('hidden');
+      } else {
+        els.loadingState.classList.add('hidden');
+      }
+    }
+
+    async function fetchAllRowsPaginated(baseUrl, apiKey, tableName, selectParam, orderParam) {
+      const pageSize = 1000;
+      let from = 0;
+      let allRows = [];
+
+      while (true) {
+        const to = from + pageSize - 1;
+        const orderQuery = orderParam ? `&order=${orderParam}` : '';
+        const url = `${baseUrl}/rest/v1/${tableName}?select=${selectParam}${orderQuery}`;
+
+        const res = await fetch(url, {
+          headers: {
+            'apikey': apiKey,
+            'Authorization': `Bearer ${apiKey}`,
+            'Accept': 'application/json',
+            'Range-Unit': 'items',
+            'Range': `${from}-${to}`
+          }
+        });
+
+        if (res.status === 416) break;
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw { status: res.status, body: errBody, table: tableName };
+        }
+
+        const chunk = await res.json();
+        if (!Array.isArray(chunk) || chunk.length === 0) break;
+        allRows = allRows.concat(chunk);
+        if (chunk.length < pageSize) break;
+        from += pageSize;
+      }
+
+      return allRows;
+    }
+
+    async function fetchFromSupabase({ onlyLookupTables = false } = {}) {
+      const t0 = performance.now();
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+
+      hideError();
+      setLoading(true, onlyLookupTables
+        ? 'Caricamento tabelle di supporto...'
+        : 'Caricamento parallelo reparti e dipendenti...');
+      state.isDemo = false;
+
+      try {
+        const empSelect = encodeURIComponent('IDDipendente,IDReparto,IDArchivio,Turnazione,DA,AL,Note,Visibile,CICC_Tbl_Dati_Archivio_anagrafico(*),CICC_Tbl_Impostazioni_Reparto(*)');
+
+        const [platforms, professions, departments, employees] = await Promise.all([
+          fetchAllRowsPaginated(baseUrl, apiKey, 'Tbl_Impostazioni_Piattaforme', 'IDPiattaforma,Piattaforma,Nome,Anno', 'IDPiattaforma.asc'),
+          fetchAllRowsPaginated(baseUrl, apiKey, 'Tbl_Impostazioni_Professione', 'IDProfessione,Professione', 'Professione.asc'),
+          fetchAllRowsPaginated(baseUrl, apiKey, 'CICC_Tbl_Impostazioni_Reparto', 'ID,NomeReparto,Reparto,IDPiattaforma,Contatore', 'ID.asc'),
+          (!onlyLookupTables || state.currentUser)
+            ? fetchAllRowsPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Dipendente', empSelect, 'IDDipendente.asc')
+            : Promise.resolve(state.employees)
+        ]);
+
+        state.platforms = platforms;
+        state.professions = professions;
+        state.departments = departments;
+        state.registry = [];
+        state.employees = employees;
+        rebuildIndexes();
+
+        populateYearDropdown();
+        populatePlatformDropdown();
+        populateDepartmentDropdown();
+        populateActivityDropdown();
+        populateContractDropdown();
+        renderDashboard();
+
+        const elapsedMs = Math.round(performance.now() - t0);
+        els.perfBadge.textContent = `${elapsedMs} ms`;
+
+        const statusLabel = state.currentUser
+          ? `Connesso • ${state.employees.length} record`
+          : 'Connesso • In attesa login';
+        setConnectionStatus('connected', statusLabel);
+
+        if (!state.currentUser) {
+          openLoginModal();
+        } else if (!onlyLookupTables) {
+          showToast(`Caricati ${state.employees.length} dipendenti in ${elapsedMs} ms`);
+        }
+      } catch (err) {
+        setLoading(false);
+        setConnectionStatus('error', 'Errore connessione');
+        const code = err?.body?.code || '';
+        const msg = err?.body?.message || err?.message || 'Errore sconosciuto durante la chiamata REST.';
+        const isPermissionError = err?.status === 401 || err?.status === 403 || code === '42501' || msg.toLowerCase().includes('permission denied');
+        showError(`Errore Supabase (${err?.status || 'Rete'}) su ${err?.table || 'REST API'}`, `${msg}${code ? ` [Codice: ${code}]` : ''}`, isPermissionError);
+        renderDashboard();
+      }
+    }
+
+    function loadDemoData() {
+      const t0 = performance.now();
+      hideError();
+      state.isDemo = true;
+      try { localStorage.setItem(SHARED_DEMO_KEY, '1'); } catch (e) {}
+
+      state.platforms = [
+        { IDPiattaforma: 1, Piattaforma: 'Area Nord / Produzione', Anno: 2026 },
+        { IDPiattaforma: 2, Piattaforma: 'Area Sud / Logistica & QA', Anno: 2026 }
+      ];
+      state.professions = [
+        { IDProfessione: 1, Professione: 'Operaio Specializzato' },
+        { IDProfessione: 2, Professione: 'Addetto Produzione' },
+        { IDProfessione: 3, Professione: 'Magazziniere / Carrellista' }
+      ];
+      state.departments = [
+        { ID: 1, NomeReparto: 'Produzione Linea A', IDPiattaforma: 1 },
+        { ID: 2, NomeReparto: 'Logistica e Magazzino', IDPiattaforma: 2 }
+      ];
+      state.registry = [
+        { IDARCHIVIO: 50101, Cognome: 'Rossi', Nome: 'Marco', Matricola: 'MAT-104', 'Attività Lavorativa': 1, Contratto: 'Tempo Indeterminato', password: 'password123' },
+        { IDARCHIVIO: 50102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: 'MAT-118', 'Attività Lavorativa': 2, Contratto: 'Tempo Determinato', password: 'password123' },
+        { IDARCHIVIO: 50108, Cognome: 'Furlan', Nome: 'Luca', Matricola: 'MAT-209', 'Attività Lavorativa': 3, Contratto: 'Somministrazione', password: 'password123' }
+      ];
+      state.employees = [
+        { IDDipendente: 101, IDReparto: 1, IDArchivio: 50101, Turnazione: 1, DA: '2026-01-10', AL: '2027-12-31', Note: 'Capoturno Linea A', Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: state.registry[0], CICC_Tbl_Impostazioni_Reparto: state.departments[0] },
+        { IDDipendente: 102, IDReparto: 1, IDArchivio: 50102, Turnazione: 2, DA: '2026-03-01', AL: null, Note: 'Secondo turno', Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: state.registry[1], CICC_Tbl_Impostazioni_Reparto: state.departments[0] },
+        { IDDipendente: 103, IDReparto: 2, IDArchivio: 50108, Turnazione: 1, DA: '2026-02-15', AL: null, Note: 'Logistica', Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: state.registry[2], CICC_Tbl_Impostazioni_Reparto: state.departments[1] }
+      ];
+
+      rebuildIndexes();
+      populateYearDropdown();
+      populatePlatformDropdown();
+      populateDepartmentDropdown();
+      populateActivityDropdown();
+      populateContractDropdown();
+      setConnectionStatus('demo', 'Modalità Demo attiva');
+      els.perfBadge.textContent = `${Math.round(performance.now() - t0)} ms`;
+
+      if (!state.currentUser) {
+        openLoginModal();
+        showToast('Dati demo caricati • Login: m.rossi / password123');
+      } else {
+        renderDashboard();
+      }
+    }
+
+    function matchesSelectedYear(platId, selectedYear) {
+      if (!selectedYear || selectedYear === 'ALL') return true;
+      const platYear = getPlatformYearById(platId);
+      if (selectedYear === 'NONE') return platYear === null;
+      return platYear === selectedYear;
+    }
+
+    function populateYearDropdown() {
+      const currentVal = els.yearFilter.value;
+      els.yearFilter.innerHTML = '<option value="ALL">Tutti gli anni</option>';
+      const yearCounts = new Map();
+      let withoutYearCount = 0;
+
+      for (const p of state.platforms) {
+        const yr = getPlatformYearValue(p);
+        if (yr === null) withoutYearCount++;
+        else yearCounts.set(yr, (yearCounts.get(yr) || 0) + 1);
+      }
+
+      [...yearCounts.entries()]
+        .sort((a, b) => b[0].localeCompare(a[0], 'it', { numeric: true }))
+        .forEach(([yr, count]) => {
+          const opt = document.createElement('option');
+          opt.value = yr;
+          opt.textContent = `${yr} (${count})`;
+          els.yearFilter.appendChild(opt);
+        });
+
+      if (withoutYearCount > 0) {
+        const optNone = document.createElement('option');
+        optNone.value = 'NONE';
+        optNone.textContent = `Senza anno (${withoutYearCount})`;
+        els.yearFilter.appendChild(optNone);
+      }
+
+      els.yearFilter.value = [...els.yearFilter.options].some(o => o.value === currentVal) ? currentVal : 'ALL';
+    }
+
+    function populatePlatformDropdown() {
+      const currentVal = els.platformFilter.value;
+      const selectedYear = els.yearFilter.value;
+      els.platformFilter.innerHTML = '<option value="ALL">Tutte le piattaforme</option>';
+
+      const deptCountsByPlatform = new Map();
+      let deptsWithoutPlatform = 0;
+
+      for (const dept of state.departments) {
+        const plat = getDepartmentPlatformValue(dept);
+        if (plat === null) {
+          if (selectedYear === 'ALL' || selectedYear === 'NONE') deptsWithoutPlatform++;
+        } else if (matchesSelectedYear(plat, selectedYear)) {
+          deptCountsByPlatform.set(plat, (deptCountsByPlatform.get(plat) || 0) + 1);
+        }
+      }
+
+      const platformKeys = new Set([...deptCountsByPlatform.keys()]);
+      for (const [pid, p] of state.platformById.entries()) {
+        const pYear = getPlatformYearValue(p);
+        if (selectedYear === 'ALL' || (selectedYear === 'NONE' ? pYear === null : pYear === selectedYear)) {
+          platformKeys.add(pid);
+        }
+      }
+
+      [...platformKeys]
+        .map(platVal => ({
+          id: platVal,
+          name: getPlatformDisplayName(platVal),
+          year: getPlatformYearById(platVal),
+          deptCount: deptCountsByPlatform.get(platVal) || 0
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'it', { numeric: true }))
+        .forEach(plat => {
+          const opt = document.createElement('option');
+          opt.value = plat.id;
+          const yearSuffix = (selectedYear === 'ALL' && plat.year) ? ` • ${plat.year}` : '';
+          opt.textContent = `${plat.name}${yearSuffix} (${plat.deptCount})`;
+          els.platformFilter.appendChild(opt);
+        });
+
+      if (deptsWithoutPlatform > 0 && (selectedYear === 'ALL' || selectedYear === 'NONE')) {
+        const optNone = document.createElement('option');
+        optNone.value = 'NONE';
+        optNone.textContent = `Senza piattaforma (${deptsWithoutPlatform})`;
+        els.platformFilter.appendChild(optNone);
+      }
+
+      els.platformFilter.value = [...els.platformFilter.options].some(o => o.value === currentVal) ? currentVal : 'ALL';
+    }
+
+    function populateDepartmentDropdown() {
+      const currentVal = els.departmentSelect.value;
+      const selectedYear = els.yearFilter.value;
+      const selectedPlatform = els.platformFilter.value;
+
+      const visibleDepartments = state.departments.filter(dept => {
+        const deptPlat = getDepartmentPlatformValue(dept);
+        if (selectedPlatform === 'NONE' && deptPlat !== null) return false;
+        if (selectedPlatform !== 'ALL' && selectedPlatform !== 'NONE' && deptPlat !== selectedPlatform) return false;
+        if (selectedYear !== 'ALL' && !matchesSelectedYear(deptPlat, selectedYear)) return false;
+        return true;
+      });
+
+      els.departmentSelect.innerHTML = `<option value="ALL">Tutti i reparti (${visibleDepartments.length})</option>`;
+
+      const countsByDept = {};
+      let unassignedCount = 0;
+      for (const emp of state.employees) {
+        if (emp.IDReparto !== null && emp.IDReparto !== undefined) {
+          countsByDept[emp.IDReparto] = (countsByDept[emp.IDReparto] || 0) + 1;
+        } else {
+          unassignedCount++;
+        }
+      }
+
+      [...visibleDepartments]
+        .sort((a, b) => getDepartmentLabel(a, a.ID).localeCompare(getDepartmentLabel(b, b.ID), 'it'))
+        .forEach(dept => {
+          const opt = document.createElement('option');
+          opt.value = String(dept.ID);
+          opt.textContent = `${getDepartmentLabel(dept, dept.ID)} (${countsByDept[dept.ID] || 0})`;
+          els.departmentSelect.appendChild(opt);
+        });
+
+      if (unassignedCount > 0 && selectedPlatform === 'ALL' && selectedYear === 'ALL') {
+        const optNone = document.createElement('option');
+        optNone.value = 'NONE';
+        optNone.textContent = `Senza reparto assegnato (${unassignedCount})`;
+        els.departmentSelect.appendChild(optNone);
+      }
+
+      els.departmentSelect.value = [...els.departmentSelect.options].some(o => o.value === currentVal) ? currentVal : 'ALL';
+    }
+
+    function getScopedEmployeesForCascade({ includeActivity = false } = {}) {
+      const selectedYear = els.yearFilter.value;
+      const selectedPlatform = els.platformFilter.value;
+      const selectedDept = els.departmentSelect.value;
+      const selectedActivity = els.activityFilter.value;
+
+      return state.employees.filter(row => {
+        const deptObj = resolveDepartmentObj(row);
+        const deptPlatform = getDepartmentPlatformValue(deptObj);
+
+        if (selectedYear !== 'ALL' && !matchesSelectedYear(deptPlatform, selectedYear)) return false;
+        if (selectedPlatform === 'NONE' && deptPlatform !== null) return false;
+        if (selectedPlatform !== 'ALL' && selectedPlatform !== 'NONE' && deptPlatform !== selectedPlatform) return false;
+        if (selectedDept === 'NONE' && row.IDReparto !== null && row.IDReparto !== undefined) return false;
+        if (selectedDept !== 'ALL' && selectedDept !== 'NONE' && String(row.IDReparto) !== selectedDept) return false;
+
+        if (includeActivity) {
+          const empActivity = getEmployeeActivityValue(row);
+          if (selectedActivity === 'NONE' && empActivity !== null) return false;
+          if (selectedActivity !== 'ALL' && selectedActivity !== 'NONE' && empActivity !== selectedActivity) return false;
+        }
+        return true;
+      });
+    }
+
+    function populateActivityDropdown() {
+      const currentVal = els.activityFilter.value;
+      const scopedEmployees = getScopedEmployeesForCascade({ includeActivity: false });
+      const counts = new Map();
+      let withoutCount = 0;
+
+      for (const emp of scopedEmployees) {
+        const profName = getEmployeeActivityValue(emp);
+        if (profName === null) withoutCount++;
+        else counts.set(profName, (counts.get(profName) || 0) + 1);
+      }
+
+      els.activityFilter.innerHTML = `<option value="ALL">Tutte le professioni (${counts.size})</option>`;
+      [...counts.entries()]
+        .sort((a, b) => a[0].localeCompare(b[0], 'it', { numeric: true }))
+        .forEach(([profLabel, count]) => {
+          const opt = document.createElement('option');
+          opt.value = profLabel;
+          opt.textContent = `${profLabel} (${count})`;
+          els.activityFilter.appendChild(opt);
+        });
+
+      if (withoutCount > 0) {
+        const optNone = document.createElement('option');
+        optNone.value = 'NONE';
+        optNone.textContent = `Non specificata (${withoutCount})`;
+        els.activityFilter.appendChild(optNone);
+      }
+
+      els.activityFilter.value = [...els.activityFilter.options].some(o => o.value === currentVal) ? currentVal : 'ALL';
+    }
+
+    function populateContractDropdown() {
+      const currentVal = els.contractFilter.value;
+      const scopedEmployees = getScopedEmployeesForCascade({ includeActivity: true });
+      const counts = new Map();
+      let withoutCount = 0;
+
+      for (const emp of scopedEmployees) {
+        const contract = getEmployeeContractValue(emp);
+        if (contract === null) withoutCount++;
+        else counts.set(contract, (counts.get(contract) || 0) + 1);
+      }
+
+      els.contractFilter.innerHTML = `<option value="ALL">Tutti i contratti (${counts.size})</option>`;
+      [...counts.entries()]
+        .sort((a, b) => a[0].localeCompare(b[0], 'it', { numeric: true }))
+        .forEach(([contractLabel, count]) => {
+          const opt = document.createElement('option');
+          opt.value = contractLabel;
+          opt.textContent = `${contractLabel} (${count})`;
+          els.contractFilter.appendChild(opt);
+        });
+
+      if (withoutCount > 0) {
+        const optNone = document.createElement('option');
+        optNone.value = 'NONE';
+        optNone.textContent = `Non specificato (${withoutCount})`;
+        els.contractFilter.appendChild(optNone);
+      }
+
+      els.contractFilter.value = [...els.contractFilter.options].some(o => o.value === currentVal) ? currentVal : 'ALL';
+    }
+
+    function getFilteredEmployees() {
+      const selectedYear = els.yearFilter.value;
+      const selectedPlatform = els.platformFilter.value;
+      const selectedDept = els.departmentSelect.value;
+      const selectedActivity = els.activityFilter.value;
+      const selectedContract = els.contractFilter.value;
+      const query = els.searchInput.value.trim().toLowerCase();
+      const visibility = els.visibilityFilter.value;
+      const activeStatus = els.activeStatusFilter.value;
+      const selectedMonthYear = els.monthYearFilter.value;
+
+      const filtered = state.employees.filter(row => {
+        const deptObj = resolveDepartmentObj(row);
+        const deptPlatform = getDepartmentPlatformValue(deptObj);
+
+        if (selectedYear !== 'ALL' && !matchesSelectedYear(deptPlatform, selectedYear)) return false;
+        if (selectedPlatform === 'NONE' && deptPlatform !== null) return false;
+        if (selectedPlatform !== 'ALL' && selectedPlatform !== 'NONE' && deptPlatform !== selectedPlatform) return false;
+        if (selectedDept === 'NONE' && row.IDReparto !== null && row.IDReparto !== undefined) return false;
+        if (selectedDept !== 'ALL' && selectedDept !== 'NONE' && String(row.IDReparto) !== selectedDept) return false;
+
+        const empActivity = getEmployeeActivityValue(row);
+        if (selectedActivity === 'NONE' && empActivity !== null) return false;
+        if (selectedActivity !== 'ALL' && selectedActivity !== 'NONE' && empActivity !== selectedActivity) return false;
+
+        const empContract = getEmployeeContractValue(row);
+        if (selectedContract === 'NONE' && empContract !== null) return false;
+        if (selectedContract !== 'ALL' && selectedContract !== 'NONE' && empContract !== selectedContract) return false;
+
+        const isVis = row.Visibile === 1 || row.Visibile === true || row.Visibile === -1;
+        if (visibility === 'VISIBLE' && !isVis) return false;
+        if (visibility === 'HIDDEN' && isVis) return false;
+
+        const isActive = isRecordActiveToday(row);
+        if (activeStatus === 'ACTIVE' && !isActive) return false;
+        if (activeStatus === 'INACTIVE' && isActive) return false;
+
+        if (selectedMonthYear && !isRecordActiveInMonth(row, selectedMonthYear)) return false;
+
+        if (query) {
+          const empInfo = getEmployeeDisplayInfo(row);
+          const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
+          const nomeReparto = getDepartmentNomeReparto(deptObj, row.IDReparto);
+          const platName = deptPlatform !== null ? getPlatformDisplayName(deptPlatform) : '';
+          const platYear = deptPlatform !== null ? getPlatformYearById(deptPlatform) : '';
+
+          const haystack = `${empInfo.fullName} ${empInfo.subtitle} ${deptLabel} ${nomeReparto} ${row.IDReparto ?? ''} ${platName} ${platYear || ''} ${empActivity || ''} ${empContract || ''} ${row.Note || ''} ${row.IDDipendente || ''} ${row.IDArchivio || ''}`.toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+
+        return true;
+      });
+
+      return sortEmployeesList(filtered);
+    }
+
+    function renderDepartmentIdNameSummary(filteredEmployees) {
+      if (!filteredEmployees || filteredEmployees.length === 0) {
+        els.departmentIdNameSummary.classList.add('hidden');
+        els.departmentIdNameList.innerHTML = '';
+        return;
+      }
+
+      const uniqueDeptsMap = new Map();
+      for (const row of filteredEmployees) {
+        const deptObj = resolveDepartmentObj(row);
+        const idReparto = row.IDReparto ?? deptObj?.ID ?? null;
+        const key = (idReparto !== null && idReparto !== undefined) ? String(idReparto) : 'NONE';
+
+        if (!uniqueDeptsMap.has(key)) {
+          uniqueDeptsMap.set(key, {
+            idReparto: (idReparto !== null && idReparto !== undefined) ? String(idReparto) : '—',
+            nomeReparto: getDepartmentNomeReparto(deptObj, idReparto),
+            count: 1
+          });
+        } else {
+          uniqueDeptsMap.get(key).count += 1;
+        }
+      }
+
+      const items = [...uniqueDeptsMap.values()].sort((a, b) =>
+        a.nomeReparto.localeCompare(b.nomeReparto, 'it', { numeric: true })
+      );
+
+      els.departmentSummaryCount.textContent = `${items.length} ${items.length === 1 ? 'reparto' : 'reparti'}`;
+      els.departmentIdNameList.innerHTML = items.map(item => `
+        <div class="flex items-center justify-between gap-3 rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="shrink-0 font-mono font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">IDReparto: ${escapeHtml(item.idReparto)}</span>
+            <span class="font-semibold text-indigo-700 truncate" title="${escapeHtml(item.nomeReparto)}">NomeReparto: ${escapeHtml(item.nomeReparto)}</span>
+          </div>
+          <span class="shrink-0 text-[11px] font-medium text-slate-500">${item.count} dip.</span>
+        </div>
+      `).join('');
+
+      els.departmentIdNameSummary.classList.remove('hidden');
+    }
+
+    function renderDashboard() {
+      setLoading(false);
+      if (!state.currentUser) {
+        els.dashboardContent.classList.add('hidden');
+        els.loginGateCard.classList.remove('hidden');
+        return;
+      }
+
+      els.loginGateCard.classList.add('hidden');
+      els.dashboardContent.classList.remove('hidden');
+
+      const filtered = getFilteredEmployees();
+      const activeTodayCount = filtered.filter(isRecordActiveToday).length;
+
+      els.kpiFiltered.textContent = filtered.length;
+      els.kpiFilteredSub.textContent = `Su ${state.employees.length} totali caricati`;
+      els.kpiActiveToday.textContent = activeTodayCount;
+      els.kpiDepartments.textContent = state.departments.length;
+
+      const selectedOptionText = els.departmentSelect.options[els.departmentSelect.selectedIndex]?.text || 'Tutti i reparti';
+      els.kpiSelectedDept.textContent = selectedOptionText;
+
+      const activeFilters = [];
+      if (els.yearFilter.value !== 'ALL') activeFilters.push(`Anno: ${els.yearFilter.options[els.yearFilter.selectedIndex]?.text}`);
+      if (els.platformFilter.value !== 'ALL') activeFilters.push(`Piattaforma: ${els.platformFilter.options[els.platformFilter.selectedIndex]?.text}`);
+      if (els.departmentSelect.value !== 'ALL') activeFilters.push(`Reparto: ${selectedOptionText}`);
+      if (els.activityFilter.value !== 'ALL') activeFilters.push(`Professione: ${els.activityFilter.options[els.activityFilter.selectedIndex]?.text}`);
+      if (els.contractFilter.value !== 'ALL') activeFilters.push(`Contratto: ${els.contractFilter.options[els.contractFilter.selectedIndex]?.text}`);
+      if (els.visibilityFilter.value === 'VISIBLE') activeFilters.push('Solo visibili');
+      if (els.visibilityFilter.value === 'HIDDEN') activeFilters.push('Solo nascosti');
+      if (els.activeStatusFilter.value === 'ACTIVE') activeFilters.push('Stato: Attivo');
+      if (els.activeStatusFilter.value === 'INACTIVE') activeFilters.push('Stato: Non attivo');
+      if (els.monthYearFilter.value) activeFilters.push(`Periodo: ${formatMonthYearIT(els.monthYearFilter.value)}`);
+      if (els.searchInput.value.trim()) activeFilters.push(`Ricerca: "${els.searchInput.value.trim()}"`);
+
+      els.activeFilterSummary.textContent = activeFilters.length > 0
+        ? `Filtri attivi: ${activeFilters.join(' • ')}`
+        : 'Mostra tutti i record caricati';
+
+      if (state.employees.length === 0) {
+        els.tableWrapper.classList.add('hidden');
+        els.departmentIdNameSummary.classList.add('hidden');
+        els.emptyState.classList.remove('hidden');
+        els.emptyTitle.textContent = 'Nessun dato caricato';
+        els.emptySubtitle.innerHTML = 'Premi <strong>Aggiorna</strong> per ricaricare i dati dal database.';
+        return;
+      }
+
+      if (filtered.length === 0) {
+        els.tableWrapper.classList.add('hidden');
+        els.departmentIdNameSummary.classList.add('hidden');
+        els.emptyState.classList.remove('hidden');
+        els.emptyTitle.textContent = 'Nessun dipendente corrisponde ai filtri';
+        els.emptySubtitle.textContent = 'Modifica i filtri o svuota la ricerca testuale.';
+        return;
+      }
+
+      els.emptyState.classList.add('hidden');
+      els.tableWrapper.classList.remove('hidden');
+
+      els.employeesTableBody.innerHTML = filtered.map(row => {
+        const empInfo = getEmployeeDisplayInfo(row);
+        const empActivity = getEmployeeActivityValue(row);
+        const deptObj = resolveDepartmentObj(row);
+        const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
+        const deptPlatform = getDepartmentPlatformValue(deptObj);
+        const platLabel = deptPlatform !== null ? getPlatformDisplayName(deptPlatform) : null;
+
+        const isVis = row.Visibile === 1 || row.Visibile === true || row.Visibile === -1;
+        const activeToday = isRecordActiveToday(row);
+        const expired = isRecordExpired(row);
+
+        const activityPill = empActivity
+          ? `<span class="mt-1 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(empActivity)}</span>`
+          : '';
+
+        const turnazioneBadge = (row.Turnazione !== null && row.Turnazione !== undefined)
+          ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200">Turno ${escapeHtml(row.Turnazione)}</span>`
+          : `<span class="text-xs text-slate-400">—</span>`;
+
+        const platformBadge = platLabel !== null
+          ? `<span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(platLabel)}</span>`
+          : '';
+
+        const statusBadge = isVis
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Visibile</span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Nascosto</span>`;
+
+        let periodBadge = '';
+        if (activeToday && (row.DA || row.AL)) {
+          periodBadge = `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-600">Attivo</span>`;
+        } else if (!activeToday) {
+          periodBadge = `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-600">${expired ? 'Scaduto' : 'Non attivo'}</span>`;
+        }
+
+        const noteText = row.Note ? String(row.Note).trim() : '';
+        const noteCell = noteText
+          ? `<div class="max-w-xs truncate text-slate-600" title="${escapeHtml(noteText)}">${escapeHtml(noteText)}</div>`
+          : `<span class="text-slate-400 text-xs italic">Nessuna nota</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition cursor-pointer" data-id="${escapeHtml(row.IDDipendente)}">
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0">${escapeHtml(empInfo.initials)}</div>
+                <div>
+                  <div class="font-semibold text-slate-900">${escapeHtml(empInfo.fullName)}</div>
+                  <div class="text-xs text-slate-500">${escapeHtml(empInfo.subtitle)}</div>
+                  ${activityPill}
+                </div>
+              </div>
+            </td>
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">${escapeHtml(deptLabel)}</span>
+            </td>
+            <td class="px-5 py-3.5 whitespace-nowrap">${turnazioneBadge}${platformBadge}</td>
+            <td class="px-5 py-3.5 whitespace-nowrap text-xs text-slate-700">
+              <span>${formatDateIT(row.DA)}</span><span class="text-slate-400 mx-1">→</span><span>${formatDateIT(row.AL)}</span>${periodBadge}
+            </td>
+            <td class="px-5 py-3.5 whitespace-nowrap">${statusBadge}</td>
+            <td class="px-5 py-3.5 text-xs">${noteCell}</td>
+          </tr>
+        `;
+      }).join('');
+
+      renderDepartmentIdNameSummary(filtered);
+    }
+
+    function openDetailModal(idDipendente) {
+      const row = state.employeeById.get(String(idDipendente));
+      if (!row) return;
+
+      const empInfo = getEmployeeDisplayInfo(row);
+      const empActivity = getEmployeeActivityValue(row);
+      const empContract = getEmployeeContractValue(row);
+      const deptObj = resolveDepartmentObj(row);
+      const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
+      const nomeReparto = getDepartmentNomeReparto(deptObj, row.IDReparto);
+      const deptPlatform = getDepartmentPlatformValue(deptObj);
+      const platLabel = deptPlatform !== null ? getPlatformDisplayName(deptPlatform) : null;
+      const platYear = deptPlatform !== null ? getPlatformYearById(deptPlatform) : null;
+      const isVis = row.Visibile === 1 || row.Visibile === true || row.Visibile === -1;
+
+      document.getElementById('modalDeptBadge').textContent = `${deptLabel} • NomeReparto: ${nomeReparto}`;
+      document.getElementById('modalEmployeeName').textContent = empInfo.fullName;
+      document.getElementById('modalEmployeeIds').textContent = `ID Dipendente: ${row.IDDipendente} • IDReparto: ${row.IDReparto ?? '—'} • ${empInfo.subtitle}${deptPlatform !== null ? ` • Piattaforma: ${platLabel} (ID ${deptPlatform}${platYear ? `, Anno ${platYear}` : ''})` : ''}`;
+      document.getElementById('modalDateFrom').textContent = formatDateIT(row.DA);
+      document.getElementById('modalDateTo').textContent = formatDateIT(row.AL);
+      document.getElementById('modalShift').textContent = row.Turnazione !== null && row.Turnazione !== undefined ? `Turno ${row.Turnazione}` : 'Non specificata';
+      document.getElementById('modalVisibility').textContent = isVis ? 'Visibile' : 'Nascosto';
+      document.getElementById('modalActivity').textContent = empActivity || 'Non specificata';
+      document.getElementById('modalContract').textContent = empContract || 'Non specificato';
+      document.getElementById('modalNotes').textContent = row.Note && String(row.Note).trim() ? String(row.Note).trim() : 'Nessuna nota inserita.';
+
+      els.detailModal.classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      els.detailModal.classList.add('hidden');
+    }
+
+    function debounce(fn, delayMs = 150) {
+      let timer = null;
+      return (...args) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn(...args), delayMs);
+      };
+    }
+
+    els.openLoginBtn.addEventListener('click', openLoginModal);
+    els.gateLoginBtn.addEventListener('click', openLoginModal);
+    els.gateDemoBtn.addEventListener('click', loadDemoData);
+    els.closeLoginModalBtn.addEventListener('click', closeLoginModal);
+    els.cancelLoginBtn.addEventListener('click', closeLoginModal);
+    els.loginModal.addEventListener('click', (e) => {
+      if (e.target === els.loginModal) closeLoginModal();
+    });
+
+    els.loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      els.submitLoginBtn.disabled = true;
+      els.submitLoginBtn.textContent = 'Verifica...';
+      els.loginErrorBox.classList.add('hidden');
+
+      try {
+        const authenticated = await verifyLoginViaRpc(els.loginAccountInput.value, els.loginPasswordInput.value);
+        if (!authenticated) {
+          els.loginErrorBox.textContent = 'Credenziali non valide. Verifica account e password nell\'anagrafico.';
+          els.loginErrorBox.classList.remove('hidden');
+          return;
+        }
+        closeLoginModal();
+        setLoggedUser(authenticated);
+        showToast(`Accesso effettuato come ${authenticated.fullName}`);
+
+        if (!state.isDemo && state.employees.length === 0) {
+          await fetchFromSupabase({ onlyLookupTables: false });
+        }
+      } catch (err) {
+        els.loginErrorBox.textContent = err?.message || 'Errore durante la verifica del login.';
+        els.loginErrorBox.classList.remove('hidden');
+      } finally {
+        els.submitLoginBtn.disabled = false;
+        els.submitLoginBtn.textContent = 'Accedi';
+      }
+    });
+
+    els.logoutBtn.addEventListener('click', () => {
+      state.employees = [];
+      state.employeeById.clear();
+      setLoggedUser(null);
+      showToast('Sessione utente chiusa');
+    });
+
+    document.querySelectorAll('th[data-sort-col]').forEach(th => {
+      th.addEventListener('click', () => {
+        const col = th.getAttribute('data-sort-col');
+        if (col) handleColumnSort(col);
+      });
+    });
+
+    els.resetSortBtn.addEventListener('click', () => {
+      state.sortCol = null;
+      state.sortDir = 'asc';
+      updateSortIndicators();
+      renderDashboard();
+    });
+
+    els.yearFilter.addEventListener('change', () => {
+      populatePlatformDropdown();
+      populateDepartmentDropdown();
+      populateActivityDropdown();
+      populateContractDropdown();
+      renderDashboard();
+    });
+    els.platformFilter.addEventListener('change', () => {
+      populateDepartmentDropdown();
+      populateActivityDropdown();
+      populateContractDropdown();
+      renderDashboard();
+    });
+    els.departmentSelect.addEventListener('change', () => {
+      populateActivityDropdown();
+      populateContractDropdown();
+      renderDashboard();
+    });
+    els.activityFilter.addEventListener('change', () => {
+      populateContractDropdown();
+      renderDashboard();
+    });
+    els.contractFilter.addEventListener('change', renderDashboard);
+    els.searchInput.addEventListener('input', debounce(renderDashboard, 150));
+    els.visibilityFilter.addEventListener('change', renderDashboard);
+    els.activeStatusFilter.addEventListener('change', renderDashboard);
+    els.monthYearFilter.addEventListener('change', renderDashboard);
+
+    els.resetFiltersBtn.addEventListener('click', () => {
+      els.yearFilter.value = 'ALL';
+      populatePlatformDropdown();
+      els.platformFilter.value = 'ALL';
+      populateDepartmentDropdown();
+      els.departmentSelect.value = 'ALL';
+      populateActivityDropdown();
+      els.activityFilter.value = 'ALL';
+      populateContractDropdown();
+      els.contractFilter.value = 'ALL';
+      els.searchInput.value = '';
+      els.visibilityFilter.value = 'VISIBLE';
+      els.activeStatusFilter.value = 'ALL';
+      els.monthYearFilter.value = '';
+      renderDashboard();
+    });
+
+    els.refreshDataBtn.addEventListener('click', () => {
+      if (state.isDemo) loadDemoData();
+      else fetchFromSupabase({ onlyLookupTables: false });
+    });
+
+    els.fullShiftBtn.addEventListener('click', () => {
+      const selectedDept = els.departmentSelect.value;
+      const selectedMonth = els.monthYearFilter.value || new Date().toISOString().slice(0, 7);
+
+      try {
+        sessionStorage.setItem(SHARED_DEPT_KEY, selectedDept);
+        localStorage.setItem(SHARED_DEPT_KEY, selectedDept);
+        sessionStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
+        localStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
+        localStorage.setItem(SHARED_DEMO_KEY, state.isDemo ? '1' : '0');
+        if (state.currentUser) {
+          const serializedUser = JSON.stringify(state.currentUser);
+          sessionStorage.setItem(SESSION_USER_KEY, serializedUser);
+          localStorage.setItem(SESSION_USER_KEY, serializedUser);
+          localStorage.setItem(SHARED_AUTH_KEY, serializedUser);
+        }
+      } catch (e) {}
+
+      const params = new URLSearchParams();
+      if (selectedDept && selectedDept !== 'ALL' && selectedDept !== 'NONE') {
+        params.set('reparto', selectedDept);
+      }
+      if (selectedMonth) params.set('mese', selectedMonth);
+      if (state.isDemo) params.set('demo', '1');
+      if (state.currentUser) {
+        params.set('auth', btoa(unescape(encodeURIComponent(JSON.stringify(state.currentUser)))));
+      }
+
+      const targetUrl = params.toString() ? `Turno_2.html?${params.toString()}` : 'Turno_2.html';
+      const newTab = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      if (!newTab) showToast('Il browser ha bloccato la nuova scheda: abilita i popup per questo sito');
+    });
+
+    els.whoIsHereTodayBtn.addEventListener('click', () => showToast('Chi ce oggi: funzione in arrivo'));
+    els.searchByEmployeeBtn.addEventListener('click', () => showToast('Ricerca per dipendete: funzione in arrivo'));
+
+    els.employeesTableBody.addEventListener('click', (e) => {
+      const tr = e.target.closest('tr[data-id]');
+      if (tr) openDetailModal(tr.dataset.id);
+    });
+
+    els.closeModalBtn.addEventListener('click', closeDetailModal);
+    els.closeModalFooterBtn.addEventListener('click', closeDetailModal);
+    els.detailModal.addEventListener('click', (e) => {
+      if (e.target === els.detailModal) closeDetailModal();
+    });
+
+    els.copySqlBtn.addEventListener('click', () => {
+      navigator.clipboard?.writeText(els.sqlHintCode.textContent).catch(() => {});
+      showToast('Comando SQL copiato negli appunti');
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const savedSession = sessionStorage.getItem(SESSION_USER_KEY) || localStorage.getItem(SHARED_AUTH_KEY);
+        if (savedSession) {
+          const parsedUser = JSON.parse(savedSession);
+          if (parsedUser && parsedUser.account) state.currentUser = parsedUser;
+        }
+      } catch (e) {}
+
+      setLoggedUser(state.currentUser);
+      fetchFromSupabase({ onlyLookupTables: !state.currentUser });
+    });
+  </script>
+</body>
+</html>
+```[cite: 3]
+
+### Nota pratica per ulteriori guadagni di velocità
+Se noti ancora un collo di bottiglia sulle tabelle grandi (`CICC_Tbl_Dati_Turnistica` o `CICC_Tbl_Dati_Dipendente`), aggiungere su PostgreSQL/Supabase due indici sui campi più interrogati (es. `Data`, `IDDipendente`, `IDReparto`) riduce ulteriormente i tempi di risposta REST[cite: 3]. Vuoi che ti prepari anche lo script SQL degli indici o una vista/RPC dedicata per il caricamento della turnistica?
