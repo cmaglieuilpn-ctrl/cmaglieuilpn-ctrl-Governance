@@ -2315,7 +2315,7 @@
       }
     });
 
-    // Apertura pagina Turno.html con trasmissione del reparto e del mese selezionato
+    // Apertura pagina Turno.html in una nuova scheda con trasmissione del reparto e del mese selezionato
     els.fullShiftBtn.addEventListener('click', () => {
       const selectedDept = els.departmentSelect.value; // IDReparto oppure 'ALL' / 'NONE'
       const selectedMonth = els.monthYearFilter.value || new Date().toISOString().slice(0, 7);
@@ -2342,8 +2342,11 @@
       const queryString = params.toString();
       const targetUrl = queryString ? `Turno.html?${queryString}` : 'Turno.html';
 
-      // 3. Apre la pagina Turno.html
-      window.location.href = targetUrl;
+      // 3. Apre Turno.html in una nuova scheda
+      const newTab = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      if (!newTab) {
+        showToast('Il browser ha bloccato la nuova scheda: abilita i popup per questo sito');
+      }
     });
 
     els.whoIsHereTodayBtn.addEventListener('click', () => {
@@ -2396,3 +2399,4 @@
   </script>
 </body>
 </html>
+```[cite: 3]
