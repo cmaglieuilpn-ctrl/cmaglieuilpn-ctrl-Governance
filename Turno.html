@@ -309,6 +309,30 @@
             class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cellShiftRuoloInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Ruolo
+            </label>
+            <input
+              type="text"
+              id="cellShiftRuoloInput"
+              placeholder="Inserisci Ruolo..."
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+          </div>
+          <div>
+            <label for="cellShiftRuolo1Input" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Ruolo 1
+            </label>
+            <input
+              type="text"
+              id="cellShiftRuolo1Input"
+              placeholder="Inserisci Ruolo 1..."
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+          </div>
+        </div>
         <div>
           <label for="cellShiftNoteInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
             Nota Turno (opzionale)
@@ -410,6 +434,8 @@
       cellModalSubtitle: document.getElementById('cellModalSubtitle'),
       shiftCellForm: document.getElementById('shiftCellForm'),
       cellShiftCodeInput: document.getElementById('cellShiftCodeInput'),
+      cellShiftRuoloInput: document.getElementById('cellShiftRuoloInput'),
+      cellShiftRuolo1Input: document.getElementById('cellShiftRuolo1Input'),
       cellShiftNoteInput: document.getElementById('cellShiftNoteInput'),
       clearCellShiftBtn: document.getElementById('clearCellShiftBtn'),
       closeCellModalBtn: document.getElementById('closeCellModalBtn'),
@@ -606,7 +632,12 @@
     }
 
     function getShiftEmployeeId(shiftRow) {
-      return shiftRow.IDDipendente ?? shiftRow.iddipendente ?? shiftRow.ID_Dipendente ?? null;
+      return shiftRow.IDArchivio ?? shiftRow.idarchivio ?? shiftRow.IDDipendente ?? shiftRow.iddipendente ?? null;
+    }
+
+    function getEmployeeShiftKey(empRow) {
+      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || null;
+      return arch?.IDARCHIVIO ?? empRow?.IDArchivio ?? empRow?.IDDipendente ?? null;
     }
 
     function getShiftDateIso(shiftRow) {
@@ -622,6 +653,16 @@
 
     function getShiftCode(shiftRow) {
       const val = shiftRow.Turno ?? shiftRow.turno ?? shiftRow.CodiceTurno ?? shiftRow.Sigla ?? shiftRow.Valore ?? '';
+      return val === null || val === undefined ? '' : String(val).trim();
+    }
+
+    function getShiftRuolo(shiftRow) {
+      const val = shiftRow.Ruolo ?? shiftRow.ruolo ?? '';
+      return val === null || val === undefined ? '' : String(val).trim();
+    }
+
+    function getShiftRuolo1(shiftRow) {
+      const val = shiftRow.Ruolo1 ?? shiftRow.ruolo1 ?? '';
       return val === null || val === undefined ? '' : String(val).trim();
     }
 
@@ -831,7 +872,7 @@
     }
 
     async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
-      let viewQuery = `select=*&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&order=Cognome.asc,Nome.asc,IDDipendente.asc`;
+      let viewQuery = `select=*&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
       if (deptFilter === 'NONE') {
         viewQuery += '&IDReparto=is.null';
       } else if (deptFilter !== 'ALL') {
@@ -849,22 +890,23 @@
 
         if (!deptObj && r.IDReparto !== null && r.IDReparto !== undefined) {
           deptObj = {
-            IDReparto: r.IDReparto,
-            NomeReparto: r.NomeReparto ?? r.Reparto ?? r.Descrizione ?? null
+            ID: r.IDReparto,
+            Reparto: r.Reparto ?? r.NomeReparto ?? r.Descrizione ?? null
           };
         }
 
-        const empKey = String(r.IDDipendente);
+        const archId = r.IDArchivio ?? r.IDARCHIVIO;
+        const empKey = String(r.IDDipendente ?? archId);
         if (!empMap.has(empKey)) {
           empMap.set(empKey, {
             IDDipendente: r.IDDipendente,
             IDReparto: r.IDReparto,
-            IDArchivio: r.IDArchivio,
+            IDArchivio: archId,
             DA: r.DA,
             AL: r.AL,
             Visibile: r.Visibile,
             CICC_Tbl_Dati_Archivio_anagrafico: {
-              IDARCHIVIO: r.IDArchivio,
+              IDARCHIVIO: archId,
               Cognome: r.Cognome ?? '',
               Nome: r.Nome ?? '',
               Matricola: r.Matricola ?? '',
@@ -877,12 +919,14 @@
         const rawDate = r.DataTurno ?? r.Data ?? null;
         if (rawDate) {
           const iso = String(rawDate).trim().slice(0, 10);
-          if (iso >= firstIso && iso <= lastIso) {
+          if (iso >= firstIso && iso <= lastIso && archId !== null && archId !== undefined) {
             shiftsList.push({
               ID: r.IDTurnistica ?? r.ID ?? null,
-              IDDipendente: r.IDDipendente,
+              IDArchivio: archId,
               Data: iso,
               Turno: r.Turno ?? '',
+              Ruolo: r.Ruolo ?? '',
+              Ruolo1: r.Ruolo1 ?? '',
               Note: r.Note ?? ''
             });
           }
@@ -922,19 +966,18 @@
           setConnectionStatus('connected', `Connesso (Vista) • ${unified.shifts.length} turni`);
           return;
         } catch (viewErr) {
-          // Se la vista non esiste ancora (404 / PGRST205 / 42P01), proseguiamo con il fallback sulle tabelle
           const vCode = viewErr?.body?.code || '';
           const isMissingView = viewErr?.status === 404 || vCode === 'PGRST205' || vCode === '42P01';
           if (!isMissingView) throw viewErr;
         }
 
-        // 2. Fallback sulle singole tabelle se la vista CICC_Vw_Turnistica_Griglia non è ancora stata creata
+        // 2. Fallback sulle singole tabelle
         setLoading(true, 'Caricamento dalle tabelle...');
 
         let deptPromise = Promise.resolve(null);
         if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
           deptPromise = fetch(
-            `${baseUrl}/rest/v1/CICC_Tbl_Impostazioni_Reparto?select=*&limit=1000`,
+            `${baseUrl}/rest/v1/CICC_Tbl_Impostazioni_Reparto?select=ID,Reparto,Descrizione&ID=eq.${encodeURIComponent(deptFilter)}&limit=1`,
             {
               headers: {
                 'apikey': apiKey,
@@ -945,14 +988,7 @@
           ).then(async res => {
             if (!res.ok) return null;
             const arr = await res.json();
-            if (!Array.isArray(arr) || arr.length === 0) return null;
-            const target = String(deptFilter).trim();
-            return (
-              arr.find(row => {
-                const candidate = row.ID ?? row.id ?? row.IDReparto ?? row.idreparto ?? row.ID_Reparto ?? row.Contatore ?? null;
-                return candidate !== null && String(candidate).trim() === target;
-              }) || null
-            );
+            return Array.isArray(arr) && arr[0] ? arr[0] : null;
           });
         }
 
@@ -974,23 +1010,32 @@
           return isVis && isEmployeeActiveInMonth(emp, monthStr);
         });
 
-        const allowedEmpIds = new Set(filteredEmployees.map(e => String(e.IDDipendente)));
-        let filteredShifts = [];
+        const allowedArchIds = new Set(
+          filteredEmployees
+            .map(e => getEmployeeShiftKey(e))
+            .filter(id => id !== null && id !== undefined)
+            .map(id => String(id))
+        );
 
-        if (allowedEmpIds.size > 0) {
-          const empIdList = Array.from(allowedEmpIds)
+        let filteredShifts = [];
+        if (allowedArchIds.size > 0) {
+          const archIdList = Array.from(allowedArchIds)
             .map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
 
-          let shiftQuery = `select=*`;
-          if (empIdList.length > 0 && empIdList.length <= 150) {
-            shiftQuery += `&IDDipendente=in.(${empIdList.join(',')})`;
+          const nextMonthDate = new Date(`${lastIso}T00:00:00Z`);
+          nextMonthDate.setUTCDate(nextMonthDate.getUTCDate() + 1);
+          const nextIso = nextMonthDate.toISOString().slice(0, 10);
+
+          let shiftQuery = `select=ID,ID1,IDArchivio,Data,Turno,Ruolo,Ruolo1,Note&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
+          if (archIdList.length > 0 && archIdList.length <= 200) {
+            shiftQuery += `&IDArchivio=in.(${archIdList.join(',')})`;
           }
 
           const rawShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', shiftQuery);
           filteredShifts = rawShifts.filter(s => {
-            const idDip = getShiftEmployeeId(s);
+            const idArch = getShiftEmployeeId(s);
             const iso = getShiftDateIso(s);
-            return idDip !== null && allowedEmpIds.has(String(idDip)) && iso && iso >= firstIso && iso <= lastIso;
+            return idArch !== null && allowedArchIds.has(String(idArch)) && iso && iso >= firstIso && iso <= lastIso;
           });
         }
 
@@ -1073,9 +1118,11 @@
         days.forEach((dInfo, idx) => {
           generatedShifts.push({
             ID: idCounter++,
-            IDDipendente: emp.IDDipendente,
+            IDArchivio: emp.IDArchivio,
             Data: dInfo.iso,
             Turno: patternA[(idx + emp.IDDipendente) % patternA.length],
+            Ruolo: '',
+            Ruolo1: '',
             Note: ''
           });
         });
@@ -1116,15 +1163,20 @@
 
       const shiftMap = new Map();
       const daySet = new Set(days.map(d => d.iso));
-      const empIdSet = new Set(state.employees.map(e => String(e.IDDipendente)));
+      const empKeySet = new Set(
+        state.employees
+          .map(e => getEmployeeShiftKey(e))
+          .filter(k => k !== null && k !== undefined)
+          .map(k => String(k))
+      );
       let assignedShiftsCount = 0;
 
       for (const s of state.shifts) {
-        const idDip = getShiftEmployeeId(s);
+        const keyId = getShiftEmployeeId(s);
         const iso = getShiftDateIso(s);
-        if (idDip === null || !iso || !daySet.has(iso)) continue;
-        shiftMap.set(`${String(idDip)}_${iso}`, s);
-        if (empIdSet.has(String(idDip)) && getShiftCode(s)) {
+        if (keyId === null || !iso || !daySet.has(iso)) continue;
+        shiftMap.set(`${String(keyId)}_${iso}`, s);
+        if (empKeySet.has(String(keyId)) && getShiftCode(s)) {
           assignedShiftsCount++;
         }
       }
@@ -1175,25 +1227,30 @@
 
       els.matrixTbody.innerHTML = sortedEmployees.map(emp => {
         const idDip = emp.IDDipendente;
+        const shiftKey = getEmployeeShiftKey(emp) ?? idDip;
         const empName = getEmployeeName(emp);
         const empSub = getEmployeeSubtitle(emp);
         let rowShiftTotal = 0;
 
         const cellsHtml = days.map(d => {
-          const shiftRow = shiftMap.get(`${String(idDip)}_${d.iso}`) || null;
+          const shiftRow = shiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
           const code = shiftRow ? getShiftCode(shiftRow) : '';
+          const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
+          const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
           if (code) rowShiftTotal++;
 
           const badgeCls = getShiftBadgeClass(code);
           const colBg = d.isSunday ? 'bg-rose-50/35' : (d.isWeekend ? 'bg-amber-50/25' : '');
-          const titleAttr = `${empName} • ${d.iso}${code ? ` • Turno: ${code}` : ' • Nessun turno'}${note ? ` (${note})` : ''} — Clicca per modificare`;
+          const ruoloDesc = [ruolo ? `Ruolo: ${ruolo}` : '', ruolo1 ? `Ruolo 1: ${ruolo1}` : ''].filter(Boolean).join(' • ');
+          const titleAttr = `${empName} • ${d.iso}${code ? ` • Turno: ${code}` : ' • Nessun turno'}${ruoloDesc ? ` • ${ruoloDesc}` : ''}${note ? ` (${note})` : ''} — Clicca per modificare`;
 
           return `
             <td class="p-1 text-center border-r border-slate-100 ${colBg}">
               <button
                 type="button"
                 data-emp-id="${escapeHtml(idDip)}"
+                data-arch-id="${escapeHtml(shiftKey)}"
                 data-iso-date="${escapeHtml(d.iso)}"
                 title="${escapeHtml(titleAttr)}"
                 class="w-9 h-8 rounded-lg border text-[11px] font-bold inline-flex items-center justify-center transition cursor-pointer ${badgeCls}"
@@ -1223,17 +1280,20 @@
     // MODIFICA E SALVATAGGIO CELLA TURNO
     // =========================================================================
 
-    function openShiftCellModal(idDipendente, isoDate) {
+    function openShiftCellModal(idDipendente, isoDate, archIdFromBtn = '') {
       const emp = state.employees.find(e => String(e.IDDipendente) === String(idDipendente));
       const employeeName = emp ? getEmployeeName(emp) : `Dipendente #${idDipendente}`;
+      const resolvedArchId = archIdFromBtn || (emp ? getEmployeeShiftKey(emp) : null) || idDipendente;
       const existingRow = state.shifts.find(s =>
-        String(getShiftEmployeeId(s)) === String(idDipendente) && getShiftDateIso(s) === isoDate
+        String(getShiftEmployeeId(s)) === String(resolvedArchId) && getShiftDateIso(s) === isoDate
       ) || null;
 
-      state.editingCell = { idDipendente, isoDate, existingRow, employeeName };
+      state.editingCell = { idDipendente, archId: resolvedArchId, isoDate, existingRow, employeeName };
       els.cellModalTitle.textContent = employeeName;
-      els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDDipendente: ${idDipendente}`;
+      els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDArchivio: ${resolvedArchId}`;
       els.cellShiftCodeInput.value = existingRow ? getShiftCode(existingRow) : '';
+      els.cellShiftRuoloInput.value = existingRow ? getShiftRuolo(existingRow) : '';
+      els.cellShiftRuolo1Input.value = existingRow ? getShiftRuolo1(existingRow) : '';
       els.cellShiftNoteInput.value = existingRow ? getShiftNote(existingRow) : '';
       els.shiftCellModal.classList.remove('hidden');
       setTimeout(() => els.cellShiftCodeInput.focus(), 40);
@@ -1244,24 +1304,31 @@
       state.editingCell = null;
     }
 
-    async function persistShiftCell(newCode, newNote) {
+    async function persistShiftCell(newCode, newRuolo, newRuolo1, newNote) {
       if (!state.editingCell) return;
-      const { idDipendente, isoDate, existingRow } = state.editingCell;
+      const { idDipendente, archId, isoDate, existingRow } = state.editingCell;
+      const targetArchId = archId ?? idDipendente;
       const cleanCode = String(newCode || '').trim();
+      const cleanRuolo = String(newRuolo || '').trim();
+      const cleanRuolo1 = String(newRuolo1 || '').trim();
       const cleanNote = String(newNote || '').trim();
 
       if (state.isDemo) {
-        if (!cleanCode) {
+        if (!cleanCode && !cleanRuolo && !cleanRuolo1 && !cleanNote) {
           if (existingRow) state.shifts = state.shifts.filter(s => s !== existingRow);
         } else if (existingRow) {
           existingRow.Turno = cleanCode;
+          existingRow.Ruolo = cleanRuolo;
+          existingRow.Ruolo1 = cleanRuolo1;
           existingRow.Note = cleanNote;
         } else {
           state.shifts.push({
             ID: Date.now(),
-            IDDipendente: Number(idDipendente) || idDipendente,
+            IDArchivio: Number(targetArchId) || targetArchId,
             Data: isoDate,
             Turno: cleanCode,
+            Ruolo: cleanRuolo,
+            Ruolo1: cleanRuolo1,
             Note: cleanNote
           });
         }
@@ -1282,7 +1349,9 @@
         'Prefer': 'return=representation'
       };
 
-      if (!cleanCode) {
+      const isEmptyCell = !cleanCode && !cleanRuolo && !cleanRuolo1 && !cleanNote;
+
+      if (isEmptyCell) {
         if (existingRow && pk !== null && pk !== undefined) {
           const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID=eq.${encodeURIComponent(pk)}`, {
             method: 'DELETE',
@@ -1299,14 +1368,21 @@
         const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID=eq.${encodeURIComponent(pk)}`, {
           method: 'PATCH',
           headers,
-          body: JSON.stringify({ Turno: cleanCode, Note: cleanNote || null })
+          body: JSON.stringify({
+            Turno: cleanCode || null,
+            Ruolo: cleanRuolo || null,
+            Ruolo1: cleanRuolo1 || null,
+            Note: cleanNote || null
+          })
         });
         if (!res.ok) {
           const errBody = await res.json().catch(() => ({}));
           throw new Error(errBody?.message || `Errore PATCH (${res.status})`);
         }
         const updatedArr = await res.json();
-        const updatedRow = Array.isArray(updatedArr) && updatedArr[0] ? updatedArr[0] : { ...existingRow, Turno: cleanCode, Note: cleanNote };
+        const updatedRow = Array.isArray(updatedArr) && updatedArr[0]
+          ? updatedArr[0]
+          : { ...existingRow, Turno: cleanCode, Ruolo: cleanRuolo, Ruolo1: cleanRuolo1, Note: cleanNote };
         state.shifts = state.shifts.map(s => (s === existingRow ? updatedRow : s));
         showToast('Turno salvato');
       } else {
@@ -1314,9 +1390,11 @@
           method: 'POST',
           headers,
           body: JSON.stringify({
-            IDDipendente: Number(idDipendente) || idDipendente,
-            Data: isoDate,
-            Turno: cleanCode,
+            IDArchivio: Number(targetArchId) || targetArchId,
+            Data: `${isoDate}T00:00:00Z`,
+            Turno: cleanCode || null,
+            Ruolo: cleanRuolo || null,
+            Ruolo1: cleanRuolo1 || null,
             Note: cleanNote || null
           })
         });
@@ -1327,7 +1405,7 @@
         const insertedArr = await res.json();
         const insertedRow = Array.isArray(insertedArr) && insertedArr[0]
           ? insertedArr[0]
-          : { IDDipendente: idDipendente, Data: isoDate, Turno: cleanCode, Note: cleanNote };
+          : { IDArchivio: targetArchId, Data: isoDate, Turno: cleanCode, Ruolo: cleanRuolo, Ruolo1: cleanRuolo1, Note: cleanNote };
         state.shifts.push(insertedRow);
         showToast('Turno inserito');
       }
@@ -1389,7 +1467,7 @@
 
     els.matrixTbody.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-emp-id][data-iso-date]');
-      if (btn) openShiftCellModal(btn.dataset.empId, btn.dataset.isoDate);
+      if (btn) openShiftCellModal(btn.dataset.empId, btn.dataset.isoDate, btn.dataset.archId || '');
     });
 
     els.closeCellModalBtn.addEventListener('click', closeShiftCellModal);
@@ -1402,7 +1480,12 @@
       e.preventDefault();
       els.saveCellShiftBtn.disabled = true;
       try {
-        await persistShiftCell(els.cellShiftCodeInput.value, els.cellShiftNoteInput.value);
+        await persistShiftCell(
+          els.cellShiftCodeInput.value,
+          els.cellShiftRuoloInput.value,
+          els.cellShiftRuolo1Input.value,
+          els.cellShiftNoteInput.value
+        );
         closeShiftCellModal();
       } catch (err) {
         showToast(err?.message || 'Errore salvataggio turno');
@@ -1413,9 +1496,12 @@
 
     els.clearCellShiftBtn.addEventListener('click', async () => {
       els.cellShiftCodeInput.value = '';
+      els.cellShiftRuoloInput.value = '';
+      els.cellShiftRuolo1Input.value = '';
+      els.cellShiftNoteInput.value = '';
       els.saveCellShiftBtn.disabled = true;
       try {
-        await persistShiftCell('', els.cellShiftNoteInput.value);
+        await persistShiftCell('', '', '', '');
         closeShiftCellModal();
       } catch (err) {
         showToast(err?.message || 'Errore rimozione turno');
