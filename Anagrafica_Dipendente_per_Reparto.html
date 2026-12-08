@@ -265,6 +265,12 @@
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
           <div id="activeFilterSummary">Nessun filtro attivo</div>
           <div class="flex items-center gap-3">
+            <button type="button" id="applyFiltersBtn" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+              </svg>
+              Filtra
+            </button>
             <button type="button" id="resetSortBtn" class="text-slate-600 hover:text-slate-900 font-medium hover:underline cursor-pointer">
               Azzera ordinamento
             </button>
@@ -341,7 +347,7 @@
           </div>
           <h3 id="emptyTitle" class="text-base font-semibold text-slate-900">Nessun dato visualizzato</h3>
           <p id="emptySubtitle" class="text-sm text-slate-500 max-w-md mx-auto">
-            Premi <strong>Aggiorna</strong> per ricaricare i dati dal database.
+            Imposta i filtri desiderati e premi <strong>Filtra</strong> per caricare i dipendenti dal database.
           </p>
         </div>
 
@@ -580,7 +586,8 @@
       currentUser: null,   // Utente autenticato
       sortCol: null,       // 'employee' | 'department' | 'shift' | 'period' | 'status' | 'notes' | null
       sortDir: 'asc',      // 'asc' | 'desc'
-      isDemo: false
+      isDemo: false,
+      hasAppliedFilter: false
     };
 
     // Riferimenti DOM
@@ -625,6 +632,7 @@
       activeStatusFilter: document.getElementById('activeStatusFilter'),
       monthYearFilter: document.getElementById('monthYearFilter'),
       activeFilterSummary: document.getElementById('activeFilterSummary'),
+      applyFiltersBtn: document.getElementById('applyFiltersBtn'),
       resetSortBtn: document.getElementById('resetSortBtn'),
       resetFiltersBtn: document.getElementById('resetFiltersBtn'),
       refreshDataBtn: document.getElementById('refreshDataBtn'),
@@ -1337,17 +1345,17 @@
     }
 
     /**
-     * Carica i dati da Supabase. Se `onlyLookupTables` è true (prima del login),
-     * non scarica i record anagrafici e dipendenti finché l'utente non accede.
+     * Carica le tabelle dei filtri e, solo se richiesto (`loadEmployees: true`),
+     * scarica anche l'elenco dei dipendenti.
      */
-    async function fetchFromSupabase({ onlyLookupTables = false } = {}) {
+    async function fetchFromSupabase({ onlyLookupTables = false, loadEmployees = false } = {}) {
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
       const apiKey = SUPABASE_ANON_KEY.trim();
 
       hideError();
-      setLoading(true, onlyLookupTables
-        ? 'Verifica connessione e tabelle di supporto in corso...'
-        : 'Caricamento piattaforme, professioni, reparti e dipendenti in corso...');
+      setLoading(true, loadEmployees
+        ? 'Caricamento dipendenti filtrati in corso...'
+        : 'Caricamento opzioni filtri in corso...');
       state.isDemo = false;
 
       try {
@@ -1376,7 +1384,7 @@
         );
 
         let employees = state.employees;
-        if (!onlyLookupTables || state.currentUser) {
+        if (loadEmployees) {
           const empSelect = encodeURIComponent('*,CICC_Tbl_Dati_Archivio_anagrafico(*),CICC_Tbl_Impostazioni_Reparto(*)');
           employees = await fetchAllRowsPaginated(
             baseUrl,
@@ -1403,15 +1411,15 @@
         populateContractDropdown();
         renderDashboard();
 
-        const statusLabel = state.currentUser
+        const statusLabel = loadEmployees
           ? `Connesso • ${state.employees.length} record`
-          : 'Connesso • In attesa login';
+          : 'Connesso • Filtri pronti';
         setConnectionStatus('connected', statusLabel);
 
-        if (!state.currentUser) {
+        if (!state.currentUser && onlyLookupTables) {
           openLoginModal();
-        } else if (!onlyLookupTables) {
-          showToast(`Caricati tutti i ${state.employees.length} dipendenti e ${state.departments.length} reparti`);
+        } else if (loadEmployees) {
+          showToast(`Caricati ${state.employees.length} dipendenti`);
         }
 
       } catch (err) {
@@ -1555,12 +1563,13 @@
       populateContractDropdown();
       setConnectionStatus('demo', 'Modalità Demo attiva');
 
+      state.hasAppliedFilter = false;
       if (!state.currentUser) {
         openLoginModal();
-        showToast('Dati demo caricati • Effettua il login (es. m.rossi / password123)');
+        showToast('Filtri demo pronti • Effettua il login (es. m.rossi / password123)');
       } else {
         renderDashboard();
-        showToast('Dati demo caricati');
+        showToast('Filtri demo pronti • Premi Filtra per caricare i dati');
       }
     }
 
@@ -2067,12 +2076,21 @@
         ? `Filtri attivi: ${activeFilters.join(' • ')}`
         : 'Mostra tutti i record caricati') + sortSummary;
 
+      if (!state.hasAppliedFilter) {
+        els.tableWrapper.classList.add('hidden');
+        els.departmentIdNameSummary.classList.add('hidden');
+        els.emptyState.classList.remove('hidden');
+        els.emptyTitle.textContent = 'Filtri pronti';
+        els.emptySubtitle.innerHTML = 'Seleziona i filtri desiderati e clicca su <strong>Filtra</strong> per avviare il caricamento dei dati.';
+        return;
+      }
+
       if (state.employees.length === 0) {
         els.tableWrapper.classList.add('hidden');
         els.departmentIdNameSummary.classList.add('hidden');
         els.emptyState.classList.remove('hidden');
         els.emptyTitle.textContent = 'Nessun dato caricato';
-        els.emptySubtitle.innerHTML = 'Premi <strong>Aggiorna</strong> per ricaricare i dati dal database.';
+        els.emptySubtitle.innerHTML = 'Premi <strong>Filtra</strong> per caricare i dati dal database.';
         return;
       }
 
@@ -2242,8 +2260,8 @@
         setLoggedUser(authenticated);
         showToast(`Accesso effettuato come ${authenticated.fullName}`);
 
-        if (!state.isDemo && state.employees.length === 0) {
-          await fetchFromSupabase({ onlyLookupTables: false });
+        if (!state.isDemo && state.platforms.length === 0) {
+          await fetchFromSupabase({ onlyLookupTables: false, loadEmployees: state.hasAppliedFilter });
         }
       } catch (err) {
         els.loginErrorBox.textContent = err?.message || 'Errore durante la verifica del login.';
@@ -2279,28 +2297,38 @@
       populateDepartmentDropdown();
       populateActivityDropdown();
       populateContractDropdown();
-      renderDashboard();
+      if (state.hasAppliedFilter) renderDashboard();
     });
     els.platformFilter.addEventListener('change', () => {
       populateDepartmentDropdown();
       populateActivityDropdown();
       populateContractDropdown();
-      renderDashboard();
+      if (state.hasAppliedFilter) renderDashboard();
     });
     els.departmentSelect.addEventListener('change', () => {
       populateActivityDropdown();
       populateContractDropdown();
-      renderDashboard();
+      if (state.hasAppliedFilter) renderDashboard();
     });
     els.activityFilter.addEventListener('change', () => {
       populateContractDropdown();
-      renderDashboard();
+      if (state.hasAppliedFilter) renderDashboard();
     });
-    els.contractFilter.addEventListener('change', renderDashboard);
-    els.searchInput.addEventListener('input', renderDashboard);
-    els.visibilityFilter.addEventListener('change', renderDashboard);
-    els.activeStatusFilter.addEventListener('change', renderDashboard);
-    els.monthYearFilter.addEventListener('change', renderDashboard);
+    els.contractFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
+    els.searchInput.addEventListener('input', () => { if (state.hasAppliedFilter) renderDashboard(); });
+    els.visibilityFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
+    els.activeStatusFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
+    els.monthYearFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
+
+    els.applyFiltersBtn.addEventListener('click', async () => {
+      state.hasAppliedFilter = true;
+      if (state.isDemo) {
+        renderDashboard();
+        showToast('Filtri applicati in modalità demo');
+      } else {
+        await fetchFromSupabase({ onlyLookupTables: false, loadEmployees: true });
+      }
+    });
 
     els.resetFiltersBtn.addEventListener('click', () => {
       els.yearFilter.value = 'ALL';
@@ -2316,14 +2344,14 @@
       els.visibilityFilter.value = 'VISIBLE';
       els.activeStatusFilter.value = 'ALL';
       els.monthYearFilter.value = '';
-      renderDashboard();
+      if (state.hasAppliedFilter) renderDashboard();
     });
 
     els.refreshDataBtn.addEventListener('click', () => {
       if (state.isDemo) {
         loadDemoData();
       } else {
-        fetchFromSupabase({ onlyLookupTables: false });
+        fetchFromSupabase({ onlyLookupTables: false, loadEmployees: state.hasAppliedFilter });
       }
     });
 
@@ -2419,9 +2447,8 @@
       }
 
       setLoggedUser(state.currentUser);
-      fetchFromSupabase({ onlyLookupTables: !state.currentUser });
+      fetchFromSupabase({ onlyLookupTables: !state.currentUser, loadEmployees: false });
     });
   </script>
 </body>
 </html>
-```[cite: 3]
