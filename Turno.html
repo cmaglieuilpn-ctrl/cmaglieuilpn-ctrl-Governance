@@ -830,31 +830,107 @@
       return rows;
     }
 
+    async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
+      let viewQuery = `select=*&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&order=Cognome.asc,Nome.asc,IDDipendente.asc`;
+      if (deptFilter === 'NONE') {
+        viewQuery += '&IDReparto=is.null';
+      } else if (deptFilter !== 'ALL') {
+        viewQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
+      }
+
+      const viewRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', viewQuery);
+      const empMap = new Map();
+      const shiftsList = [];
+      let deptObj = null;
+
+      for (const r of viewRows) {
+        const isVis = r.Visibile === undefined || r.Visibile === null || r.Visibile === 1 || r.Visibile === true || r.Visibile === -1;
+        if (!isVis || !isEmployeeActiveInMonth(r, monthStr)) continue;
+
+        if (!deptObj && r.IDReparto !== null && r.IDReparto !== undefined) {
+          deptObj = {
+            IDReparto: r.IDReparto,
+            NomeReparto: r.NomeReparto ?? r.Reparto ?? r.Descrizione ?? null
+          };
+        }
+
+        const empKey = String(r.IDDipendente);
+        if (!empMap.has(empKey)) {
+          empMap.set(empKey, {
+            IDDipendente: r.IDDipendente,
+            IDReparto: r.IDReparto,
+            IDArchivio: r.IDArchivio,
+            DA: r.DA,
+            AL: r.AL,
+            Visibile: r.Visibile,
+            CICC_Tbl_Dati_Archivio_anagrafico: {
+              IDARCHIVIO: r.IDArchivio,
+              Cognome: r.Cognome ?? '',
+              Nome: r.Nome ?? '',
+              Matricola: r.Matricola ?? '',
+              'Attività Lavorativa': r['Attività Lavorativa'] ?? '',
+              Contratto: r.Contratto ?? ''
+            }
+          });
+        }
+
+        const rawDate = r.DataTurno ?? r.Data ?? null;
+        if (rawDate) {
+          const iso = String(rawDate).trim().slice(0, 10);
+          if (iso >= firstIso && iso <= lastIso) {
+            shiftsList.push({
+              ID: r.IDTurnistica ?? r.ID ?? null,
+              IDDipendente: r.IDDipendente,
+              Data: iso,
+              Turno: r.Turno ?? '',
+              Note: r.Note ?? ''
+            });
+          }
+        }
+      }
+
+      return {
+        deptObj,
+        employees: Array.from(empMap.values()),
+        shifts: shiftsList
+      };
+    }
+
     async function loadTransmittedDataFromSupabase() {
       const t0 = performance.now();
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
       const apiKey = SUPABASE_ANON_KEY.trim();
 
       hideError();
-      setLoading(true, 'Caricamento rapido dati trasmessi...');
+      setLoading(true, 'Caricamento rapido dalla vista unificata...');
       state.isDemo = false;
 
       const deptFilter = state.transmittedDept;
       const { monthStr, firstIso, lastIso } = getMonthDays(state.transmittedMonth);
 
       try {
-        // Helper per rilevare il nome della colonna data nella turnistica (usando anche la prima riga caricata)
-        function detectShiftDateColumn(rows) {
-          if (!Array.isArray(rows) || rows.length === 0) return 'Data';
-          const sample = rows[0];
-          const candidates = ['Data', 'data', 'Giorno', 'giorno', 'DataTurno', 'dataturno', 'Data_Turno'];
-          for (const col of candidates) {
-            if (Object.prototype.hasOwnProperty.call(sample, col)) return col;
-          }
-          return 'Data';
+        // 1. Tentativo primario: singola chiamata sulla vista SQL unificata CICC_Vw_Turnistica_Griglia
+        try {
+          const unified = await loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso);
+          state.departmentObj = unified.deptObj;
+          state.employees = unified.employees;
+          state.shifts = unified.shifts;
+
+          renderMatrix();
+          const elapsedMs = Math.round(performance.now() - t0);
+          els.loadTimingText.textContent = `Vista unificata: ${elapsedMs} ms`;
+          setConnectionStatus('connected', `Connesso (Vista) • ${unified.shifts.length} turni`);
+          return;
+        } catch (viewErr) {
+          // Se la vista non esiste ancora (404 / PGRST205 / 42P01), proseguiamo con il fallback sulle tabelle
+          const vCode = viewErr?.body?.code || '';
+          const isMissingView = viewErr?.status === 404 || vCode === 'PGRST205' || vCode === '42P01';
+          if (!isMissingView) throw viewErr;
         }
 
-        // 1. Reparto (solo se trasmesso un ID specifico: con limite 1000 righe per evitare paginazione inutile se è una tabella piccola)
+        // 2. Fallback sulle singole tabelle se la vista CICC_Vw_Turnistica_Griglia non è ancora stata creata
+        setLoading(true, 'Caricamento dalle tabelle...');
+
         let deptPromise = Promise.resolve(null);
         if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
           deptPromise = fetch(
@@ -867,10 +943,7 @@
               }
             }
           ).then(async res => {
-            if (!res.ok) {
-              const errBody = await res.json().catch(() => ({}));
-              throw { status: res.status, body: errBody, table: 'CICC_Tbl_Impostazioni_Reparto' };
-            }
+            if (!res.ok) return null;
             const arr = await res.json();
             if (!Array.isArray(arr) || arr.length === 0) return null;
             const target = String(deptFilter).trim();
@@ -883,7 +956,6 @@
           });
         }
 
-        // 2. Dipendenti del reparto trasmesso (limitiamo anche AL / DA già in query quando possibile)
         const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto');
         let empQuery = `select=IDDipendente,IDReparto,IDArchivio,DA,AL,Visibile,CICC_Tbl_Dati_Archivio_anagrafico(${archSelect})&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&order=IDDipendente.asc`;
         if (deptFilter === 'NONE') {
@@ -892,7 +964,6 @@
           empQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
         }
 
-        // 3. Turnistica: prima carichiamo i dipendenti + reparto così sappiamo già quali IDDipendente servono!
         const [deptObj, rawEmployees] = await Promise.all([
           deptPromise,
           fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Dipendente', empQuery)
@@ -904,25 +975,9 @@
         });
 
         const allowedEmpIds = new Set(filteredEmployees.map(e => String(e.IDDipendente)));
-
-        // Se non ci sono dipendenti attivi nel perimetro, non scarichiamo affatto CICC_Tbl_Dati_Turnistica
         let filteredShifts = [];
-        if (allowedEmpIds.size > 0) {
-          // Carichiamo prima una singola pagina veloce con select=* per individuare il nome esatto della colonna data e filtrare sul server
-          const firstPageRes = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?select=*&limit=1`, {
-            headers: {
-              'apikey': apiKey,
-              'Authorization': `Bearer ${apiKey}`,
-              'Accept': 'application/json'
-            }
-          });
-          let dateCol = 'Data';
-          if (firstPageRes.ok) {
-            const probeRows = await firstPageRes.json().catch(() => []);
-            dateCol = detectShiftDateColumn(probeRows);
-          }
 
-          // Costruiamo filtro dipendenti sul server (se <= 120 dipendenti, usiamo IN (...), evitando di scaricare l'intera tabella storica!)
+        if (allowedEmpIds.size > 0) {
           const empIdList = Array.from(allowedEmpIds)
             .map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
 
@@ -930,17 +985,8 @@
           if (empIdList.length > 0 && empIdList.length <= 150) {
             shiftQuery += `&IDDipendente=in.(${empIdList.join(',')})`;
           }
-          // Proviamo a filtrare anche per mese sulla colonna data rilevata (con fallback automatico se la colonna data avesse nome diverso)
-          const dateFilteredQuery = `${shiftQuery}&${encodeURIComponent(dateCol)}=gte.${firstIso}&${encodeURIComponent(dateCol)}=lte.${lastIso}`;
 
-          let rawShifts;
-          try {
-            rawShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', dateFilteredQuery);
-          } catch (shiftErr) {
-            // Fallback se la colonna data rilevata non supporta gte/lte o ha nome diverso
-            rawShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', shiftQuery);
-          }
-
+          const rawShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', shiftQuery);
           filteredShifts = rawShifts.filter(s => {
             const idDip = getShiftEmployeeId(s);
             const iso = getShiftDateIso(s);
