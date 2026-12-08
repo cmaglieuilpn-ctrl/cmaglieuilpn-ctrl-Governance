@@ -281,7 +281,7 @@
         </div>
       </section>
 
-      <!-- Nuova Sezione Azioni / Viste Rapide -->
+      <!-- Sezione Azioni / Viste Rapide -->
       <section id="quickActionsSection" class="bg-white rounded-2xl border border-slate-200 px-5 py-4 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Viste e Ricerche Rapide</h2>
@@ -566,6 +566,8 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_ZDcIzD4liZx6m3rMrSQdMw_RdKEE4Zy';
 
     const SESSION_USER_KEY = 'cicc_logged_user_v1';
+    const SHARED_DEPT_KEY = 'cicc_selected_reparto_v1';
+    const SHARED_MONTH_KEY = 'cicc_selected_mese_v1';
 
     const state = {
       platforms: [],       // Record da Tbl_Impostazioni_Piattaforme
@@ -2313,9 +2315,35 @@
       }
     });
 
-    // Placeholder per i nuovi bottoni da implementare successivamente
+    // Apertura pagina Turno.html con trasmissione del reparto e del mese selezionato
     els.fullShiftBtn.addEventListener('click', () => {
-      showToast('Turno Completo: funzione in arrivo');
+      const selectedDept = els.departmentSelect.value; // IDReparto oppure 'ALL' / 'NONE'
+      const selectedMonth = els.monthYearFilter.value || new Date().toISOString().slice(0, 7);
+
+      // 1. Salva nello storage condiviso letto automaticamente da Turno.html
+      try {
+        sessionStorage.setItem(SHARED_DEPT_KEY, selectedDept);
+        localStorage.setItem(SHARED_DEPT_KEY, selectedDept);
+        sessionStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
+        localStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
+      } catch (e) {
+        // Ignora eventuali restrizioni sullo storage
+      }
+
+      // 2. Costruisce l'URL con i parametri querystring per Turno.html
+      const params = new URLSearchParams();
+      if (selectedDept && selectedDept !== 'ALL' && selectedDept !== 'NONE') {
+        params.set('reparto', selectedDept);
+      }
+      if (selectedMonth) {
+        params.set('mese', selectedMonth);
+      }
+
+      const queryString = params.toString();
+      const targetUrl = queryString ? `Turno.html?${queryString}` : 'Turno.html';
+
+      // 3. Apre la pagina Turno.html
+      window.location.href = targetUrl;
     });
 
     els.whoIsHereTodayBtn.addEventListener('click', () => {
