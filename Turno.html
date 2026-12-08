@@ -843,15 +843,24 @@
       const { monthStr, firstIso, lastIso } = getMonthDays(state.transmittedMonth);
 
       try {
-        // 1. Reparto (solo se trasmesso un ID specifico)
+        // 1. Reparto (solo se trasmesso un ID specifico: caricamento sicuro senza assumere il nome della colonna ID)
         let deptPromise = Promise.resolve(null);
         if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
           deptPromise = fetchPaginated(
             baseUrl,
             apiKey,
             'CICC_Tbl_Impostazioni_Reparto',
-            `select=*&ID=eq.${encodeURIComponent(deptFilter)}`
-          ).then(arr => arr[0] || null);
+            `select=*`
+          ).then(arr => {
+            if (!Array.isArray(arr) || arr.length === 0) return null;
+            const target = String(deptFilter).trim();
+            return (
+              arr.find(row => {
+                const candidate = row.ID ?? row.id ?? row.IDReparto ?? row.idreparto ?? row.ID_Reparto ?? row.Contatore ?? null;
+                return candidate !== null && String(candidate).trim() === target;
+              }) || null
+            );
+          });
         }
 
         // 2. Dipendenti con nomi esatti delle colonne di CICC_Tbl_Dati_Archivio_anagrafico
