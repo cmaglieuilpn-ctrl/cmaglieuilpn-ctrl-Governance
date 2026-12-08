@@ -864,7 +864,7 @@
         }
 
         // 3. Turnistica filtrata già per intervallo date del mese trasmesso
-        const shiftQuery = `select=ID,IDDipendente,Data,Turno,Note&Data=gte.${firstIso}&Data=lte.${lastIso}&order=Data.asc`;
+        const shiftQuery = `select=*`;
 
         const [deptObj, rawEmployees, rawShifts] = await Promise.all([
           deptPromise,
