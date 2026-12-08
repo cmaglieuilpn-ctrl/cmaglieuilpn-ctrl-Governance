@@ -661,6 +661,11 @@
       return val === null || val === undefined ? '' : String(val).trim();
     }
 
+    function getShiftRaggruppamento(shiftRow) {
+      const val = shiftRow.Raggruppamento ?? shiftRow.raggruppamento ?? '';
+      return val === null || val === undefined ? '' : String(val).trim();
+    }
+
     function getShiftRuolo(shiftRow) {
       const val = shiftRow.Ruolo ?? shiftRow.ruolo ?? '';
       return val === null || val === undefined ? '' : String(val).trim();
@@ -733,7 +738,11 @@
       return true;
     }
 
-    function getShiftBadgeClass(code) {
+    function getShiftBadgeClass(code, raggruppamento = '') {
+      const rag = String(raggruppamento || '').trim().toUpperCase();
+      if (rag === 'A') {
+        return 'bg-white text-red-600 border-red-300 hover:bg-red-50';
+      }
       const c = String(code || '').trim().toUpperCase();
       if (!c) return 'bg-slate-50 text-slate-400 border-slate-200/80 hover:bg-brand-50 hover:border-brand-300';
       if (['R', 'RIP', 'SM', 'S'].includes(c)) return 'bg-amber-50 text-amber-800 border-amber-300';
@@ -931,6 +940,7 @@
               Data: iso,
               Turno: r.Turno ?? '',
               Abb: r.Abb ?? r.abb ?? '',
+              Raggruppamento: r.Raggruppamento ?? r.raggruppamento ?? '',
               Ruolo: r.Ruolo ?? '',
               Ruolo1: r.Ruolo1 ?? '',
               Note: r.Note ?? ''
@@ -1129,6 +1139,7 @@
             Data: dInfo.iso,
             Turno: demoTurno,
             Abb: demoTurno,
+            Raggruppamento: demoTurno === 'R' ? 'A' : '',
             Ruolo: '',
             Ruolo1: '',
             Note: ''
@@ -1244,37 +1255,43 @@
           const shiftRow = shiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
           const code = shiftRow ? getShiftCode(shiftRow) : '';
           const abb = shiftRow ? getShiftAbb(shiftRow) : '';
+          const raggruppamento = shiftRow ? getShiftRaggruppamento(shiftRow) : '';
+          const isRaggruppamentoA = raggruppamento.toUpperCase() === 'A';
           const displayGridVal = abb;
           const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
           const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
           if (code || abb) rowShiftTotal++;
 
-          const badgeCls = getShiftBadgeClass(displayGridVal);
-          const colBg = d.isSunday ? 'bg-rose-50/35' : (d.isWeekend ? 'bg-amber-50/25' : '');
+          const badgeCls = getShiftBadgeClass(displayGridVal, raggruppamento);
+          const colBg = isRaggruppamentoA
+            ? 'bg-white text-red-600'
+            : (d.isSunday ? 'bg-rose-50/35' : (d.isWeekend ? 'bg-amber-50/25' : ''));
           const ruoloDesc = [ruolo ? `Ruolo: ${ruolo}` : '', ruolo1 ? `Ruolo 1: ${ruolo1}` : ''].filter(Boolean).join(' • ');
           const titleAttr = `${empName} • ${d.iso}${abb ? ` • Abb: ${abb}` : ''}${code ? ` • Turno: ${code}` : (!abb ? ' • Nessun turno' : '')}${ruoloDesc ? ` • ${ruoloDesc}` : ''}${note ? ` (${note})` : ''} — Clicca per modificare`;
 
           const rolesLineHtml = (ruolo || ruolo1)
             ? `<div class="mt-0.5 flex flex-col items-center gap-0.5 leading-none max-w-[68px]">
-                 ${ruolo ? `<span class="px-1 py-0.5 rounded bg-slate-100 text-slate-700 text-[9px] font-medium truncate max-w-full" title="Ruolo: ${escapeHtml(ruolo)}">${escapeHtml(ruolo)}</span>` : ''}
-                 ${ruolo1 ? `<span class="px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[9px] font-medium truncate max-w-full" title="Ruolo 1: ${escapeHtml(ruolo1)}">${escapeHtml(ruolo1)}</span>` : ''}
+                 ${ruolo ? `<span class="px-1 py-0.5 rounded ${isRaggruppamentoA ? 'bg-white text-red-600 border border-red-200' : 'bg-slate-100 text-slate-700'} text-[9px] font-medium truncate max-w-full" title="Ruolo: ${escapeHtml(ruolo)}">${escapeHtml(ruolo)}</span>` : ''}
+                 ${ruolo1 ? `<span class="px-1 py-0.5 rounded ${isRaggruppamentoA ? 'bg-white text-red-600 border border-red-200' : 'bg-indigo-50 text-indigo-700'} text-[9px] font-medium truncate max-w-full" title="Ruolo 1: ${escapeHtml(ruolo1)}">${escapeHtml(ruolo1)}</span>` : ''}
                </div>`
             : '';
 
           return `
-            <td class="p-1 text-center border-r border-slate-100 align-top ${colBg}">
+            <td data-raggruppamento="${escapeHtml(raggruppamento)}" class="p-1 text-center border-r border-slate-100 align-top ${colBg}">
               <div class="flex flex-col items-center">
                 <button
                   type="button"
                   data-emp-id="${escapeHtml(idDip)}"
                   data-arch-id="${escapeHtml(shiftKey)}"
                   data-iso-date="${escapeHtml(d.iso)}"
+                  data-raggruppamento="${escapeHtml(raggruppamento)}"
                   title="${escapeHtml(titleAttr)}"
                   class="min-w-[36px] px-1.5 h-7 rounded-lg border text-[11px] font-bold inline-flex items-center justify-center transition cursor-pointer ${badgeCls}"
                 >
                   ${displayGridVal ? escapeHtml(displayGridVal) : '·'}
                 </button>
+                <span class="hidden" data-field="Raggruppamento">${escapeHtml(raggruppamento)}</span>
                 ${rolesLineHtml}
               </div>
             </td>
