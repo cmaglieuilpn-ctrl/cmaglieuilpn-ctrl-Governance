@@ -1552,8 +1552,41 @@
       showToast('Comando SQL copiato');
     });
 
+    function sanitizeSensitiveUrlParams() {
+      try {
+        const url = new URL(window.location.href);
+        const sensitiveKeys = ['apikey', 'api_key', 'key', 'token', 'access_token', 'auth', 'supabase_key', 'anon_key'];
+        let modified = false;
+        for (const k of Array.from(url.searchParams.keys())) {
+          if (sensitiveKeys.includes(k.toLowerCase())) {
+            url.searchParams.delete(k);
+            modified = true;
+          }
+        }
+        if (url.hash) {
+          const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
+          let hashModified = false;
+          for (const k of Array.from(hashParams.keys())) {
+            if (sensitiveKeys.includes(k.toLowerCase())) {
+              hashParams.delete(k);
+              hashModified = true;
+            }
+          }
+          if (hashModified) {
+            const newHash = hashParams.toString();
+            url.hash = newHash ? `#${newHash}` : '';
+            modified = true;
+          }
+        }
+        if (modified && window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState({}, document.title, url.pathname + (url.search ? url.search : '') + (url.hash ? url.hash : ''));
+        }
+      } catch (e) {}
+    }
+
     window.addEventListener('DOMContentLoaded', async () => {
       const { inheritedUser, inheritedDemo, inheritedDept, inheritedMonth } = readInheritedContext();
+      sanitizeSensitiveUrlParams();
 
       state.isDemo = inheritedDemo;
       state.transmittedDept = inheritedDept;
