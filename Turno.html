@@ -850,7 +850,7 @@
             baseUrl,
             apiKey,
             'CICC_Tbl_Impostazioni_Reparto',
-            `select=ID,NomeReparto,Reparto&ID=eq.${encodeURIComponent(deptFilter)}`
+            `select=*&ID=eq.${encodeURIComponent(deptFilter)}`
           ).then(arr => arr[0] || null);
         }
 
