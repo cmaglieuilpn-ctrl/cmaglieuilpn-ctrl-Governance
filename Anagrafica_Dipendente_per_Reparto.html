@@ -566,6 +566,8 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_ZDcIzD4liZx6m3rMrSQdMw_RdKEE4Zy';
 
     const SESSION_USER_KEY = 'cicc_logged_user_v1';
+    const SHARED_AUTH_KEY = 'cicc_shared_auth_v1';
+    const SHARED_DEMO_KEY = 'cicc_shared_demo_v1';
     const SHARED_DEPT_KEY = 'cicc_selected_reparto_v1';
     const SHARED_MONTH_KEY = 'cicc_selected_mese_v1';
 
@@ -755,9 +757,13 @@
 
       if (state.currentUser) {
         try {
-          sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(state.currentUser));
+          const serializedUser = JSON.stringify(state.currentUser);
+          sessionStorage.setItem(SESSION_USER_KEY, serializedUser);
+          localStorage.setItem(SESSION_USER_KEY, serializedUser);
+          localStorage.setItem(SHARED_AUTH_KEY, serializedUser);
+          localStorage.setItem(SHARED_DEMO_KEY, state.isDemo ? '1' : '0');
         } catch (e) {
-          // Ignora eventuali restrizioni sessionStorage
+          // Ignora eventuali restrizioni storage
         }
         els.userBadgeText.textContent = `${state.currentUser.fullName} (${state.currentUser.account})`;
         els.userBadge.classList.remove('hidden');
@@ -769,8 +775,11 @@
       } else {
         try {
           sessionStorage.removeItem(SESSION_USER_KEY);
+          localStorage.removeItem(SESSION_USER_KEY);
+          localStorage.removeItem(SHARED_AUTH_KEY);
+          localStorage.setItem(SHARED_DEMO_KEY, state.isDemo ? '1' : '0');
         } catch (e) {
-          // Ignora eventuali restrizioni sessionStorage
+          // Ignora eventuali restrizioni storage
         }
         els.userBadge.classList.add('hidden');
         els.openLoginBtn.classList.remove('hidden');
@@ -1430,6 +1439,9 @@
     function loadDemoData() {
       hideError();
       state.isDemo = true;
+      try {
+        localStorage.setItem(SHARED_DEMO_KEY, '1');
+      } catch (e) {}
 
       state.platforms = [
         { IDPiattaforma: 1, Piattaforma: 'Area Nord / Produzione', Sigla: 'PRD', Anno: 2026 },
@@ -2315,7 +2327,7 @@
       }
     });
 
-    // Apertura pagina Turno.html in una nuova scheda con trasmissione del reparto e del mese selezionato
+    // Apertura pagina Turno.html in una nuova scheda con trasmissione del reparto, mese, autenticazione e modalità demo
     els.fullShiftBtn.addEventListener('click', () => {
       const selectedDept = els.departmentSelect.value; // IDReparto oppure 'ALL' / 'NONE'
       const selectedMonth = els.monthYearFilter.value || new Date().toISOString().slice(0, 7);
@@ -2326,6 +2338,13 @@
         localStorage.setItem(SHARED_DEPT_KEY, selectedDept);
         sessionStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
         localStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
+        localStorage.setItem(SHARED_DEMO_KEY, state.isDemo ? '1' : '0');
+        if (state.currentUser) {
+          const serializedUser = JSON.stringify(state.currentUser);
+          sessionStorage.setItem(SESSION_USER_KEY, serializedUser);
+          localStorage.setItem(SESSION_USER_KEY, serializedUser);
+          localStorage.setItem(SHARED_AUTH_KEY, serializedUser);
+        }
       } catch (e) {
         // Ignora eventuali restrizioni sullo storage
       }
@@ -2337,6 +2356,12 @@
       }
       if (selectedMonth) {
         params.set('mese', selectedMonth);
+      }
+      if (state.isDemo) {
+        params.set('demo', '1');
+      }
+      if (state.currentUser) {
+        params.set('auth', btoa(unescape(encodeURIComponent(JSON.stringify(state.currentUser)))));
       }
 
       const queryString = params.toString();
