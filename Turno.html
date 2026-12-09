@@ -1159,7 +1159,7 @@
           .map(id => String(id))
       );
 
-      const missionSelectCols = encodeURIComponent('IDTurnistica,ID,IDTurno,Minuti,IDArchivio,DataTurno,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,Cognome,Nome,Matricola');
+      const missionSelectCols = encodeURIComponent('IDTurnistica,IDTurno,Minuti,IDArchivio,DataTurno,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,Cognome,Nome,Matricola');
       const numericDeptId = /^-?\d+$/.test(String(deptFilter || '').trim()) ? String(deptFilter).trim() : null;
 
       let candidateRows = [];
@@ -1284,7 +1284,7 @@
     }
 
     async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
-      const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,DataTurno,IDTurnistica,ID,IDTurno,Minuti,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
+      const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,DataTurno,IDTurnistica,IDTurno,Minuti,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
       let viewQuery = `select=${unifiedSelectCols}&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
       if (deptFilter === 'NONE') {
         viewQuery += '&IDReparto=is.null';
