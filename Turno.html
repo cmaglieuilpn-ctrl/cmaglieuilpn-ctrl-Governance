@@ -1212,6 +1212,7 @@
             shiftsList.push({
               ID: r.IDTurnistica ?? r.ID ?? null,
               IDTurno: r.IDTurno ?? r.idturno ?? r.IDTURNO ?? null,
+              Minuti: r.Minuti ?? r.minuti ?? r.MINUTI ?? null,
               IDArchivio: archId,
               Data: iso,
               Sede: r.Sede ?? r.sede ?? '',
@@ -1555,9 +1556,16 @@
     }
 
     function getShiftRowMinutes(shiftRow, turniMinutesMap) {
-      if (!shiftRow || !turniMinutesMap || turniMinutesMap.size === 0) return 0;
+      if (!shiftRow) return 0;
 
-      // Il valore dei minuti proviene esclusivamente da Tbl_Impostazioni_Conf_Turni tramite IDTurno
+      // 1. Se la vista CICC_Vw_Turnistica_Griglia espone direttamente c."Minuti"
+      const viewMin = shiftRow.Minuti ?? shiftRow.minuti ?? shiftRow.MINUTI;
+      if (viewMin !== null && viewMin !== undefined && String(viewMin).trim() !== '') {
+        return parseMinutesValue(viewMin);
+      }
+
+      // 2. Altrimenti lookup su Tbl_Impostazioni_Conf_Turni tramite IDTurno
+      if (!turniMinutesMap || turniMinutesMap.size === 0) return 0;
       const idTurnoVal = getShiftIdTurno(shiftRow);
       if (idTurnoVal !== null) {
         const normId = idTurnoVal.toUpperCase();
