@@ -67,7 +67,7 @@
               Dati trasmessi
             </span>
           </div>
-          <p class="text-xs sm:text-sm text-slate-500">Vista filtrata da <span class="font-mono text-slate-600">CICC_Vw_Turnistica_Griglia</span></p>
+          <p class="text-xs sm:text-sm text-slate-500">Vista filtrata da <span class="font-mono text-slate-600">CICC_Tbl_Dati_Turnistica</span></p>
         </div>
       </div>
 
@@ -177,7 +177,7 @@
           <div>
             <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Personale in Griglia</p>
             <p id="kpiEmployeesCount" class="text-2xl font-bold text-slate-900 mt-0.5">0</p>
-            <p id="kpiEmployeesSub" class="text-xs text-slate-500 mt-0.5">Reparto = selezionato</p>
+            <p id="kpiEmployeesSub" class="text-xs text-slate-500 mt-0.5">Dipendenti nel perimetro</p>
           </div>
           <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -218,17 +218,6 @@
         <div id="transmittedSummary" class="font-medium text-slate-700">In attesa dei dati trasmessi...</div>
         <div class="flex items-center gap-3 flex-wrap">
           <div class="inline-flex items-center gap-2">
-            <label for="repartoFilterSelect" class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-              Reparto
-            </label>
-            <select
-              id="repartoFilterSelect"
-              class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer max-w-[220px]"
-            >
-              <option value="ALL">Tutti i reparti</option>
-            </select>
-          </div>
-          <div class="inline-flex items-center gap-2">
             <label for="visibileFilterSelect" class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
               Visibile
             </label>
@@ -245,7 +234,7 @@
         </div>
       </section>
 
-      <!-- Matrice Turni Mensile (Reparto = Reparto Selezionato) -->
+      <!-- Matrice Turni Mensile -->
       <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div id="loadingState" class="hidden p-12 text-center space-y-3">
           <div class="inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin"></div>
@@ -260,7 +249,7 @@
           </div>
           <h3 id="emptyTitle" class="text-base font-semibold text-slate-900">Nessun dato di turnistica trovato</h3>
           <p id="emptySubtitle" class="text-sm text-slate-500 max-w-md mx-auto">
-            Non risultano dipendenti o turni con Reparto uguale a quello selezionato.
+            Non risultano dipendenti o turni nel perimetro trasmesso.
           </p>
         </div>
 
@@ -272,7 +261,7 @@
         </div>
       </section>
 
-      <!-- Matrice Missioni Mensile (Sede = Reparto Selezionato AND IDReparto != Reparto Selezionato) -->
+      <!-- Matrice Missioni Mensile (Turni dove Sede corrisponde al Reparto) -->
       <section id="missionsSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="px-5 py-3.5 bg-amber-50/60 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div class="flex items-center gap-2.5">
@@ -284,7 +273,7 @@
             </div>
             <div>
               <h2 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Missioni</h2>
-              <p id="missionsSubtitle" class="text-xs text-slate-500">Dipendenti e turni con IDReparto diverso dal reparto selezionato e Sede uguale al reparto selezionato (valore da Abb)</p>
+              <p id="missionsSubtitle" class="text-xs text-slate-500">Turni con campo Sede corrispondente al reparto selezionato</p>
             </div>
           </div>
           <span id="missionsCountBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200 self-start sm:self-auto">
@@ -292,14 +281,9 @@
           </span>
         </div>
 
-        <div id="missionsLoadingState" class="hidden p-8 text-center space-y-2">
-          <div class="inline-block w-6 h-6 border-3 border-amber-200 border-t-amber-600 rounded-full animate-spin"></div>
-          <p class="text-xs font-medium text-slate-600">Aggiornamento griglia missioni...</p>
-        </div>
-
         <div id="missionsEmptyState" class="hidden p-8 text-center space-y-1">
-          <p class="text-sm font-semibold text-slate-800">Nessuna missione trovata</p>
-          <p class="text-xs text-slate-500">Non risultano dipendenti o turni con IDReparto diverso dal reparto selezionato e Sede uguale al reparto selezionato.</p>
+          <p class="text-sm font-semibold text-slate-800">Nessun turno in missione per questo reparto</p>
+          <p class="text-xs text-slate-500">Non risultano turni nel mese in cui il campo Sede corrisponda al reparto selezionato.</p>
         </div>
 
         <div id="missionsMatrixWrapper" class="hidden overflow-auto max-h-[55vh] matrix-scroll relative">
@@ -463,7 +447,6 @@
       transmittedDept: 'ALL',
       transmittedMonth: '',
       visibileFilter: 'ALL',
-      departmentsList: [],
       departmentObj: null,
       employees: [],
       shifts: [],
@@ -502,7 +485,6 @@
       kpiDueHours: document.getElementById('kpiDueHours'),
       kpiDueHoursSub: document.getElementById('kpiDueHoursSub'),
       transmittedSummary: document.getElementById('transmittedSummary'),
-      repartoFilterSelect: document.getElementById('repartoFilterSelect'),
       visibileFilterSelect: document.getElementById('visibileFilterSelect'),
       loadTimingText: document.getElementById('loadTimingText'),
       refreshDataBtn: document.getElementById('refreshDataBtn'),
@@ -518,7 +500,6 @@
       missionsSection: document.getElementById('missionsSection'),
       missionsSubtitle: document.getElementById('missionsSubtitle'),
       missionsCountBadge: document.getElementById('missionsCountBadge'),
-      missionsLoadingState: document.getElementById('missionsLoadingState'),
       missionsEmptyState: document.getElementById('missionsEmptyState'),
       missionsMatrixWrapper: document.getElementById('missionsMatrixWrapper'),
       missionsThead: document.getElementById('missionsThead'),
@@ -688,14 +669,8 @@
         els.loadingState.classList.remove('hidden');
         els.emptyState.classList.add('hidden');
         els.matrixWrapper.classList.add('hidden');
-        if (!els.missionsSection.classList.contains('hidden')) {
-          els.missionsLoadingState.classList.remove('hidden');
-          els.missionsMatrixWrapper.classList.add('hidden');
-          els.missionsEmptyState.classList.add('hidden');
-        }
       } else {
         els.loadingState.classList.add('hidden');
-        els.missionsLoadingState.classList.add('hidden');
       }
     }
 
@@ -713,100 +688,30 @@
       return `Reparto #${deptObj.ID ?? fallbackId ?? '?'}`;
     }
 
-    function normalizeMatchVal(val) {
-      if (val === null || val === undefined) return '';
-      return String(val).trim().toLowerCase();
-    }
-
-    function getDepartmentMatchTokens(deptObj, deptFilter, allRows = []) {
+    function getDepartmentMatchTokens(deptObj, deptFilter) {
       const tokens = new Set();
-      const targetStr = normalizeMatchVal(deptFilter);
       if (deptFilter && deptFilter !== 'ALL' && deptFilter !== 'NONE') {
-        tokens.add(targetStr);
+        tokens.add(String(deptFilter).trim().toLowerCase());
       }
-
-      const matchedObjs = [];
-      if (deptObj) matchedObjs.push(deptObj);
-      if (Array.isArray(state.departmentsList) && state.departmentsList.length > 0 && deptFilter && deptFilter !== 'ALL' && deptFilter !== 'NONE') {
-        for (const d of state.departmentsList) {
-          const dId = normalizeMatchVal(d?.ID ?? d?.id);
-          const dRep = normalizeMatchVal(d?.Reparto ?? d?.reparto ?? d?.NomeReparto ?? d?.nomereparto);
-          const dDesc = normalizeMatchVal(d?.Descrizione ?? d?.descrizione);
-          if ((dId && dId === targetStr) || (dRep && dRep === targetStr) || (dDesc && dDesc === targetStr)) {
-            matchedObjs.push(d);
-          }
+      if (deptObj) {
+        if (deptObj.ID !== null && deptObj.ID !== undefined) {
+          tokens.add(String(deptObj.ID).trim().toLowerCase());
         }
-      }
-
-      const keys = ['NomeReparto', 'nomereparto', 'NOMEREPARTO', 'Reparto', 'reparto', 'Descrizione', 'descrizione', 'Nome', 'Contatore', 'Sede', 'sede'];
-      for (const obj of matchedObjs) {
-        if (obj.ID !== null && obj.ID !== undefined) {
-          tokens.add(normalizeMatchVal(obj.ID));
-        }
+        const keys = ['NomeReparto', 'nomereparto', 'NOMEREPARTO', 'Reparto', 'reparto', 'Descrizione', 'Nome', 'Contatore'];
         for (const k of keys) {
-          const v = normalizeMatchVal(obj[k]);
-          if (v) tokens.add(v);
-        }
-      }
-
-      if (Array.isArray(allRows) && deptFilter && deptFilter !== 'ALL' && deptFilter !== 'NONE') {
-        for (const r of allRows) {
-          const rId = normalizeMatchVal(r?.IDReparto ?? r?.idreparto);
-          const rRep = normalizeMatchVal(r?.Reparto ?? r?.reparto);
-          const rDesc = normalizeMatchVal(r?.Descrizione ?? r?.descrizione);
-          if ((rId && rId === targetStr) || (rRep && tokens.has(rRep)) || (rDesc && tokens.has(rDesc))) {
-            for (const sk of ['Sede', 'sede', 'SEDE', 'SedeNome', 'sedenome', 'SEDENOME']) {
-              const sv = normalizeMatchVal(r?.[sk]);
-              if (sv) tokens.add(sv);
-            }
+          if (deptObj[k] !== null && deptObj[k] !== undefined && String(deptObj[k]).trim() !== '') {
+            tokens.add(String(deptObj[k]).trim().toLowerCase());
           }
         }
       }
-
       return tokens;
     }
 
-    function doesRowSedeMatchDepartment(row, deptTokens) {
-      if (!deptTokens || deptTokens.size === 0) return false;
-      const candidates = [
-        row?.Sede,
-        row?.sede,
-        row?.SEDE,
-        row?.SedeNome,
-        row?.sedenome,
-        row?.SEDENOME
-      ];
-      for (const c of candidates) {
-        const clean = normalizeMatchVal(c);
-        if (clean && deptTokens.has(clean)) return true;
-      }
-      return false;
-    }
-
     function doesSedeMatchDepartment(sedeVal, deptTokens) {
-      const cleanSede = normalizeMatchVal(sedeVal);
-      if (!cleanSede || !deptTokens || deptTokens.size === 0) return false;
+      if (sedeVal === null || sedeVal === undefined) return false;
+      const cleanSede = String(sedeVal).trim().toLowerCase();
+      if (!cleanSede) return false;
       return deptTokens.has(cleanSede);
-    }
-
-    function matchesSelectedDepartment(rowDeptId, rowDeptText, deptFilter, deptTokens = null) {
-      if (deptFilter === 'ALL') return true;
-      if (deptFilter === 'NONE') {
-        return rowDeptId === null || rowDeptId === undefined || String(rowDeptId).trim() === '';
-      }
-      const targetStr = normalizeMatchVal(deptFilter);
-      const rowIdStr = normalizeMatchVal(rowDeptId);
-      if (rowIdStr && rowIdStr === targetStr) {
-        return true;
-      }
-      const cleanText = normalizeMatchVal(rowDeptText);
-      if (cleanText && cleanText === targetStr) {
-        return true;
-      }
-      if (deptTokens && cleanText && deptTokens.has(cleanText)) {
-        return true;
-      }
-      return false;
     }
 
     function getEmployeeName(empRow) {
@@ -845,7 +750,7 @@
     }
 
     function getShiftDateIso(shiftRow) {
-      const raw = shiftRow.Data ?? shiftRow.data ?? shiftRow.Giorno ?? shiftRow.giorno ?? shiftRow.DataTurno ?? shiftRow.dataturno ?? null;
+      const raw = shiftRow.Data ?? shiftRow.data ?? shiftRow.Giorno ?? shiftRow.giorno ?? shiftRow.DataTurno ?? null;
       if (!raw) return null;
       const str = String(raw).trim();
       const match = str.match(/^(\d{4}-\d{2}-\d{2})/);
@@ -877,8 +782,13 @@
       return '';
     }
 
+    function getShiftAbb(shiftRow) {
+      const clean = extractRawAbbFromRow(shiftRow);
+      return clean || getShiftCode(shiftRow);
+    }
+
     function getShiftSede(shiftRow) {
-      const val = shiftRow.Sede ?? shiftRow.sede ?? shiftRow.SEDE ?? '';
+      const val = shiftRow.Sede ?? shiftRow.sede ?? '';
       return val === null || val === undefined ? '' : String(val).trim();
     }
 
@@ -1206,26 +1116,8 @@
       return map;
     }
 
-    async function loadDepartmentsList(baseUrl, apiKey) {
-      try {
-        const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Impostazioni_Reparto', 'select=*&order=ID.asc');
-        return Array.isArray(rows) ? rows : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    async function loadDepartmentInfo(baseUrl, apiKey, deptFilter, preloadedList = null) {
+    async function loadDepartmentInfo(baseUrl, apiKey, deptFilter) {
       if (deptFilter === 'ALL' || deptFilter === 'NONE') return null;
-      if (Array.isArray(preloadedList) && preloadedList.length > 0) {
-        const target = normalizeMatchVal(deptFilter);
-        const found = preloadedList.find(d =>
-          normalizeMatchVal(d?.ID) === target ||
-          normalizeMatchVal(d?.Reparto ?? d?.NomeReparto) === target ||
-          normalizeMatchVal(d?.Descrizione) === target
-        );
-        if (found) return found;
-      }
       try {
         const res = await fetch(
           `${baseUrl}/rest/v1/CICC_Tbl_Impostazioni_Reparto?select=ID,Reparto,Descrizione&ID=eq.${encodeURIComponent(deptFilter)}&limit=1`,
@@ -1245,248 +1137,53 @@
       }
     }
 
-    function populateRepartoFilterSelect(viewRows = []) {
-      const sel = els.repartoFilterSelect;
-      if (!sel) return;
-      const map = new Map();
-
-      for (const d of (state.departmentsList || [])) {
-        const idVal = d?.ID ?? d?.id;
-        if (idVal === null || idVal === undefined || String(idVal).trim() === '') continue;
-        const label = getDepartmentLabel(d, idVal);
-        map.set(String(idVal).trim(), label);
-      }
-
-      for (const r of (viewRows || [])) {
-        const idVal = r?.IDReparto ?? r?.idreparto;
-        if (idVal === null || idVal === undefined || String(idVal).trim() === '') continue;
-        const k = String(idVal).trim();
-        if (!map.has(k)) {
-          const label = String(r?.Reparto ?? r?.reparto ?? r?.Descrizione ?? `Reparto #${k}`).trim();
-          map.set(k, label);
-        }
-      }
-
-      if (state.transmittedDept && state.transmittedDept !== 'ALL' && state.transmittedDept !== 'NONE') {
-        const curKey = String(state.transmittedDept).trim();
-        if (!map.has(curKey)) {
-          map.set(curKey, getDepartmentLabel(state.departmentObj, curKey));
-        }
-      }
-
-      const sortedEntries = Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1], 'it'));
-      sel.innerHTML = `<option value="ALL">Tutti i reparti</option>` + sortedEntries.map(([id, lbl]) =>
-        `<option value="${escapeHtml(id)}">${escapeHtml(lbl)}</option>`
-      ).join('');
-
-      if (state.transmittedDept && Array.from(sel.options).some(o => o.value === String(state.transmittedDept))) {
-        sel.value = String(state.transmittedDept);
-      } else {
-        sel.value = 'ALL';
-      }
-    }
-
-    function getSelectedDepartmentSedeTokens(deptObj, deptFilter, allRows = []) {
-      const sedeTokens = new Set();
-      const targetStr = normalizeMatchVal(deptFilter);
-      if (!deptFilter || deptFilter === 'ALL' || deptFilter === 'NONE') return sedeTokens;
-
-      sedeTokens.add(targetStr);
-
-      const matchedObjs = [];
-      if (deptObj) matchedObjs.push(deptObj);
-      if (Array.isArray(state.departmentsList)) {
-        for (const d of state.departmentsList) {
-          const dId = normalizeMatchVal(d?.ID ?? d?.id);
-          const dRep = normalizeMatchVal(d?.Reparto ?? d?.reparto ?? d?.NomeReparto ?? d?.nomereparto);
-          const dDesc = normalizeMatchVal(d?.Descrizione ?? d?.descrizione);
-          if ((dId && dId === targetStr) || (dRep && dRep === targetStr) || (dDesc && dDesc === targetStr)) {
-            matchedObjs.push(d);
-          }
-        }
-      }
-
-      for (const obj of matchedObjs) {
-        for (const k of ['ID', 'Reparto', 'reparto', 'NomeReparto', 'nomereparto', 'Descrizione', 'descrizione', 'Sede', 'sede']) {
-          const v = normalizeMatchVal(obj?.[k]);
-          if (v) sedeTokens.add(v);
-        }
-      }
-
-      if (Array.isArray(allRows)) {
-        for (const r of allRows) {
-          const rId = normalizeMatchVal(r?.IDReparto ?? r?.idreparto);
-          const rRep = normalizeMatchVal(r?.Reparto ?? r?.reparto);
-          const rDesc = normalizeMatchVal(r?.Descrizione ?? r?.descrizione);
-          if ((rId && rId === targetStr) || (rRep && sedeTokens.has(rRep)) || (rDesc && sedeTokens.has(rDesc))) {
-            for (const sk of ['Sede', 'sede', 'SEDE', 'SedeNome', 'sedenome', 'SEDENOME']) {
-              const sv = normalizeMatchVal(r?.[sk]);
-              if (sv) sedeTokens.add(sv);
-            }
-          }
-        }
-      }
-
-      return sedeTokens;
-    }
-
-    // SECONDA GRIGLIA (Missioni):
-    // Condizione richiesta: IDReparto != reparto selezionato AND Sede == reparto selezionato
-    function normalizeMissionRowsFromView(viewRows, deptFilter, deptTokens, firstIso, lastIso) {
-      if (!deptFilter || deptFilter === 'ALL' || deptFilter === 'NONE') {
-        return { candidateRows: [], filteredMissionShifts: [], empFromViewMap: new Map() };
-      }
-
-      const targetStr = normalizeMatchVal(deptFilter);
-      const sedeTokens = getSelectedDepartmentSedeTokens(state.departmentObj, deptFilter, viewRows);
-
-      // Mappa IDReparto principale per IDArchivio se presente sulle righe del mese
-      const empPrimaryDeptMap = new Map();
-      for (const r of viewRows) {
-        const idArch = getShiftEmployeeId(r);
-        if (idArch === null || idArch === undefined) continue;
-        const rDeptId = normalizeMatchVal(r?.IDReparto ?? r?.idreparto);
-        if (rDeptId) {
-          if (!empPrimaryDeptMap.has(String(idArch))) empPrimaryDeptMap.set(String(idArch), new Set());
-          empPrimaryDeptMap.get(String(idArch)).add(rDeptId);
-        }
-      }
-
-      const candidateRows = viewRows.filter(r => {
-        const idArch = getShiftEmployeeId(r);
-        const iso = getShiftDateIso(r);
-        if (idArch === null || idArch === undefined || !iso || iso < firstIso || iso > lastIso) return false;
-
-        // 1) IDReparto DEVE essere diverso dal reparto selezionato
-        const rawDeptId = r?.IDReparto ?? r?.idreparto ?? null;
-        const rowDeptIdNorm = normalizeMatchVal(rawDeptId);
-
-        if (rowDeptIdNorm && rowDeptIdNorm === targetStr) {
-          return false;
-        }
-
-        // Se sulla riga manca IDReparto, controlliamo se l'IDArchivio appartiene al reparto selezionato
-        if (!rowDeptIdNorm) {
-          const knownIds = empPrimaryDeptMap.get(String(idArch));
-          if (knownIds && knownIds.has(targetStr)) {
-            return false;
-          }
-        }
-
-        // 2) Sede DEVE essere uguale al reparto selezionato
-        const sedeMatches = doesRowSedeMatchDepartment(r, sedeTokens);
-        if (!sedeMatches) {
-          return false;
-        }
-
-        return true;
-      });
-
-      const seenShiftKeys = new Set();
-      const filteredMissionShifts = [];
-      const empFromViewMap = new Map();
-
-      for (const s of candidateRows) {
-        const idArch = getShiftEmployeeId(s);
-        const iso = getShiftDateIso(s);
-        const turnId = getShiftPrimaryKey(s) ?? `${idArch}_${iso}`;
-        const dedupKey = `${String(idArch)}_${iso}_${String(turnId)}`;
-        if (seenShiftKeys.has(dedupKey)) continue;
-        seenShiftKeys.add(dedupKey);
-
-        const rawAbb = extractRawAbbFromRow(s);
-        const rawTurno = String(s.Turno ?? s.turno ?? '').trim();
-
-        filteredMissionShifts.push({
-          ...s,
-          ID: s.IDTurnistica ?? s.ID ?? null,
-          IDTurno: s.IDTurno ?? s.idturno ?? null,
-          Minuti: s.Minuti ?? s.minuti ?? null,
-          IDArchivio: idArch,
-          Data: iso,
-          Sede: s.Sede ?? s.sede ?? '',
-          Turno: rawTurno,
-          Abb: rawAbb,
-          Raggruppamento: s.Raggruppamento ?? s.raggruppamento ?? '',
-          Ruolo: s.Ruolo ?? '',
-          Ruolo1: s.Ruolo1 ?? '',
-          Note: s.Note ?? ''
-        });
-
-        const archKey = String(idArch);
-        if (!empFromViewMap.has(archKey)) {
-          empFromViewMap.set(archKey, {
-            IDDipendente: s.IDDipendente ?? `MIS-${archKey}`,
-            IDReparto: s.IDReparto ?? null,
-            IDArchivio: idArch,
-            CICC_Tbl_Dati_Archivio_anagrafico: {
-              IDARCHIVIO: archKey,
-              Cognome: s.Cognome ?? s.cognome ?? '',
-              Nome: s.Nome ?? s.nome ?? '',
-              Matricola: s.Matricola ?? s.matricola ?? '',
-              'Attività Lavorativa': s['Attività Lavorativa'] ?? s.Professione ?? s.professione ?? '',
-              Contratto: s.Contratto ?? s.contratto ?? ''
-            }
-          });
-        }
-      }
-
-      return { candidateRows, filteredMissionShifts, empFromViewMap };
-    }
-
-    async function loadMissionsDataFromSupabase(baseUrl, apiKey, deptFilter, deptObj, firstIso, lastIso, preloadedViewRows = null) {
+    async function loadMissionsDataFromSupabase(baseUrl, apiKey, deptFilter, deptObj, firstIso, lastIso, mainEmployees) {
       if (deptFilter === 'ALL' || deptFilter === 'NONE') {
         return { missionEmployees: [], missionShifts: [] };
       }
 
-      const deptTokens = getSelectedDepartmentSedeTokens(deptObj, deptFilter, preloadedViewRows || []);
+      const deptTokens = getDepartmentMatchTokens(deptObj, deptFilter);
       if (deptTokens.size === 0) {
         return { missionEmployees: [], missionShifts: [] };
       }
 
-      let viewRows = Array.isArray(preloadedViewRows) ? preloadedViewRows : null;
-      let viewAvailable = true;
+      const nextMonthDate = new Date(`${lastIso}T00:00:00Z`);
+      nextMonthDate.setUTCDate(nextMonthDate.getUTCDate() + 1);
+      const nextIso = nextMonthDate.toISOString().slice(0, 10);
 
-      if (!viewRows) {
-        try {
-          const viewQuery = `select=*&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}`;
-          viewRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', viewQuery);
-        } catch (e) {
-          viewAvailable = false;
-          viewRows = [];
-        }
+      const orClauses = [];
+      for (const tok of deptTokens) {
+        const escaped = String(tok).replace(/"/g, '');
+        orClauses.push(`Sede.ilike."${escaped}"`);
       }
 
-      let normalized = normalizeMissionRowsFromView(viewRows, deptFilter, deptTokens, firstIso, lastIso);
-
-      if (!viewAvailable && normalized.filteredMissionShifts.length === 0) {
-        const nextMonthDate = new Date(`${lastIso}T00:00:00Z`);
-        nextMonthDate.setUTCDate(nextMonthDate.getUTCDate() + 1);
-        const nextIso = nextMonthDate.toISOString().slice(0, 10);
-
-        let rawMissionShifts = [];
-        try {
-          const shiftQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
-          rawMissionShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', shiftQuery);
-        } catch (e) {
-          rawMissionShifts = [];
-        }
-
-        const sedeOnlyTokens = getSelectedDepartmentSedeTokens(deptObj, deptFilter, rawMissionShifts);
-        const fallbackCandidates = rawMissionShifts.filter(s => {
-          const idArch = getShiftEmployeeId(s);
-          const iso = getShiftDateIso(s);
-          if (idArch === null || !iso || iso < firstIso || iso > lastIso) return false;
-          const rowDeptIdNorm = normalizeMatchVal(s?.IDReparto ?? s?.idreparto ?? null);
-          if (rowDeptIdNorm && rowDeptIdNorm === normalizeMatchVal(deptFilter)) return false;
-          return doesSedeMatchDepartment(getShiftSede(s), sedeOnlyTokens);
-        });
-
-        normalized = normalizeMissionRowsFromView(fallbackCandidates, deptFilter, sedeOnlyTokens, firstIso, lastIso);
+      let rawMissionShifts = [];
+      try {
+        const shiftQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z&or=(${orClauses.join(',')})`;
+        rawMissionShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', shiftQuery);
+      } catch (e) {
+        const fallbackQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
+        const allMonthShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', fallbackQuery);
+        rawMissionShifts = allMonthShifts.filter(s => doesSedeMatchDepartment(getShiftSede(s), deptTokens));
       }
+
+      const mainArchIds = new Set(
+        mainEmployees
+          .map(e => getEmployeeShiftKey(e))
+          .filter(id => id !== null && id !== undefined)
+          .map(id => String(id))
+      );
+
+      const filteredMissionShifts = rawMissionShifts.filter(s => {
+        const idArch = getShiftEmployeeId(s);
+        const iso = getShiftDateIso(s);
+        if (idArch === null || !iso || iso < firstIso || iso > lastIso) return false;
+        if (!doesSedeMatchDepartment(getShiftSede(s), deptTokens)) return false;
+        return !mainArchIds.has(String(idArch));
+      });
 
       const missionArchIds = Array.from(
-        new Set(normalized.filteredMissionShifts.map(s => String(getShiftEmployeeId(s))))
+        new Set(filteredMissionShifts.map(s => String(getShiftEmployeeId(s))))
       );
 
       if (missionArchIds.length === 0) {
@@ -1509,129 +1206,85 @@
 
       const archMap = new Map(archRows.map(a => [String(a.IDARCHIVIO ?? a.idarchivio), a]));
       const missionEmployees = missionArchIds.map(archId => {
-        const viewEmp = normalized.empFromViewMap.get(archId);
-        const archFromDb = archMap.get(archId);
-        const baseArch = viewEmp?.CICC_Tbl_Dati_Archivio_anagrafico || { IDARCHIVIO: archId };
-        const mergedArch = archFromDb
-          ? {
-              ...baseArch,
-              IDARCHIVIO: archFromDb.IDARCHIVIO ?? baseArch.IDARCHIVIO,
-              Cognome: archFromDb.Cognome || baseArch.Cognome || '',
-              Nome: archFromDb.Nome || baseArch.Nome || '',
-              Matricola: archFromDb.Matricola || baseArch.Matricola || '',
-              'Attività Lavorativa': archFromDb['Attività Lavorativa'] || baseArch['Attività Lavorativa'] || '',
-              Contratto: archFromDb.Contratto || baseArch.Contratto || ''
-            }
-          : baseArch;
-
+        const arch = archMap.get(archId) || { IDARCHIVIO: archId };
         return {
-          IDDipendente: viewEmp?.IDDipendente ?? `MIS-${archId}`,
-          IDReparto: viewEmp?.IDReparto ?? null,
+          IDDipendente: `MIS-${archId}`,
+          IDReparto: deptFilter,
           IDArchivio: archId,
-          CICC_Tbl_Dati_Archivio_anagrafico: mergedArch
+          CICC_Tbl_Dati_Archivio_anagrafico: arch
         };
       });
 
       return {
         missionEmployees,
-        missionShifts: normalized.filteredMissionShifts
+        missionShifts: filteredMissionShifts
       };
     }
 
-    // PRIMA GRIGLIA (Principale):
-    // Tutti i dipendenti e turni che hanno Reparto == reparto selezionato
-    function parseUnifiedRows(viewRows, deptFilter, monthStr, firstIso, lastIso, fallbackDeptObj = null) {
-      const empMap = new Map();
-      const shiftsList = [];
-      const seenShiftKeys = new Set();
-      let deptObj = fallbackDeptObj || null;
-
-      const hasSpecificDept = deptFilter !== 'ALL' && deptFilter !== 'NONE';
-      let deptTokens = hasSpecificDept ? getDepartmentMatchTokens(deptObj, deptFilter) : null;
-
-      if (hasSpecificDept) {
-        for (const r of viewRows) {
-          const rowDeptId = r.IDReparto ?? r.idreparto ?? null;
-          if (String(rowDeptId) === String(deptFilter)) {
-            if (!deptObj) {
-              deptObj = {
-                ID: rowDeptId,
-                Reparto: r.Reparto ?? r.Descrizione ?? null,
-                Descrizione: r.Descrizione ?? null
-              };
-            }
-            deptTokens = getDepartmentMatchTokens(deptObj, deptFilter);
-            break;
-          }
-        }
+    async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
+      let viewQuery = `select=*&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
+      if (deptFilter === 'NONE') {
+        viewQuery += '&IDReparto=is.null';
+      } else if (deptFilter !== 'ALL') {
+        viewQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
       }
 
-      for (const r of viewRows) {
-        const rowDeptId = r.IDReparto ?? r.idreparto ?? null;
-        const rowDeptText = r.Reparto ?? r.reparto ?? r.Descrizione ?? null;
-        const matchesDept = matchesSelectedDepartment(rowDeptId, rowDeptText, deptFilter, deptTokens);
+      const viewRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', viewQuery);
+      const empMap = new Map();
+      const shiftsList = [];
+      let deptObj = null;
 
-        if (!matchesDept) continue;
+      for (const r of viewRows) {
         if (!isEmployeeActiveInMonth(r, monthStr)) continue;
 
-        if (!deptObj && rowDeptId !== null && rowDeptId !== undefined) {
+        if (!deptObj && r.IDReparto !== null && r.IDReparto !== undefined) {
           deptObj = {
-            ID: rowDeptId,
-            Reparto: r.Reparto ?? r.Descrizione ?? null,
-            Descrizione: r.Descrizione ?? null
+            ID: r.IDReparto,
+            Reparto: r.Reparto ?? r.NomeReparto ?? r.Descrizione ?? null
           };
-          if (hasSpecificDept) {
-            deptTokens = getDepartmentMatchTokens(deptObj, deptFilter);
-          }
         }
 
-        const archId = r.IDArchivio ?? r.IDARCHIVIO ?? r.idarchivio;
-        const empKey = String(r.IDDipendente ?? r.iddipendente ?? archId);
+        const archId = r.IDArchivio ?? r.IDARCHIVIO;
+        const empKey = String(r.IDDipendente ?? archId);
         if (!empMap.has(empKey)) {
           empMap.set(empKey, {
-            IDDipendente: r.IDDipendente ?? r.iddipendente ?? archId,
-            IDReparto: rowDeptId,
+            IDDipendente: r.IDDipendente,
+            IDReparto: r.IDReparto,
             IDArchivio: archId,
-            DA: r.DA ?? r.da ?? null,
-            AL: r.AL ?? r.al ?? null,
-            Visibile: r.Visibile ?? r.visibile ?? null,
+            DA: r.DA,
+            AL: r.AL,
+            Visibile: r.Visibile,
             Turnazione: r.Turnazione ?? r.turnazione ?? null,
             CICC_Tbl_Dati_Archivio_anagrafico: {
               IDARCHIVIO: archId,
-              Cognome: r.Cognome ?? r.cognome ?? '',
-              Nome: r.Nome ?? r.nome ?? '',
-              Matricola: r.Matricola ?? r.matricola ?? '',
-              'Attività Lavorativa': r['Attività Lavorativa'] ?? r.Professione ?? r.professione ?? '',
-              Contratto: r.Contratto ?? r.contratto ?? ''
+              Cognome: r.Cognome ?? '',
+              Nome: r.Nome ?? '',
+              Matricola: r.Matricola ?? '',
+              'Attività Lavorativa': r['Attività Lavorativa'] ?? '',
+              Contratto: r.Contratto ?? ''
             }
           });
         }
 
-        const rawDate = r.DataTurno ?? r.dataturno ?? r.Data ?? r.data ?? null;
+        const rawDate = r.DataTurno ?? r.Data ?? null;
         if (rawDate) {
           const iso = String(rawDate).trim().slice(0, 10);
           if (iso >= firstIso && iso <= lastIso && archId !== null && archId !== undefined) {
-            const shiftPk = r.IDTurnistica ?? r.idturnistica ?? r.ID ?? r.id ?? null;
-            const dedupKey = `${String(archId)}_${iso}_${shiftPk ?? ''}`;
-            if (seenShiftKeys.has(dedupKey)) continue;
-            seenShiftKeys.add(dedupKey);
-
             const rawTurno = String(r.Turno ?? r.turno ?? '').trim();
-            const rawAbb = extractRawAbbFromRow(r);
+            const rawAbb = extractRawAbbFromRow(r) || rawTurno;
             shiftsList.push({
-              ID: shiftPk,
+              ID: r.IDTurnistica ?? r.ID ?? null,
               IDTurno: r.IDTurno ?? r.idturno ?? r.IDTURNO ?? null,
               Minuti: r.Minuti ?? r.minuti ?? r.MINUTI ?? null,
               IDArchivio: archId,
               Data: iso,
               Sede: r.Sede ?? r.sede ?? '',
-              SedeNome: r.SedeNome ?? r.sedenome ?? '',
               Turno: rawTurno,
               Abb: rawAbb,
               Raggruppamento: r.Raggruppamento ?? r.raggruppamento ?? '',
-              Ruolo: r.Ruolo ?? r.ruolo ?? '',
-              Ruolo1: r.Ruolo1 ?? r.ruolo1 ?? '',
-              Note: r.Note ?? r.note ?? ''
+              Ruolo: r.Ruolo ?? '',
+              Ruolo1: r.Ruolo1 ?? '',
+              Note: r.Note ?? ''
             });
           }
         }
@@ -1640,8 +1293,7 @@
       return {
         deptObj,
         employees: Array.from(empMap.values()),
-        shifts: shiftsList,
-        allViewRows: viewRows
+        shifts: shiftsList
       };
     }
 
@@ -1651,69 +1303,146 @@
       const apiKey = SUPABASE_ANON_KEY.trim();
 
       hideError();
-      setLoading(true, 'Caricamento rapido griglie...');
+      setLoading(true, 'Caricamento rapido dalla vista unificata...');
       state.isDemo = false;
 
       const deptFilter = state.transmittedDept;
       const { monthStr, firstIso, lastIso } = getMonthDays(state.transmittedMonth);
 
       try {
-        const viewCols = [
-          'IDDipendente', 'IDReparto', 'IDArchivio', 'DA', 'AL', 'Visibile', 'Turnazione',
-          'Reparto', 'Descrizione', 'Cognome', 'Nome', 'Matricola', 'Attività Lavorativa',
-          'Professione', 'Contratto', 'IDTurnistica', 'IDTurno', 'DataTurno',
-          'Sede', 'SedeNome', 'Ruolo', 'Ruolo1', 'Note', 'Turno', 'Abb', 'Raggruppamento', 'Minuti'
-        ].map(c => `"${c}"`).join(',');
+        try {
+          const [unified, fallbackDeptObj, turniMinutesMap] = await Promise.all([
+            loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso),
+            loadDepartmentInfo(baseUrl, apiKey, deptFilter),
+            loadConTurniMinutesMap(baseUrl, apiKey)
+          ]);
 
-        const allMonthViewQuery = `select=${encodeURIComponent(viewCols)}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
-
-        const [allMonthViewRows, deptsList, turniMinutesMap] = await Promise.all([
-          fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', allMonthViewQuery),
-          state.departmentsList.length > 0
-            ? Promise.resolve(state.departmentsList)
-            : loadDepartmentsList(baseUrl, apiKey),
-          state.turniMinutesMap.size > 0
-            ? Promise.resolve(state.turniMinutesMap)
-            : loadConTurniMinutesMap(baseUrl, apiKey)
-        ]);
-        state.departmentsList = deptsList;
-        const fallbackDeptObj = await loadDepartmentInfo(baseUrl, apiKey, deptFilter, deptsList);
-
-        const unified = parseUnifiedRows(allMonthViewRows, deptFilter, monthStr, firstIso, lastIso, fallbackDeptObj);
-        const resolvedDeptObj = unified.deptObj || fallbackDeptObj;
-        state.departmentObj = resolvedDeptObj;
-        populateRepartoFilterSelect(allMonthViewRows);
-
-        const missionTokens = getSelectedDepartmentSedeTokens(resolvedDeptObj, deptFilter, allMonthViewRows);
-        let missions = { missionEmployees: [], missionShifts: [] };
-        if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
-          const normEarly = normalizeMissionRowsFromView(allMonthViewRows, deptFilter, missionTokens, firstIso, lastIso);
-          missions = await loadMissionsDataFromSupabase(
+          const missingTurnazione = unified.employees.some(e => e.Turnazione === undefined || e.Turnazione === null);
+          if (missingTurnazione && unified.employees.length > 0) {
+            try {
+              let dipTurnQuery = `select=IDDipendente,IDArchivio,Turnazione&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}`;
+              if (deptFilter === 'NONE') {
+                dipTurnQuery += '&IDReparto=is.null';
+              } else if (deptFilter !== 'ALL') {
+                dipTurnQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
+              }
+              const dipTurnRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Dipendente', dipTurnQuery);
+              const byDipId = new Map();
+              const byArchId = new Map();
+              for (const d of dipTurnRows) {
+                const tVal = d.Turnazione ?? d.turnazione ?? null;
+                if (d.IDDipendente !== null && d.IDDipendente !== undefined) byDipId.set(String(d.IDDipendente), tVal);
+                if (d.IDArchivio !== null && d.IDArchivio !== undefined) byArchId.set(String(d.IDArchivio), tVal);
+              }
+              for (const emp of unified.employees) {
+                if (emp.Turnazione === undefined || emp.Turnazione === null) {
+                  const found = byDipId.get(String(emp.IDDipendente)) ?? byArchId.get(String(emp.IDArchivio)) ?? null;
+                  emp.Turnazione = found;
+                }
+              }
+            } catch (e) {}
+          }
+          const resolvedDeptObj = unified.deptObj || fallbackDeptObj;
+          const missions = await loadMissionsDataFromSupabase(
             baseUrl,
             apiKey,
             deptFilter,
             resolvedDeptObj,
             firstIso,
             lastIso,
-            allMonthViewRows
+            unified.employees
           );
-          if (missions.missionEmployees.length === 0 && normEarly.filteredMissionShifts.length > 0) {
-            missions = {
-              missionEmployees: Array.from(normEarly.empFromViewMap.values()),
-              missionShifts: normEarly.filteredMissionShifts
-            };
-          }
+
+          state.departmentObj = resolvedDeptObj;
+          state.employees = unified.employees;
+          state.shifts = unified.shifts;
+          state.missionEmployees = missions.missionEmployees;
+          state.missionShifts = missions.missionShifts;
+          state.turniMinutesMap = turniMinutesMap;
+
+          renderAllMatrices();
+          const elapsedMs = Math.round(performance.now() - t0);
+          els.loadTimingText.textContent = `Vista unificata: ${elapsedMs} ms`;
+          setConnectionStatus('connected', `Connesso (Vista) • ${unified.shifts.length} turni`);
+          return;
+        } catch (viewErr) {
+          const vCode = viewErr?.body?.code || '';
+          const isMissingView = viewErr?.status === 404 || vCode === 'PGRST205' || vCode === '42P01';
+          if (!isMissingView) throw viewErr;
         }
-        state.employees = unified.employees;
-        state.shifts = unified.shifts;
+
+        setLoading(true, 'Caricamento dalle tabelle...');
+
+        const deptPromise = loadDepartmentInfo(baseUrl, apiKey, deptFilter);
+
+        const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto');
+        let empQuery = `select=IDDipendente,IDReparto,IDArchivio,DA,AL,Visibile,Turnazione,CICC_Tbl_Dati_Archivio_anagrafico(${archSelect})&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&order=IDDipendente.asc`;
+        if (deptFilter === 'NONE') {
+          empQuery += '&IDReparto=is.null';
+        } else if (deptFilter !== 'ALL') {
+          empQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
+        }
+
+        const [deptObj, rawEmployees, turniMinutesMap] = await Promise.all([
+          deptPromise,
+          fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Dipendente', empQuery),
+          loadConTurniMinutesMap(baseUrl, apiKey)
+        ]);
+
+        const filteredEmployees = rawEmployees.filter(emp =>
+          isEmployeeActiveInMonth(emp, monthStr)
+        );
+
+        const allowedArchIds = new Set(
+          filteredEmployees
+            .map(e => getEmployeeShiftKey(e))
+            .filter(id => id !== null && id !== undefined)
+            .map(id => String(id))
+        );
+
+        let filteredShifts = [];
+        if (allowedArchIds.size > 0) {
+          const archIdList = Array.from(allowedArchIds)
+            .map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
+
+          const nextMonthDate = new Date(`${lastIso}T00:00:00Z`);
+          nextMonthDate.setUTCDate(nextMonthDate.getUTCDate() + 1);
+          const nextIso = nextMonthDate.toISOString().slice(0, 10);
+
+          let shiftQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
+          if (archIdList.length > 0 && archIdList.length <= 200) {
+            shiftQuery += `&IDArchivio=in.(${archIdList.join(',')})`;
+          }
+
+          const rawShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', shiftQuery);
+          filteredShifts = rawShifts.filter(s => {
+            const idArch = getShiftEmployeeId(s);
+            const iso = getShiftDateIso(s);
+            return idArch !== null && allowedArchIds.has(String(idArch)) && iso && iso >= firstIso && iso <= lastIso;
+          });
+        }
+
+        const missions = await loadMissionsDataFromSupabase(
+          baseUrl,
+          apiKey,
+          deptFilter,
+          deptObj,
+          firstIso,
+          lastIso,
+          filteredEmployees
+        );
+
+        state.departmentObj = deptObj;
+        state.employees = filteredEmployees;
+        state.shifts = filteredShifts;
         state.missionEmployees = missions.missionEmployees;
         state.missionShifts = missions.missionShifts;
         state.turniMinutesMap = turniMinutesMap;
 
         renderAllMatrices();
         const elapsedMs = Math.round(performance.now() - t0);
-        els.loadTimingText.textContent = `Vista unificata: ${elapsedMs} ms`;
-        setConnectionStatus('connected', `Connesso (Vista) • ${unified.shifts.length} turni`);
+        els.loadTimingText.textContent = `Caricato in ${elapsedMs} ms`;
+        setConnectionStatus('connected', `Connesso • ${filteredShifts.length} turni`);
       } catch (err) {
         setLoading(false);
         setConnectionStatus('error', 'Errore connessione');
@@ -1795,14 +1524,13 @@
       let idCounter = 1;
 
       for (const emp of state.employees) {
-        const empDeptObj = allDemoDepts.find(d => String(d.ID) === String(emp.IDReparto)) || state.departmentObj;
         days.forEach((dInfo, idx) => {
           const demoTurno = patternA[(idx + emp.IDDipendente) % patternA.length];
           generatedShifts.push({
             ID: idCounter++,
             IDArchivio: emp.IDArchivio,
             Data: dInfo.iso,
-            Sede: getDepartmentLabel(empDeptObj, emp.IDReparto),
+            Sede: getDepartmentLabel(state.departmentObj, emp.IDReparto),
             Turno: demoTurno,
             Abb: demoTurno,
             Raggruppamento: demoTurno === 'R' ? 'A' : '',
@@ -1826,34 +1554,30 @@
         const deptLabel = getDepartmentLabel(state.departmentObj, deptFilter);
         const demoMissionEmp = {
           IDDipendente: 'MIS-50250',
-          IDReparto: 2,
+          IDReparto: deptFilter,
           IDArchivio: 50250,
           CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50250, Cognome: 'De Luca', Nome: 'Sara', Matricola: 'MAT-330', 'Attività Lavorativa': 'Supporto Esterno', Contratto: 'Tempo Indeterminato' }
         };
-        const missionShiftsOnly = days
+        state.missionEmployees = [demoMissionEmp];
+        state.missionShifts = days
           .filter((_, idx) => idx % 4 === 1)
           .map((dInfo, idx) => ({
             ID: 9000 + idx,
             IDArchivio: 50250,
             Data: dInfo.iso,
             Sede: deptLabel,
-            Turno: 'T_MATT_EST',
+            Turno: 'M',
             Abb: 'M',
             Raggruppamento: '',
             Ruolo: 'Mis',
             Ruolo1: '',
             Note: 'Missione in reparto'
           }));
-
-        state.missionEmployees = [demoMissionEmp];
-        state.missionShifts = missionShiftsOnly;
       } else {
         state.missionEmployees = [];
         state.missionShifts = [];
       }
 
-      state.departmentsList = allDemoDepts;
-      populateRepartoFilterSelect([]);
       renderAllMatrices();
       const elapsedMs = Math.round(performance.now() - t0);
       els.loadTimingText.textContent = `Demo in ${elapsedMs} ms`;
@@ -1970,16 +1694,14 @@
         const cellsHtml = days.map(d => {
           const shiftRow = shiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
           const code = shiftRow ? getShiftCode(shiftRow) : '';
-          const rawAbb = shiftRow ? extractRawAbbFromRow(shiftRow) : '';
-          const displayGridVal = shiftRow
-            ? (preferAbbOverTurno ? rawAbb : (rawAbb || code))
-            : '';
+          const abb = shiftRow ? getShiftAbb(shiftRow) : '';
           const raggruppamento = shiftRow ? getShiftRaggruppamento(shiftRow) : '';
           const isRaggruppamentoA = raggruppamento.toUpperCase() === 'A';
+          const displayGridVal = abb || code;
           const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
           const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
-          const hasShiftVal = Boolean(displayGridVal);
+          const hasShiftVal = Boolean(abb || code);
           if (hasShiftVal) {
             rowShiftTotal++;
             if (includeHoursCol) {
@@ -1992,7 +1714,7 @@
             ? 'bg-white text-red-600'
             : (d.isSunday ? 'bg-rose-50/35' : (d.isWeekend ? 'bg-amber-50/25' : ''));
           const ruoloDesc = [ruolo ? `Ruolo: ${ruolo}` : '', ruolo1 ? `Ruolo 1: ${ruolo1}` : ''].filter(Boolean).join(' • ');
-          const titleAttr = `${empName} • ${d.iso}${rawAbb ? ` • Abb: ${rawAbb}` : ''}${!preferAbbOverTurno && code ? ` • Turno: ${code}` : (!rawAbb && !code ? ' • Nessun turno' : '')}${ruoloDesc ? ` • ${ruoloDesc}` : ''}${note ? ` (${note})` : ''} — Clicca per modificare`;
+          const titleAttr = `${empName} • ${d.iso}${abb ? ` • Abb: ${abb}` : ''}${code ? ` • Turno: ${code}` : (!abb ? ' • Nessun turno' : '')}${ruoloDesc ? ` • ${ruoloDesc}` : ''}${note ? ` (${note})` : ''} — Clicca per modificare`;
 
           const ruoloBadgeCls = getRuoloBadgeClass(ruolo, isRaggruppamentoA, false);
           const ruolo1BadgeCls = getRuoloBadgeClass(ruolo1, isRaggruppamentoA, true);
@@ -2195,16 +1917,16 @@
         const keyId = getShiftEmployeeId(s);
         const iso = getShiftDateIso(s);
         if (keyId === null || !iso || !daySet.has(iso)) continue;
-        if (empKeySet.has(String(keyId)) && (getShiftCode(s) || extractRawAbbFromRow(s))) {
+        if (empKeySet.has(String(keyId)) && (getShiftCode(s) || getShiftAbb(s))) {
           assignedShiftsCount++;
         }
       }
 
       const dueHoursInfo = calculateMonthlyDueHours(year, monthIndex, days, WEEKLY_HOURS_SANITARY);
-      const mainBuilt = buildMatrixMarkup(visibleFilteredEmployees, state.shifts, days, true, true, dueHoursInfo.totalMinutes, false);
+      const mainBuilt = buildMatrixMarkup(visibleFilteredEmployees, state.shifts, days, true, true, dueHoursInfo.totalMinutes);
 
       els.kpiEmployeesCount.textContent = mainBuilt.sortedEmployees.length;
-      els.kpiEmployeesSub.textContent = `Reparto = ${els.kpiDeptName.textContent}`;
+      els.kpiEmployeesSub.textContent = `Nel perimetro trasmesso`;
       const holidayNamesText = dueHoursInfo.holidaysInMonth.length > 0
         ? dueHoursInfo.holidaysInMonth.map(h => `${h.day} ${h.weekday} (${h.name})`).join(', ')
         : 'nessuna festività infrasettimanale';
@@ -2221,8 +1943,8 @@
       if (mainBuilt.sortedEmployees.length === 0) {
         els.matrixWrapper.classList.add('hidden');
         els.emptyState.classList.remove('hidden');
-        els.emptyTitle.textContent = 'Nessun dipendente con Reparto uguale a quello selezionato';
-        els.emptySubtitle.textContent = 'Non risultano dipendenti attivi con Reparto corrispondente al filtro trasmesso.';
+        els.emptyTitle.textContent = 'Nessun dipendente nel perimetro trasmesso';
+        els.emptySubtitle.textContent = 'Non risultano dipendenti attivi per il reparto e il mese trasmessi.';
       } else {
         els.emptyState.classList.add('hidden');
         els.matrixWrapper.classList.remove('hidden');
@@ -2235,8 +1957,8 @@
       } else {
         els.missionsSection.classList.remove('hidden');
         const deptName = els.kpiDeptName.textContent;
-        els.missionsSubtitle.textContent = `IDReparto ≠ "${deptFilter}" e Sede = "${deptName}" in ${monthLabel} (valore da Abb)`;
-        const activeMissionShifts = state.missionShifts.filter(s => extractRawAbbFromRow(s));
+        els.missionsSubtitle.textContent = `Turni con Sede corrispondente a "${deptName}" in ${monthLabel}`;
+        const activeMissionShifts = state.missionShifts.filter(s => getShiftAbb(s));
         els.missionsCountBadge.textContent = `${activeMissionShifts.length} ${activeMissionShifts.length === 1 ? 'turno' : 'turni'}`;
 
         const missionsBuilt = buildMatrixMarkup(state.missionEmployees, state.missionShifts, days, false, false, 0, true);
@@ -2373,7 +2095,7 @@
         const updatedArr = await res.json();
         const updatedRow = Array.isArray(updatedArr) && updatedArr[0]
           ? { ...existingRow, ...updatedArr[0] }
-          : { ...existingRow, Turno: cleanCode, Ruolo: cleanRuolo, Ruolo1: cleanRuolo1, Note: cleanNote };
+          : { ...existingRow, Turno: cleanCode, Abb: cleanCode, Ruolo: cleanRuolo, Ruolo1: cleanRuolo1, Note: cleanNote };
         state.shifts = state.shifts.map(s => (s === existingRow ? updatedRow : s));
         state.missionShifts = state.missionShifts.map(s => (s === existingRow ? updatedRow : s));
         showToast('Turno salvato');
@@ -2678,7 +2400,7 @@ endstream`
       return bytes;
     }
 
-    function buildMatrixPageSpec(title, subtitle, employeesList, shiftsList, days, sortByTurnazione, includeHoursCol, dueMinutes, preferAbbOverTurno = false) {
+    function buildMatrixPageSpec(title, subtitle, employeesList, shiftsList, days, sortByTurnazione, includeHoursCol, dueMinutes) {
       const shiftMap = new Map();
       const daySet = new Set(days.map(d => d.iso));
 
@@ -2751,12 +2473,10 @@ endstream`
         const dayCells = days.map(d => {
           const shiftRow = shiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
           const code = shiftRow ? getShiftCode(shiftRow) : '';
-          const rawAbb = shiftRow ? extractRawAbbFromRow(shiftRow) : '';
-          const displayVal = shiftRow
-            ? (preferAbbOverTurno ? rawAbb : (rawAbb || code))
-            : '';
+          const abb = shiftRow ? getShiftAbb(shiftRow) : '';
           const raggruppamento = shiftRow ? getShiftRaggruppamento(shiftRow) : '';
           const isRagA = raggruppamento.toUpperCase() === 'A';
+          const displayVal = isRagA ? 'A' : (abb || code);
           const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
           const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
@@ -2806,7 +2526,7 @@ endstream`
           if (displayVal) {
             const keyCode = displayVal.toUpperCase();
             const descParts = [];
-            if (code && rawAbb && code.toUpperCase() !== rawAbb.toUpperCase()) {
+            if (code && abb && code.toUpperCase() !== abb.toUpperCase()) {
               descParts.push(`Turno: ${code}`);
             } else if (code) {
               descParts.push(`Turno: ${code}`);
@@ -2917,14 +2637,13 @@ endstream`
       const pages = [
         buildMatrixPageSpec(
           `Turnistica Personale - ${deptLabel} (${monthLabel})`,
-          `Reparto = ${deptLabel} | Periodo: ${monthLabel} | Visibile: ${visLabel} | Ore dovute: ${dueHoursInfo.formatted} (${WEEKLY_HOURS_SANITARY}h/sett) | Dipendenti: ${visibleFilteredEmployees.length}`,
+          `Periodo: ${monthLabel} | Visibile: ${visLabel} | Ore dovute: ${dueHoursInfo.formatted} (${WEEKLY_HOURS_SANITARY}h/sett) | Dipendenti: ${visibleFilteredEmployees.length}`,
           visibleFilteredEmployees,
           state.shifts,
           days,
           true,
           true,
-          dueHoursInfo.totalMinutes,
-          false
+          dueHoursInfo.totalMinutes
         )
       ];
 
@@ -2932,14 +2651,13 @@ endstream`
         pages.push(
           buildMatrixPageSpec(
             `Missioni - ${deptLabel} (${monthLabel})`,
-            `IDReparto != ${deptFilter} e Sede = ${deptLabel} | Valore da Abb | Periodo: ${monthLabel} | Personale in missione: ${state.missionEmployees.length}`,
+            `Turni con Sede corrispondente a "${deptLabel}" | Periodo: ${monthLabel} | Personale in missione: ${state.missionEmployees.length}`,
             state.missionEmployees,
             state.missionShifts,
             days,
             false,
             false,
-            0,
-            true
+            0
           )
         );
       }
@@ -3006,40 +2724,14 @@ endstream`
       showToast('Sessione chiusa');
     });
 
-    els.refreshDataBtn.addEventListener('click', async () => {
+    els.refreshDataBtn.addEventListener('click', () => {
       if (!state.currentUser) return;
-      if (state.isDemo) {
-        loadDemoTransmittedData();
-        showToast('Griglie aggiornate');
-      } else {
-        await loadTransmittedDataFromSupabase();
-        showToast('Griglie aggiornate');
-      }
+      if (state.isDemo) loadDemoTransmittedData();
+      else loadTransmittedDataFromSupabase();
     });
 
     els.exportPdfBtn.addEventListener('click', () => {
       exportFilteredShiftsToPdf();
-    });
-
-    els.repartoFilterSelect.addEventListener('change', async (e) => {
-      const nextDept = e.target.value || 'ALL';
-      state.transmittedDept = nextDept;
-      try {
-        sessionStorage.setItem(SHARED_DEPT_KEY, nextDept);
-        localStorage.setItem(SHARED_DEPT_KEY, nextDept);
-        const url = new URL(window.location.href);
-        if (nextDept && nextDept !== 'ALL') {
-          url.searchParams.set('reparto', nextDept);
-        } else {
-          url.searchParams.delete('reparto');
-        }
-        window.history.replaceState({}, document.title, url.pathname + (url.search ? url.search : '') + (url.hash ? url.hash : ''));
-      } catch (err) {}
-
-      if (state.currentUser) {
-        if (state.isDemo) loadDemoTransmittedData();
-        else await loadTransmittedDataFromSupabase();
-      }
     });
 
     els.visibileFilterSelect.addEventListener('change', (e) => {
