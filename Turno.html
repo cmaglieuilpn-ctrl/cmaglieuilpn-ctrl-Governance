@@ -86,6 +86,13 @@
           Aggiorna
         </button>
 
+        <button type="button" id="exportPdfBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer" title="Esporta i turni filtrati in PDF orizzontale su singola pagina">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Esporta
+        </button>
+
         <span id="userBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700 border border-brand-200">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -481,6 +488,7 @@
       visibileFilterSelect: document.getElementById('visibileFilterSelect'),
       loadTimingText: document.getElementById('loadTimingText'),
       refreshDataBtn: document.getElementById('refreshDataBtn'),
+      exportPdfBtn: document.getElementById('exportPdfBtn'),
       loadingState: document.getElementById('loadingState'),
       loadingText: document.getElementById('loadingText'),
       emptyState: document.getElementById('emptyState'),
@@ -2126,6 +2134,565 @@
       renderAllMatrices();
     }
 
+
+    // =========================================================================
+    // ESPORTAZIONE PDF ORIZZONTALE (TUTTE LE COLONNE IN UNA PAGINA)
+    // =========================================================================
+
+    function sanitizePdfText(str) {
+      if (str === null || str === undefined) return '';
+      const map = {
+        'à': 'a\'', 'è': 'e\'', 'é': 'e\'', 'ì': 'i\'', 'ò': 'o\'', 'ù': 'u\'',
+        'À': 'A\'', 'È': 'E\'', 'É': 'E\'', 'Ì': 'I\'', 'Ò': 'O\'', 'Ù': 'U\'',
+        '•': '-', '·': '-', '—': '-', '–': '-', '≠': '!=', '≥': '>=', '≤': '<=',
+        '“': '"', '”': '"', '‘': "'", '’': "'", '…': '...'
+      };
+      return String(str)
+        .replace(/[àèéìòùÀÈÉÌÒÙ•·—–≠≥≤“”‘’…]/g, ch => map[ch] || ch)
+        .replace(/[^\x20-\x7E]/g, ' ')
+        .replace(/\\/g, '\\\\')
+        .replace(/\(/g, '\\(')
+        .replace(/\)/g, '\\)');
+    }
+
+    function truncateToWidth(text, fontSize, maxWidth) {
+      const s = String(text || '');
+      if (!s) return '';
+      const approxCharW = fontSize * 0.48;
+      const maxChars = Math.max(1, Math.floor(maxWidth / approxCharW));
+      if (s.length <= maxChars) return s;
+      return maxChars > 2 ? `${s.slice(0, maxChars - 1)}.` : s.slice(0, maxChars);
+    }
+
+    function buildLandscapeSinglePagePdfBytes(pagesSpec) {
+      // A4 Landscape in points: 841.89 x 595.28
+      const pageW = 841.89;
+      const pageH = 595.28;
+      const marginX = 18;
+      const marginTop = 18;
+      const marginBottom = 16;
+      const availW = pageW - marginX * 2;
+      const availH = pageH - marginTop - marginBottom;
+
+      const objects = [];
+      // Obj 1: Catalog
+      // Obj 2: Pages
+      // Obj 3: Helvetica
+      // Obj 4: Helvetica-Bold
+      const pageObjIds = [];
+
+      for (const page of pagesSpec) {
+        const ops = [];
+        const legendItems = page.legendItems || [];
+        const legendH = legendItems.length > 0 ? 22 : 0;
+        const gapBeforeLegend = legendItems.length > 0 ? 6 : 0;
+        const headerH = 34;
+        const gapAfterHeader = 8;
+        const tableAreaH = Math.max(80, availH - headerH - gapAfterHeader - legendH - gapBeforeLegend);
+        const tableTopY = pageH - marginTop - headerH - gapAfterHeader;
+
+        // Header block
+        ops.push('0.06 0.09 0.16 rg');
+        ops.push(`BT /F2 11 Tf ${marginX.toFixed(2)} ${(pageH - marginTop - 10).toFixed(2)} Td (${sanitizePdfText(page.title)}) Tj ET`);
+
+        ops.push('0.39 0.45 0.55 rg');
+        ops.push(`BT /F1 7.5 Tf ${marginX.toFixed(2)} ${(pageH - marginTop - 21).toFixed(2)} Td (${sanitizePdfText(page.subtitle)}) Tj ET`);
+
+        // Divider line
+        ops.push('0.80 0.84 0.89 RG 0.6 w');
+        ops.push(`${marginX.toFixed(2)} ${(pageH - marginTop - 27).toFixed(2)} m ${(pageW - marginX).toFixed(2)} ${(pageH - marginTop - 27).toFixed(2)} l S`);
+
+        const cols = page.columns || [];
+        const rows = page.rows || [];
+
+        if (cols.length > 0 && rows.length > 0) {
+          const totalWeight = cols.reduce((acc, c) => acc + (c.weight || 1), 0);
+          const colWidths = cols.map(c => (availW * (c.weight || 1)) / totalWeight);
+
+          const numDataRows = rows.length;
+          // Header takes ~1.4x row height so all rows + header fit comfortably in tableAreaH
+          const unitRows = 1.45 + numDataRows;
+          const rowH = Math.max(8.5, Math.min(20, tableAreaH / unitRows));
+          const headerRowH = rowH * 1.45;
+          const totalTableH = headerRowH + rowH * numDataRows;
+          const scaleY = totalTableH > tableAreaH ? (tableAreaH / totalTableH) : 1;
+          const effHeaderH = headerRowH * scaleY;
+          const effRowH = rowH * scaleY;
+
+          const fontSize = Math.max(5.5, Math.min(8.2, effRowH * 0.56));
+          const smallFontSize = Math.max(4.8, fontSize * 0.82);
+
+          // Draw Header Cells
+          let curX = marginX;
+          for (let cIdx = 0; cIdx < cols.length; cIdx++) {
+            const col = cols[cIdx];
+            const w = colWidths[cIdx];
+            const yTop = tableTopY;
+            const yBot = yTop - effHeaderH;
+
+            const bg = col.headerBg || [0.94, 0.96, 0.98];
+            const fg = col.headerFg || [0.12, 0.16, 0.23];
+
+            ops.push(`${bg[0].toFixed(3)} ${bg[1].toFixed(3)} ${bg[2].toFixed(3)} rg`);
+            ops.push(`${curX.toFixed(2)} ${yBot.toFixed(2)} ${w.toFixed(2)} ${effHeaderH.toFixed(2)} re f`);
+
+            ops.push('0.78 0.82 0.87 RG 0.4 w');
+            ops.push(`${curX.toFixed(2)} ${yBot.toFixed(2)} ${w.toFixed(2)} ${effHeaderH.toFixed(2)} re S`);
+
+            ops.push(`${fg[0].toFixed(3)} ${fg[1].toFixed(3)} ${fg[2].toFixed(3)} rg`);
+            if (col.subLabel) {
+              const t1 = truncateToWidth(col.label, smallFontSize, w - 2);
+              const t2 = truncateToWidth(col.subLabel, fontSize, w - 2);
+              const w1 = t1.length * smallFontSize * 0.48;
+              const w2 = t2.length * fontSize * 0.48;
+              const x1 = col.align === 'left' ? curX + 3 : curX + Math.max(1, (w - w1) / 2);
+              const x2 = col.align === 'left' ? curX + 3 : curX + Math.max(1, (w - w2) / 2);
+              ops.push(`BT /F1 ${smallFontSize.toFixed(2)} Tf ${x1.toFixed(2)} ${(yTop - effHeaderH * 0.36).toFixed(2)} Td (${sanitizePdfText(t1)}) Tj ET`);
+              ops.push(`BT /F2 ${fontSize.toFixed(2)} Tf ${x2.toFixed(2)} ${(yTop - effHeaderH * 0.78).toFixed(2)} Td (${sanitizePdfText(t2)}) Tj ET`);
+            } else {
+              const t = truncateToWidth(col.label, fontSize, w - 4);
+              const textW = t.length * fontSize * 0.48;
+              const tx = col.align === 'left' ? curX + 3 : curX + Math.max(1, (w - textW) / 2);
+              const ty = yBot + (effHeaderH - fontSize) / 2 + 1;
+              ops.push(`BT /F2 ${fontSize.toFixed(2)} Tf ${tx.toFixed(2)} ${ty.toFixed(2)} Td (${sanitizePdfText(t)}) Tj ET`);
+            }
+            curX += w;
+          }
+
+          // Draw Data Rows
+          for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+            const row = rows[rIdx];
+            const yTop = tableTopY - effHeaderH - rIdx * effRowH;
+            const yBot = yTop - effRowH;
+            const defaultRowBg = row.isUnderDue
+              ? [1.0, 0.94, 0.95]
+              : (rIdx % 2 === 1 ? [0.985, 0.99, 0.995] : [1, 1, 1]);
+
+            let rx = marginX;
+            for (let cIdx = 0; cIdx < cols.length; cIdx++) {
+              const col = cols[cIdx];
+              const w = colWidths[cIdx];
+              const cellObj = (row.cells && row.cells[cIdx]) || { text: '' };
+              const cellBg = cellObj.bg || defaultRowBg;
+              const cellFg = cellObj.fg || (row.isUnderDue ? [0.60, 0.11, 0.16] : [0.15, 0.20, 0.28]);
+              const isBold = cellObj.bold !== undefined ? cellObj.bold : (cIdx === 0 || col.bold);
+
+              ops.push(`${cellBg[0].toFixed(3)} ${cellBg[1].toFixed(3)} ${cellBg[2].toFixed(3)} rg`);
+              ops.push(`${rx.toFixed(2)} ${yBot.toFixed(2)} ${w.toFixed(2)} ${effRowH.toFixed(2)} re f`);
+
+              ops.push('0.84 0.87 0.91 RG 0.35 w');
+              ops.push(`${rx.toFixed(2)} ${yBot.toFixed(2)} ${w.toFixed(2)} ${effRowH.toFixed(2)} re S`);
+
+              const valStr = String(cellObj.text ?? '');
+              const subStr = String(cellObj.subText ?? '');
+              if (valStr !== '' || subStr !== '') {
+                const fSize = col.isDay ? Math.min(fontSize, 7.0) : fontSize;
+                const subSize = Math.max(4.4, Math.min(5.6, fSize * 0.72));
+                const align = cellObj.align || col.align || 'center';
+
+                if (valStr !== '' && subStr !== '' && effRowH >= 13) {
+                  const dispMain = truncateToWidth(valStr, fSize, w - 3);
+                  const dispSub = truncateToWidth(subStr, subSize, w - 2);
+                  const estW1 = dispMain.length * fSize * 0.48;
+                  const estW2 = dispSub.length * subSize * 0.48;
+                  const tx1 = align === 'left' ? rx + 3 : (align === 'right' ? rx + w - estW1 - 3 : rx + Math.max(1, (w - estW1) / 2));
+                  const tx2 = align === 'left' ? rx + 3 : (align === 'right' ? rx + w - estW2 - 2 : rx + Math.max(1, (w - estW2) / 2));
+                  const ty1 = yBot + effRowH * 0.56;
+                  const ty2 = yBot + effRowH * 0.16;
+                  const fontRef = isBold ? '/F2' : '/F1';
+
+                  ops.push(`${cellFg[0].toFixed(3)} ${cellFg[1].toFixed(3)} ${cellFg[2].toFixed(3)} rg`);
+                  ops.push(`BT ${fontRef} ${fSize.toFixed(2)} Tf ${tx1.toFixed(2)} ${ty1.toFixed(2)} Td (${sanitizePdfText(dispMain)}) Tj ET`);
+                  ops.push('0.25 0.30 0.38 rg');
+                  ops.push(`BT /F1 ${subSize.toFixed(2)} Tf ${tx2.toFixed(2)} ${ty2.toFixed(2)} Td (${sanitizePdfText(dispSub)}) Tj ET`);
+                } else if (valStr !== '') {
+                  const disp = truncateToWidth(valStr, fSize, w - 3);
+                  const estW = disp.length * fSize * 0.48;
+                  const tx = align === 'left'
+                    ? rx + 3
+                    : (align === 'right' ? rx + w - estW - 3 : rx + Math.max(1, (w - estW) / 2));
+                  const ty = yBot + (effRowH - fSize) / 2 + 1;
+                  const fontRef = isBold ? '/F2' : '/F1';
+
+                  ops.push(`${cellFg[0].toFixed(3)} ${cellFg[1].toFixed(3)} ${cellFg[2].toFixed(3)} rg`);
+                  ops.push(`BT ${fontRef} ${fSize.toFixed(2)} Tf ${tx.toFixed(2)} ${ty.toFixed(2)} Td (${sanitizePdfText(disp)}) Tj ET`);
+                }
+              }
+
+              rx += w;
+            }
+          }
+        } else {
+          ops.push('0.42 0.47 0.55 rg');
+          ops.push(`BT /F1 9 Tf ${marginX.toFixed(2)} ${(tableTopY - 24).toFixed(2)} Td (Nessun dato presente per questa sezione.) Tj ET`);
+        }
+
+        if (legendItems.length > 0) {
+          const legTopY = marginBottom + legendH;
+          const legFontSize = 6.2;
+          const badgeH = 11;
+          const badgeY = marginBottom + (legendH - badgeH) / 2;
+
+          ops.push('0.97 0.98 0.99 rg');
+          ops.push(`${marginX.toFixed(2)} ${marginBottom.toFixed(2)} ${availW.toFixed(2)} ${legendH.toFixed(2)} re f`);
+          ops.push('0.82 0.85 0.90 RG 0.4 w');
+          ops.push(`${marginX.toFixed(2)} ${marginBottom.toFixed(2)} ${availW.toFixed(2)} ${legendH.toFixed(2)} re S`);
+
+          let lx = marginX + 6;
+          ops.push('0.15 0.20 0.28 rg');
+          ops.push(`BT /F2 ${legFontSize.toFixed(2)} Tf ${lx.toFixed(2)} ${(badgeY + 2.5).toFixed(2)} Td (Legenda:) Tj ET`);
+          lx += 34;
+
+          for (const item of legendItems) {
+            const txt = truncateToWidth(item.text, legFontSize, 140);
+            const itemW = Math.max(24, txt.length * legFontSize * 0.48 + 8);
+            if (lx + itemW > pageW - marginX - 4) break;
+
+            const iBg = item.bg || [0.94, 0.96, 0.98];
+            const iFg = item.fg || [0.15, 0.20, 0.28];
+
+            ops.push(`${iBg[0].toFixed(3)} ${iBg[1].toFixed(3)} ${iBg[2].toFixed(3)} rg`);
+            ops.push(`${lx.toFixed(2)} ${badgeY.toFixed(2)} ${itemW.toFixed(2)} ${badgeH.toFixed(2)} re f`);
+            ops.push('0.72 0.76 0.82 RG 0.35 w');
+            ops.push(`${lx.toFixed(2)} ${badgeY.toFixed(2)} ${itemW.toFixed(2)} ${badgeH.toFixed(2)} re S`);
+
+            ops.push(`${iFg[0].toFixed(3)} ${iFg[1].toFixed(3)} ${iFg[2].toFixed(3)} rg`);
+            ops.push(`BT /F2 ${legFontSize.toFixed(2)} Tf ${(lx + 4).toFixed(2)} ${(badgeY + 2.5).toFixed(2)} Td (${sanitizePdfText(txt)}) Tj ET`);
+
+            lx += itemW + 5;
+          }
+        }
+
+        const streamContent = ops.join('\n');
+        const contentObjId = 5 + pageObjIds.length * 2;
+        const pageObjId = contentObjId + 1;
+        pageObjIds.push(pageObjId);
+
+        objects.push({
+          id: contentObjId,
+          body: `<< /Length ${streamContent.length} >>\nstream\n${streamContent}\nendstream`
+        });
+
+        objects.push({
+          id: pageObjId,
+          body: `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW.toFixed(2)} ${pageH.toFixed(2)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentObjId} 0 R >>`
+        });
+      }
+
+      const allObjs = [
+        { id: 1, body: `<< /Type /Catalog /Pages 2 0 R >>` },
+        { id: 2, body: `<< /Type /Pages /Kids [${pageObjIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageObjIds.length} >>` },
+        { id: 3, body: `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>` },
+        { id: 4, body: `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>` },
+        ...objects
+      ].sort((a, b) => a.id - b.id);
+
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+
+      for (const obj of allObjs) {
+        offsets[obj.id] = pdf.length;
+        pdf += `${obj.id} 0 obj\n${obj.body}\nendobj\n`;
+      }
+
+      const xrefStart = pdf.length;
+      const maxId = allObjs[allObjs.length - 1].id;
+      pdf += `xref\n0 ${maxId + 1}\n`;
+      pdf += '0000000000 65535 f \n';
+      for (let i = 1; i <= maxId; i++) {
+        const off = offsets[i] || 0;
+        pdf += `${String(off).padStart(10, '0')} 00000 n \n`;
+      }
+
+      pdf += `trailer\n<< /Size ${maxId + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+
+      const bytes = new Uint8Array(pdf.length);
+      for (let i = 0; i < pdf.length; i++) {
+        bytes[i] = pdf.charCodeAt(i) & 0xff;
+      }
+      return bytes;
+    }
+
+    function buildMatrixPageSpec(title, subtitle, employeesList, shiftsList, days, sortByTurnazione, includeHoursCol, dueMinutes) {
+      const shiftMap = new Map();
+      const daySet = new Set(days.map(d => d.iso));
+
+      for (const s of shiftsList) {
+        const keyId = getShiftEmployeeId(s);
+        const iso = getShiftDateIso(s);
+        if (keyId === null || !iso || !daySet.has(iso)) continue;
+        shiftMap.set(`${String(keyId)}_${iso}`, s);
+      }
+
+      const sortedEmployees = [...employeesList].sort((a, b) =>
+        sortByTurnazione
+          ? compareByTurnazioneAsc(a, b)
+          : getEmployeeName(a).localeCompare(getEmployeeName(b), 'it')
+      );
+
+      const columns = [
+        {
+          label: 'Dipendente',
+          weight: 3.1,
+          align: 'left',
+          bold: true,
+          headerBg: [0.91, 0.93, 0.96],
+          headerFg: [0.09, 0.13, 0.20]
+        }
+      ];
+
+      for (const d of days) {
+        columns.push({
+          label: String(d.day),
+          subLabel: d.weekday,
+          weight: 1.0,
+          align: 'center',
+          isDay: true,
+          headerBg: d.isSunday ? [0.99, 0.91, 0.92] : (d.isWeekend ? [1.0, 0.96, 0.85] : [0.95, 0.96, 0.98]),
+          headerFg: d.isSunday ? [0.72, 0.11, 0.20] : (d.isWeekend ? [0.57, 0.30, 0.05] : [0.15, 0.20, 0.28])
+        });
+      }
+
+      columns.push({
+        label: 'Tot.',
+        weight: 1.05,
+        align: 'center',
+        bold: true,
+        headerBg: [0.91, 0.93, 0.96],
+        headerFg: [0.09, 0.13, 0.20]
+      });
+
+      if (includeHoursCol) {
+        columns.push({
+          label: 'Tot. Ore',
+          weight: 1.35,
+          align: 'center',
+          bold: true,
+          headerBg: [0.88, 0.91, 0.99],
+          headerFg: [0.22, 0.19, 0.58]
+        });
+      }
+
+      const usedCodesMap = new Map();
+      let hasAnyMis = false;
+      let hasAnyRagA = false;
+
+      const rows = sortedEmployees.map(emp => {
+        const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
+        const empName = getEmployeeName(emp);
+        let rowShiftTotal = 0;
+        let rowMinutesTotal = 0;
+
+        const dayCells = days.map(d => {
+          const shiftRow = shiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
+          const code = shiftRow ? getShiftCode(shiftRow) : '';
+          const abb = shiftRow ? getShiftAbb(shiftRow) : '';
+          const raggruppamento = shiftRow ? getShiftRaggruppamento(shiftRow) : '';
+          const isRagA = raggruppamento.toUpperCase() === 'A';
+          const displayVal = abb || code;
+          const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
+          const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
+          const note = shiftRow ? getShiftNote(shiftRow) : '';
+          const isMis = ruolo.trim().toLowerCase() === 'mis' || ruolo1.trim().toLowerCase() === 'mis';
+
+          if (code || abb) {
+            rowShiftTotal++;
+            if (includeHoursCol) {
+              rowMinutesTotal += getShiftRowMinutes(shiftRow, state.turniMinutesMap);
+            }
+          }
+
+          let bg = d.isSunday ? [0.995, 0.965, 0.97] : (d.isWeekend ? [1.0, 0.985, 0.94] : [1, 1, 1]);
+          let fg = [0.20, 0.25, 0.33];
+
+          if (isMis) {
+            hasAnyMis = true;
+            bg = [0.99, 0.93, 0.45];
+            fg = [0.45, 0.28, 0.02];
+          } else if (isRagA) {
+            hasAnyRagA = true;
+            bg = [1.0, 1.0, 1.0];
+            fg = [0.82, 0.08, 0.14];
+          } else if (displayVal) {
+            const c = displayVal.toUpperCase();
+            if (['R', 'RIP', 'SM', 'S'].includes(c)) {
+              bg = [0.995, 0.96, 0.85];
+              fg = [0.57, 0.30, 0.05];
+            } else if (['F', 'FER', 'FE'].includes(c)) {
+              bg = [0.88, 0.98, 0.92];
+              fg = [0.04, 0.44, 0.25];
+            } else if (['M', '1'].includes(c)) {
+              bg = [0.89, 0.95, 1.0];
+              fg = [0.06, 0.35, 0.62];
+            } else if (['P', '2'].includes(c)) {
+              bg = [0.91, 0.92, 1.0];
+              fg = [0.24, 0.22, 0.62];
+            } else if (['N', '3'].includes(c)) {
+              bg = [0.95, 0.91, 1.0];
+              fg = [0.42, 0.15, 0.63];
+            } else {
+              bg = [0.90, 0.95, 1.0];
+              fg = [0.11, 0.31, 0.68];
+            }
+          }
+
+          if (displayVal) {
+            const keyCode = displayVal.toUpperCase();
+            const descParts = [];
+            if (code && abb && code.toUpperCase() !== abb.toUpperCase()) {
+              descParts.push(`Turno: ${code}`);
+            } else if (code) {
+              descParts.push(`Turno: ${code}`);
+            }
+            if (ruolo) descParts.push(`Ruolo: ${ruolo}`);
+            if (ruolo1) descParts.push(`Ruolo1: ${ruolo1}`);
+            if (note) descParts.push(`Nota: ${note}`);
+
+            if (!usedCodesMap.has(keyCode)) {
+              usedCodesMap.set(keyCode, {
+                code: displayVal,
+                bg,
+                fg,
+                descriptions: new Set(descParts)
+              });
+            } else {
+              const entry = usedCodesMap.get(keyCode);
+              for (const dp of descParts) entry.descriptions.add(dp);
+            }
+          }
+
+          const roleNoteParts = [];
+          if (ruolo) roleNoteParts.push(ruolo);
+          if (ruolo1) roleNoteParts.push(ruolo1);
+          if (note) roleNoteParts.push(`(${note})`);
+          const detailLine = roleNoteParts.join(' ');
+
+          return {
+            text: displayVal || '',
+            subText: detailLine || '',
+            bg,
+            fg,
+            bold: Boolean(displayVal),
+            align: 'center'
+          };
+        });
+
+        const isUnderDue = includeHoursCol && rowMinutesTotal < dueMinutes;
+        const cells = [
+          {
+            text: empName,
+            align: 'left',
+            bold: true,
+            bg: isUnderDue ? [1.0, 0.92, 0.93] : undefined,
+            fg: isUnderDue ? [0.58, 0.08, 0.14] : [0.09, 0.13, 0.20]
+          },
+          ...dayCells,
+          {
+            text: String(rowShiftTotal),
+            align: 'center',
+            bold: true,
+            bg: isUnderDue ? [0.99, 0.88, 0.90] : [0.97, 0.98, 0.99],
+            fg: isUnderDue ? [0.60, 0.10, 0.15] : [0.12, 0.16, 0.23]
+          }
+        ];
+
+        if (includeHoursCol) {
+          cells.push({
+            text: formatMinutesToHoursAndMinutes(rowMinutesTotal),
+            align: 'center',
+            bold: true,
+            bg: isUnderDue ? [0.99, 0.84, 0.87] : [0.94, 0.95, 1.0],
+            fg: isUnderDue ? [0.68, 0.09, 0.15] : [0.22, 0.19, 0.58]
+          });
+        }
+
+        return { isUnderDue, cells };
+      });
+
+      const legendItems = Array.from(usedCodesMap.values())
+        .sort((a, b) => a.code.localeCompare(b.code, 'it'))
+        .map(item => {
+          const descs = Array.from(item.descriptions);
+          const label = descs.length > 0 ? `${item.code}: ${descs.slice(0, 2).join(', ')}` : item.code;
+          return { text: label, bg: item.bg, fg: item.fg };
+        });
+
+      if (hasAnyMis) {
+        legendItems.push({ text: 'MIS: Ruolo Missione', bg: [0.99, 0.93, 0.45], fg: [0.45, 0.28, 0.02] });
+      }
+      if (hasAnyRagA) {
+        legendItems.push({ text: 'Raggr. A: Evidenziato rosso', bg: [1.0, 1.0, 1.0], fg: [0.82, 0.08, 0.14] });
+      }
+      if (includeHoursCol) {
+        legendItems.push({ text: 'Rosso: Sotto debito orario', bg: [1.0, 0.92, 0.93], fg: [0.60, 0.10, 0.15] });
+      }
+
+      return { title, subtitle, columns, rows, legendItems };
+    }
+
+    function exportFilteredShiftsToPdf() {
+      if (!state.currentUser) {
+        showToast('Effettua prima il login per esportare i turni');
+        return;
+      }
+
+      const deptFilter = state.transmittedDept;
+      const { year, monthIndex, monthStr, days } = getMonthDays(state.transmittedMonth);
+      const monthLabel = new Date(year, monthIndex, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+      const deptLabel = els.kpiDeptName.textContent || 'Tutti i reparti';
+      const visLabel = state.visibileFilter === '-1'
+        ? 'Solo Visibili (-1)'
+        : (state.visibileFilter === 'NOT_-1' ? 'Non visibili (!= -1)' : 'Tutti');
+
+      const visibleFilteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter));
+      const dueHoursInfo = calculateMonthlyDueHours(year, monthIndex, days, WEEKLY_HOURS_SANITARY);
+
+      const pages = [
+        buildMatrixPageSpec(
+          `Turnistica Personale - ${deptLabel} (${monthLabel})`,
+          `Periodo: ${monthLabel} | Visibile: ${visLabel} | Ore dovute: ${dueHoursInfo.formatted} (${WEEKLY_HOURS_SANITARY}h/sett) | Dipendenti: ${visibleFilteredEmployees.length}`,
+          visibleFilteredEmployees,
+          state.shifts,
+          days,
+          true,
+          true,
+          dueHoursInfo.totalMinutes
+        )
+      ];
+
+      if (deptFilter !== 'ALL' && deptFilter !== 'NONE' && state.missionEmployees.length > 0) {
+        pages.push(
+          buildMatrixPageSpec(
+            `Missioni - ${deptLabel} (${monthLabel})`,
+            `Turni con Sede corrispondente a "${deptLabel}" | Periodo: ${monthLabel} | Personale in missione: ${state.missionEmployees.length}`,
+            state.missionEmployees,
+            state.missionShifts,
+            days,
+            false,
+            false,
+            0
+          )
+        );
+      }
+
+      const pdfBytes = buildLandscapeSinglePagePdfBytes(pages);
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+
+      const safeDept = String(deptLabel).toLowerCase().replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '') || 'tutti';
+      const filename = `Turnistica_${safeDept}_${monthStr}.pdf`;
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+      showToast(`PDF esportato: ${filename}`);
+    }
+
     // =========================================================================
     // EVENT LISTENERS & AVVIO
     // =========================================================================
@@ -2178,6 +2745,10 @@
       if (!state.currentUser) return;
       if (state.isDemo) loadDemoTransmittedData();
       else loadTransmittedDataFromSupabase();
+    });
+
+    els.exportPdfBtn.addEventListener('click', () => {
+      exportFilteredShiftsToPdf();
     });
 
     els.visibileFilterSelect.addEventListener('change', (e) => {
