@@ -453,6 +453,7 @@
       missionEmployees: [],
       missionShifts: [],
       turniMinutesMap: new Map(),
+      dataCache: new Map(),
       editingCell: null
     };
 
@@ -1158,17 +1159,22 @@
           .map(id => String(id))
       );
 
-      // Cerca prima nella vista CICC_Vw_Turnistica_Griglia dove Sede e Reparto sono integer (FK su CICC_Tbl_Impostazioni_Reparto.ID)
-      // e Abb, Turno, Raggruppamento, Minuti arrivano da Tbl_Impostazioni_Conf_Turni
+      const missionSelectCols = encodeURIComponent('IDTurnistica,ID,IDTurno,Minuti,IDArchivio,DataTurno,Data,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,Cognome,Nome,Matricola');
+      const numericDeptId = /^-?\d+$/.test(String(deptFilter || '').trim()) ? String(deptFilter).trim() : null;
+
       let candidateRows = [];
       try {
-        const viewQuery = `select=*&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}`;
+        let viewQuery = `select=${missionSelectCols}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}`;
+        if (numericDeptId !== null) {
+          viewQuery += `&Sede=eq.${encodeURIComponent(numericDeptId)}`;
+        }
         const viewRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', viewQuery);
         candidateRows = viewRows.filter(r => {
           const idArch = getShiftEmployeeId(r);
           const iso = getShiftDateIso(r);
           if (idArch === null || !iso || iso < firstIso || iso > lastIso) return false;
           if (mainArchIds.has(String(idArch))) return false;
+          if (numericDeptId !== null) return true;
           const sedeId = r.Sede ?? r.sede ?? null;
           const sedeNome = r.SedeNome ?? r.sedenome ?? '';
           return doesSedeMatchDepartment(sedeId, deptTokens) || doesSedeMatchDepartment(sedeNome, deptTokens);
@@ -1177,11 +1183,13 @@
         candidateRows = [];
       }
 
-      // Fallback diretto su CICC_Tbl_Dati_Turnistica se la vista non è disponibile o non restituisce righe
       if (candidateRows.length === 0) {
         let rawMissionShifts = [];
         try {
-          const shiftQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
+          let shiftQuery = `select=ID,IDArchivio,Data,Sede,Turno,Raggruppamento,Ruolo,Ruolo1,Note&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
+          if (numericDeptId !== null) {
+            shiftQuery += `&Sede=eq.${encodeURIComponent(numericDeptId)}`;
+          }
           rawMissionShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', shiftQuery);
         } catch (e) {
           rawMissionShifts = [];
@@ -1192,6 +1200,7 @@
           const iso = getShiftDateIso(s);
           if (idArch === null || !iso || iso < firstIso || iso > lastIso) return false;
           if (mainArchIds.has(String(idArch))) return false;
+          if (numericDeptId !== null) return true;
           return doesSedeMatchDepartment(getShiftSede(s), deptTokens);
         });
       }
@@ -1275,7 +1284,8 @@
     }
 
     async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
-      let viewQuery = `select=*&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
+      const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,DataTurno,Data,IDTurnistica,ID,IDTurno,Minuti,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
+      let viewQuery = `select=${unifiedSelectCols}&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
       if (deptFilter === 'NONE') {
         viewQuery += '&IDReparto=is.null';
       } else if (deptFilter !== 'ALL') {
@@ -1358,17 +1368,35 @@
       };
     }
 
-    async function loadTransmittedDataFromSupabase() {
+    async function loadTransmittedDataFromSupabase(forceRefresh = false) {
       const t0 = performance.now();
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
       const apiKey = SUPABASE_ANON_KEY.trim();
 
+      const deptFilter = state.transmittedDept;
+      const { monthStr, firstIso, lastIso } = getMonthDays(state.transmittedMonth);
+      const cacheKey = `${String(deptFilter)}|${monthStr}`;
+
+      if (!forceRefresh && state.dataCache.has(cacheKey)) {
+        const cached = state.dataCache.get(cacheKey);
+        hideError();
+        state.isDemo = false;
+        state.departmentObj = cached.departmentObj;
+        state.employees = cached.employees;
+        state.shifts = cached.shifts;
+        state.missionEmployees = cached.missionEmployees;
+        state.missionShifts = cached.missionShifts;
+        state.turniMinutesMap = cached.turniMinutesMap;
+        renderAllMatrices();
+        const elapsedMs = Math.round(performance.now() - t0);
+        els.loadTimingText.textContent = `Cache: ${elapsedMs} ms`;
+        setConnectionStatus('connected', `Connesso (Cache) • ${cached.shifts.length} turni`);
+        return;
+      }
+
       hideError();
       setLoading(true, 'Caricamento rapido dalla vista unificata...');
       state.isDemo = false;
-
-      const deptFilter = state.transmittedDept;
-      const { monthStr, firstIso, lastIso } = getMonthDays(state.transmittedMonth);
 
       try {
         try {
@@ -1404,6 +1432,19 @@
             } catch (e) {}
           }
           const resolvedDeptObj = unified.deptObj || fallbackDeptObj;
+
+          state.departmentObj = resolvedDeptObj;
+          state.employees = unified.employees;
+          state.shifts = unified.shifts;
+          state.missionEmployees = [];
+          state.missionShifts = [];
+          state.turniMinutesMap = turniMinutesMap;
+
+          renderAllMatrices();
+          const mainElapsedMs = Math.round(performance.now() - t0);
+          els.loadTimingText.textContent = `Griglia: ${mainElapsedMs} ms`;
+          setConnectionStatus('connected', `Connesso (Vista) • ${unified.shifts.length} turni`);
+
           const missions = await loadMissionsDataFromSupabase(
             baseUrl,
             apiKey,
@@ -1413,18 +1454,21 @@
             lastIso,
             unified.employees
           );
-
-          state.departmentObj = resolvedDeptObj;
-          state.employees = unified.employees;
-          state.shifts = unified.shifts;
           state.missionEmployees = missions.missionEmployees;
           state.missionShifts = missions.missionShifts;
-          state.turniMinutesMap = turniMinutesMap;
+
+          state.dataCache.set(cacheKey, {
+            departmentObj: resolvedDeptObj,
+            employees: unified.employees,
+            shifts: unified.shifts,
+            missionEmployees: missions.missionEmployees,
+            missionShifts: missions.missionShifts,
+            turniMinutesMap
+          });
 
           renderAllMatrices();
-          const elapsedMs = Math.round(performance.now() - t0);
-          els.loadTimingText.textContent = `Vista unificata: ${elapsedMs} ms`;
-          setConnectionStatus('connected', `Connesso (Vista) • ${unified.shifts.length} turni`);
+          const totalElapsedMs = Math.round(performance.now() - t0);
+          els.loadTimingText.textContent = `Vista unificata: ${totalElapsedMs} ms`;
           return;
         } catch (viewErr) {
           const vCode = viewErr?.body?.code || '';
@@ -1483,6 +1527,18 @@
           });
         }
 
+        state.departmentObj = deptObj;
+        state.employees = filteredEmployees;
+        state.shifts = filteredShifts;
+        state.missionEmployees = [];
+        state.missionShifts = [];
+        state.turniMinutesMap = turniMinutesMap;
+
+        renderAllMatrices();
+        const mainElapsedMs = Math.round(performance.now() - t0);
+        els.loadTimingText.textContent = `Griglia: ${mainElapsedMs} ms`;
+        setConnectionStatus('connected', `Connesso • ${filteredShifts.length} turni`);
+
         const missions = await loadMissionsDataFromSupabase(
           baseUrl,
           apiKey,
@@ -1492,18 +1548,21 @@
           lastIso,
           filteredEmployees
         );
-
-        state.departmentObj = deptObj;
-        state.employees = filteredEmployees;
-        state.shifts = filteredShifts;
         state.missionEmployees = missions.missionEmployees;
         state.missionShifts = missions.missionShifts;
-        state.turniMinutesMap = turniMinutesMap;
+
+        state.dataCache.set(cacheKey, {
+          departmentObj: deptObj,
+          employees: filteredEmployees,
+          shifts: filteredShifts,
+          missionEmployees: missions.missionEmployees,
+          missionShifts: missions.missionShifts,
+          turniMinutesMap
+        });
 
         renderAllMatrices();
         const elapsedMs = Math.round(performance.now() - t0);
         els.loadTimingText.textContent = `Caricato in ${elapsedMs} ms`;
-        setConnectionStatus('connected', `Connesso • ${filteredShifts.length} turni`);
       } catch (err) {
         setLoading(false);
         setConnectionStatus('error', 'Errore connessione');
@@ -2191,6 +2250,8 @@
         showToast('Turno inserito');
       }
 
+      const { monthStr } = getMonthDays(state.transmittedMonth);
+      state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`);
       renderAllMatrices();
     }
 
@@ -2788,7 +2849,7 @@ endstream`
     els.refreshDataBtn.addEventListener('click', () => {
       if (!state.currentUser) return;
       if (state.isDemo) loadDemoTransmittedData();
-      else loadTransmittedDataFromSupabase();
+      else loadTransmittedDataFromSupabase(true);
     });
 
     els.exportPdfBtn.addEventListener('click', () => {
