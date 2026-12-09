@@ -1632,7 +1632,7 @@
       return 0;
     }
 
-    function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false, includeHoursCol = false, dueMinutes = 0) {
+    function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false, includeHoursCol = false, dueMinutes = 0, preferAbbOverTurno = false) {
       const shiftMap = new Map();
       const daySet = new Set(days.map(d => d.iso));
 
@@ -1690,11 +1690,12 @@
           const abb = shiftRow ? getShiftAbb(shiftRow) : '';
           const raggruppamento = shiftRow ? getShiftRaggruppamento(shiftRow) : '';
           const isRaggruppamentoA = raggruppamento.toUpperCase() === 'A';
-          const displayGridVal = abb || code;
+          const displayGridVal = preferAbbOverTurno ? (abb || '') : (abb || code);
           const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
           const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
-          if (code || abb) {
+          const hasShiftVal = preferAbbOverTurno ? Boolean(abb) : Boolean(code || abb);
+          if (hasShiftVal) {
             rowShiftTotal++;
             if (includeHoursCol) {
               rowMinutesTotal += getShiftRowMinutes(shiftRow, state.turniMinutesMap);
@@ -1955,10 +1956,10 @@
         els.missionsSection.classList.remove('hidden');
         const deptName = els.kpiDeptName.textContent;
         els.missionsSubtitle.textContent = `Turni con Sede corrispondente a "${deptName}" in ${monthLabel}`;
-        const activeMissionShifts = state.missionShifts.filter(s => getShiftCode(s) || getShiftAbb(s));
+        const activeMissionShifts = state.missionShifts.filter(s => getShiftAbb(s));
         els.missionsCountBadge.textContent = `${activeMissionShifts.length} ${activeMissionShifts.length === 1 ? 'turno' : 'turni'}`;
 
-        const missionsBuilt = buildMatrixMarkup(state.missionEmployees, state.missionShifts, days);
+        const missionsBuilt = buildMatrixMarkup(state.missionEmployees, state.missionShifts, days, false, false, 0, true);
         if (missionsBuilt.sortedEmployees.length === 0) {
           els.missionsMatrixWrapper.classList.add('hidden');
           els.missionsEmptyState.classList.remove('hidden');
@@ -2489,13 +2490,13 @@
           const abb = shiftRow ? getShiftAbb(shiftRow) : '';
           const raggruppamento = shiftRow ? getShiftRaggruppamento(shiftRow) : '';
           const isRagA = raggruppamento.toUpperCase() === 'A';
-          const displayVal = abb || code;
+          const displayVal = isRagA ? 'A' : (abb || code);
           const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
           const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
           const isMis = ruolo.trim().toLowerCase() === 'mis' || ruolo1.trim().toLowerCase() === 'mis';
 
-          if (code || abb) {
+          if (displayVal) {
             rowShiftTotal++;
             if (includeHoursCol) {
               rowMinutesTotal += getShiftRowMinutes(shiftRow, state.turniMinutesMap);
