@@ -1592,7 +1592,7 @@
       return 0;
     }
 
-    function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false, includeHoursCol = false) {
+    function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false, includeHoursCol = false, dueMinutes = 0) {
       const shiftMap = new Map();
       const daySet = new Set(days.map(d => d.iso));
 
@@ -1699,18 +1699,46 @@
           `;
         }).join('');
 
+        const isUnderDue = includeHoursCol && rowMinutesTotal < dueMinutes;
+        const diffMinutes = rowMinutesTotal - dueMinutes;
+        const diffFormatted = formatMinutesToHoursAndMinutes(diffMinutes);
+        const dueFormatted = formatMinutesToHoursAndMinutes(dueMinutes);
+
+        const rowCls = isUnderDue
+          ? 'bg-rose-50/75 hover:bg-rose-100/70 ring-1 ring-inset ring-rose-200 transition'
+          : 'hover:bg-slate-50/70 transition';
+
+        const stickyNameCls = isUnderDue
+          ? 'sticky left-0 z-10 bg-rose-50 px-4 py-2.5 border-r border-rose-200 sticky-col-shadow'
+          : 'sticky left-0 z-10 bg-white px-4 py-2.5 border-r border-slate-200 sticky-col-shadow';
+
+        const totCellCls = isUnderDue
+          ? `px-3 py-2.5 text-center font-bold text-rose-800 bg-rose-100/60 ${includeHoursCol ? 'border-r border-rose-200/80' : ''}`
+          : `px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70 ${includeHoursCol ? 'border-r border-slate-200/70' : ''}`;
+
+        const hoursCellCls = isUnderDue
+          ? 'px-3 py-2.5 text-center font-bold text-rose-700 bg-rose-100/80 whitespace-nowrap'
+          : 'px-3 py-2.5 text-center font-bold text-indigo-700 bg-indigo-50/40 whitespace-nowrap';
+
+        const hoursTitle = isUnderDue
+          ? `Sotto debito orario (${diffFormatted} rispetto a ${dueFormatted} dovute) • ${rowMinutesTotal} min svolti`
+          : `Debito orario raggiunto (${diffMinutes >= 0 ? '+' : ''}${diffFormatted} vs ${dueFormatted}) • ${rowMinutesTotal} min svolti`;
+
         return `
-          <tr class="hover:bg-slate-50/70 transition">
-            <td class="sticky left-0 z-10 bg-white px-4 py-2.5 border-r border-slate-200 sticky-col-shadow">
-              <div class="font-semibold text-slate-900 text-xs truncate max-w-[195px]" title="${escapeHtml(empName)}">${escapeHtml(empName)}</div>
-              <div class="text-[11px] text-slate-500 truncate max-w-[195px]" title="${escapeHtml(empSub)}">${escapeHtml(empSub)}</div>
+          <tr data-under-due="${isUnderDue ? '1' : '0'}" class="${rowCls}">
+            <td class="${stickyNameCls}">
+              <div class="flex items-center gap-1.5">
+                <span class="font-semibold ${isUnderDue ? 'text-rose-950' : 'text-slate-900'} text-xs truncate max-w-[165px]" title="${escapeHtml(empName)}">${escapeHtml(empName)}</span>
+                ${isUnderDue ? `<span class="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-600 text-white" title="${escapeHtml(hoursTitle)}">${escapeHtml(diffFormatted)}</span>` : ''}
+              </div>
+              <div class="text-[11px] ${isUnderDue ? 'text-rose-700/85' : 'text-slate-500'} truncate max-w-[195px]" title="${escapeHtml(empSub)}">${escapeHtml(empSub)}</div>
             </td>
             ${cellsHtml}
-            <td class="px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70 ${includeHoursCol ? 'border-r border-slate-200/70' : ''}">
+            <td class="${totCellCls}">
               ${rowShiftTotal}
             </td>
             ${includeHoursCol ? `
-              <td class="px-3 py-2.5 text-center font-bold text-indigo-700 bg-indigo-50/40 whitespace-nowrap" title="${rowMinutesTotal} minuti totali">
+              <td class="${hoursCellCls}" title="${escapeHtml(hoursTitle)}">
                 ${escapeHtml(formatMinutesToHoursAndMinutes(rowMinutesTotal))}
               </td>
             ` : ''}
@@ -1853,7 +1881,8 @@
         }
       }
 
-      const mainBuilt = buildMatrixMarkup(state.employees, state.shifts, days, true, true);
+
+      const mainBuilt = buildMatrixMarkup(state.employees, state.shifts, days, true, true, dueHoursInfo.totalMinutes);
 
       els.kpiEmployeesCount.textContent = mainBuilt.sortedEmployees.length;
       els.kpiEmployeesSub.textContent = `Nel perimetro trasmesso`;
