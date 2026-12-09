@@ -225,6 +225,39 @@
           </table>
         </div>
       </section>
+
+      <!-- Matrice Missioni Mensile (Turni dove Sede corrisponde al Reparto) -->
+      <section id="missionsSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-5 py-3.5 bg-amber-50/60 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Missioni</h2>
+              <p id="missionsSubtitle" class="text-xs text-slate-500">Turni con campo Sede corrispondente al reparto selezionato</p>
+            </div>
+          </div>
+          <span id="missionsCountBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200 self-start sm:self-auto">
+            0 turni
+          </span>
+        </div>
+
+        <div id="missionsEmptyState" class="hidden p-8 text-center space-y-1">
+          <p class="text-sm font-semibold text-slate-800">Nessun turno in missione per questo reparto</p>
+          <p class="text-xs text-slate-500">Non risultano turni nel mese in cui il campo Sede corrisponda al reparto selezionato.</p>
+        </div>
+
+        <div id="missionsMatrixWrapper" class="hidden overflow-auto max-h-[55vh] matrix-scroll relative">
+          <table class="min-w-full border-separate border-spacing-0 text-left">
+            <thead id="missionsThead" class="bg-slate-50 select-none"></thead>
+            <tbody id="missionsTbody" class="divide-y divide-slate-100 bg-white text-xs"></tbody>
+          </table>
+        </div>
+      </section>
     </div>
 
     <!-- Schermata di Attesa Login -->
@@ -381,6 +414,8 @@
       departmentObj: null,
       employees: [],
       shifts: [],
+      missionEmployees: [],
+      missionShifts: [],
       editingCell: null
     };
 
@@ -421,6 +456,13 @@
       matrixWrapper: document.getElementById('matrixWrapper'),
       matrixThead: document.getElementById('matrixThead'),
       matrixTbody: document.getElementById('matrixTbody'),
+      missionsSection: document.getElementById('missionsSection'),
+      missionsSubtitle: document.getElementById('missionsSubtitle'),
+      missionsCountBadge: document.getElementById('missionsCountBadge'),
+      missionsEmptyState: document.getElementById('missionsEmptyState'),
+      missionsMatrixWrapper: document.getElementById('missionsMatrixWrapper'),
+      missionsThead: document.getElementById('missionsThead'),
+      missionsTbody: document.getElementById('missionsTbody'),
       loginModal: document.getElementById('loginModal'),
       loginForm: document.getElementById('loginForm'),
       loginAccountInput: document.getElementById('loginAccountInput'),
@@ -605,6 +647,32 @@
       return `Reparto #${deptObj.ID ?? fallbackId ?? '?'}`;
     }
 
+    function getDepartmentMatchTokens(deptObj, deptFilter) {
+      const tokens = new Set();
+      if (deptFilter && deptFilter !== 'ALL' && deptFilter !== 'NONE') {
+        tokens.add(String(deptFilter).trim().toLowerCase());
+      }
+      if (deptObj) {
+        if (deptObj.ID !== null && deptObj.ID !== undefined) {
+          tokens.add(String(deptObj.ID).trim().toLowerCase());
+        }
+        const keys = ['NomeReparto', 'nomereparto', 'NOMEREPARTO', 'Reparto', 'reparto', 'Descrizione', 'Nome', 'Contatore'];
+        for (const k of keys) {
+          if (deptObj[k] !== null && deptObj[k] !== undefined && String(deptObj[k]).trim() !== '') {
+            tokens.add(String(deptObj[k]).trim().toLowerCase());
+          }
+        }
+      }
+      return tokens;
+    }
+
+    function doesSedeMatchDepartment(sedeVal, deptTokens) {
+      if (sedeVal === null || sedeVal === undefined) return false;
+      const cleanSede = String(sedeVal).trim().toLowerCase();
+      if (!cleanSede) return false;
+      return deptTokens.has(cleanSede);
+    }
+
     // Colonne esatte della tabella CICC_Tbl_Dati_Archivio_anagrafico:
     // IDARCHIVIO, Cognome, Nome, Matricola, Codice Fiscale, DataNascita, Sesso, Telefono, Email, Indirizzi, Attività Lavorativa, Contratto
     function getEmployeeName(empRow) {
@@ -624,7 +692,9 @@
       const mat = arch?.Matricola ?? arch?.matricola ?? '';
       const attivita = arch?.['Attività Lavorativa'] ?? arch?.Contratto ?? '';
       const parts = [];
-      if (empRow?.IDDipendente !== null && empRow?.IDDipendente !== undefined) parts.push(`ID: ${empRow.IDDipendente}`);
+      if (empRow?.IDDipendente !== null && empRow?.IDDipendente !== undefined && String(empRow.IDDipendente) !== String(idArch)) {
+        parts.push(`ID: ${empRow.IDDipendente}`);
+      }
       if (idArch !== null && idArch !== undefined) parts.push(`Arch: ${idArch}`);
       if (mat) parts.push(String(mat).trim());
       if (attivita) parts.push(String(attivita).trim());
@@ -658,6 +728,11 @@
 
     function getShiftAbb(shiftRow) {
       const val = shiftRow.Abb ?? shiftRow.abb ?? '';
+      return val === null || val === undefined ? '' : String(val).trim();
+    }
+
+    function getShiftSede(shiftRow) {
+      const val = shiftRow.Sede ?? shiftRow.sede ?? '';
       return val === null || val === undefined ? '' : String(val).trim();
     }
 
@@ -751,6 +826,16 @@
       if (['P', '2'].includes(c)) return 'bg-indigo-50 text-indigo-800 border-indigo-300';
       if (['N', '3'].includes(c)) return 'bg-purple-50 text-purple-800 border-purple-300';
       return 'bg-brand-50 text-brand-800 border-brand-300';
+    }
+
+    function getRuoloBadgeClass(ruoloVal, isRaggruppamentoA, isSecondary = false) {
+      if (String(ruoloVal || '').trim().toLowerCase() === 'mis') {
+        return 'bg-yellow-200 text-yellow-900 border border-yellow-400 font-semibold';
+      }
+      if (isRaggruppamentoA) {
+        return 'bg-white text-red-600 border border-red-200';
+      }
+      return isSecondary ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700';
     }
 
     // =========================================================================
@@ -848,7 +933,7 @@
     }
 
     // =========================================================================
-    // CARICAMENTO OTTIMIZZATO DEI SOLI DATI TRASMESSI
+    // CARICAMENTO OTTIMIZZATO DEI SOLI DATI TRASMESSI + MISSIONI
     // =========================================================================
 
     async function fetchPaginated(baseUrl, apiKey, tableName, queryParams) {
@@ -885,6 +970,114 @@
       return rows;
     }
 
+    async function loadDepartmentInfo(baseUrl, apiKey, deptFilter) {
+      if (deptFilter === 'ALL' || deptFilter === 'NONE') return null;
+      try {
+        const res = await fetch(
+          `${baseUrl}/rest/v1/CICC_Tbl_Impostazioni_Reparto?select=ID,Reparto,Descrizione&ID=eq.${encodeURIComponent(deptFilter)}&limit=1`,
+          {
+            headers: {
+              'apikey': apiKey,
+              'Authorization': `Bearer ${apiKey}`,
+              'Accept': 'application/json'
+            }
+          }
+        );
+        if (!res.ok) return null;
+        const arr = await res.json();
+        return Array.isArray(arr) && arr[0] ? arr[0] : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function loadMissionsDataFromSupabase(baseUrl, apiKey, deptFilter, deptObj, firstIso, lastIso, mainEmployees) {
+      if (deptFilter === 'ALL' || deptFilter === 'NONE') {
+        return { missionEmployees: [], missionShifts: [] };
+      }
+
+      const deptTokens = getDepartmentMatchTokens(deptObj, deptFilter);
+      if (deptTokens.size === 0) {
+        return { missionEmployees: [], missionShifts: [] };
+      }
+
+      const nextMonthDate = new Date(`${lastIso}T00:00:00Z`);
+      nextMonthDate.setUTCDate(nextMonthDate.getUTCDate() + 1);
+      const nextIso = nextMonthDate.toISOString().slice(0, 10);
+
+      // Costruisce filtro OR per Sede che corrisponde a IDReparto o al nome del Reparto
+      const orClauses = [];
+      for (const tok of deptTokens) {
+        const escaped = String(tok).replace(/"/g, '');
+        orClauses.push(`Sede.ilike."${escaped}"`);
+      }
+
+      let rawMissionShifts = [];
+      try {
+        const shiftQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z&or=(${orClauses.join(',')})`;
+        rawMissionShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', shiftQuery);
+      } catch (e) {
+        // Fallback: carica tutti i turni del mese e filtra lato client su Sede
+        const fallbackQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
+        const allMonthShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', fallbackQuery);
+        rawMissionShifts = allMonthShifts.filter(s => doesSedeMatchDepartment(getShiftSede(s), deptTokens));
+      }
+
+      const mainArchIds = new Set(
+        mainEmployees
+          .map(e => getEmployeeShiftKey(e))
+          .filter(id => id !== null && id !== undefined)
+          .map(id => String(id))
+      );
+
+      // Mantiene solo i turni con Sede = Reparto del personale non già nell'organico principale del reparto
+      const filteredMissionShifts = rawMissionShifts.filter(s => {
+        const idArch = getShiftEmployeeId(s);
+        const iso = getShiftDateIso(s);
+        if (idArch === null || !iso || iso < firstIso || iso > lastIso) return false;
+        if (!doesSedeMatchDepartment(getShiftSede(s), deptTokens)) return false;
+        return !mainArchIds.has(String(idArch));
+      });
+
+      const missionArchIds = Array.from(
+        new Set(filteredMissionShifts.map(s => String(getShiftEmployeeId(s))))
+      );
+
+      if (missionArchIds.length === 0) {
+        return { missionEmployees: [], missionShifts: [] };
+      }
+
+      const archIdList = missionArchIds.map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
+      const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto');
+      let archRows = [];
+      try {
+        archRows = await fetchPaginated(
+          baseUrl,
+          apiKey,
+          'CICC_Tbl_Dati_Archivio_anagrafico',
+          `select=${archSelect}&IDARCHIVIO=in.(${archIdList.join(',')})`
+        );
+      } catch (e) {
+        archRows = [];
+      }
+
+      const archMap = new Map(archRows.map(a => [String(a.IDARCHIVIO ?? a.idarchivio), a]));
+      const missionEmployees = missionArchIds.map(archId => {
+        const arch = archMap.get(archId) || { IDARCHIVIO: archId };
+        return {
+          IDDipendente: `MIS-${archId}`,
+          IDReparto: deptFilter,
+          IDArchivio: archId,
+          CICC_Tbl_Dati_Archivio_anagrafico: arch
+        };
+      });
+
+      return {
+        missionEmployees,
+        missionShifts: filteredMissionShifts
+      };
+    }
+
     async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
       let viewQuery = `select=*&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
       if (deptFilter === 'NONE') {
@@ -919,6 +1112,7 @@
             DA: r.DA,
             AL: r.AL,
             Visibile: r.Visibile,
+            Turnazione: r.Turnazione ?? r.turnazione ?? null,
             CICC_Tbl_Dati_Archivio_anagrafico: {
               IDARCHIVIO: archId,
               Cognome: r.Cognome ?? '',
@@ -938,6 +1132,7 @@
               ID: r.IDTurnistica ?? r.ID ?? null,
               IDArchivio: archId,
               Data: iso,
+              Sede: r.Sede ?? r.sede ?? '',
               Turno: r.Turno ?? '',
               Abb: r.Abb ?? r.abb ?? '',
               Raggruppamento: r.Raggruppamento ?? r.raggruppamento ?? '',
@@ -969,14 +1164,57 @@
       const { monthStr, firstIso, lastIso } = getMonthDays(state.transmittedMonth);
 
       try {
-        // 1. Tentativo primario: singola chiamata sulla vista SQL unificata CICC_Vw_Turnistica_Griglia
+        // 1. Tentativo primario: vista SQL unificata CICC_Vw_Turnistica_Griglia + Missioni
         try {
-          const unified = await loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso);
-          state.departmentObj = unified.deptObj;
+          const [unified, fallbackDeptObj] = await Promise.all([
+            loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso),
+            loadDepartmentInfo(baseUrl, apiKey, deptFilter)
+          ]);
+
+          // Se la vista unificata non espone Turnazione, recuperiamo Turnazione da CICC_Tbl_Dati_Dipendente
+          const missingTurnazione = unified.employees.some(e => e.Turnazione === undefined || e.Turnazione === null);
+          if (missingTurnazione && unified.employees.length > 0) {
+            try {
+              let dipTurnQuery = `select=IDDipendente,IDArchivio,Turnazione&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}`;
+              if (deptFilter === 'NONE') {
+                dipTurnQuery += '&IDReparto=is.null';
+              } else if (deptFilter !== 'ALL') {
+                dipTurnQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
+              }
+              const dipTurnRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Dipendente', dipTurnQuery);
+              const byDipId = new Map();
+              const byArchId = new Map();
+              for (const d of dipTurnRows) {
+                const tVal = d.Turnazione ?? d.turnazione ?? null;
+                if (d.IDDipendente !== null && d.IDDipendente !== undefined) byDipId.set(String(d.IDDipendente), tVal);
+                if (d.IDArchivio !== null && d.IDArchivio !== undefined) byArchId.set(String(d.IDArchivio), tVal);
+              }
+              for (const emp of unified.employees) {
+                if (emp.Turnazione === undefined || emp.Turnazione === null) {
+                  const found = byDipId.get(String(emp.IDDipendente)) ?? byArchId.get(String(emp.IDArchivio)) ?? null;
+                  emp.Turnazione = found;
+                }
+              }
+            } catch (e) {}
+          }
+          const resolvedDeptObj = unified.deptObj || fallbackDeptObj;
+          const missions = await loadMissionsDataFromSupabase(
+            baseUrl,
+            apiKey,
+            deptFilter,
+            resolvedDeptObj,
+            firstIso,
+            lastIso,
+            unified.employees
+          );
+
+          state.departmentObj = resolvedDeptObj;
           state.employees = unified.employees;
           state.shifts = unified.shifts;
+          state.missionEmployees = missions.missionEmployees;
+          state.missionShifts = missions.missionShifts;
 
-          renderMatrix();
+          renderAllMatrices();
           const elapsedMs = Math.round(performance.now() - t0);
           els.loadTimingText.textContent = `Vista unificata: ${elapsedMs} ms`;
           setConnectionStatus('connected', `Connesso (Vista) • ${unified.shifts.length} turni`);
@@ -990,26 +1228,10 @@
         // 2. Fallback sulle singole tabelle
         setLoading(true, 'Caricamento dalle tabelle...');
 
-        let deptPromise = Promise.resolve(null);
-        if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
-          deptPromise = fetch(
-            `${baseUrl}/rest/v1/CICC_Tbl_Impostazioni_Reparto?select=ID,Reparto,Descrizione&ID=eq.${encodeURIComponent(deptFilter)}&limit=1`,
-            {
-              headers: {
-                'apikey': apiKey,
-                'Authorization': `Bearer ${apiKey}`,
-                'Accept': 'application/json'
-              }
-            }
-          ).then(async res => {
-            if (!res.ok) return null;
-            const arr = await res.json();
-            return Array.isArray(arr) && arr[0] ? arr[0] : null;
-          });
-        }
+        const deptPromise = loadDepartmentInfo(baseUrl, apiKey, deptFilter);
 
         const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto');
-        let empQuery = `select=IDDipendente,IDReparto,IDArchivio,DA,AL,Visibile,CICC_Tbl_Dati_Archivio_anagrafico(${archSelect})&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&order=IDDipendente.asc`;
+        let empQuery = `select=IDDipendente,IDReparto,IDArchivio,DA,AL,Visibile,Turnazione,CICC_Tbl_Dati_Archivio_anagrafico(${archSelect})&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&order=IDDipendente.asc`;
         if (deptFilter === 'NONE') {
           empQuery += '&IDReparto=is.null';
         } else if (deptFilter !== 'ALL') {
@@ -1042,7 +1264,7 @@
           nextMonthDate.setUTCDate(nextMonthDate.getUTCDate() + 1);
           const nextIso = nextMonthDate.toISOString().slice(0, 10);
 
-          let shiftQuery = `select=ID,ID1,IDArchivio,Data,Turno,Ruolo,Ruolo1,Note&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
+          let shiftQuery = `select=ID,ID1,IDArchivio,Data,Sede,Turno,Ruolo,Ruolo1,Note&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
           if (archIdList.length > 0 && archIdList.length <= 200) {
             shiftQuery += `&IDArchivio=in.(${archIdList.join(',')})`;
           }
@@ -1055,11 +1277,23 @@
           });
         }
 
+        const missions = await loadMissionsDataFromSupabase(
+          baseUrl,
+          apiKey,
+          deptFilter,
+          deptObj,
+          firstIso,
+          lastIso,
+          filteredEmployees
+        );
+
         state.departmentObj = deptObj;
         state.employees = filteredEmployees;
         state.shifts = filteredShifts;
+        state.missionEmployees = missions.missionEmployees;
+        state.missionShifts = missions.missionShifts;
 
-        renderMatrix();
+        renderAllMatrices();
         const elapsedMs = Math.round(performance.now() - t0);
         els.loadTimingText.textContent = `Caricato in ${elapsedMs} ms`;
         setConnectionStatus('connected', `Connesso • ${filteredShifts.length} turni`);
@@ -1095,6 +1329,7 @@
           IDDipendente: 101,
           IDReparto: 1,
           IDArchivio: 50101,
+          Turnazione: 2,
           DA: '2026-01-01',
           AL: '2027-12-31',
           Visibile: 1,
@@ -1104,6 +1339,7 @@
           IDDipendente: 102,
           IDReparto: 1,
           IDArchivio: 50102,
+          Turnazione: 1,
           DA: '2026-01-01',
           AL: null,
           Visibile: 1,
@@ -1113,6 +1349,7 @@
           IDDipendente: 103,
           IDReparto: 2,
           IDArchivio: 50108,
+          Turnazione: 3,
           DA: '2026-01-01',
           AL: null,
           Visibile: 1,
@@ -1137,10 +1374,11 @@
             ID: idCounter++,
             IDArchivio: emp.IDArchivio,
             Data: dInfo.iso,
+            Sede: getDepartmentLabel(state.departmentObj, emp.IDReparto),
             Turno: demoTurno,
             Abb: demoTurno,
             Raggruppamento: demoTurno === 'R' ? 'A' : '',
-            Ruolo: '',
+            Ruolo: idx % 5 === 0 ? 'Mis' : '',
             Ruolo1: '',
             Note: ''
           });
@@ -1148,81 +1386,92 @@
       }
 
       state.shifts = generatedShifts;
-      renderMatrix();
+
+      // Dati demo per Missioni
+      if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
+        const deptLabel = getDepartmentLabel(state.departmentObj, deptFilter);
+        const demoMissionEmp = {
+          IDDipendente: 'MIS-50250',
+          IDReparto: deptFilter,
+          IDArchivio: 50250,
+          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50250, Cognome: 'De Luca', Nome: 'Sara', Matricola: 'MAT-330', 'Attività Lavorativa': 'Supporto Esterno', Contratto: 'Tempo Indeterminato' }
+        };
+        state.missionEmployees = [demoMissionEmp];
+        state.missionShifts = days
+          .filter((_, idx) => idx % 4 === 1)
+          .map((dInfo, idx) => ({
+            ID: 9000 + idx,
+            IDArchivio: 50250,
+            Data: dInfo.iso,
+            Sede: deptLabel,
+            Turno: 'M',
+            Abb: 'M',
+            Raggruppamento: '',
+            Ruolo: 'Mis',
+            Ruolo1: '',
+            Note: 'Missione in reparto'
+          }));
+      } else {
+        state.missionEmployees = [];
+        state.missionShifts = [];
+      }
+
+      renderAllMatrices();
       const elapsedMs = Math.round(performance.now() - t0);
       els.loadTimingText.textContent = `Demo in ${elapsedMs} ms`;
       setConnectionStatus('demo', 'Modalità Demo attiva');
     }
 
     // =========================================================================
-    // RENDERING MATRICE MENSILE (SOLO DATI TRASMESSI)
+    // RENDERING MATRICI MENSILI (PRINCIPALE + MISSIONI)
     // =========================================================================
 
-    function renderMatrix() {
-      setLoading(false);
-      if (!state.currentUser) return;
+    function getEmployeeTurnazione(empRow) {
+      const val = empRow?.Turnazione ?? empRow?.turnazione ?? null;
+      if (val === null || val === undefined || String(val).trim() === '') return null;
+      return val;
+    }
 
-      const deptFilter = state.transmittedDept;
-      const { year, monthIndex, days } = getMonthDays(state.transmittedMonth);
-      const monthLabel = new Date(year, monthIndex, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+    function compareByTurnazioneAsc(a, b) {
+      const tA = getEmployeeTurnazione(a);
+      const tB = getEmployeeTurnazione(b);
 
-      if (deptFilter === 'ALL') {
-        els.kpiDeptName.textContent = 'Tutti i reparti';
-        els.kpiDeptSub.textContent = 'IDReparto: Tutti';
-      } else if (deptFilter === 'NONE') {
-        els.kpiDeptName.textContent = 'Senza reparto assegnato';
-        els.kpiDeptSub.textContent = 'IDReparto: NULL';
-      } else {
-        els.kpiDeptName.textContent = getDepartmentLabel(state.departmentObj, deptFilter);
-        els.kpiDeptSub.textContent = `IDReparto: ${deptFilter}`;
+      if (tA === null && tB === null) {
+        return getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
+      }
+      if (tA === null) return 1;
+      if (tB === null) return -1;
+
+      const numA = Number(String(tA).replace(',', '.'));
+      const numB = Number(String(tB).replace(',', '.'));
+      if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) {
+        return numA - numB;
       }
 
-      els.kpiMonthLabel.textContent = monthLabel;
-      els.kpiDaysCount.textContent = `${days.length} giorni nel mese`;
+      const strCmp = String(tA).localeCompare(String(tB), 'it', { numeric: true, sensitivity: 'base' });
+      if (strCmp !== 0) return strCmp;
 
+      return getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
+    }
+
+    function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false) {
       const shiftMap = new Map();
       const daySet = new Set(days.map(d => d.iso));
-      const empKeySet = new Set(
-        state.employees
-          .map(e => getEmployeeShiftKey(e))
-          .filter(k => k !== null && k !== undefined)
-          .map(k => String(k))
-      );
-      let assignedShiftsCount = 0;
 
-      for (const s of state.shifts) {
+      for (const s of shiftsList) {
         const keyId = getShiftEmployeeId(s);
         const iso = getShiftDateIso(s);
         if (keyId === null || !iso || !daySet.has(iso)) continue;
         shiftMap.set(`${String(keyId)}_${iso}`, s);
-        if (empKeySet.has(String(keyId)) && getShiftCode(s)) {
-          assignedShiftsCount++;
-        }
       }
 
-      const sortedEmployees = [...state.employees].sort((a, b) =>
-        getEmployeeName(a).localeCompare(getEmployeeName(b), 'it')
+      const sortedEmployees = [...employeesList].sort((a, b) =>
+        sortByTurnazione
+          ? compareByTurnazioneAsc(a, b)
+          : getEmployeeName(a).localeCompare(getEmployeeName(b), 'it')
       );
 
-      els.kpiEmployeesCount.textContent = sortedEmployees.length;
-      els.kpiEmployeesSub.textContent = `Nel perimetro trasmesso`;
-      els.kpiShiftsCount.textContent = assignedShiftsCount;
-      els.kpiShiftsSub.textContent = `Turni valorizzati in ${monthLabel}`;
-
-      els.transmittedSummary.textContent = `Perimetro trasmesso • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel}`;
-
-      if (sortedEmployees.length === 0) {
-        els.matrixWrapper.classList.add('hidden');
-        els.emptyState.classList.remove('hidden');
-        els.emptyTitle.textContent = 'Nessun dipendente nel perimetro trasmesso';
-        els.emptySubtitle.textContent = 'Non risultano dipendenti attivi per il reparto e il mese trasmessi.';
-        return;
-      }
-
-      els.emptyState.classList.add('hidden');
-      els.matrixWrapper.classList.remove('hidden');
-
-      els.matrixThead.innerHTML = `
+      const theadHtml = `
         <tr>
           <th scope="col" class="sticky top-0 left-0 z-30 bg-slate-100 px-4 py-3 text-xs font-semibold text-slate-700 uppercase tracking-wider min-w-[220px] border-b border-r border-slate-200 sticky-col-shadow">
             Dipendente
@@ -1244,7 +1493,7 @@
         </tr>
       `;
 
-      els.matrixTbody.innerHTML = sortedEmployees.map(emp => {
+      const tbodyHtml = sortedEmployees.map(emp => {
         const idDip = emp.IDDipendente;
         const shiftKey = getEmployeeShiftKey(emp) ?? idDip;
         const empName = getEmployeeName(emp);
@@ -1257,7 +1506,7 @@
           const abb = shiftRow ? getShiftAbb(shiftRow) : '';
           const raggruppamento = shiftRow ? getShiftRaggruppamento(shiftRow) : '';
           const isRaggruppamentoA = raggruppamento.toUpperCase() === 'A';
-          const displayGridVal = abb;
+          const displayGridVal = abb || code;
           const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
           const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
@@ -1270,10 +1519,13 @@
           const ruoloDesc = [ruolo ? `Ruolo: ${ruolo}` : '', ruolo1 ? `Ruolo 1: ${ruolo1}` : ''].filter(Boolean).join(' • ');
           const titleAttr = `${empName} • ${d.iso}${abb ? ` • Abb: ${abb}` : ''}${code ? ` • Turno: ${code}` : (!abb ? ' • Nessun turno' : '')}${ruoloDesc ? ` • ${ruoloDesc}` : ''}${note ? ` (${note})` : ''} — Clicca per modificare`;
 
+          const ruoloBadgeCls = getRuoloBadgeClass(ruolo, isRaggruppamentoA, false);
+          const ruolo1BadgeCls = getRuoloBadgeClass(ruolo1, isRaggruppamentoA, true);
+
           const rolesLineHtml = (ruolo || ruolo1)
             ? `<div class="mt-0.5 flex flex-col items-center gap-0.5 leading-none max-w-[68px]">
-                 ${ruolo ? `<span class="px-1 py-0.5 rounded ${isRaggruppamentoA ? 'bg-white text-red-600 border border-red-200' : 'bg-slate-100 text-slate-700'} text-[9px] font-medium truncate max-w-full" title="Ruolo: ${escapeHtml(ruolo)}">${escapeHtml(ruolo)}</span>` : ''}
-                 ${ruolo1 ? `<span class="px-1 py-0.5 rounded ${isRaggruppamentoA ? 'bg-white text-red-600 border border-red-200' : 'bg-indigo-50 text-indigo-700'} text-[9px] font-medium truncate max-w-full" title="Ruolo 1: ${escapeHtml(ruolo1)}">${escapeHtml(ruolo1)}</span>` : ''}
+                 ${ruolo ? `<span class="px-1 py-0.5 rounded ${ruoloBadgeCls} text-[9px] font-medium truncate max-w-full" title="Ruolo: ${escapeHtml(ruolo)}">${escapeHtml(ruolo)}</span>` : ''}
+                 ${ruolo1 ? `<span class="px-1 py-0.5 rounded ${ruolo1BadgeCls} text-[9px] font-medium truncate max-w-full" title="Ruolo 1: ${escapeHtml(ruolo1)}">${escapeHtml(ruolo1)}</span>` : ''}
                </div>`
             : '';
 
@@ -1311,21 +1563,117 @@
           </tr>
         `;
       }).join('');
+
+      return { sortedEmployees, theadHtml, tbodyHtml };
+    }
+
+    function renderAllMatrices() {
+      setLoading(false);
+      if (!state.currentUser) return;
+
+      const deptFilter = state.transmittedDept;
+      const { year, monthIndex, days } = getMonthDays(state.transmittedMonth);
+      const monthLabel = new Date(year, monthIndex, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+
+      if (deptFilter === 'ALL') {
+        els.kpiDeptName.textContent = 'Tutti i reparti';
+        els.kpiDeptSub.textContent = 'IDReparto: Tutti';
+      } else if (deptFilter === 'NONE') {
+        els.kpiDeptName.textContent = 'Senza reparto assegnato';
+        els.kpiDeptSub.textContent = 'IDReparto: NULL';
+      } else {
+        els.kpiDeptName.textContent = getDepartmentLabel(state.departmentObj, deptFilter);
+        els.kpiDeptSub.textContent = `IDReparto: ${deptFilter}`;
+      }
+
+      els.kpiMonthLabel.textContent = monthLabel;
+      els.kpiDaysCount.textContent = `${days.length} giorni nel mese`;
+
+      const daySet = new Set(days.map(d => d.iso));
+      const empKeySet = new Set(
+        state.employees
+          .map(e => getEmployeeShiftKey(e))
+          .filter(k => k !== null && k !== undefined)
+          .map(k => String(k))
+      );
+      let assignedShiftsCount = 0;
+
+      for (const s of state.shifts) {
+        const keyId = getShiftEmployeeId(s);
+        const iso = getShiftDateIso(s);
+        if (keyId === null || !iso || !daySet.has(iso)) continue;
+        if (empKeySet.has(String(keyId)) && (getShiftCode(s) || getShiftAbb(s))) {
+          assignedShiftsCount++;
+        }
+      }
+
+      const mainBuilt = buildMatrixMarkup(state.employees, state.shifts, days, true);
+
+      els.kpiEmployeesCount.textContent = mainBuilt.sortedEmployees.length;
+      els.kpiEmployeesSub.textContent = `Nel perimetro trasmesso`;
+      els.kpiShiftsCount.textContent = assignedShiftsCount;
+      els.kpiShiftsSub.textContent = `Turni valorizzati in ${monthLabel}`;
+
+      els.transmittedSummary.textContent = `Perimetro trasmesso • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel}`;
+
+      if (mainBuilt.sortedEmployees.length === 0) {
+        els.matrixWrapper.classList.add('hidden');
+        els.emptyState.classList.remove('hidden');
+        els.emptyTitle.textContent = 'Nessun dipendente nel perimetro trasmesso';
+        els.emptySubtitle.textContent = 'Non risultano dipendenti attivi per il reparto e il mese trasmessi.';
+      } else {
+        els.emptyState.classList.add('hidden');
+        els.matrixWrapper.classList.remove('hidden');
+        els.matrixThead.innerHTML = mainBuilt.theadHtml;
+        els.matrixTbody.innerHTML = mainBuilt.tbodyHtml;
+      }
+
+      // Rendering Griglia Missioni
+      if (deptFilter === 'ALL' || deptFilter === 'NONE') {
+        els.missionsSection.classList.add('hidden');
+      } else {
+        els.missionsSection.classList.remove('hidden');
+        const deptName = els.kpiDeptName.textContent;
+        els.missionsSubtitle.textContent = `Turni con Sede corrispondente a "${deptName}" in ${monthLabel}`;
+        const activeMissionShifts = state.missionShifts.filter(s => getShiftCode(s) || getShiftAbb(s));
+        els.missionsCountBadge.textContent = `${activeMissionShifts.length} ${activeMissionShifts.length === 1 ? 'turno' : 'turni'}`;
+
+        const missionsBuilt = buildMatrixMarkup(state.missionEmployees, state.missionShifts, days);
+        if (missionsBuilt.sortedEmployees.length === 0) {
+          els.missionsMatrixWrapper.classList.add('hidden');
+          els.missionsEmptyState.classList.remove('hidden');
+        } else {
+          els.missionsEmptyState.classList.add('hidden');
+          els.missionsMatrixWrapper.classList.remove('hidden');
+          els.missionsThead.innerHTML = missionsBuilt.theadHtml;
+          els.missionsTbody.innerHTML = missionsBuilt.tbodyHtml;
+        }
+      }
     }
 
     // =========================================================================
     // MODIFICA E SALVATAGGIO CELLA TURNO
     // =========================================================================
 
-    function openShiftCellModal(idDipendente, isoDate, archIdFromBtn = '') {
-      const emp = state.employees.find(e => String(e.IDDipendente) === String(idDipendente));
+    function openShiftCellModal(idDipendente, isoDate, archIdFromBtn = '', sourceTable = 'main') {
+      const empPool = sourceTable === 'missions' ? state.missionEmployees : state.employees;
+      const shiftPool = sourceTable === 'missions' ? state.missionShifts : state.shifts;
+
+      const emp = empPool.find(e => String(e.IDDipendente) === String(idDipendente))
+        || state.employees.find(e => String(e.IDDipendente) === String(idDipendente))
+        || state.missionEmployees.find(e => String(e.IDDipendente) === String(idDipendente));
+
       const employeeName = emp ? getEmployeeName(emp) : `Dipendente #${idDipendente}`;
       const resolvedArchId = archIdFromBtn || (emp ? getEmployeeShiftKey(emp) : null) || idDipendente;
-      const existingRow = state.shifts.find(s =>
+      const existingRow = shiftPool.find(s =>
+        String(getShiftEmployeeId(s)) === String(resolvedArchId) && getShiftDateIso(s) === isoDate
+      ) || state.shifts.find(s =>
+        String(getShiftEmployeeId(s)) === String(resolvedArchId) && getShiftDateIso(s) === isoDate
+      ) || state.missionShifts.find(s =>
         String(getShiftEmployeeId(s)) === String(resolvedArchId) && getShiftDateIso(s) === isoDate
       ) || null;
 
-      state.editingCell = { idDipendente, archId: resolvedArchId, isoDate, existingRow, employeeName };
+      state.editingCell = { idDipendente, archId: resolvedArchId, isoDate, existingRow, employeeName, sourceTable };
       els.cellModalTitle.textContent = employeeName;
       els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDArchivio: ${resolvedArchId}`;
       els.cellShiftCodeInput.value = existingRow ? getShiftCode(existingRow) : '';
@@ -1343,7 +1691,7 @@
 
     async function persistShiftCell(newCode, newRuolo, newRuolo1, newNote) {
       if (!state.editingCell) return;
-      const { idDipendente, archId, isoDate, existingRow } = state.editingCell;
+      const { idDipendente, archId, isoDate, existingRow, sourceTable } = state.editingCell;
       const targetArchId = archId ?? idDipendente;
       const cleanCode = String(newCode || '').trim();
       const cleanRuolo = String(newRuolo || '').trim();
@@ -1352,24 +1700,32 @@
 
       if (state.isDemo) {
         if (!cleanCode && !cleanRuolo && !cleanRuolo1 && !cleanNote) {
-          if (existingRow) state.shifts = state.shifts.filter(s => s !== existingRow);
+          if (existingRow) {
+            state.shifts = state.shifts.filter(s => s !== existingRow);
+            state.missionShifts = state.missionShifts.filter(s => s !== existingRow);
+          }
         } else if (existingRow) {
           existingRow.Turno = cleanCode;
+          existingRow.Abb = cleanCode;
           existingRow.Ruolo = cleanRuolo;
           existingRow.Ruolo1 = cleanRuolo1;
           existingRow.Note = cleanNote;
         } else {
-          state.shifts.push({
+          const newRow = {
             ID: Date.now(),
             IDArchivio: Number(targetArchId) || targetArchId,
             Data: isoDate,
+            Sede: sourceTable === 'missions' ? getDepartmentLabel(state.departmentObj, state.transmittedDept) : '',
             Turno: cleanCode,
+            Abb: cleanCode,
             Ruolo: cleanRuolo,
             Ruolo1: cleanRuolo1,
             Note: cleanNote
-          });
+          };
+          if (sourceTable === 'missions') state.missionShifts.push(newRow);
+          else state.shifts.push(newRow);
         }
-        renderMatrix();
+        renderAllMatrices();
         showToast('Turno aggiornato in modalità demo');
         return;
       }
@@ -1400,6 +1756,7 @@
           }
         }
         state.shifts = state.shifts.filter(s => s !== existingRow);
+        state.missionShifts = state.missionShifts.filter(s => s !== existingRow);
         showToast('Turno rimosso');
       } else if (existingRow && pk !== null && pk !== undefined) {
         const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID=eq.${encodeURIComponent(pk)}`, {
@@ -1418,22 +1775,28 @@
         }
         const updatedArr = await res.json();
         const updatedRow = Array.isArray(updatedArr) && updatedArr[0]
-          ? updatedArr[0]
-          : { ...existingRow, Turno: cleanCode, Ruolo: cleanRuolo, Ruolo1: cleanRuolo1, Note: cleanNote };
+          ? { ...existingRow, ...updatedArr[0] }
+          : { ...existingRow, Turno: cleanCode, Abb: cleanCode, Ruolo: cleanRuolo, Ruolo1: cleanRuolo1, Note: cleanNote };
         state.shifts = state.shifts.map(s => (s === existingRow ? updatedRow : s));
+        state.missionShifts = state.missionShifts.map(s => (s === existingRow ? updatedRow : s));
         showToast('Turno salvato');
       } else {
+        const insertPayload = {
+          IDArchivio: Number(targetArchId) || targetArchId,
+          Data: `${isoDate}T00:00:00Z`,
+          Turno: cleanCode || null,
+          Ruolo: cleanRuolo || null,
+          Ruolo1: cleanRuolo1 || null,
+          Note: cleanNote || null
+        };
+        if (sourceTable === 'missions' && state.transmittedDept !== 'ALL' && state.transmittedDept !== 'NONE') {
+          insertPayload.Sede = getDepartmentLabel(state.departmentObj, state.transmittedDept);
+        }
+
         const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica`, {
           method: 'POST',
           headers,
-          body: JSON.stringify({
-            IDArchivio: Number(targetArchId) || targetArchId,
-            Data: `${isoDate}T00:00:00Z`,
-            Turno: cleanCode || null,
-            Ruolo: cleanRuolo || null,
-            Ruolo1: cleanRuolo1 || null,
-            Note: cleanNote || null
-          })
+          body: JSON.stringify(insertPayload)
         });
         if (!res.ok) {
           const errBody = await res.json().catch(() => ({}));
@@ -1442,12 +1805,13 @@
         const insertedArr = await res.json();
         const insertedRow = Array.isArray(insertedArr) && insertedArr[0]
           ? insertedArr[0]
-          : { IDArchivio: targetArchId, Data: isoDate, Turno: cleanCode, Ruolo: cleanRuolo, Ruolo1: cleanRuolo1, Note: cleanNote };
-        state.shifts.push(insertedRow);
+          : { ...insertPayload, Data: isoDate };
+        if (sourceTable === 'missions') state.missionShifts.push(insertedRow);
+        else state.shifts.push(insertedRow);
         showToast('Turno inserito');
       }
 
-      renderMatrix();
+      renderAllMatrices();
     }
 
     // =========================================================================
@@ -1491,6 +1855,8 @@
     els.logoutBtn.addEventListener('click', () => {
       state.employees = [];
       state.shifts = [];
+      state.missionEmployees = [];
+      state.missionShifts = [];
       setLoggedUser(null);
       setConnectionStatus('idle', 'Disconnesso');
       showToast('Sessione chiusa');
@@ -1504,7 +1870,12 @@
 
     els.matrixTbody.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-emp-id][data-iso-date]');
-      if (btn) openShiftCellModal(btn.dataset.empId, btn.dataset.isoDate, btn.dataset.archId || '');
+      if (btn) openShiftCellModal(btn.dataset.empId, btn.dataset.isoDate, btn.dataset.archId || '', 'main');
+    });
+
+    els.missionsTbody.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-emp-id][data-iso-date]');
+      if (btn) openShiftCellModal(btn.dataset.empId, btn.dataset.isoDate, btn.dataset.archId || '', 'missions');
     });
 
     els.closeCellModalBtn.addEventListener('click', closeShiftCellModal);
