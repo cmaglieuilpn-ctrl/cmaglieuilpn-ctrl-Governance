@@ -1157,6 +1157,25 @@
         orClauses.push(`Sede.ilike."${escaped}"`);
       }
 
+      // Recupera prima i record dalla vista CICC_Vw_Turnistica_Griglia (dove risiede Abb)
+      const abbByKeyDate = new Map();
+      const viewRowByKeyDate = new Map();
+      try {
+        const viewQuery = `select=*&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&or=(${orClauses.join(',')})`;
+        const viewMissionRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', viewQuery);
+        for (const vr of viewMissionRows) {
+          const idArch = getShiftEmployeeId(vr);
+          const iso = getShiftDateIso(vr);
+          if (!idArch || !iso) continue;
+          const mapKey = `${String(idArch)}_${iso}`;
+          viewRowByKeyDate.set(mapKey, vr);
+          const rawAbb = extractRawAbbFromRow(vr);
+          if (rawAbb) {
+            abbByKeyDate.set(mapKey, rawAbb);
+          }
+        }
+      } catch (e) {}
+
       let rawMissionShifts = [];
       try {
         const shiftQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z&or=(${orClauses.join(',')})`;
@@ -1174,13 +1193,29 @@
           .map(id => String(id))
       );
 
-      const filteredMissionShifts = rawMissionShifts.filter(s => {
-        const idArch = getShiftEmployeeId(s);
-        const iso = getShiftDateIso(s);
-        if (idArch === null || !iso || iso < firstIso || iso > lastIso) return false;
-        if (!doesSedeMatchDepartment(getShiftSede(s), deptTokens)) return false;
-        return !mainArchIds.has(String(idArch));
-      });
+      const filteredMissionShifts = rawMissionShifts
+        .filter(s => {
+          const idArch = getShiftEmployeeId(s);
+          const iso = getShiftDateIso(s);
+          if (idArch === null || !iso || iso < firstIso || iso > lastIso) return false;
+          if (!doesSedeMatchDepartment(getShiftSede(s), deptTokens)) return false;
+          return !mainArchIds.has(String(idArch));
+        })
+        .map(s => {
+          const idArch = getShiftEmployeeId(s);
+          const iso = getShiftDateIso(s);
+          const mapKey = `${String(idArch)}_${iso}`;
+          const viewRow = viewRowByKeyDate.get(mapKey) || null;
+          const viewAbb = abbByKeyDate.get(mapKey) || '';
+          const directAbb = extractRawAbbFromRow(s);
+          const resolvedAbb = viewAbb || directAbb || getShiftCode(s);
+          return {
+            ...(viewRow || {}),
+            ...s,
+            Abb: resolvedAbb,
+            abb: resolvedAbb
+          };
+        });
 
       const missionArchIds = Array.from(
         new Set(filteredMissionShifts.map(s => String(getShiftEmployeeId(s))))
