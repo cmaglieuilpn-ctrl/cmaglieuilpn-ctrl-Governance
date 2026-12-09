@@ -1555,13 +1555,9 @@
     }
 
     function getShiftRowMinutes(shiftRow, turniMinutesMap) {
-      if (!shiftRow) return 0;
-      if (!turniMinutesMap || turniMinutesMap.size === 0) {
-        const directMin = extractMinutesFromRow(shiftRow);
-        return directMin ?? 0;
-      }
+      if (!shiftRow || !turniMinutesMap || turniMinutesMap.size === 0) return 0;
 
-      // Priorità alla chiave esplicita IDTurno verso Tbl_Impostazioni_Conf_Turni
+      // Il valore dei minuti proviene esclusivamente da Tbl_Impostazioni_Conf_Turni tramite IDTurno
       const idTurnoVal = getShiftIdTurno(shiftRow);
       if (idTurnoVal !== null) {
         const normId = idTurnoVal.toUpperCase();
@@ -1570,23 +1566,7 @@
         if (turniMinutesMap.has(compactId)) return turniMinutesMap.get(compactId);
       }
 
-      // Fallback su altri eventuali codici/identificativi turno
-      const fallbackCandidates = [
-        getShiftCode(shiftRow),
-        getShiftAbb(shiftRow)
-      ];
-
-      for (const c of fallbackCandidates) {
-        if (c === null || c === undefined) continue;
-        const norm = String(c).trim().toUpperCase();
-        if (!norm) continue;
-        if (turniMinutesMap.has(norm)) return turniMinutesMap.get(norm);
-        const compact = norm.replace(/\s+/g, '');
-        if (turniMinutesMap.has(compact)) return turniMinutesMap.get(compact);
-      }
-
-      const directMin = extractMinutesFromRow(shiftRow);
-      return directMin ?? 0;
+      return 0;
     }
 
     function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false, includeHoursCol = false) {
