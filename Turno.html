@@ -993,29 +993,60 @@
       return `${sign}${hours}h ${String(mins).padStart(2, '0')}m`;
     }
 
+    function extractMinutesFromRow(row) {
+      if (!row || typeof row !== 'object') return null;
+      const directVal = row.Minuti ?? row.minuti ?? row.MINUTI;
+      if (directVal !== null && directVal !== undefined && String(directVal).trim() !== '') {
+        return parseMinutesValue(directVal);
+      }
+      for (const [key, val] of Object.entries(row)) {
+        if (val === null || val === undefined || String(val).trim() === '') continue;
+        const k = key.toLowerCase().trim();
+        if (k === 'minuti' || k === 'durata_minuti' || k === 'min' || k.includes('minut')) {
+          return parseMinutesValue(val);
+        }
+      }
+      return null;
+    }
+
     async function loadConTurniMinutesMap(baseUrl, apiKey) {
       const map = new Map();
-      try {
-        const rows = await fetchPaginated(baseUrl, apiKey, 'con_Turni', 'select=*');
-        for (const r of rows) {
-          const rawMin = r.Minuti ?? r.minuti ?? r.MINUTI ?? null;
-          if (rawMin === null || rawMin === undefined || String(rawMin).trim() === '') continue;
-          const mins = parseMinutesValue(rawMin);
-          const candidateKeys = [
-            r.Turno, r.turno, r.TURNO,
-            r.Abb, r.abb, r.ABB,
-            r.Codice, r.codice, r.Sigla, r.sigla,
-            r.ID, r.id, r.IDTurno, r.idturno
-          ];
-          for (const k of candidateKeys) {
-            if (k !== null && k !== undefined && String(k).trim() !== '') {
-              const norm = String(k).trim().toUpperCase();
-              if (!map.has(norm)) map.set(norm, mins);
-            }
+      const tableCandidates = [
+        'Tbl_Impostazioni_Conf_Turni',
+        'tbl_impostazioni_conf_turni',
+        'TBL_IMPOSTAZIONI_CONF_TURNI',
+        'CICC_Tbl_Impostazioni_Conf_Turni',
+        'cicc_tbl_impostazioni_conf_turni'
+      ];
+      let rows = [];
+
+      for (const tbl of tableCandidates) {
+        try {
+          const fetched = await fetchPaginated(baseUrl, apiKey, tbl, 'select=*');
+          if (Array.isArray(fetched) && fetched.length > 0) {
+            rows = fetched;
+            break;
+          }
+        } catch (e) {
+          // Prova la variante successiva del nome tabella
+        }
+      }
+
+      for (const r of rows) {
+        const mins = extractMinutesFromRow(r);
+        if (mins === null) continue;
+
+        for (const [key, val] of Object.entries(r)) {
+          if (val === null || val === undefined) continue;
+          const k = key.toLowerCase().trim();
+          if (k === 'minuti' || k.includes('minut')) continue;
+          const strVal = String(val).trim();
+          if (!strVal) continue;
+          const norm = strVal.toUpperCase();
+          if (!map.has(norm)) {
+            map.set(norm, mins);
           }
         }
-      } catch (e) {
-        console.warn('Impossibile leggere con_Turni:', e);
       }
       return map;
     }
@@ -1517,19 +1548,28 @@
 
     function getShiftRowMinutes(shiftRow, turniMinutesMap) {
       if (!shiftRow) return 0;
-      const directMin = shiftRow.Minuti ?? shiftRow.minuti ?? null;
-      if (directMin !== null && directMin !== undefined && String(directMin).trim() !== '') {
-        return parseMinutesValue(directMin);
+      const directMin = extractMinutesFromRow(shiftRow);
+      if (directMin !== null && directMin > 0) {
+        return directMin;
       }
-      if (!turniMinutesMap || turniMinutesMap.size === 0) return 0;
-      const candidates = [getShiftCode(shiftRow), getShiftAbb(shiftRow)];
-      for (const c of candidates) {
-        if (c) {
-          const norm = String(c).trim().toUpperCase();
-          if (turniMinutesMap.has(norm)) return turniMinutesMap.get(norm);
-        }
+      if (!turniMinutesMap || turniMinutesMap.size === 0) return directMin ?? 0;
+
+      const rawCandidates = [
+        getShiftCode(shiftRow),
+        getShiftAbb(shiftRow),
+        shiftRow.IDTurno,
+        shiftRow.idturno
+      ];
+
+      for (const c of rawCandidates) {
+        if (c === null || c === undefined) continue;
+        const norm = String(c).trim().toUpperCase();
+        if (!norm) continue;
+        if (turniMinutesMap.has(norm)) return turniMinutesMap.get(norm);
+        const compact = norm.replace(/\s+/g, '');
+        if (turniMinutesMap.has(compact)) return turniMinutesMap.get(compact);
       }
-      return 0;
+      return directMin ?? 0;
     }
 
     function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false, includeHoursCol = false) {
