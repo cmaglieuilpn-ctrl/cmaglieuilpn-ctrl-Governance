@@ -206,10 +206,25 @@
         </div>
       </section>
 
-      <!-- Barra Stato Dati Trasmessi (sola lettura, senza campi filtro) -->
-      <section class="bg-white rounded-2xl border border-slate-200 px-5 py-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-600">
+      <!-- Barra Stato Dati Trasmessi + Filtro Visibile -->
+      <section class="bg-white rounded-2xl border border-slate-200 px-5 py-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-600">
         <div id="transmittedSummary" class="font-medium text-slate-700">In attesa dei dati trasmessi...</div>
-        <div id="loadTimingText" class="text-slate-400 font-mono"></div>
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="inline-flex items-center gap-2">
+            <label for="visibileFilterSelect" class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+              Visibile
+            </label>
+            <select
+              id="visibileFilterSelect"
+              class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
+            >
+              <option value="ALL">Tutti</option>
+              <option value="1">Visibile (Sì / 1)</option>
+              <option value="0">Non visibile (No / 0)</option>
+            </select>
+          </div>
+          <div id="loadTimingText" class="text-slate-400 font-mono"></div>
+        </div>
       </section>
 
       <!-- Matrice Turni Mensile -->
@@ -424,6 +439,7 @@
       inheritedFromUrlOrStorage: false,
       transmittedDept: 'ALL', // 'ALL' | 'NONE' | idReparto
       transmittedMonth: '',   // 'YYYY-MM'
+      visibileFilter: 'ALL', // 'ALL' | '1' | '0'
       departmentObj: null,
       employees: [],
       shifts: [],
@@ -462,6 +478,7 @@
       kpiDueHours: document.getElementById('kpiDueHours'),
       kpiDueHoursSub: document.getElementById('kpiDueHoursSub'),
       transmittedSummary: document.getElementById('transmittedSummary'),
+      visibileFilterSelect: document.getElementById('visibileFilterSelect'),
       loadTimingText: document.getElementById('loadTimingText'),
       refreshDataBtn: document.getElementById('refreshDataBtn'),
       loadingState: document.getElementById('loadingState'),
@@ -805,6 +822,24 @@
       const firstIso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-01`;
       const lastIso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
       return { year, monthIndex, monthStr: valid, days, firstIso, lastIso };
+    }
+
+    function isVisibileFlagTrue(val) {
+      if (val === undefined || val === null) return true;
+      if (typeof val === 'boolean') return val;
+      if (typeof val === 'number') return val !== 0;
+      const s = String(val).trim().toLowerCase();
+      if (s === '' || s === 'null' || s === 'undefined') return true;
+      return ['1', 'true', 'yes', 'si', 'sì', '-1'].includes(s);
+    }
+
+    function matchesVisibileFilter(empRow, filterMode = state.visibileFilter) {
+      const mode = String(filterMode || 'ALL').toUpperCase();
+      if (mode === 'ALL') return true;
+      const isVis = isVisibileFlagTrue(empRow?.Visibile ?? empRow?.visibile);
+      if (mode === '1') return isVis;
+      if (mode === '0') return !isVis;
+      return true;
     }
 
     function isEmployeeActiveInMonth(empRow, monthYearStr) {
@@ -1188,8 +1223,7 @@
       let deptObj = null;
 
       for (const r of viewRows) {
-        const isVis = r.Visibile === undefined || r.Visibile === null || r.Visibile === 1 || r.Visibile === true || r.Visibile === -1;
-        if (!isVis || !isEmployeeActiveInMonth(r, monthStr)) continue;
+        if (!isEmployeeActiveInMonth(r, monthStr)) continue;
 
         if (!deptObj && r.IDReparto !== null && r.IDReparto !== undefined) {
           deptObj = {
@@ -1344,10 +1378,9 @@
           loadConTurniMinutesMap(baseUrl, apiKey)
         ]);
 
-        const filteredEmployees = rawEmployees.filter(emp => {
-          const isVis = emp.Visibile === undefined || emp.Visibile === null || emp.Visibile === 1 || emp.Visibile === true || emp.Visibile === -1;
-          return isVis && isEmployeeActiveInMonth(emp, monthStr);
-        });
+        const filteredEmployees = rawEmployees.filter(emp =>
+          isEmployeeActiveInMonth(emp, monthStr)
+        );
 
         const allowedArchIds = new Set(
           filteredEmployees
@@ -1456,6 +1489,16 @@
           AL: null,
           Visibile: 1,
           CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50108, Cognome: 'Furlan', Nome: 'Luca', Matricola: 'MAT-209', 'Attività Lavorativa': 'Magazziniere', Contratto: 'Somministrazione' }
+        },
+        {
+          IDDipendente: 104,
+          IDReparto: 1,
+          IDArchivio: 50109,
+          Turnazione: 4,
+          DA: '2026-01-01',
+          AL: null,
+          Visibile: 0,
+          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50109, Cognome: 'Conti', Nome: 'Giulia', Matricola: 'MAT-142', 'Attività Lavorativa': 'Addetto Controllo', Contratto: 'Tempo Indeterminato' }
         }
       ];
 
@@ -1863,9 +1906,11 @@
       els.kpiMonthLabel.textContent = monthLabel;
       els.kpiDaysCount.textContent = `${days.length} giorni nel mese`;
 
+      const visibleFilteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter));
+
       const daySet = new Set(days.map(d => d.iso));
       const empKeySet = new Set(
-        state.employees
+        visibleFilteredEmployees
           .map(e => getEmployeeShiftKey(e))
           .filter(k => k !== null && k !== undefined)
           .map(k => String(k))
@@ -1881,9 +1926,8 @@
         }
       }
 
-
       const dueHoursInfo = calculateMonthlyDueHours(year, monthIndex, days, WEEKLY_HOURS_SANITARY);
-      const mainBuilt = buildMatrixMarkup(state.employees, state.shifts, days, true, true, dueHoursInfo.totalMinutes);
+      const mainBuilt = buildMatrixMarkup(visibleFilteredEmployees, state.shifts, days, true, true, dueHoursInfo.totalMinutes);
 
       els.kpiEmployeesCount.textContent = mainBuilt.sortedEmployees.length;
       els.kpiEmployeesSub.textContent = `Nel perimetro trasmesso`;
@@ -1897,7 +1941,8 @@
       els.kpiDueHours.title = `Base ${WEEKLY_HOURS_SANITARY}h/sett • ${dueHoursInfo.workingWeekdays} gg lavorativi • Festività nel mese: ${holidayNamesText}`;
       els.kpiDueHoursSub.textContent = `${dueHoursInfo.holidaysInMonth.length} festività • ${dueHoursInfo.workingWeekdays} gg lav.`;
 
-      els.transmittedSummary.textContent = `Perimetro trasmesso • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel}`;
+      const visLabel = state.visibileFilter === '1' ? 'Solo Visibili' : (state.visibileFilter === '0' ? 'Solo Non visibili' : 'Tutti');
+      els.transmittedSummary.textContent = `Perimetro trasmesso • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Visibile: ${visLabel}`;
 
       if (mainBuilt.sortedEmployees.length === 0) {
         els.matrixWrapper.classList.add('hidden');
@@ -2149,6 +2194,13 @@
       if (!state.currentUser) return;
       if (state.isDemo) loadDemoTransmittedData();
       else loadTransmittedDataFromSupabase();
+    });
+
+    els.visibileFilterSelect.addEventListener('change', (e) => {
+      state.visibileFilter = e.target.value || 'ALL';
+      if (state.currentUser) {
+        renderAllMatrices();
+      }
     });
 
     els.matrixTbody.addEventListener('click', (e) => {
