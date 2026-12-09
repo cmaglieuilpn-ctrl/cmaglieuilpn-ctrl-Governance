@@ -1882,11 +1882,11 @@
       }
 
 
+      const dueHoursInfo = calculateMonthlyDueHours(year, monthIndex, days, WEEKLY_HOURS_SANITARY);
       const mainBuilt = buildMatrixMarkup(state.employees, state.shifts, days, true, true, dueHoursInfo.totalMinutes);
 
       els.kpiEmployeesCount.textContent = mainBuilt.sortedEmployees.length;
       els.kpiEmployeesSub.textContent = `Nel perimetro trasmesso`;
-      const dueHoursInfo = calculateMonthlyDueHours(year, monthIndex, days, WEEKLY_HOURS_SANITARY);
       const holidayNamesText = dueHoursInfo.holidaysInMonth.length > 0
         ? dueHoursInfo.holidaysInMonth.map(h => `${h.day} ${h.weekday} (${h.name})`).join(', ')
         : 'nessuna festività infrasettimanale';
