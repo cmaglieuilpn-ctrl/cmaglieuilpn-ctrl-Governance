@@ -416,6 +416,7 @@
       shifts: [],
       missionEmployees: [],
       missionShifts: [],
+      turniMinutesMap: new Map(),
       editingCell: null
     };
 
@@ -970,6 +971,55 @@
       return rows;
     }
 
+    function parseMinutesValue(rawVal) {
+      if (rawVal === null || rawVal === undefined || rawVal === '') return 0;
+      if (typeof rawVal === 'number') return Number.isFinite(rawVal) ? rawVal : 0;
+      const str = String(rawVal).trim();
+      if (!str) return 0;
+      if (/^\d+:\d{1,2}$/.test(str)) {
+        const [h, m] = str.split(':').map(Number);
+        return (h * 60) + m;
+      }
+      const num = Number(str.replace(',', '.'));
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function formatMinutesToHoursAndMinutes(totalMinutes) {
+      const rounded = Math.round(Number(totalMinutes) || 0);
+      const sign = rounded < 0 ? '-' : '';
+      const absMin = Math.abs(rounded);
+      const hours = Math.floor(absMin / 60);
+      const mins = absMin % 60;
+      return `${sign}${hours}h ${String(mins).padStart(2, '0')}m`;
+    }
+
+    async function loadConTurniMinutesMap(baseUrl, apiKey) {
+      const map = new Map();
+      try {
+        const rows = await fetchPaginated(baseUrl, apiKey, 'con_Turni', 'select=*');
+        for (const r of rows) {
+          const rawMin = r.Minuti ?? r.minuti ?? r.MINUTI ?? null;
+          if (rawMin === null || rawMin === undefined || String(rawMin).trim() === '') continue;
+          const mins = parseMinutesValue(rawMin);
+          const candidateKeys = [
+            r.Turno, r.turno, r.TURNO,
+            r.Abb, r.abb, r.ABB,
+            r.Codice, r.codice, r.Sigla, r.sigla,
+            r.ID, r.id, r.IDTurno, r.idturno
+          ];
+          for (const k of candidateKeys) {
+            if (k !== null && k !== undefined && String(k).trim() !== '') {
+              const norm = String(k).trim().toUpperCase();
+              if (!map.has(norm)) map.set(norm, mins);
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('Impossibile leggere con_Turni:', e);
+      }
+      return map;
+    }
+
     async function loadDepartmentInfo(baseUrl, apiKey, deptFilter) {
       if (deptFilter === 'ALL' || deptFilter === 'NONE') return null;
       try {
@@ -1166,9 +1216,10 @@
       try {
         // 1. Tentativo primario: vista SQL unificata CICC_Vw_Turnistica_Griglia + Missioni
         try {
-          const [unified, fallbackDeptObj] = await Promise.all([
+          const [unified, fallbackDeptObj, turniMinutesMap] = await Promise.all([
             loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso),
-            loadDepartmentInfo(baseUrl, apiKey, deptFilter)
+            loadDepartmentInfo(baseUrl, apiKey, deptFilter),
+            loadConTurniMinutesMap(baseUrl, apiKey)
           ]);
 
           // Se la vista unificata non espone Turnazione, recuperiamo Turnazione da CICC_Tbl_Dati_Dipendente
@@ -1213,6 +1264,7 @@
           state.shifts = unified.shifts;
           state.missionEmployees = missions.missionEmployees;
           state.missionShifts = missions.missionShifts;
+          state.turniMinutesMap = turniMinutesMap;
 
           renderAllMatrices();
           const elapsedMs = Math.round(performance.now() - t0);
@@ -1238,9 +1290,10 @@
           empQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
         }
 
-        const [deptObj, rawEmployees] = await Promise.all([
+        const [deptObj, rawEmployees, turniMinutesMap] = await Promise.all([
           deptPromise,
-          fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Dipendente', empQuery)
+          fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Dipendente', empQuery),
+          loadConTurniMinutesMap(baseUrl, apiKey)
         ]);
 
         const filteredEmployees = rawEmployees.filter(emp => {
@@ -1292,6 +1345,7 @@
         state.shifts = filteredShifts;
         state.missionEmployees = missions.missionEmployees;
         state.missionShifts = missions.missionShifts;
+        state.turniMinutesMap = turniMinutesMap;
 
         renderAllMatrices();
         const elapsedMs = Math.round(performance.now() - t0);
@@ -1386,6 +1440,13 @@
       }
 
       state.shifts = generatedShifts;
+      state.turniMinutesMap = new Map([
+        ['M', 420],
+        ['P', 420],
+        ['N', 600],
+        ['R', 0],
+        ['F', 360]
+      ]);
 
       // Dati demo per Missioni
       if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
@@ -1454,7 +1515,24 @@
       return getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
     }
 
-    function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false) {
+    function getShiftRowMinutes(shiftRow, turniMinutesMap) {
+      if (!shiftRow) return 0;
+      const directMin = shiftRow.Minuti ?? shiftRow.minuti ?? null;
+      if (directMin !== null && directMin !== undefined && String(directMin).trim() !== '') {
+        return parseMinutesValue(directMin);
+      }
+      if (!turniMinutesMap || turniMinutesMap.size === 0) return 0;
+      const candidates = [getShiftCode(shiftRow), getShiftAbb(shiftRow)];
+      for (const c of candidates) {
+        if (c) {
+          const norm = String(c).trim().toUpperCase();
+          if (turniMinutesMap.has(norm)) return turniMinutesMap.get(norm);
+        }
+      }
+      return 0;
+    }
+
+    function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false, includeHoursCol = false) {
       const shiftMap = new Map();
       const daySet = new Set(days.map(d => d.iso));
 
@@ -1487,9 +1565,14 @@
               </th>
             `;
           }).join('')}
-          <th scope="col" class="sticky top-0 z-20 px-3 py-3 text-center text-xs font-semibold text-slate-700 uppercase tracking-wider min-w-[68px] bg-slate-100 border-b border-slate-200">
+          <th scope="col" class="sticky top-0 z-20 px-3 py-3 text-center text-xs font-semibold text-slate-700 uppercase tracking-wider min-w-[68px] bg-slate-100 border-b ${includeHoursCol ? 'border-r ' : ''}border-slate-200">
             Tot.
           </th>
+          ${includeHoursCol ? `
+            <th scope="col" class="sticky top-0 z-20 px-3 py-3 text-center text-xs font-semibold text-indigo-800 uppercase tracking-wider min-w-[88px] bg-indigo-50/90 border-b border-slate-200">
+              Tot. Ore
+            </th>
+          ` : ''}
         </tr>
       `;
 
@@ -1499,6 +1582,7 @@
         const empName = getEmployeeName(emp);
         const empSub = getEmployeeSubtitle(emp);
         let rowShiftTotal = 0;
+        let rowMinutesTotal = 0;
 
         const cellsHtml = days.map(d => {
           const shiftRow = shiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
@@ -1510,7 +1594,12 @@
           const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
           const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
-          if (code || abb) rowShiftTotal++;
+          if (code || abb) {
+            rowShiftTotal++;
+            if (includeHoursCol) {
+              rowMinutesTotal += getShiftRowMinutes(shiftRow, state.turniMinutesMap);
+            }
+          }
 
           const badgeCls = getShiftBadgeClass(displayGridVal, raggruppamento);
           const colBg = isRaggruppamentoA
@@ -1557,9 +1646,14 @@
               <div class="text-[11px] text-slate-500 truncate max-w-[195px]" title="${escapeHtml(empSub)}">${escapeHtml(empSub)}</div>
             </td>
             ${cellsHtml}
-            <td class="px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70">
+            <td class="px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70 ${includeHoursCol ? 'border-r border-slate-200/70' : ''}">
               ${rowShiftTotal}
             </td>
+            ${includeHoursCol ? `
+              <td class="px-3 py-2.5 text-center font-bold text-indigo-700 bg-indigo-50/40 whitespace-nowrap" title="${rowMinutesTotal} minuti totali">
+                ${escapeHtml(formatMinutesToHoursAndMinutes(rowMinutesTotal))}
+              </td>
+            ` : ''}
           </tr>
         `;
       }).join('');
@@ -1607,7 +1701,7 @@
         }
       }
 
-      const mainBuilt = buildMatrixMarkup(state.employees, state.shifts, days, true);
+      const mainBuilt = buildMatrixMarkup(state.employees, state.shifts, days, true, true);
 
       els.kpiEmployeesCount.textContent = mainBuilt.sortedEmployees.length;
       els.kpiEmployeesSub.textContent = `Nel perimetro trasmesso`;
