@@ -706,8 +706,6 @@
       return deptTokens.has(cleanSede);
     }
 
-    // Colonne esatte della tabella CICC_Tbl_Dati_Archivio_anagrafico:
-    // IDARCHIVIO, Cognome, Nome, Matricola, Codice Fiscale, DataNascita, Sesso, Telefono, Email, Indirizzi, Attività Lavorativa, Contratto
     function getEmployeeName(empRow) {
       const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || null;
       if (!arch) {
@@ -1079,9 +1077,7 @@
             rows = fetched;
             break;
           }
-        } catch (e) {
-          // Prova la variante successiva del nome tabella
-        }
+        } catch (e) {}
       }
 
       for (const r of rows) {
@@ -1138,7 +1134,6 @@
       nextMonthDate.setUTCDate(nextMonthDate.getUTCDate() + 1);
       const nextIso = nextMonthDate.toISOString().slice(0, 10);
 
-      // Costruisce filtro OR per Sede che corrisponde a IDReparto o al nome del Reparto
       const orClauses = [];
       for (const tok of deptTokens) {
         const escaped = String(tok).replace(/"/g, '');
@@ -1150,7 +1145,6 @@
         const shiftQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z&or=(${orClauses.join(',')})`;
         rawMissionShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', shiftQuery);
       } catch (e) {
-        // Fallback: carica tutti i turni del mese e filtra lato client su Sede
         const fallbackQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
         const allMonthShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', fallbackQuery);
         rawMissionShifts = allMonthShifts.filter(s => doesSedeMatchDepartment(getShiftSede(s), deptTokens));
@@ -1163,7 +1157,6 @@
           .map(id => String(id))
       );
 
-      // Mantiene solo i turni con Sede = Reparto del personale non già nell'organico principale del reparto
       const filteredMissionShifts = rawMissionShifts.filter(s => {
         const idArch = getShiftEmployeeId(s);
         const iso = getShiftDateIso(s);
@@ -1298,7 +1291,6 @@
       const { monthStr, firstIso, lastIso } = getMonthDays(state.transmittedMonth);
 
       try {
-        // 1. Tentativo primario: vista SQL unificata CICC_Vw_Turnistica_Griglia + Missioni
         try {
           const [unified, fallbackDeptObj, turniMinutesMap] = await Promise.all([
             loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso),
@@ -1306,7 +1298,6 @@
             loadConTurniMinutesMap(baseUrl, apiKey)
           ]);
 
-          // Se la vista unificata non espone Turnazione, recuperiamo Turnazione da CICC_Tbl_Dati_Dipendente
           const missingTurnazione = unified.employees.some(e => e.Turnazione === undefined || e.Turnazione === null);
           if (missingTurnazione && unified.employees.length > 0) {
             try {
@@ -1361,7 +1352,6 @@
           if (!isMissingView) throw viewErr;
         }
 
-        // 2. Fallback sulle singole tabelle
         setLoading(true, 'Caricamento dalle tabelle...');
 
         const deptPromise = loadDepartmentInfo(baseUrl, apiKey, deptFilter);
@@ -1541,7 +1531,6 @@
         ['F', 360]
       ]);
 
-      // Dati demo per Missioni
       if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
         const deptLabel = getDepartmentLabel(state.departmentObj, deptFilter);
         const demoMissionEmp = {
@@ -1618,13 +1607,11 @@
     function getShiftRowMinutes(shiftRow, turniMinutesMap) {
       if (!shiftRow) return 0;
 
-      // 1. Se la vista CICC_Vw_Turnistica_Griglia espone direttamente c."Minuti"
       const viewMin = shiftRow.Minuti ?? shiftRow.minuti ?? shiftRow.MINUTI;
       if (viewMin !== null && viewMin !== undefined && String(viewMin).trim() !== '') {
         return parseMinutesValue(viewMin);
       }
 
-      // 2. Altrimenti lookup su Tbl_Impostazioni_Conf_Turni tramite IDTurno
       if (!turniMinutesMap || turniMinutesMap.size === 0) return 0;
       const idTurnoVal = getShiftIdTurno(shiftRow);
       if (idTurnoVal !== null) {
@@ -1799,11 +1786,9 @@
     // =========================================================================
 
     const WEEKLY_HOURS_SANITARY = 36;
-    // Su 6 giorni lavorativi settimanali (Lun-Sab), 36h / 6 = 6 ore (360 min) per giornata feriale non festiva
     const DAILY_MINUTES_SANITARY = (WEEKLY_HOURS_SANITARY * 60) / 6;
 
     function getEasterSunday(year) {
-      // Algoritmo anonimo/gregoriano di Meeus/Jones/Butcher per la Pasqua
       const a = year % 19;
       const b = Math.floor(year / 100);
       const c = year % 100;
@@ -1816,7 +1801,7 @@
       const k = c % 4;
       const l = (32 + 2 * e + 2 * i - h - k) % 7;
       const m = Math.floor((a + 11 * h + 22 * l) / 451);
-      const month = Math.floor((h + l - 7 * m + 114) / 31); // 3 = Marzo, 4 = Aprile
+      const month = Math.floor((h + l - 7 * m + 114) / 31);
       const day = ((h + l - 7 * m + 114) % 31) + 1;
       return new Date(Date.UTC(year, month - 1, day));
     }
@@ -1864,10 +1849,8 @@
         if (holidayName) {
           holidaysInMonth.push({ iso: d.iso, day: d.day, weekday: d.weekday, name: holidayName });
         }
-        // Giorni feriali (Lun-Sab, dow !== 0)
         if (!d.isSunday) {
           if (holidayName) {
-            // Festività infrasettimanale (Lun-Sab) riduce le ore dovute
             holidayReductionMinutes += dailyMinutes;
           } else {
             workingWeekdays++;
@@ -1958,7 +1941,6 @@
         els.matrixTbody.innerHTML = mainBuilt.tbodyHtml;
       }
 
-      // Rendering Griglia Missioni
       if (deptFilter === 'ALL' || deptFilter === 'NONE') {
         els.missionsSection.classList.add('hidden');
       } else {
