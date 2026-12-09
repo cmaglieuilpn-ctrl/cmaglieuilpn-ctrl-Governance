@@ -1211,6 +1211,7 @@
           if (iso >= firstIso && iso <= lastIso && archId !== null && archId !== undefined) {
             shiftsList.push({
               ID: r.IDTurnistica ?? r.ID ?? null,
+              IDTurno: r.IDTurno ?? r.idturno ?? r.IDTURNO ?? null,
               IDArchivio: archId,
               Data: iso,
               Sede: r.Sede ?? r.sede ?? '',
@@ -1348,7 +1349,7 @@
           nextMonthDate.setUTCDate(nextMonthDate.getUTCDate() + 1);
           const nextIso = nextMonthDate.toISOString().slice(0, 10);
 
-          let shiftQuery = `select=ID,ID1,IDArchivio,Data,Sede,Turno,Ruolo,Ruolo1,Note&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
+          let shiftQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
           if (archIdList.length > 0 && archIdList.length <= 200) {
             shiftQuery += `&IDArchivio=in.(${archIdList.join(',')})`;
           }
@@ -1546,22 +1547,36 @@
       return getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
     }
 
+    function getShiftIdTurno(shiftRow) {
+      if (!shiftRow || typeof shiftRow !== 'object') return null;
+      const val = shiftRow.IDTurno ?? shiftRow.idturno ?? shiftRow.IDTURNO ?? null;
+      if (val === null || val === undefined || String(val).trim() === '') return null;
+      return String(val).trim();
+    }
+
     function getShiftRowMinutes(shiftRow, turniMinutesMap) {
       if (!shiftRow) return 0;
-      const directMin = extractMinutesFromRow(shiftRow);
-      if (directMin !== null && directMin > 0) {
-        return directMin;
+      if (!turniMinutesMap || turniMinutesMap.size === 0) {
+        const directMin = extractMinutesFromRow(shiftRow);
+        return directMin ?? 0;
       }
-      if (!turniMinutesMap || turniMinutesMap.size === 0) return directMin ?? 0;
 
-      const rawCandidates = [
+      // Priorità alla chiave esplicita IDTurno verso Tbl_Impostazioni_Conf_Turni
+      const idTurnoVal = getShiftIdTurno(shiftRow);
+      if (idTurnoVal !== null) {
+        const normId = idTurnoVal.toUpperCase();
+        if (turniMinutesMap.has(normId)) return turniMinutesMap.get(normId);
+        const compactId = normId.replace(/\s+/g, '');
+        if (turniMinutesMap.has(compactId)) return turniMinutesMap.get(compactId);
+      }
+
+      // Fallback su altri eventuali codici/identificativi turno
+      const fallbackCandidates = [
         getShiftCode(shiftRow),
-        getShiftAbb(shiftRow),
-        shiftRow.IDTurno,
-        shiftRow.idturno
+        getShiftAbb(shiftRow)
       ];
 
-      for (const c of rawCandidates) {
+      for (const c of fallbackCandidates) {
         if (c === null || c === undefined) continue;
         const norm = String(c).trim().toUpperCase();
         if (!norm) continue;
@@ -1569,6 +1584,8 @@
         const compact = norm.replace(/\s+/g, '');
         if (turniMinutesMap.has(compact)) return turniMinutesMap.get(compact);
       }
+
+      const directMin = extractMinutesFromRow(shiftRow);
       return directMin ?? 0;
     }
 
