@@ -1151,22 +1151,6 @@
       nextMonthDate.setUTCDate(nextMonthDate.getUTCDate() + 1);
       const nextIso = nextMonthDate.toISOString().slice(0, 10);
 
-      const orClauses = [];
-      for (const tok of deptTokens) {
-        const escaped = String(tok).replace(/"/g, '');
-        orClauses.push(`Sede.ilike."${escaped}"`);
-      }
-
-      let rawMissionShifts = [];
-      try {
-        const shiftQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z&or=(${orClauses.join(',')})`;
-        rawMissionShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', shiftQuery);
-      } catch (e) {
-        const fallbackQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
-        const allMonthShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', fallbackQuery);
-        rawMissionShifts = allMonthShifts.filter(s => doesSedeMatchDepartment(getShiftSede(s), deptTokens));
-      }
-
       const mainArchIds = new Set(
         mainEmployees
           .map(e => getEmployeeShiftKey(e))
@@ -1174,13 +1158,72 @@
           .map(id => String(id))
       );
 
-      const filteredMissionShifts = rawMissionShifts.filter(s => {
+      // Cerca prima nella vista CICC_Vw_Turnistica_Griglia dove Sede e Reparto sono integer (FK su CICC_Tbl_Impostazioni_Reparto.ID)
+      // e Abb, Turno, Raggruppamento, Minuti arrivano da Tbl_Impostazioni_Conf_Turni
+      let candidateRows = [];
+      try {
+        const viewQuery = `select=*&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}`;
+        const viewRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', viewQuery);
+        candidateRows = viewRows.filter(r => {
+          const idArch = getShiftEmployeeId(r);
+          const iso = getShiftDateIso(r);
+          if (idArch === null || !iso || iso < firstIso || iso > lastIso) return false;
+          if (mainArchIds.has(String(idArch))) return false;
+          const sedeId = r.Sede ?? r.sede ?? null;
+          const sedeNome = r.SedeNome ?? r.sedenome ?? '';
+          return doesSedeMatchDepartment(sedeId, deptTokens) || doesSedeMatchDepartment(sedeNome, deptTokens);
+        });
+      } catch (e) {
+        candidateRows = [];
+      }
+
+      // Fallback diretto su CICC_Tbl_Dati_Turnistica se la vista non è disponibile o non restituisce righe
+      if (candidateRows.length === 0) {
+        let rawMissionShifts = [];
+        try {
+          const shiftQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
+          rawMissionShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', shiftQuery);
+        } catch (e) {
+          rawMissionShifts = [];
+        }
+
+        candidateRows = rawMissionShifts.filter(s => {
+          const idArch = getShiftEmployeeId(s);
+          const iso = getShiftDateIso(s);
+          if (idArch === null || !iso || iso < firstIso || iso > lastIso) return false;
+          if (mainArchIds.has(String(idArch))) return false;
+          return doesSedeMatchDepartment(getShiftSede(s), deptTokens);
+        });
+      }
+
+      const seenShiftKeys = new Set();
+      const filteredMissionShifts = [];
+      for (const s of candidateRows) {
         const idArch = getShiftEmployeeId(s);
         const iso = getShiftDateIso(s);
-        if (idArch === null || !iso || iso < firstIso || iso > lastIso) return false;
-        if (!doesSedeMatchDepartment(getShiftSede(s), deptTokens)) return false;
-        return !mainArchIds.has(String(idArch));
-      });
+        const turnId = getShiftPrimaryKey(s) ?? `${idArch}_${iso}`;
+        const dedupKey = `${String(idArch)}_${iso}_${String(turnId)}`;
+        if (seenShiftKeys.has(dedupKey)) continue;
+        seenShiftKeys.add(dedupKey);
+
+        const rawTurno = String(s.Turno ?? s.turno ?? '').trim();
+        const rawAbb = extractRawAbbFromRow(s) || rawTurno;
+        filteredMissionShifts.push({
+          ...s,
+          ID: s.IDTurnistica ?? s.ID ?? null,
+          IDTurno: s.IDTurno ?? s.idturno ?? null,
+          Minuti: s.Minuti ?? s.minuti ?? null,
+          IDArchivio: idArch,
+          Data: iso,
+          Sede: s.Sede ?? s.sede ?? '',
+          Turno: rawTurno,
+          Abb: rawAbb,
+          Raggruppamento: s.Raggruppamento ?? s.raggruppamento ?? '',
+          Ruolo: s.Ruolo ?? '',
+          Ruolo1: s.Ruolo1 ?? '',
+          Note: s.Note ?? ''
+        });
+      }
 
       const missionArchIds = Array.from(
         new Set(filteredMissionShifts.map(s => String(getShiftEmployeeId(s))))
@@ -1206,7 +1249,17 @@
 
       const archMap = new Map(archRows.map(a => [String(a.IDARCHIVIO ?? a.idarchivio), a]));
       const missionEmployees = missionArchIds.map(archId => {
-        const arch = archMap.get(archId) || { IDARCHIVIO: archId };
+        const viewMatch = candidateRows.find(r => String(getShiftEmployeeId(r)) === archId);
+        const archFromDb = archMap.get(archId);
+        const arch = archFromDb || (viewMatch ? {
+          IDARCHIVIO: archId,
+          Cognome: viewMatch.Cognome ?? '',
+          Nome: viewMatch.Nome ?? '',
+          Matricola: viewMatch.Matricola ?? '',
+          'Attività Lavorativa': viewMatch['Attività Lavorativa'] ?? viewMatch.Professione ?? '',
+          Contratto: viewMatch.Contratto ?? ''
+        } : { IDARCHIVIO: archId });
+
         return {
           IDDipendente: `MIS-${archId}`,
           IDReparto: deptFilter,
@@ -1232,6 +1285,7 @@
       const viewRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', viewQuery);
       const empMap = new Map();
       const shiftsList = [];
+      const seenShiftKeys = new Set();
       let deptObj = null;
 
       for (const r of viewRows) {
@@ -1240,7 +1294,8 @@
         if (!deptObj && r.IDReparto !== null && r.IDReparto !== undefined) {
           deptObj = {
             ID: r.IDReparto,
-            Reparto: r.Reparto ?? r.NomeReparto ?? r.Descrizione ?? null
+            Reparto: r.Reparto ?? r.Descrizione ?? null,
+            Descrizione: r.Descrizione ?? null
           };
         }
 
@@ -1260,7 +1315,7 @@
               Cognome: r.Cognome ?? '',
               Nome: r.Nome ?? '',
               Matricola: r.Matricola ?? '',
-              'Attività Lavorativa': r['Attività Lavorativa'] ?? '',
+              'Attività Lavorativa': r['Attività Lavorativa'] ?? r.Professione ?? '',
               Contratto: r.Contratto ?? ''
             }
           });
@@ -1270,15 +1325,21 @@
         if (rawDate) {
           const iso = String(rawDate).trim().slice(0, 10);
           if (iso >= firstIso && iso <= lastIso && archId !== null && archId !== undefined) {
+            const shiftPk = r.IDTurnistica ?? r.ID ?? null;
+            const dedupKey = `${String(archId)}_${iso}_${shiftPk ?? ''}`;
+            if (seenShiftKeys.has(dedupKey)) continue;
+            seenShiftKeys.add(dedupKey);
+
             const rawTurno = String(r.Turno ?? r.turno ?? '').trim();
             const rawAbb = extractRawAbbFromRow(r) || rawTurno;
             shiftsList.push({
-              ID: r.IDTurnistica ?? r.ID ?? null,
+              ID: shiftPk,
               IDTurno: r.IDTurno ?? r.idturno ?? r.IDTURNO ?? null,
               Minuti: r.Minuti ?? r.minuti ?? r.MINUTI ?? null,
               IDArchivio: archId,
               Data: iso,
               Sede: r.Sede ?? r.sede ?? '',
+              SedeNome: r.SedeNome ?? '',
               Turno: rawTurno,
               Abb: rawAbb,
               Raggruppamento: r.Raggruppamento ?? r.raggruppamento ?? '',
@@ -1923,7 +1984,7 @@
       }
 
       const dueHoursInfo = calculateMonthlyDueHours(year, monthIndex, days, WEEKLY_HOURS_SANITARY);
-      const mainBuilt = buildMatrixMarkup(visibleFilteredEmployees, state.shifts, days, true, true, dueHoursInfo.totalMinutes);
+      const mainBuilt = buildMatrixMarkup(visibleFilteredEmployees, state.shifts, days, true, true, dueHoursInfo.totalMinutes, true);
 
       els.kpiEmployeesCount.textContent = mainBuilt.sortedEmployees.length;
       els.kpiEmployeesSub.textContent = `Nel perimetro trasmesso`;
@@ -2476,7 +2537,7 @@ endstream`
           const abb = shiftRow ? getShiftAbb(shiftRow) : '';
           const raggruppamento = shiftRow ? getShiftRaggruppamento(shiftRow) : '';
           const isRagA = raggruppamento.toUpperCase() === 'A';
-          const displayVal = isRagA ? 'A' : (abb || code);
+          const displayVal = abb || code;
           const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
           const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
