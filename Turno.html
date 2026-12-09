@@ -782,9 +782,8 @@
       return '';
     }
 
-    function getShiftAbb(shiftRow, strictFromView = false) {
+    function getShiftAbb(shiftRow) {
       const clean = extractRawAbbFromRow(shiftRow);
-      if (strictFromView) return clean;
       return clean || getShiftCode(shiftRow);
     }
 
@@ -1272,7 +1271,7 @@
           const iso = String(rawDate).trim().slice(0, 10);
           if (iso >= firstIso && iso <= lastIso && archId !== null && archId !== undefined) {
             const rawTurno = String(r.Turno ?? r.turno ?? '').trim();
-            const rawAbb = extractRawAbbFromRow(r);
+            const rawAbb = extractRawAbbFromRow(r) || rawTurno;
             shiftsList.push({
               ID: r.IDTurnistica ?? r.ID ?? null,
               IDTurno: r.IDTurno ?? r.idturno ?? r.IDTURNO ?? null,
@@ -1282,7 +1281,6 @@
               Sede: r.Sede ?? r.sede ?? '',
               Turno: rawTurno,
               Abb: rawAbb,
-              _fromView: true,
               Raggruppamento: r.Raggruppamento ?? r.raggruppamento ?? '',
               Ruolo: r.Ruolo ?? '',
               Ruolo1: r.Ruolo1 ?? '',
@@ -1696,15 +1694,14 @@
         const cellsHtml = days.map(d => {
           const shiftRow = shiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
           const code = shiftRow ? getShiftCode(shiftRow) : '';
-          const rawAbbFromView = shiftRow ? extractRawAbbFromRow(shiftRow) : '';
-          const abb = shiftRow ? getShiftAbb(shiftRow, preferAbbOverTurno) : '';
+          const abb = shiftRow ? getShiftAbb(shiftRow) : '';
           const raggruppamento = shiftRow ? getShiftRaggruppamento(shiftRow) : '';
           const isRaggruppamentoA = raggruppamento.toUpperCase() === 'A';
-          const displayGridVal = preferAbbOverTurno ? abb : (abb || code);
+          const displayGridVal = abb || code;
           const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
           const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
-          const hasShiftVal = preferAbbOverTurno ? Boolean(abb) : Boolean(abb || code);
+          const hasShiftVal = Boolean(abb || code);
           if (hasShiftVal) {
             rowShiftTotal++;
             if (includeHoursCol) {
@@ -1717,7 +1714,7 @@
             ? 'bg-white text-red-600'
             : (d.isSunday ? 'bg-rose-50/35' : (d.isWeekend ? 'bg-amber-50/25' : ''));
           const ruoloDesc = [ruolo ? `Ruolo: ${ruolo}` : '', ruolo1 ? `Ruolo 1: ${ruolo1}` : ''].filter(Boolean).join(' • ');
-          const titleAttr = `${empName} • ${d.iso}${preferAbbOverTurno ? (rawAbbFromView ? ` • Abb (vista): ${rawAbbFromView}` : ' • Abb (vista): vuoto') : (abb ? ` • Abb: ${abb}` : '')}${code ? ` • Turno: ${code}` : (!abb ? ' • Nessun turno' : '')}${ruoloDesc ? ` • ${ruoloDesc}` : ''}${note ? ` (${note})` : ''} — Clicca per modificare`;
+          const titleAttr = `${empName} • ${d.iso}${abb ? ` • Abb: ${abb}` : ''}${code ? ` • Turno: ${code}` : (!abb ? ' • Nessun turno' : '')}${ruoloDesc ? ` • ${ruoloDesc}` : ''}${note ? ` (${note})` : ''} — Clicca per modificare`;
 
           const ruoloBadgeCls = getRuoloBadgeClass(ruolo, isRaggruppamentoA, false);
           const ruolo1BadgeCls = getRuoloBadgeClass(ruolo1, isRaggruppamentoA, true);
@@ -1961,7 +1958,7 @@
         els.missionsSection.classList.remove('hidden');
         const deptName = els.kpiDeptName.textContent;
         els.missionsSubtitle.textContent = `Turni con Sede corrispondente a "${deptName}" in ${monthLabel}`;
-        const activeMissionShifts = state.missionShifts.filter(s => getShiftAbb(s, true));
+        const activeMissionShifts = state.missionShifts.filter(s => getShiftAbb(s));
         els.missionsCountBadge.textContent = `${activeMissionShifts.length} ${activeMissionShifts.length === 1 ? 'turno' : 'turni'}`;
 
         const missionsBuilt = buildMatrixMarkup(state.missionEmployees, state.missionShifts, days, false, false, 0, true);
