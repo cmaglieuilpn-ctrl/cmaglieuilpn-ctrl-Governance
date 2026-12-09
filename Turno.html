@@ -272,7 +272,7 @@
         </div>
       </section>
 
-      <!-- Matrice Missioni Mensile (Sede = Reparto Selezionato AND Reparto != Reparto Selezionato) -->
+      <!-- Matrice Missioni Mensile (Sede = Reparto Selezionato AND IDReparto != Reparto Selezionato) -->
       <section id="missionsSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="px-5 py-3.5 bg-amber-50/60 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div class="flex items-center gap-2.5">
@@ -284,7 +284,7 @@
             </div>
             <div>
               <h2 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Missioni</h2>
-              <p id="missionsSubtitle" class="text-xs text-slate-500">Dipendenti e turni con Sede uguale al reparto selezionato ma Reparto diverso (valore da Abb)</p>
+              <p id="missionsSubtitle" class="text-xs text-slate-500">Dipendenti e turni con IDReparto diverso dal reparto selezionato e Sede uguale al reparto selezionato (valore da Abb)</p>
             </div>
           </div>
           <span id="missionsCountBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200 self-start sm:self-auto">
@@ -299,7 +299,7 @@
 
         <div id="missionsEmptyState" class="hidden p-8 text-center space-y-1">
           <p class="text-sm font-semibold text-slate-800">Nessuna missione trovata</p>
-          <p class="text-xs text-slate-500">Non risultano dipendenti o turni con Sede uguale al reparto selezionato e Reparto diverso.</p>
+          <p class="text-xs text-slate-500">Non risultano dipendenti o turni con IDReparto diverso dal reparto selezionato e Sede uguale al reparto selezionato.</p>
         </div>
 
         <div id="missionsMatrixWrapper" class="hidden overflow-auto max-h-[55vh] matrix-scroll relative">
@@ -749,7 +749,6 @@
         }
       }
 
-      // Se nelle righe della vista ci sono righe appartenenti al reparto selezionato, raccogliamo anche la loro Sede
       if (Array.isArray(allRows) && deptFilter && deptFilter !== 'ALL' && deptFilter !== 'NONE') {
         for (const r of allRows) {
           const rId = normalizeMatchVal(r?.IDReparto ?? r?.idreparto);
@@ -1287,20 +1286,69 @@
       }
     }
 
-    // SECONDA GRIGLIA (Missioni):
-    // Sede == reparto selezionato AND Reparto != reparto selezionato
-    function normalizeMissionRowsFromView(viewRows, deptFilter, deptTokens, firstIso, lastIso) {
+    function getSelectedDepartmentSedeTokens(deptObj, deptFilter, allRows = []) {
+      const sedeTokens = new Set();
       const targetStr = normalizeMatchVal(deptFilter);
+      if (!deptFilter || deptFilter === 'ALL' || deptFilter === 'NONE') return sedeTokens;
 
-      // Mappa eventuale reparto principale per IDArchivio se presente nelle righe
-      const empDeptIdsMap = new Map();
+      sedeTokens.add(targetStr);
+
+      const matchedObjs = [];
+      if (deptObj) matchedObjs.push(deptObj);
+      if (Array.isArray(state.departmentsList)) {
+        for (const d of state.departmentsList) {
+          const dId = normalizeMatchVal(d?.ID ?? d?.id);
+          const dRep = normalizeMatchVal(d?.Reparto ?? d?.reparto ?? d?.NomeReparto ?? d?.nomereparto);
+          const dDesc = normalizeMatchVal(d?.Descrizione ?? d?.descrizione);
+          if ((dId && dId === targetStr) || (dRep && dRep === targetStr) || (dDesc && dDesc === targetStr)) {
+            matchedObjs.push(d);
+          }
+        }
+      }
+
+      for (const obj of matchedObjs) {
+        for (const k of ['ID', 'Reparto', 'reparto', 'NomeReparto', 'nomereparto', 'Descrizione', 'descrizione', 'Sede', 'sede']) {
+          const v = normalizeMatchVal(obj?.[k]);
+          if (v) sedeTokens.add(v);
+        }
+      }
+
+      if (Array.isArray(allRows)) {
+        for (const r of allRows) {
+          const rId = normalizeMatchVal(r?.IDReparto ?? r?.idreparto);
+          const rRep = normalizeMatchVal(r?.Reparto ?? r?.reparto);
+          const rDesc = normalizeMatchVal(r?.Descrizione ?? r?.descrizione);
+          if ((rId && rId === targetStr) || (rRep && sedeTokens.has(rRep)) || (rDesc && sedeTokens.has(rDesc))) {
+            for (const sk of ['Sede', 'sede', 'SEDE', 'SedeNome', 'sedenome', 'SEDENOME']) {
+              const sv = normalizeMatchVal(r?.[sk]);
+              if (sv) sedeTokens.add(sv);
+            }
+          }
+        }
+      }
+
+      return sedeTokens;
+    }
+
+    // SECONDA GRIGLIA (Missioni):
+    // Condizione richiesta: IDReparto != reparto selezionato AND Sede == reparto selezionato
+    function normalizeMissionRowsFromView(viewRows, deptFilter, deptTokens, firstIso, lastIso) {
+      if (!deptFilter || deptFilter === 'ALL' || deptFilter === 'NONE') {
+        return { candidateRows: [], filteredMissionShifts: [], empFromViewMap: new Map() };
+      }
+
+      const targetStr = normalizeMatchVal(deptFilter);
+      const sedeTokens = getSelectedDepartmentSedeTokens(state.departmentObj, deptFilter, viewRows);
+
+      // Mappa IDReparto principale per IDArchivio se presente sulle righe del mese
+      const empPrimaryDeptMap = new Map();
       for (const r of viewRows) {
         const idArch = getShiftEmployeeId(r);
         if (idArch === null || idArch === undefined) continue;
         const rDeptId = normalizeMatchVal(r?.IDReparto ?? r?.idreparto);
         if (rDeptId) {
-          if (!empDeptIdsMap.has(String(idArch))) empDeptIdsMap.set(String(idArch), new Set());
-          empDeptIdsMap.get(String(idArch)).add(rDeptId);
+          if (!empPrimaryDeptMap.has(String(idArch))) empPrimaryDeptMap.set(String(idArch), new Set());
+          empPrimaryDeptMap.get(String(idArch)).add(rDeptId);
         }
       }
 
@@ -1309,25 +1357,26 @@
         const iso = getShiftDateIso(r);
         if (idArch === null || idArch === undefined || !iso || iso < firstIso || iso > lastIso) return false;
 
-        // Sede deve essere uguale al reparto selezionato (filtro / URL)
-        const sedeMatches = doesRowSedeMatchDepartment(r, deptTokens);
-        if (!sedeMatches) return false;
+        // 1) IDReparto DEVE essere diverso dal reparto selezionato
+        const rawDeptId = r?.IDReparto ?? r?.idreparto ?? null;
+        const rowDeptIdNorm = normalizeMatchVal(rawDeptId);
 
-        // Reparto deve essere diverso dal reparto selezionato
-        const rowDeptId = r.IDReparto ?? r.idreparto ?? null;
-        const rowDeptText = r.Reparto ?? r.reparto ?? r.Descrizione ?? null;
-        const rowIdNorm = normalizeMatchVal(rowDeptId);
-        const rowTextNorm = normalizeMatchVal(rowDeptText);
+        if (rowDeptIdNorm && rowDeptIdNorm === targetStr) {
+          return false;
+        }
 
-        if (rowIdNorm && rowIdNorm === targetStr) return false;
-        if (rowTextNorm && (rowTextNorm === targetStr || (deptTokens && deptTokens.has(rowTextNorm)))) return false;
-
-        // Se il dipendente ha un IDReparto esplicito diverso dal target, ok; se non ha rowDeptId sulla riga ma ha solo rowDeptId == targetStr su altre righe, escludiamo
-        if (!rowIdNorm && !rowTextNorm) {
-          const knownDepts = empDeptIdsMap.get(String(idArch));
-          if (knownDepts && knownDepts.size === 1 && knownDepts.has(targetStr)) {
+        // Se sulla riga manca IDReparto, controlliamo se l'IDArchivio appartiene al reparto selezionato
+        if (!rowDeptIdNorm) {
+          const knownIds = empPrimaryDeptMap.get(String(idArch));
+          if (knownIds && knownIds.has(targetStr)) {
             return false;
           }
+        }
+
+        // 2) Sede DEVE essere uguale al reparto selezionato
+        const sedeMatches = doesRowSedeMatchDepartment(r, sedeTokens);
+        if (!sedeMatches) {
+          return false;
         }
 
         return true;
@@ -1390,7 +1439,7 @@
         return { missionEmployees: [], missionShifts: [] };
       }
 
-      const deptTokens = getDepartmentMatchTokens(deptObj, deptFilter);
+      const deptTokens = getSelectedDepartmentSedeTokens(deptObj, deptFilter, preloadedViewRows || []);
       if (deptTokens.size === 0) {
         return { missionEmployees: [], missionShifts: [] };
       }
@@ -1423,17 +1472,17 @@
           rawMissionShifts = [];
         }
 
+        const sedeOnlyTokens = getSelectedDepartmentSedeTokens(deptObj, deptFilter, rawMissionShifts);
         const fallbackCandidates = rawMissionShifts.filter(s => {
           const idArch = getShiftEmployeeId(s);
           const iso = getShiftDateIso(s);
           if (idArch === null || !iso || iso < firstIso || iso > lastIso) return false;
-          if (!doesSedeMatchDepartment(getShiftSede(s), deptTokens)) return false;
-          const rowDeptId = s.IDReparto ?? s.idreparto ?? null;
-          const rowDeptText = s.Reparto ?? s.reparto ?? s.Descrizione ?? null;
-          return !matchesSelectedDepartment(rowDeptId, rowDeptText, deptFilter, deptTokens);
+          const rowDeptIdNorm = normalizeMatchVal(s?.IDReparto ?? s?.idreparto ?? null);
+          if (rowDeptIdNorm && rowDeptIdNorm === normalizeMatchVal(deptFilter)) return false;
+          return doesSedeMatchDepartment(getShiftSede(s), sedeOnlyTokens);
         });
 
-        normalized = normalizeMissionRowsFromView(fallbackCandidates, deptFilter, deptTokens, firstIso, lastIso);
+        normalized = normalizeMissionRowsFromView(fallbackCandidates, deptFilter, sedeOnlyTokens, firstIso, lastIso);
       }
 
       const missionArchIds = Array.from(
@@ -1635,7 +1684,7 @@
         state.departmentObj = resolvedDeptObj;
         populateRepartoFilterSelect(allMonthViewRows);
 
-        const missionTokens = getDepartmentMatchTokens(resolvedDeptObj, deptFilter, allMonthViewRows);
+        const missionTokens = getSelectedDepartmentSedeTokens(resolvedDeptObj, deptFilter, allMonthViewRows);
         let missions = { missionEmployees: [], missionShifts: [] };
         if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
           const normEarly = normalizeMissionRowsFromView(allMonthViewRows, deptFilter, missionTokens, firstIso, lastIso);
@@ -2186,7 +2235,7 @@
       } else {
         els.missionsSection.classList.remove('hidden');
         const deptName = els.kpiDeptName.textContent;
-        els.missionsSubtitle.textContent = `Sede = "${deptName}" e Reparto ≠ "${deptName}" in ${monthLabel} (valore da Abb)`;
+        els.missionsSubtitle.textContent = `IDReparto ≠ "${deptFilter}" e Sede = "${deptName}" in ${monthLabel} (valore da Abb)`;
         const activeMissionShifts = state.missionShifts.filter(s => extractRawAbbFromRow(s));
         els.missionsCountBadge.textContent = `${activeMissionShifts.length} ${activeMissionShifts.length === 1 ? 'turno' : 'turni'}`;
 
@@ -2883,7 +2932,7 @@ endstream`
         pages.push(
           buildMatrixPageSpec(
             `Missioni - ${deptLabel} (${monthLabel})`,
-            `Sede = ${deptLabel} e Reparto != ${deptLabel} | Valore da Abb | Periodo: ${monthLabel} | Personale in missione: ${state.missionEmployees.length}`,
+            `IDReparto != ${deptFilter} e Sede = ${deptLabel} | Valore da Abb | Periodo: ${monthLabel} | Personale in missione: ${state.missionEmployees.length}`,
             state.missionEmployees,
             state.missionShifts,
             days,
