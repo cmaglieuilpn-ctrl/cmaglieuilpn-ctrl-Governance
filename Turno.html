@@ -918,7 +918,7 @@
       return String(str || '')
         .trim()
         .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
+        .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase();
     }
 
@@ -2144,9 +2144,9 @@
       return String(str)
         .replace(/[àèéìòùÀÈÉÌÒÙ•·—–≠≥≤“”‘’…]/g, ch => map[ch] || ch)
         .replace(/[^ -~]/g, ' ')
-        .replace(/\/g, '\\')
-        .replace(/\(/g, '\(')
-        .replace(/\)/g, '\)');
+        .replace(/\\/g, '\\\\')
+        .replace(/\(/g, '\\(')
+        .replace(/\)/g, '\\)');
     }
 
     function truncateToWidth(text, fontSize, maxWidth) {
