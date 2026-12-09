@@ -794,12 +794,6 @@
       return '';
     }
 
-    function getShiftAbb(shiftRow, strictAbbOnly = false) {
-      const rawAbb = extractRawAbbFromRow(shiftRow);
-      if (strictAbbOnly) return rawAbb;
-      return rawAbb || getShiftCode(shiftRow);
-    }
-
     function getShiftSede(shiftRow) {
       const val = shiftRow.Sede ?? shiftRow.sede ?? '';
       return val === null || val === undefined ? '' : String(val).trim();
@@ -1322,10 +1316,7 @@
       };
     }
 
-    async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
-      const viewQuery = `select=*&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
-      const viewRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', viewQuery);
-
+    function parseUnifiedRows(viewRows, deptFilter, monthStr, firstIso, lastIso) {
       const empMap = new Map();
       const shiftsList = [];
       const seenShiftKeys = new Set();
@@ -1416,48 +1407,39 @@
       const apiKey = SUPABASE_ANON_KEY.trim();
 
       hideError();
-      setLoading(true, 'Caricamento rapido dalla vista unificata...');
+      setLoading(true, 'Caricamento rapido griglie...');
       state.isDemo = false;
 
       const deptFilter = state.transmittedDept;
       const { monthStr, firstIso, lastIso } = getMonthDays(state.transmittedMonth);
 
       try {
-        try {
-          const [unified, fallbackDeptObj, turniMinutesMap] = await Promise.all([
-            loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso),
-            loadDepartmentInfo(baseUrl, apiKey, deptFilter),
-            loadConTurniMinutesMap(baseUrl, apiKey)
-          ]);
+        const viewCols = [
+          'IDDipendente', 'IDReparto', 'IDArchivio', 'DA', 'AL', 'Visibile', 'Turnazione',
+          'Reparto', 'Descrizione', 'Cognome', 'Nome', 'Matricola', 'Attività Lavorativa',
+          'Professione', 'Contratto', 'IDTurnistica', 'IDTurno', 'DataTurno',
+          'Sede', 'SedeNome', 'Ruolo', 'Ruolo1', 'Note', 'Turno', 'Abb', 'Raggruppamento', 'Minuti'
+        ].map(c => `"${c}"`).join(',');
 
-          const missingTurnazione = unified.employees.some(e => e.Turnazione === undefined || e.Turnazione === null);
-          if (missingTurnazione && unified.employees.length > 0) {
-            try {
-              let dipTurnQuery = `select=IDDipendente,IDArchivio,Turnazione&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}`;
-              if (deptFilter === 'NONE') {
-                dipTurnQuery += '&IDReparto=is.null';
-              } else if (deptFilter !== 'ALL') {
-                dipTurnQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
-              }
-              const dipTurnRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Dipendente', dipTurnQuery);
-              const byDipId = new Map();
-              const byArchId = new Map();
-              for (const d of dipTurnRows) {
-                const tVal = d.Turnazione ?? d.turnazione ?? null;
-                if (d.IDDipendente !== null && d.IDDipendente !== undefined) byDipId.set(String(d.IDDipendente), tVal);
-                if (d.IDArchivio !== null && d.IDArchivio !== undefined) byArchId.set(String(d.IDArchivio), tVal);
-              }
-              for (const emp of unified.employees) {
-                if (emp.Turnazione === undefined || emp.Turnazione === null) {
-                  const found = byDipId.get(String(emp.IDDipendente)) ?? byArchId.get(String(emp.IDArchivio)) ?? null;
-                  emp.Turnazione = found;
-                }
-              }
-            } catch (e) {}
-          }
+        let viewQuery = `select=${encodeURIComponent(viewCols)}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
+        if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
+          viewQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
+        }
 
-          const resolvedDeptObj = unified.deptObj || fallbackDeptObj;
-          const missions = await loadMissionsDataFromSupabase(
+        const [viewRows, fallbackDeptObj, turniMinutesMap] = await Promise.all([
+          fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', viewQuery),
+          loadDepartmentInfo(baseUrl, apiKey, deptFilter),
+          state.turniMinutesMap.size > 0
+            ? Promise.resolve(state.turniMinutesMap)
+            : loadConTurniMinutesMap(baseUrl, apiKey)
+        ]);
+
+        const unified = parseUnifiedRows(viewRows, deptFilter, monthStr, firstIso, lastIso);
+        const resolvedDeptObj = unified.deptObj || fallbackDeptObj;
+
+        let missions = { missionEmployees: [], missionShifts: [] };
+        if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
+          missions = await loadMissionsDataFromSupabase(
             baseUrl,
             apiKey,
             deptFilter,
@@ -1467,97 +1449,19 @@
             unified.employees,
             unified.allViewRows
           );
-
-          state.departmentObj = resolvedDeptObj;
-          state.employees = unified.employees;
-          state.shifts = unified.shifts;
-          state.missionEmployees = missions.missionEmployees;
-          state.missionShifts = missions.missionShifts;
-          state.turniMinutesMap = turniMinutesMap;
-
-          renderAllMatrices();
-          const elapsedMs = Math.round(performance.now() - t0);
-          els.loadTimingText.textContent = `Vista unificata: ${elapsedMs} ms`;
-          setConnectionStatus('connected', `Connesso (Vista) • ${unified.shifts.length} turni`);
-          return;
-        } catch (viewErr) {
-          const vCode = viewErr?.body?.code || '';
-          const isMissingView = viewErr?.status === 404 || vCode === 'PGRST205' || vCode === '42P01';
-          if (!isMissingView) throw viewErr;
         }
 
-        setLoading(true, 'Caricamento dalle tabelle...');
-
-        const deptPromise = loadDepartmentInfo(baseUrl, apiKey, deptFilter);
-
-        const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto');
-        let empQuery = `select=IDDipendente,IDReparto,IDArchivio,DA,AL,Visibile,Turnazione,CICC_Tbl_Dati_Archivio_anagrafico(${archSelect})&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&order=IDDipendente.asc`;
-        if (deptFilter === 'NONE') {
-          empQuery += '&IDReparto=is.null';
-        } else if (deptFilter !== 'ALL') {
-          empQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
-        }
-
-        const [deptObj, rawEmployees, turniMinutesMap] = await Promise.all([
-          deptPromise,
-          fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Dipendente', empQuery),
-          loadConTurniMinutesMap(baseUrl, apiKey)
-        ]);
-
-        const filteredEmployees = rawEmployees.filter(emp =>
-          isEmployeeActiveInMonth(emp, monthStr)
-        );
-
-        const allowedArchIds = new Set(
-          filteredEmployees
-            .map(e => getEmployeeShiftKey(e))
-            .filter(id => id !== null && id !== undefined)
-            .map(id => String(id))
-        );
-
-        let filteredShifts = [];
-        if (allowedArchIds.size > 0) {
-          const archIdList = Array.from(allowedArchIds)
-            .map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
-
-          const nextMonthDate = new Date(`${lastIso}T00:00:00Z`);
-          nextMonthDate.setUTCDate(nextMonthDate.getUTCDate() + 1);
-          const nextIso = nextMonthDate.toISOString().slice(0, 10);
-
-          let shiftQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
-          if (archIdList.length > 0 && archIdList.length <= 200) {
-            shiftQuery += `&IDArchivio=in.(${archIdList.join(',')})`;
-          }
-
-          const rawShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', shiftQuery);
-          filteredShifts = rawShifts.filter(s => {
-            const idArch = getShiftEmployeeId(s);
-            const iso = getShiftDateIso(s);
-            return idArch !== null && allowedArchIds.has(String(idArch)) && iso && iso >= firstIso && iso <= lastIso;
-          });
-        }
-
-        const missions = await loadMissionsDataFromSupabase(
-          baseUrl,
-          apiKey,
-          deptFilter,
-          deptObj,
-          firstIso,
-          lastIso,
-          filteredEmployees
-        );
-
-        state.departmentObj = deptObj;
-        state.employees = filteredEmployees;
-        state.shifts = filteredShifts;
+        state.departmentObj = resolvedDeptObj;
+        state.employees = unified.employees;
+        state.shifts = unified.shifts;
         state.missionEmployees = missions.missionEmployees;
         state.missionShifts = missions.missionShifts;
         state.turniMinutesMap = turniMinutesMap;
 
         renderAllMatrices();
         const elapsedMs = Math.round(performance.now() - t0);
-        els.loadTimingText.textContent = `Caricato in ${elapsedMs} ms`;
-        setConnectionStatus('connected', `Connesso • ${filteredShifts.length} turni`);
+        els.loadTimingText.textContent = `Vista unificata: ${elapsedMs} ms`;
+        setConnectionStatus('connected', `Connesso (Vista) • ${unified.shifts.length} turni`);
       } catch (err) {
         setLoading(false);
         setConnectionStatus('error', 'Errore connessione');
