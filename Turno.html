@@ -444,9 +444,9 @@
       currentUser: null,
       isDemo: false,
       inheritedFromUrlOrStorage: false,
-      transmittedDept: 'ALL', // 'ALL' | 'NONE' | idReparto
-      transmittedMonth: '',   // 'YYYY-MM'
-      visibileFilter: 'ALL', // 'ALL' | '-1' | 'NOT_-1'
+      transmittedDept: 'ALL',
+      transmittedMonth: '',
+      visibileFilter: 'ALL',
       departmentObj: null,
       employees: [],
       shifts: [],
@@ -765,9 +765,26 @@
       return val === null || val === undefined ? '' : String(val).trim();
     }
 
+    function extractRawAbbFromRow(row) {
+      if (!row || typeof row !== 'object') return '';
+      const direct = row.Abb ?? row.abb ?? row.ABB ?? row.Abbreviazione ?? row.abbreviazione ?? row.SiglaTurno ?? row.siglaturno ?? null;
+      if (direct !== null && direct !== undefined && String(direct).trim() !== '') {
+        return String(direct).trim();
+      }
+      for (const [k, v] of Object.entries(row)) {
+        if (v === null || v === undefined) continue;
+        const normK = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (normK === 'abb' || normK === 'abbreviazione' || normK === 'turnoabb') {
+          const s = String(v).trim();
+          if (s) return s;
+        }
+      }
+      return '';
+    }
+
     function getShiftAbb(shiftRow) {
-      const val = shiftRow.Abb ?? shiftRow.abb ?? '';
-      return val === null || val === undefined ? '' : String(val).trim();
+      const clean = extractRawAbbFromRow(shiftRow);
+      return clean || getShiftCode(shiftRow);
     }
 
     function getShiftSede(shiftRow) {
@@ -897,15 +914,11 @@
       return isSecondary ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700';
     }
 
-    // =========================================================================
-    // AUTENTICAZIONE
-    // =========================================================================
-
     function normalizeAccountPart(str) {
       return String(str || '')
         .trim()
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[̀-ͯ]/g, '')
         .toLowerCase();
     }
 
@@ -990,10 +1003,6 @@
       els.loginModal.classList.add('hidden');
       els.loginErrorBox.classList.add('hidden');
     }
-
-    // =========================================================================
-    // CARICAMENTO OTTIMIZZATO DEI SOLI DATI TRASMESSI + MISSIONI
-    // =========================================================================
 
     async function fetchPaginated(baseUrl, apiKey, tableName, queryParams) {
       const pageSize = 1000;
@@ -1261,6 +1270,8 @@
         if (rawDate) {
           const iso = String(rawDate).trim().slice(0, 10);
           if (iso >= firstIso && iso <= lastIso && archId !== null && archId !== undefined) {
+            const rawTurno = String(r.Turno ?? r.turno ?? '').trim();
+            const rawAbb = extractRawAbbFromRow(r) || rawTurno;
             shiftsList.push({
               ID: r.IDTurnistica ?? r.ID ?? null,
               IDTurno: r.IDTurno ?? r.idturno ?? r.IDTURNO ?? null,
@@ -1268,8 +1279,8 @@
               IDArchivio: archId,
               Data: iso,
               Sede: r.Sede ?? r.sede ?? '',
-              Turno: r.Turno ?? '',
-              Abb: r.Abb ?? r.abb ?? '',
+              Turno: rawTurno,
+              Abb: rawAbb,
               Raggruppamento: r.Raggruppamento ?? r.raggruppamento ?? '',
               Ruolo: r.Ruolo ?? '',
               Ruolo1: r.Ruolo1 ?? '',
@@ -1573,10 +1584,6 @@
       setConnectionStatus('demo', 'Modalità Demo attiva');
     }
 
-    // =========================================================================
-    // RENDERING MATRICI MENSILI (PRINCIPALE + MISSIONI)
-    // =========================================================================
-
     function getEmployeeTurnazione(empRow) {
       const val = empRow?.Turnazione ?? empRow?.turnazione ?? null;
       if (val === null || val === undefined || String(val).trim() === '') return null;
@@ -1690,11 +1697,11 @@
           const abb = shiftRow ? getShiftAbb(shiftRow) : '';
           const raggruppamento = shiftRow ? getShiftRaggruppamento(shiftRow) : '';
           const isRaggruppamentoA = raggruppamento.toUpperCase() === 'A';
-          const displayGridVal = preferAbbOverTurno ? (abb || '') : (abb || code);
+          const displayGridVal = abb || code;
           const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
           const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
-          const hasShiftVal = preferAbbOverTurno ? Boolean(abb) : Boolean(code || abb);
+          const hasShiftVal = Boolean(abb || code);
           if (hasShiftVal) {
             rowShiftTotal++;
             if (includeHoursCol) {
@@ -1790,12 +1797,7 @@
       return { sortedEmployees, theadHtml, tbodyHtml };
     }
 
-    // =========================================================================
-    // CALCOLO ORE DOVUTE MENSILI (SANITARI: 36H SETTIMANALI + FESTIVITÀ NAZIONALI)
-    // =========================================================================
-
     const WEEKLY_HOURS_SANITARY = 36;
-    const DAILY_MINUTES_SANITARY = (WEEKLY_HOURS_SANITARY * 60) / 6;
 
     function getEasterSunday(year) {
       const a = year % 19;
@@ -1840,7 +1842,7 @@
 
       const easterMonday = new Date(easter.getTime() + 24 * 60 * 60 * 1000);
       const easterMondayIso = easterMonday.toISOString().slice(0, 10);
-      holidays.set(easterMondayIso, 'Lunedì dell\'Angelo (Pasquetta)');
+      holidays.set(easterMondayIso, 'Lunedì dell'Angelo (Pasquetta)');
 
       return holidays;
     }
@@ -1971,10 +1973,6 @@
         }
       }
     }
-
-    // =========================================================================
-    // MODIFICA E SALVATAGGIO CELLA TURNO
-    // =========================================================================
 
     function openShiftCellModal(idDipendente, isoDate, archIdFromBtn = '', sourceTable = 'main') {
       const empPool = sourceTable === 'missions' ? state.missionEmployees : state.employees;
@@ -2135,25 +2133,20 @@
       renderAllMatrices();
     }
 
-
-    // =========================================================================
-    // ESPORTAZIONE PDF ORIZZONTALE (TUTTE LE COLONNE IN UNA PAGINA)
-    // =========================================================================
-
     function sanitizePdfText(str) {
       if (str === null || str === undefined) return '';
       const map = {
-        'à': 'a\'', 'è': 'e\'', 'é': 'e\'', 'ì': 'i\'', 'ò': 'o\'', 'ù': 'u\'',
-        'À': 'A\'', 'È': 'E\'', 'É': 'E\'', 'Ì': 'I\'', 'Ò': 'O\'', 'Ù': 'U\'',
+        'à': 'a'', 'è': 'e'', 'é': 'e'', 'ì': 'i'', 'ò': 'o'', 'ù': 'u'',
+        'À': 'A'', 'È': 'E'', 'É': 'E'', 'Ì': 'I'', 'Ò': 'O'', 'Ù': 'U'',
         '•': '-', '·': '-', '—': '-', '–': '-', '≠': '!=', '≥': '>=', '≤': '<=',
         '“': '"', '”': '"', '‘': "'", '’': "'", '…': '...'
       };
       return String(str)
         .replace(/[àèéìòùÀÈÉÌÒÙ•·—–≠≥≤“”‘’…]/g, ch => map[ch] || ch)
-        .replace(/[^\x20-\x7E]/g, ' ')
-        .replace(/\\/g, '\\\\')
-        .replace(/\(/g, '\\(')
-        .replace(/\)/g, '\\)');
+        .replace(/[^ -~]/g, ' ')
+        .replace(/\/g, '\\')
+        .replace(/\(/g, '\(')
+        .replace(/\)/g, '\)');
     }
 
     function truncateToWidth(text, fontSize, maxWidth) {
@@ -2166,7 +2159,6 @@
     }
 
     function buildLandscapeSinglePagePdfBytes(pagesSpec) {
-      // A4 Landscape in points: 841.89 x 595.28
       const pageW = 841.89;
       const pageH = 595.28;
       const marginX = 18;
@@ -2176,10 +2168,6 @@
       const availH = pageH - marginTop - marginBottom;
 
       const objects = [];
-      // Obj 1: Catalog
-      // Obj 2: Pages
-      // Obj 3: Helvetica
-      // Obj 4: Helvetica-Bold
       const pageObjIds = [];
 
       for (const page of pagesSpec) {
@@ -2192,14 +2180,12 @@
         const tableAreaH = Math.max(80, availH - headerH - gapAfterHeader - legendH - gapBeforeLegend);
         const tableTopY = pageH - marginTop - headerH - gapAfterHeader;
 
-        // Header block
         ops.push('0.06 0.09 0.16 rg');
         ops.push(`BT /F2 11 Tf ${marginX.toFixed(2)} ${(pageH - marginTop - 10).toFixed(2)} Td (${sanitizePdfText(page.title)}) Tj ET`);
 
         ops.push('0.39 0.45 0.55 rg');
         ops.push(`BT /F1 7.5 Tf ${marginX.toFixed(2)} ${(pageH - marginTop - 21).toFixed(2)} Td (${sanitizePdfText(page.subtitle)}) Tj ET`);
 
-        // Divider line
         ops.push('0.80 0.84 0.89 RG 0.6 w');
         ops.push(`${marginX.toFixed(2)} ${(pageH - marginTop - 27).toFixed(2)} m ${(pageW - marginX).toFixed(2)} ${(pageH - marginTop - 27).toFixed(2)} l S`);
 
@@ -2211,7 +2197,6 @@
           const colWidths = cols.map(c => (availW * (c.weight || 1)) / totalWeight);
 
           const numDataRows = rows.length;
-          // Header takes ~1.4x row height so all rows + header fit comfortably in tableAreaH
           const unitRows = 1.45 + numDataRows;
           const rowH = Math.max(8.5, Math.min(20, tableAreaH / unitRows));
           const headerRowH = rowH * 1.45;
@@ -2223,7 +2208,6 @@
           const fontSize = Math.max(5.5, Math.min(8.2, effRowH * 0.56));
           const smallFontSize = Math.max(4.8, fontSize * 0.82);
 
-          // Draw Header Cells
           let curX = marginX;
           for (let cIdx = 0; cIdx < cols.length; cIdx++) {
             const col = cols[cIdx];
@@ -2260,7 +2244,6 @@
             curX += w;
           }
 
-          // Draw Data Rows
           for (let rIdx = 0; rIdx < rows.length; rIdx++) {
             const row = rows[rIdx];
             const yTop = tableTopY - effHeaderH - rIdx * effRowH;
@@ -2364,14 +2347,18 @@
           }
         }
 
-        const streamContent = ops.join('\n');
+        const streamContent = ops.join('
+');
         const contentObjId = 5 + pageObjIds.length * 2;
         const pageObjId = contentObjId + 1;
         pageObjIds.push(pageObjId);
 
         objects.push({
           id: contentObjId,
-          body: `<< /Length ${streamContent.length} >>\nstream\n${streamContent}\nendstream`
+          body: `<< /Length ${streamContent.length} >>
+stream
+${streamContent}
+endstream`
         });
 
         objects.push({
@@ -2388,24 +2375,36 @@
         ...objects
       ].sort((a, b) => a.id - b.id);
 
-      let pdf = '%PDF-1.4\n';
+      let pdf = '%PDF-1.4
+';
       const offsets = [0];
 
       for (const obj of allObjs) {
         offsets[obj.id] = pdf.length;
-        pdf += `${obj.id} 0 obj\n${obj.body}\nendobj\n`;
+        pdf += `${obj.id} 0 obj
+${obj.body}
+endobj
+`;
       }
 
       const xrefStart = pdf.length;
       const maxId = allObjs[allObjs.length - 1].id;
-      pdf += `xref\n0 ${maxId + 1}\n`;
-      pdf += '0000000000 65535 f \n';
+      pdf += `xref
+0 ${maxId + 1}
+`;
+      pdf += '0000000000 65535 f 
+';
       for (let i = 1; i <= maxId; i++) {
         const off = offsets[i] || 0;
-        pdf += `${String(off).padStart(10, '0')} 00000 n \n`;
+        pdf += `${String(off).padStart(10, '0')} 00000 n 
+`;
       }
 
-      pdf += `trailer\n<< /Size ${maxId + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+      pdf += `trailer
+<< /Size ${maxId + 1} /Root 1 0 R >>
+startxref
+${xrefStart}
+%%EOF`;
 
       const bytes = new Uint8Array(pdf.length);
       for (let i = 0; i < pdf.length; i++) {
@@ -2693,10 +2692,6 @@
 
       showToast(`PDF esportato: ${filename}`);
     }
-
-    // =========================================================================
-    // EVENT LISTENERS & AVVIO
-    // =========================================================================
 
     els.openLoginBtn.addEventListener('click', openLoginModal);
     els.gateLoginBtn.addEventListener('click', openLoginModal);
