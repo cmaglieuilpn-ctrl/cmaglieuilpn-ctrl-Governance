@@ -943,7 +943,7 @@
       return String(str || '')
         .trim()
         .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
+        .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase();
     }
 
@@ -1914,7 +1914,7 @@
 
       const easterMonday = new Date(easter.getTime() + 24 * 60 * 60 * 1000);
       const easterMondayIso = easterMonday.toISOString().slice(0, 10);
-      holidays.set(easterMondayIso, 'Lunedì dell'Angelo (Pasquetta)');
+      holidays.set(easterMondayIso, 'Lunedì dell\'Angelo (Pasquetta)');
 
       return holidays;
     }
@@ -2216,9 +2216,9 @@
       return String(str)
         .replace(/[àèéìòùÀÈÉÌÒÙ•·—–≠≥≤“”‘’…]/g, ch => map[ch] || ch)
         .replace(/[^ -~]/g, ' ')
-        .replace(/\/g, '\\')
-        .replace(/\(/g, '\(')
-        .replace(/\)/g, '\)');
+        .replace(/\\/g, '\\\\')
+        .replace(/\(/g, '\\(')
+        .replace(/\)/g, '\\)');
     }
 
     function truncateToWidth(text, fontSize, maxWidth) {
@@ -2419,8 +2419,7 @@
           }
         }
 
-        const streamContent = ops.join('
-');
+        const streamContent = ops.join('\n');
         const contentObjId = 5 + pageObjIds.length * 2;
         const pageObjId = contentObjId + 1;
         pageObjIds.push(pageObjId);
@@ -2447,36 +2446,24 @@ endstream`
         ...objects
       ].sort((a, b) => a.id - b.id);
 
-      let pdf = '%PDF-1.4
-';
+      let pdf = '%PDF-1.4\n';
       const offsets = [0];
 
       for (const obj of allObjs) {
         offsets[obj.id] = pdf.length;
-        pdf += `${obj.id} 0 obj
-${obj.body}
-endobj
-`;
+        pdf += `${obj.id} 0 obj\n${obj.body}\nendobj\n`;
       }
 
       const xrefStart = pdf.length;
       const maxId = allObjs[allObjs.length - 1].id;
-      pdf += `xref
-0 ${maxId + 1}
-`;
-      pdf += '0000000000 65535 f 
-';
+      pdf += `xref\n0 ${maxId + 1}\n`;
+      pdf += '0000000000 65535 f \n';
       for (let i = 1; i <= maxId; i++) {
         const off = offsets[i] || 0;
-        pdf += `${String(off).padStart(10, '0')} 00000 n 
-`;
+        pdf += `${String(off).padStart(10, '0')} 00000 n \n`;
       }
 
-      pdf += `trailer
-<< /Size ${maxId + 1} /Root 1 0 R >>
-startxref
-${xrefStart}
-%%EOF`;
+      pdf += `trailer\n<< /Size ${maxId + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
 
       const bytes = new Uint8Array(pdf.length);
       for (let i = 0; i < pdf.length; i++) {
