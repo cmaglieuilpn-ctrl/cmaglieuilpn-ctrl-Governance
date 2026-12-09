@@ -219,8 +219,8 @@
               class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
             >
               <option value="ALL">Tutti</option>
-              <option value="1">Visibile (Sì / 1)</option>
-              <option value="-1">Non visibile (No / 0)</option>
+              <option value="-1">Visibile (-1)</option>
+              <option value="NOT_-1">Non visibile (≠ -1)</option>
             </select>
           </div>
           <div id="loadTimingText" class="text-slate-400 font-mono"></div>
@@ -439,7 +439,7 @@
       inheritedFromUrlOrStorage: false,
       transmittedDept: 'ALL', // 'ALL' | 'NONE' | idReparto
       transmittedMonth: '',   // 'YYYY-MM'
-      visibileFilter: 'ALL', // 'ALL' | '1' | '0'
+      visibileFilter: 'ALL', // 'ALL' | '-1' | 'NOT_-1'
       departmentObj: null,
       employees: [],
       shifts: [],
@@ -824,21 +824,23 @@
       return { year, monthIndex, monthStr: valid, days, firstIso, lastIso };
     }
 
-    function isVisibileFlagTrue(val) {
-      if (val === undefined || val === null) return true;
-      if (typeof val === 'boolean') return val;
-      if (typeof val === 'number') return val !== 0;
-      const s = String(val).trim().toLowerCase();
-      if (s === '' || s === 'null' || s === 'undefined') return true;
-      return ['1', 'true', 'yes', 'si', 'sì', '-1'].includes(s);
+    function isVisibileMinusOne(val) {
+      if (val === undefined || val === null) return false;
+      if (typeof val === 'number') return val === -1;
+      const s = String(val).trim().replace(',', '.');
+      if (s === '' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return false;
+      if (s === '-1') return true;
+      const num = Number(s);
+      return Number.isFinite(num) && num === -1;
     }
 
     function matchesVisibileFilter(empRow, filterMode = state.visibileFilter) {
       const mode = String(filterMode || 'ALL').toUpperCase();
       if (mode === 'ALL') return true;
-      const isVis = isVisibileFlagTrue(empRow?.Visibile ?? empRow?.visibile);
-      if (mode === '1') return isVis;
-      if (mode === '0') return !isVis;
+      const rawVis = empRow?.Visibile ?? empRow?.visibile;
+      const isVis = isVisibileMinusOne(rawVis);
+      if (mode === '-1' || mode === 'VISIBILE') return isVis;
+      if (mode === 'NOT_-1' || mode === 'NON_VISIBILE' || mode === '0') return !isVis;
       return true;
     }
 
@@ -1941,7 +1943,7 @@
       els.kpiDueHours.title = `Base ${WEEKLY_HOURS_SANITARY}h/sett • ${dueHoursInfo.workingWeekdays} gg lavorativi • Festività nel mese: ${holidayNamesText}`;
       els.kpiDueHoursSub.textContent = `${dueHoursInfo.holidaysInMonth.length} festività • ${dueHoursInfo.workingWeekdays} gg lav.`;
 
-      const visLabel = state.visibileFilter === '1' ? 'Solo Visibili' : (state.visibileFilter === '0' ? 'Solo Non visibili' : 'Tutti');
+      const visLabel = state.visibileFilter === '-1' ? 'Solo Visibili (-1)' : (state.visibileFilter === 'NOT_-1' ? 'Solo Non visibili (≠ -1)' : 'Tutti');
       els.transmittedSummary.textContent = `Perimetro trasmesso • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Visibile: ${visLabel}`;
 
       if (mainBuilt.sortedEmployees.length === 0) {
