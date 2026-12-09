@@ -2537,7 +2537,7 @@ endstream`
           const abb = shiftRow ? getShiftAbb(shiftRow) : '';
           const raggruppamento = shiftRow ? getShiftRaggruppamento(shiftRow) : '';
           const isRagA = raggruppamento.toUpperCase() === 'A';
-          const displayVal = abb || code;
+          const displayVal = isRagA ? 'A' : (abb || code);
           const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
           const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
