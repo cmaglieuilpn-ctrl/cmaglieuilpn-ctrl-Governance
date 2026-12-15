@@ -47,6 +47,34 @@
     .matrix-scroll::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+      body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      header button,
+      header a,
+      #visibileFilterSelect,
+      label[for="visibileFilterSelect"],
+      #toast,
+      #loginModal,
+      #shiftCellModal {
+        display: none !important;
+      }
+      #matrixWrapper,
+      #missionsMatrixWrapper {
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      table {
+        font-size: 9px !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
@@ -987,7 +1015,6 @@
 
         els.userBadge.classList.add('hidden');
         els.openLoginBtn.classList.remove('hidden');
-        els.logoutBtn.classList.remove('hidden');
         els.logoutBtn.classList.add('hidden');
         els.dashboardContent.classList.add('hidden');
         els.loginGateCard.classList.remove('hidden');
@@ -1757,6 +1784,12 @@
         if (turniMinutesMap.has(compactId)) return turniMinutesMap.get(compactId);
       }
 
+      const abbVal = getShiftAbb(shiftRow);
+      if (abbVal) {
+        const normAbb = abbVal.toUpperCase();
+        if (turniMinutesMap.has(normAbb)) return turniMinutesMap.get(normAbb);
+      }
+
       return 0;
     }
 
@@ -1782,22 +1815,20 @@
         if (
           /\b5\s*(gg|giorni|d|days|su\s*5)\b/.test(s) ||
           /settimana\s*corta/.test(s) ||
-          /5\s*gg\/.test(s) ||
+          /5\s*gg\//.test(s) ||
           /5gg/.test(s)
         ) {
           return 5;
         }
         if (
           /\b6\s*(gg|giorni|d|days|su\s*6)\b/.test(s) ||
-          /6\s*gg\/.test(s) ||
+          /6\s*gg\//.test(s) ||
           /6gg/.test(s)
         ) {
           return 6;
         }
       }
 
-      // Fallback euristico dai turni nel mese: se ci sono presenze/turni lavorativi di sabato
-      // con codice turno non di riposo/ferie, tende a 6 giorni; altrimenti 5 giorni.
       const shiftKey = getEmployeeShiftKey(empRow) ?? empRow?.IDDipendente;
       const dayIsoMap = new Map(days.map(d => [d.iso, d]));
       let satWorkedCount = 0;
@@ -1938,7 +1969,6 @@
         const diffFormatted = formatMinutesToHoursAndMinutes(diffMinutes);
         const dueFormatted = formatMinutesToHoursAndMinutes(empDueMinutes);
 
-        // Rimodulazione cromatica della riga per chi e' sotto il debito orario su profilo 5 gg o 6 gg
         const rowCls = isUnderDue
           ? (workCycleDays === 5
               ? 'bg-rose-100/80 hover:bg-rose-100 border-l-4 border-l-rose-600 transition'
@@ -2383,7 +2413,171 @@
       } catch (e) {}
     }
 
+    function bindUiEvents() {
+      // Login / Logout
+      els.openLoginBtn?.addEventListener('click', openLoginModal);
+      els.gateLoginBtn?.addEventListener('click', openLoginModal);
+      els.closeLoginModalBtn?.addEventListener('click', closeLoginModal);
+      els.cancelLoginBtn?.addEventListener('click', closeLoginModal);
+
+      els.loginModal?.addEventListener('click', (e) => {
+        if (e.target === els.loginModal) closeLoginModal();
+      });
+
+      els.loginForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        els.loginErrorBox.classList.add('hidden');
+        const account = els.loginAccountInput.value.trim();
+        const password = els.loginPasswordInput.value;
+
+        els.submitLoginBtn.disabled = true;
+        els.submitLoginBtn.textContent = 'Verifica...';
+
+        try {
+          const user = await verifyLoginViaRpc(account, password);
+          if (!user) {
+            els.loginErrorBox.textContent = 'Credenziali non valide.';
+            els.loginErrorBox.classList.remove('hidden');
+            return;
+          }
+
+          closeLoginModal();
+          setLoggedUser(user);
+          if (state.isDemo) {
+            loadDemoTransmittedData();
+          } else {
+            await loadTransmittedDataFromSupabase(true);
+          }
+        } catch (err) {
+          els.loginErrorBox.textContent = err?.message || 'Errore durante la verifica delle credenziali.';
+          els.loginErrorBox.classList.remove('hidden');
+        } finally {
+          els.submitLoginBtn.disabled = false;
+          els.submitLoginBtn.textContent = 'Accedi';
+        }
+      });
+
+      els.logoutBtn?.addEventListener('click', () => {
+        state.employees = [];
+        state.shifts = [];
+        state.missionEmployees = [];
+        state.missionShifts = [];
+        state.dataCache.clear();
+        hideError();
+        setLoggedUser(null);
+        setConnectionStatus('idle', 'Disconnesso');
+        showToast('Disconnessione effettuata');
+      });
+
+      // Aggiorna & Esporta
+      els.refreshDataBtn?.addEventListener('click', async () => {
+        if (!state.currentUser) {
+          openLoginModal();
+          return;
+        }
+        if (state.isDemo) {
+          loadDemoTransmittedData();
+        } else {
+          await loadTransmittedDataFromSupabase(true);
+        }
+        showToast('Dati aggiornati');
+      });
+
+      els.exportPdfBtn?.addEventListener('click', () => {
+        window.print();
+      });
+
+      // Filtro Visibile
+      els.visibileFilterSelect?.addEventListener('change', (e) => {
+        state.visibileFilter = e.target.value;
+        renderAllMatrices();
+      });
+
+      // Copia SQL Hint
+      els.copySqlBtn?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(els.sqlHintCode.textContent);
+          showToast('Query SQL copiata negli appunti');
+        } catch (e) {
+          showToast('Impossibile copiare automaticamente');
+        }
+      });
+
+      // Click sulle celle della griglia principale
+      els.matrixTbody?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-iso-date]');
+        if (!btn) return;
+        openShiftCellModal(
+          btn.dataset.empId,
+          btn.dataset.isoDate,
+          btn.dataset.archId || '',
+          'main'
+        );
+      });
+
+      // Click sulle celle della griglia missioni
+      els.missionsTbody?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-iso-date]');
+        if (!btn) return;
+        openShiftCellModal(
+          btn.dataset.empId,
+          btn.dataset.isoDate,
+          btn.dataset.archId || '',
+          'missions'
+        );
+      });
+
+      // Modale modifica cella turno
+      els.closeCellModalBtn?.addEventListener('click', closeShiftCellModal);
+      els.cancelCellModalBtn?.addEventListener('click', closeShiftCellModal);
+      els.shiftCellModal?.addEventListener('click', (e) => {
+        if (e.target === els.shiftCellModal) closeShiftCellModal();
+      });
+
+      els.shiftCellForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        els.saveCellShiftBtn.disabled = true;
+        els.saveCellShiftBtn.textContent = 'Salvataggio...';
+        try {
+          await persistShiftCell(
+            els.cellShiftCodeInput.value,
+            els.cellShiftRuoloInput.value,
+            els.cellShiftRuolo1Input.value,
+            els.cellShiftNoteInput.value
+          );
+          closeShiftCellModal();
+        } catch (err) {
+          showError('Errore salvataggio turno', err?.message || 'Impossibile salvare la modifica.');
+        } finally {
+          els.saveCellShiftBtn.disabled = false;
+          els.saveCellShiftBtn.textContent = 'Salva';
+        }
+      });
+
+      els.clearCellShiftBtn?.addEventListener('click', async () => {
+        els.clearCellShiftBtn.disabled = true;
+        try {
+          await persistShiftCell('', '', '', '');
+          closeShiftCellModal();
+        } catch (err) {
+          showError('Errore rimozione turno', err?.message || 'Impossibile svuotare la cella.');
+        } finally {
+          els.clearCellShiftBtn.disabled = false;
+        }
+      });
+
+      // Chiusura modali con tasto ESC
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!els.shiftCellModal.classList.contains('hidden')) closeShiftCellModal();
+          if (!els.loginModal.classList.contains('hidden')) closeLoginModal();
+        }
+      });
+    }
+
     window.addEventListener('DOMContentLoaded', async () => {
+      bindUiEvents();
+
       const { inheritedUser, inheritedDemo, inheritedDept, inheritedMonth } = readInheritedContext();
       sanitizeSensitiveUrlParams();
 
