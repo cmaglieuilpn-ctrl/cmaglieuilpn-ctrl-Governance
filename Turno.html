@@ -1972,7 +1972,8 @@
       const dailyMinutes6d = (weeklyHours * 60) / 6;
       const dailyMinutes5d = (weeklyHours * 60) / 5;
 
-      let workingWeekdays = 0;
+      let workingDays6d = 0;
+      let workingDays5d = 0;
       let holidaysInMonth = [];
 
       for (const d of days) {
@@ -1981,12 +1982,15 @@
           holidaysInMonth.push({ iso: d.iso, day: d.day, weekday: d.weekday, name: holidayName });
         }
         if (!d.isSunday && !holidayName) {
-          workingWeekdays++;
+          workingDays6d++;
+        }
+        if (!d.isWeekend && !holidayName) {
+          workingDays5d++;
         }
       }
 
-      const totalMinutes6d = Math.round(workingWeekdays * dailyMinutes6d);
-      const totalMinutes5d = Math.round(workingWeekdays * dailyMinutes5d);
+      const totalMinutes6d = Math.round(workingDays6d * dailyMinutes6d);
+      const totalMinutes5d = Math.round(workingDays5d * dailyMinutes5d);
 
       return {
         totalMinutes: totalMinutes6d,
@@ -1995,7 +1999,9 @@
         formatted: formatMinutesToHoursAndMinutes(totalMinutes6d),
         formatted6d: formatMinutesToHoursAndMinutes(totalMinutes6d),
         formatted5d: formatMinutesToHoursAndMinutes(totalMinutes5d),
-        workingWeekdays,
+        workingWeekdays: workingDays6d,
+        workingDays6d,
+        workingDays5d,
         holidaysInMonth,
         weeklyHours
       };
@@ -2056,14 +2062,14 @@
       els.kpiShiftsSub.textContent = `Turni valorizzati in ${monthLabel}`;
       els.kpiDueHours.innerHTML = `
         <div class="text-sm sm:text-base font-bold text-amber-700 leading-snug">
-          6 gg: ${escapeHtml(dueHoursInfo.formatted6d)}
+          6 gg (${dueHoursInfo.workingDays6d}): ${escapeHtml(dueHoursInfo.formatted6d)}
         </div>
         <div class="text-sm sm:text-base font-bold text-indigo-700 leading-snug">
-          5 gg: ${escapeHtml(dueHoursInfo.formatted5d)}
+          5 gg (${dueHoursInfo.workingDays5d}): ${escapeHtml(dueHoursInfo.formatted5d)}
         </div>
       `;
-      els.kpiDueHours.title = `Base ${WEEKLY_HOURS_SANITARY}h/sett • ${dueHoursInfo.workingWeekdays} gg lavorativi • Settimana 6 gg: ${dueHoursInfo.formatted6d} • Settimana 5 gg: ${dueHoursInfo.formatted5d} • Festivita: ${holidayNamesText}`;
-      els.kpiDueHoursSub.textContent = `${dueHoursInfo.workingWeekdays} gg lav. • ${dueHoursInfo.holidaysInMonth.length} festivita`;
+      els.kpiDueHours.title = `Base ${WEEKLY_HOURS_SANITARY}h/sett • Settimana 6 gg (${dueHoursInfo.workingDays6d} gg lav.): ${dueHoursInfo.formatted6d} • Settimana 5 gg (${dueHoursInfo.workingDays5d} gg lav.): ${dueHoursInfo.formatted5d} • Festivita: ${holidayNamesText}`;
+      els.kpiDueHoursSub.textContent = `${dueHoursInfo.holidaysInMonth.length} festivita nel mese`;
 
       const visLabel = state.visibileFilter === '-1' ? 'Solo Visibili (-1)' : (state.visibileFilter === 'NOT_-1' ? 'Solo Non visibili (≠ -1)' : 'Tutti');
       els.transmittedSummary.textContent = `Perimetro trasmesso • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Visibile: ${visLabel}`;
@@ -2767,7 +2773,7 @@ endstream`
       const pages = [
         buildMatrixPageSpec(
           `Turnistica Personale - ${deptLabel} (${monthLabel})`,
-          `Periodo: ${monthLabel} | Visibile: ${visLabel} | Ore dovute (6 gg): ${dueHoursInfo.formatted6d} | Ore dovute (5 gg): ${dueHoursInfo.formatted5d} (${WEEKLY_HOURS_SANITARY}h/sett) | Dipendenti: ${visibleFilteredEmployees.length}`,
+          `Periodo: ${monthLabel} | Visibile: ${visLabel} | Ore dovute 6 gg (${dueHoursInfo.workingDays6d}): ${dueHoursInfo.formatted6d} | Ore dovute 5 gg (${dueHoursInfo.workingDays5d}): ${dueHoursInfo.formatted5d} (${WEEKLY_HOURS_SANITARY}h/sett) | Dipendenti: ${visibleFilteredEmployees.length}`,
           visibleFilteredEmployees,
           state.shifts,
           days,
