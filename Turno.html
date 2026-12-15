@@ -203,7 +203,7 @@
           <div>
             <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Ore Dovute</p>
             <p id="kpiDueHours" class="text-lg sm:text-xl font-bold text-amber-700 mt-1">—</p>
-            <p id="kpiDueHoursSub" class="text-xs text-slate-500 mt-0.5">36h/sett • Festività incluse</p>
+            <p id="kpiDueHoursSub" class="text-xs text-slate-500 mt-0.5">36h/sett • Festivita incluse</p>
           </div>
           <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -2049,13 +2049,13 @@
       els.kpiEmployeesSub.textContent = `Nel perimetro trasmesso`;
       const holidayNamesText = dueHoursInfo.holidaysInMonth.length > 0
         ? dueHoursInfo.holidaysInMonth.map(h => `${h.day} ${h.weekday} (${h.name})`).join(', ')
-        : 'nessuna festività infrasettimanale';
+        : 'nessuna festivita infrasettimanale';
 
       els.kpiShiftsCount.textContent = assignedShiftsCount;
       els.kpiShiftsSub.textContent = `Turni valorizzati in ${monthLabel}`;
       els.kpiDueHours.textContent = dueHoursInfo.formatted;
-      els.kpiDueHours.title = `Base ${WEEKLY_HOURS_SANITARY}h/sett • ${dueHoursInfo.workingWeekdays} gg lavorativi • Festività nel mese: ${holidayNamesText}`;
-      els.kpiDueHoursSub.textContent = `${dueHoursInfo.holidaysInMonth.length} festività • ${dueHoursInfo.workingWeekdays} gg lav.`;
+      els.kpiDueHours.title = `Base ${WEEKLY_HOURS_SANITARY}h/sett • ${dueHoursInfo.workingWeekdays} gg lavorativi • Festivita nel mese: ${holidayNamesText}`;
+      els.kpiDueHoursSub.textContent = `${dueHoursInfo.holidaysInMonth.length} festivita • ${dueHoursInfo.workingWeekdays} gg lav.`;
 
       const visLabel = state.visibileFilter === '-1' ? 'Solo Visibili (-1)' : (state.visibileFilter === 'NOT_-1' ? 'Solo Non visibili (≠ -1)' : 'Tutti');
       els.transmittedSummary.textContent = `Perimetro trasmesso • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Visibile: ${visLabel}`;
