@@ -1760,7 +1760,63 @@
       return 0;
     }
 
-    function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false, includeHoursCol = false, dueMinutes = 0, preferAbbOverTurno = false) {
+    function getEmployeeWorkCycleDays(empRow, shiftsList = [], days = []) {
+      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || {};
+      const candidateFields = [
+        empRow?.GiorniSettimana, empRow?.giorni_settimana, empRow?.GiorniSett,
+        empRow?.CicloGiorni, empRow?.TipoOrario, empRow?.OrarioTipo,
+        empRow?.SettimanaCorta, empRow?.Su5Giorni, empRow?.Su6Giorni,
+        arch?.GiorniSettimana, arch?.giorni_settimana, arch?.GiorniSett,
+        arch?.CicloGiorni, arch?.TipoOrario, arch?.OrarioTipo,
+        arch?.Contratto, arch?.['Attività Lavorativa'], arch?.ProfiloOrario, arch?.Note
+      ];
+
+      for (const raw of candidateFields) {
+        if (raw === null || raw === undefined) continue;
+        if (typeof raw === 'number') {
+          if (raw === 5) return 5;
+          if (raw === 6) return 6;
+        }
+        const s = String(raw).trim().toLowerCase();
+        if (!s) continue;
+        if (
+          /\b5\s*(gg|giorni|d|days|su\s*5)\b/.test(s) ||
+          /settimana\s*corta/.test(s) ||
+          /5\s*gg\/.test(s) ||
+          /5gg/.test(s)
+        ) {
+          return 5;
+        }
+        if (
+          /\b6\s*(gg|giorni|d|days|su\s*6)\b/.test(s) ||
+          /6\s*gg\/.test(s) ||
+          /6gg/.test(s)
+        ) {
+          return 6;
+        }
+      }
+
+      // Fallback euristico dai turni nel mese: se ci sono presenze/turni lavorativi di sabato
+      // con codice turno non di riposo/ferie, tende a 6 giorni; altrimenti 5 giorni.
+      const shiftKey = getEmployeeShiftKey(empRow) ?? empRow?.IDDipendente;
+      const dayIsoMap = new Map(days.map(d => [d.iso, d]));
+      let satWorkedCount = 0;
+
+      for (const sh of shiftsList) {
+        if (String(getShiftEmployeeId(sh)) !== String(shiftKey)) continue;
+        const iso = getShiftDateIso(sh);
+        const dInfo = iso ? dayIsoMap.get(iso) : null;
+        if (!dInfo || dInfo.dow !== 6) continue;
+        const code = String(getShiftAbb(sh) || getShiftCode(sh) || '').trim().toUpperCase();
+        if (code && !['R', 'RIP', 'SM', 'S', 'F', 'FER', 'FE', 'MAL', 'MAT', 'CONG'].includes(code)) {
+          satWorkedCount++;
+        }
+      }
+
+      return satWorkedCount > 0 ? 6 : 5;
+    }
+
+    function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false, includeHoursCol = false, dueMinutesByCycle = null, preferAbbOverTurno = false) {
       const shiftMap = new Map();
       const daySet = new Set(days.map(d => d.iso));
 
@@ -1776,6 +1832,13 @@
           ? compareByTurnazioneAsc(a, b)
           : getEmployeeName(a).localeCompare(getEmployeeName(b), 'it')
       );
+
+      const due6 = typeof dueMinutesByCycle === 'number'
+        ? dueMinutesByCycle
+        : (dueMinutesByCycle?.totalMinutes6d ?? 0);
+      const due5 = typeof dueMinutesByCycle === 'number'
+        ? dueMinutesByCycle
+        : (dueMinutesByCycle?.totalMinutes5d ?? due6);
 
       const theadHtml = `
         <tr>
@@ -1809,6 +1872,8 @@
         const shiftKey = getEmployeeShiftKey(emp) ?? idDip;
         const empName = getEmployeeName(emp);
         const empSub = getEmployeeSubtitle(emp);
+        const workCycleDays = getEmployeeWorkCycleDays(emp, shiftsList, days);
+        const empDueMinutes = workCycleDays === 5 ? due5 : due6;
         let rowShiftTotal = 0;
         let rowMinutesTotal = 0;
 
@@ -1868,39 +1933,55 @@
           `;
         }).join('');
 
-        const isUnderDue = includeHoursCol && rowMinutesTotal < dueMinutes;
-        const diffMinutes = rowMinutesTotal - dueMinutes;
+        const isUnderDue = includeHoursCol && rowMinutesTotal < empDueMinutes;
+        const diffMinutes = rowMinutesTotal - empDueMinutes;
         const diffFormatted = formatMinutesToHoursAndMinutes(diffMinutes);
-        const dueFormatted = formatMinutesToHoursAndMinutes(dueMinutes);
+        const dueFormatted = formatMinutesToHoursAndMinutes(empDueMinutes);
 
+        // Rimodulazione cromatica della riga per chi e' sotto il debito orario su profilo 5 gg o 6 gg
         const rowCls = isUnderDue
-          ? 'bg-rose-50/75 hover:bg-rose-100/70 ring-1 ring-inset ring-rose-200 transition'
+          ? (workCycleDays === 5
+              ? 'bg-rose-100/80 hover:bg-rose-100 border-l-4 border-l-rose-600 transition'
+              : 'bg-amber-100/75 hover:bg-amber-100 border-l-4 border-l-amber-600 transition')
           : 'hover:bg-slate-50/70 transition';
 
         const stickyNameCls = isUnderDue
-          ? 'sticky left-0 z-10 bg-rose-50 px-4 py-2.5 border-r border-rose-200 sticky-col-shadow'
+          ? (workCycleDays === 5
+              ? 'sticky left-0 z-10 bg-rose-100/95 px-4 py-2.5 border-r border-rose-300 sticky-col-shadow'
+              : 'sticky left-0 z-10 bg-amber-100/90 px-4 py-2.5 border-r border-amber-300 sticky-col-shadow')
           : 'sticky left-0 z-10 bg-white px-4 py-2.5 border-r border-slate-200 sticky-col-shadow';
 
+        const deficitBadgeCls = workCycleDays === 5
+          ? 'bg-rose-700 text-white'
+          : 'bg-amber-700 text-white';
+
         const totCellCls = isUnderDue
-          ? `px-3 py-2.5 text-center font-bold text-rose-800 bg-rose-100/60 ${includeHoursCol ? 'border-r border-rose-200/80' : ''}`
+          ? (workCycleDays === 5
+              ? `px-3 py-2.5 text-center font-bold text-rose-900 bg-rose-200/70 ${includeHoursCol ? 'border-r border-rose-300' : ''}`
+              : `px-3 py-2.5 text-center font-bold text-amber-950 bg-amber-200/70 ${includeHoursCol ? 'border-r border-amber-300' : ''}`)
           : `px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70 ${includeHoursCol ? 'border-r border-slate-200/70' : ''}`;
 
         const hoursCellCls = isUnderDue
-          ? 'px-3 py-2.5 text-center font-bold text-rose-700 bg-rose-100/80 whitespace-nowrap'
+          ? (workCycleDays === 5
+              ? 'px-3 py-2.5 text-center font-bold text-rose-800 bg-rose-200/80 whitespace-nowrap'
+              : 'px-3 py-2.5 text-center font-bold text-amber-900 bg-amber-200/80 whitespace-nowrap')
           : 'px-3 py-2.5 text-center font-bold text-indigo-700 bg-indigo-50/40 whitespace-nowrap';
 
         const hoursTitle = isUnderDue
-          ? `Sotto debito orario (${diffFormatted} rispetto a ${dueFormatted} dovute) • ${rowMinutesTotal} min svolti`
-          : `Debito orario raggiunto (${diffMinutes >= 0 ? '+' : ''}${diffFormatted} vs ${dueFormatted}) • ${rowMinutesTotal} min svolti`;
+          ? `Deficit orario (${workCycleDays} gg): ${diffFormatted} rispetto a ${dueFormatted} dovute • ${rowMinutesTotal} min svolti`
+          : `Debito orario (${workCycleDays} gg) raggiunto (${diffMinutes >= 0 ? '+' : ''}${diffFormatted} vs ${dueFormatted}) • ${rowMinutesTotal} min svolti`;
 
         return `
-          <tr data-under-due="${isUnderDue ? '1' : '0'}" class="${rowCls}">
+          <tr data-under-due="${isUnderDue ? '1' : '0'}" data-work-cycle="${workCycleDays}" class="${rowCls}">
             <td class="${stickyNameCls}">
-              <div class="flex items-center gap-1.5">
-                <span class="font-semibold ${isUnderDue ? 'text-rose-950' : 'text-slate-900'} text-xs truncate max-w-[165px]" title="${escapeHtml(empName)}">${escapeHtml(empName)}</span>
-                ${isUnderDue ? `<span class="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-600 text-white" title="${escapeHtml(hoursTitle)}">${escapeHtml(diffFormatted)}</span>` : ''}
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="font-semibold ${isUnderDue ? (workCycleDays === 5 ? 'text-rose-950' : 'text-amber-950') : 'text-slate-900'} text-xs truncate max-w-[140px]" title="${escapeHtml(empName)}">${escapeHtml(empName)}</span>
+                <div class="flex items-center gap-1 shrink-0">
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold ${workCycleDays === 5 ? 'bg-slate-800 text-white' : 'bg-indigo-100 text-indigo-800'}" title="Profilo orario su ${workCycleDays} giorni lavorativi">${workCycleDays}gg</span>
+                  ${isUnderDue ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold ${deficitBadgeCls}" title="${escapeHtml(hoursTitle)}">${escapeHtml(diffFormatted)}</span>` : ''}
+                </div>
               </div>
-              <div class="text-[11px] ${isUnderDue ? 'text-rose-700/85' : 'text-slate-500'} truncate max-w-[195px]" title="${escapeHtml(empSub)}">${escapeHtml(empSub)}</div>
+              <div class="text-[11px] ${isUnderDue ? (workCycleDays === 5 ? 'text-rose-800/90' : 'text-amber-900/90') : 'text-slate-500'} truncate max-w-[200px]" title="${escapeHtml(empSub)}">${escapeHtml(empSub)}</div>
             </td>
             ${cellsHtml}
             <td class="${totCellCls}">
@@ -2051,7 +2132,7 @@
       }
 
       const dueHoursInfo = calculateMonthlyDueHours(year, monthIndex, days, WEEKLY_HOURS_SANITARY);
-      const mainBuilt = buildMatrixMarkup(visibleFilteredEmployees, state.shifts, days, true, true, dueHoursInfo.totalMinutes6d, true);
+      const mainBuilt = buildMatrixMarkup(visibleFilteredEmployees, state.shifts, days, true, true, dueHoursInfo, true);
 
       els.kpiEmployeesCount.textContent = mainBuilt.sortedEmployees.length;
       els.kpiEmployeesSub.textContent = `Nel perimetro trasmesso`;
