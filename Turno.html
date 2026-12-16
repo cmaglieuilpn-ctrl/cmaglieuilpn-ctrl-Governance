@@ -31,6 +31,12 @@
     };
   </script>
   <style>
+    .emp-col {
+      width: 220px !important;
+      min-width: 220px !important;
+      max-width: 220px !important;
+      box-sizing: border-box !important;
+    }
     .sticky-col-shadow {
       box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.08);
     }
@@ -2032,16 +2038,16 @@
 
       const colgroupHtml = `
         <colgroup>
-          <col style="width: ${empColWidthPx}px;" />
-          ${days.map(() => `<col style="width: ${dayColWidthPx}px;" />`).join('')}
-          <col style="width: ${totColWidthPx}px;" />
-          <col style="width: ${hoursColWidthPx}px;" />
+          <col style="width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" />
+          ${days.map(() => `<col style="width: ${dayColWidthPx}px; min-width: ${dayColWidthPx}px; max-width: ${dayColWidthPx}px;" />`).join('')}
+          <col style="width: ${totColWidthPx}px; min-width: ${totColWidthPx}px; max-width: ${totColWidthPx}px;" />
+          <col style="width: ${hoursColWidthPx}px; min-width: ${hoursColWidthPx}px; max-width: ${hoursColWidthPx}px;" />
         </colgroup>
       `;
 
       const theadHtml = `
         <tr>
-          <th scope="col" style="width: ${empColWidthPx}px;" class="sticky top-0 left-0 z-30 bg-slate-100 px-4 py-3 text-xs font-semibold text-slate-700 uppercase tracking-wider w-[220px] min-w-[220px] max-w-[220px] border-b border-r border-slate-200 sticky-col-shadow">
+          <th scope="col" style="width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col sticky top-0 left-0 z-30 bg-slate-100 px-4 py-3 text-xs font-semibold text-slate-700 uppercase tracking-wider w-[220px] min-w-[220px] max-w-[220px] border-b border-r border-slate-200 sticky-col-shadow">
             Dipendente
           </th>
           ${days.map(d => {
@@ -2176,7 +2182,7 @@
 
         return `
           <tr data-under-due="${isUnderDue ? '1' : '0'}" data-work-cycle="${workCycleDays}" class="${rowCls}">
-            <td style="width: ${empColWidthPx}px;" class="${stickyNameCls} w-[220px] min-w-[220px] max-w-[220px]">
+            <td style="width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col ${stickyNameCls} w-[220px] min-w-[220px] max-w-[220px]">
               <div class="flex items-center justify-between gap-1.5">
                 <span class="font-semibold ${isUnderDue ? (workCycleDays === 5 ? 'text-rose-950' : 'text-amber-950') : 'text-slate-900'} text-xs truncate max-w-[140px]" title="${escapeHtml(empName)}">${escapeHtml(empName)}</span>
                 <div class="flex items-center gap-1 shrink-0">
@@ -2800,7 +2806,7 @@
       });
 
       const usableWidth = pageWidth - marginX * 2;
-      const empColWidth = 36;
+      const empColWidth = 38;
       const totColWidth = 8.5;
       const oreColWidth = 13.5;
       const dayColWidth = (usableWidth - empColWidth - totColWidth - oreColWidth) / days.length;
@@ -2944,7 +2950,7 @@
           return [getEmployeeName(emp), ...cells, String(count)];
         });
 
-        const mEmpWidth = 42;
+        const mEmpWidth = 38;
         const mTotWidth = 10;
         const mDayWidth = (usableWidth - mEmpWidth - mTotWidth) / days.length;
         const mColStyles = {
