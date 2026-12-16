@@ -938,7 +938,7 @@
 
     function getRuoloBadgeClass(ruoloVal, isRaggruppamentoA, isSecondary = false) {
       if (String(ruoloVal || '').trim().toLowerCase() === 'mis') {
-        return 'bg-yellow-200 text-yellow-900 border border-yellow-400 font-semibold';
+        return 'bg-sky-200 text-sky-900 border border-sky-400 font-semibold';
       }
       if (isRaggruppamentoA) {
         return 'bg-white text-red-600 border border-red-200';
@@ -2001,7 +2001,7 @@
       return 6;
     }
 
-    function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false, includeHoursCol = false, dueMinutesByCycle = null, preferAbbOverTurno = false) {
+    function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false, includeHoursCol = false, dueMinutesByCycle = null, preferAbbOverTurno = false, showRoles = true) {
       const shiftMap = new Map();
       const daySet = new Set(days.map(d => d.iso));
 
@@ -2091,7 +2091,7 @@
           const ruoloBadgeCls = getRuoloBadgeClass(ruolo, isRaggruppamentoA, false);
           const ruolo1BadgeCls = getRuoloBadgeClass(ruolo1, isRaggruppamentoA, true);
 
-          const rolesLineHtml = (ruolo || ruolo1)
+          const rolesLineHtml = (showRoles && (ruolo || ruolo1))
             ? `<div class="mt-0.5 flex flex-col items-center gap-0.5 leading-none max-w-[68px]">
                  ${ruolo ? `<span class="px-1 py-0.5 rounded ${ruoloBadgeCls} text-[9px] font-medium truncate max-w-full" title="Ruolo: ${escapeHtml(ruolo)}">${escapeHtml(ruolo)}</span>` : ''}
                  ${ruolo1 ? `<span class="px-1 py-0.5 rounded ${ruolo1BadgeCls} text-[9px] font-medium truncate max-w-full" title="Ruolo 1: ${escapeHtml(ruolo1)}">${escapeHtml(ruolo1)}</span>` : ''}
@@ -2362,7 +2362,7 @@
         const activeMissionShifts = state.missionShifts.filter(s => getShiftAbb(s));
         els.missionsCountBadge.textContent = `${activeMissionShifts.length} ${activeMissionShifts.length === 1 ? 'turno' : 'turni'}`;
 
-        const missionsBuilt = buildMatrixMarkup(state.missionEmployees, state.missionShifts, days, false, false, 0, true);
+        const missionsBuilt = buildMatrixMarkup(state.missionEmployees, state.missionShifts, days, false, false, 0, true, true);
         if (missionsBuilt.sortedEmployees.length === 0) {
           els.missionsMatrixWrapper.classList.add('hidden');
           els.missionsEmptyState.classList.remove('hidden');
@@ -2861,6 +2861,13 @@
                 } else if (dInfo?.isWeekend) {
                   data.cell.styles.fillColor = [255, 251, 235];
                 }
+
+                const rVal = s ? getShiftRuolo(s).trim().toLowerCase() : '';
+                const r1Val = s ? getShiftRuolo1(s).trim().toLowerCase() : '';
+                if (rVal === 'mis' || r1Val === 'mis') {
+                  data.cell.styles.fillColor = [186, 230, 253];
+                  data.cell.styles.textColor = [12, 74, 110];
+                }
               }
             }
           }
@@ -2903,7 +2910,10 @@
             if (!s) return '';
             const val = getShiftAbb(s) || getShiftCode(s);
             if (val) count++;
-            return val;
+            const ruolo = getShiftRuolo(s);
+            const ruolo1 = getShiftRuolo1(s);
+            const extraRoles = [ruolo, ruolo1].filter(Boolean).join('/');
+            return extraRoles ? `${val}\n${extraRoles}` : val;
           });
           return [getEmployeeName(emp), ...cells, String(count)];
         });
@@ -2940,7 +2950,25 @@
             fontStyle: 'bold',
             halign: 'center'
           },
-          columnStyles: mColStyles
+          columnStyles: mColStyles,
+          didParseCell: (data) => {
+            if (data.section === 'body') {
+              const colIdx = data.column.index;
+              if (colIdx >= 1 && colIdx <= days.length) {
+                const dInfo = days[colIdx - 1];
+                const emp = sortedMissionsEmp[data.row.index];
+                const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
+                const s = missionShiftMap.get(`${String(shiftKey)}_${dInfo.iso}`) || null;
+                const rVal = s ? getShiftRuolo(s).trim().toLowerCase() : '';
+                const r1Val = s ? getShiftRuolo1(s).trim().toLowerCase() : '';
+                if (rVal === 'mis' || r1Val === 'mis') {
+                  data.cell.styles.fillColor = [186, 230, 253];
+                  data.cell.styles.textColor = [12, 74, 110];
+                  data.cell.styles.fontStyle = 'bold';
+                }
+              }
+            }
+          }
         });
 
         currentY = doc.lastAutoTable.finalY + 5;
