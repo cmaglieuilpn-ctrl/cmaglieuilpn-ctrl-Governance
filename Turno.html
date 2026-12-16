@@ -2788,7 +2788,7 @@
           }
           const ruolo = getShiftRuolo(s);
           const ruolo1 = getShiftRuolo1(s);
-          const extraRoles = [ruolo, ruolo1].filter(Boolean).join('/');
+          const extraRoles = [ruolo, ruolo1].filter(Boolean).join('\n');
           return extraRoles ? `${val}\n${extraRoles}` : val;
         });
 
@@ -2944,7 +2944,7 @@
             if (val) count++;
             const ruolo = getShiftRuolo(s);
             const ruolo1 = getShiftRuolo1(s);
-            const extraRoles = [ruolo, ruolo1].filter(Boolean).join('/');
+            const extraRoles = [ruolo, ruolo1].filter(Boolean).join('\n');
             return extraRoles ? `${val}\n${extraRoles}` : val;
           });
           return [getEmployeeName(emp), ...cells, String(count)];
