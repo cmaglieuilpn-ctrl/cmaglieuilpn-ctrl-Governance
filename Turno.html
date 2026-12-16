@@ -2951,8 +2951,8 @@
         });
 
         const mEmpWidth = empColWidth;
-        const mTotWidth = 10;
-        const mDayWidth = (usableWidth - mEmpWidth - mTotWidth) / days.length;
+        const mDayWidth = dayColWidth;
+        const mTotWidth = usableWidth - mEmpWidth - (mDayWidth * days.length);
         const mColStyles = {
           0: { cellWidth: mEmpWidth, halign: 'left', fontStyle: 'bold' },
           [days.length + 1]: { cellWidth: mTotWidth, halign: 'center', fontStyle: 'bold' }
