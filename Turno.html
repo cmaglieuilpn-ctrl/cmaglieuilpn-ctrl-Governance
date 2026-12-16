@@ -1114,8 +1114,8 @@
         'OraInizioTurno', 'orainizioturno', 'Start', 'start'
       ];
       const endKeys = [
-        'OrarioFine', 'orariofine', 'ORARIOFINE', 'Orario_Fine', 'orario_fine',
-        'OraFine', 'orafine', 'ORAFINE', 'Ora_Fine', 'ora_fine',
+        'OraFine', 'orafine', 'ORAFINE', 'Ora_Fine', 'orario_fine',
+        'OrarioFine', 'orariofine', 'ORARIOFINE', 'Ora_Fine', 'ora_fine',
         'Fine', 'fine', 'FINE', 'Alle', 'alle', 'ALLE',
         'OraFineTurno', 'orafineturno', 'End', 'end'
       ];
@@ -1308,7 +1308,7 @@
           .map(id => String(id))
       );
 
-      const missionSelectCols = encodeURIComponent('IDTurnistica,IDTurno,Minuti,IDArchivio,DataTurno,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,Cognome,Nome,Matricola');
+      const missionSelectCols = encodeURIComponent('IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,Cognome,Nome,Matricola');
       const numericDeptId = /^-?\d+$/.test(String(deptFilter || '').trim()) ? String(deptFilter).trim() : null;
 
       let candidateRows = [];
@@ -1366,11 +1366,14 @@
 
         const rawTurno = String(s.Turno ?? s.turno ?? '').trim();
         const rawAbb = extractRawAbbFromRow(s) || rawTurno;
+        const { oraInizio, oraFine } = extractLegendTimesFromRow(s);
         filteredMissionShifts.push({
           ...s,
           ID: s.IDTurnistica ?? s.ID ?? null,
           IDTurno: s.IDTurno ?? s.idturno ?? null,
           Minuti: s.Minuti ?? s.minuti ?? null,
+          OraInizio: oraInizio || '',
+          OraFine: oraFine || '',
           IDArchivio: idArch,
           Data: iso,
           Sede: s.Sede ?? s.sede ?? '',
@@ -1434,7 +1437,7 @@
     }
 
     async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
-      const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,IDTurnistica,IDTurno,Minuti,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
+      const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
       let viewQuery = `select=${unifiedSelectCols}&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
       if (deptFilter === 'NONE') {
         viewQuery += '&IDReparto=is.null';
@@ -1493,10 +1496,13 @@
 
             const rawTurno = String(r.Turno ?? r.turno ?? '').trim();
             const rawAbb = extractRawAbbFromRow(r) || rawTurno;
+            const { oraInizio, oraFine } = extractLegendTimesFromRow(r);
             shiftsList.push({
               ID: shiftPk,
               IDTurno: r.IDTurno ?? r.idturno ?? r.IDTURNO ?? null,
               Minuti: r.Minuti ?? r.minuti ?? r.MINUTI ?? null,
+              OraInizio: oraInizio || '',
+              OraFine: oraFine || '',
               IDArchivio: archId,
               Data: iso,
               Sede: r.Sede ?? r.sede ?? '',
@@ -2577,37 +2583,49 @@
         const keySource = abb || code;
         if (!keySource) continue;
         const norm = keySource.toUpperCase();
-        if (legendMap.has(norm)) continue;
 
+        const rowTimes = extractLegendTimesFromRow(s);
         const conf = configuredMap.get(norm) || (code ? configuredMap.get(code.toUpperCase()) : null);
-        let desc = conf?.descrizione || '';
-        if (!desc || desc.toUpperCase() === norm) {
-          if (code && code.toUpperCase() !== norm) {
-            desc = code;
-          } else {
-            const fallbackDescriptions = {
-              M: 'Mattina',
-              P: 'Pomeriggio',
-              N: 'Notte',
-              R: 'Riposo',
-              RIP: 'Riposo',
-              SM: 'Smonto notte',
-              S: 'Smonto',
-              F: 'Ferie',
-              FER: 'Ferie',
-              FE: 'Ferie'
-            };
-            desc = fallbackDescriptions[norm] || code || abb;
+        const oraInizio = rowTimes.oraInizio || conf?.oraInizio || '';
+        const oraFine = rowTimes.oraFine || conf?.oraFine || '';
+        const mins = conf?.minuti ?? getShiftRowMinutes(s, state.turniMinutesMap);
+
+        if (!legendMap.has(norm)) {
+          let desc = conf?.descrizione || '';
+          if (!desc || desc.toUpperCase() === norm) {
+            if (code && code.toUpperCase() !== norm) {
+              desc = code;
+            } else {
+              const fallbackDescriptions = {
+                M: 'Mattina',
+                P: 'Pomeriggio',
+                N: 'Notte',
+                R: 'Riposo',
+                RIP: 'Riposo',
+                SM: 'Smonto notte',
+                S: 'Smonto',
+                F: 'Ferie',
+                FER: 'Ferie',
+                FE: 'Ferie'
+              };
+              desc = fallbackDescriptions[norm] || code || abb;
+            }
+          }
+          legendMap.set(norm, {
+            abb: abb || code,
+            descrizione: desc,
+            oraInizio,
+            oraFine,
+            minuti: mins
+          });
+        } else {
+          const existing = legendMap.get(norm);
+          if (!existing.oraInizio && oraInizio) existing.oraInizio = oraInizio;
+          if (!existing.oraFine && oraFine) existing.oraFine = oraFine;
+          if ((existing.minuti === null || existing.minuti === undefined) && mins !== null) {
+            existing.minuti = mins;
           }
         }
-        const mins = conf?.minuti ?? getShiftRowMinutes(s, state.turniMinutesMap);
-        legendMap.set(norm, {
-          abb: abb || code,
-          descrizione: desc,
-          oraInizio: conf?.oraInizio || '',
-          oraFine: conf?.oraFine || '',
-          minuti: mins
-        });
       }
 
       // Aggiungi anche eventuali altri turni configurati in tabella
