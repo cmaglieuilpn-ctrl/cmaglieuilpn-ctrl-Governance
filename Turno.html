@@ -1271,7 +1271,7 @@
       }
 
       const archIdList = missionArchIds.map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
-      const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto');
+      const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto,"Giorni Settimanali"');
       let archRows = [];
       try {
         archRows = await fetchPaginated(
@@ -1294,7 +1294,8 @@
           Nome: viewMatch.Nome ?? '',
           Matricola: viewMatch.Matricola ?? '',
           'Attività Lavorativa': viewMatch['Attività Lavorativa'] ?? viewMatch.Professione ?? '',
-          Contratto: viewMatch.Contratto ?? ''
+          Contratto: viewMatch.Contratto ?? '',
+          'Giorni Settimanali': viewMatch['Giorni Settimanali'] ?? viewMatch.giorni_settimanali ?? null
         } : { IDARCHIVIO: archId });
 
         return {
@@ -1312,7 +1313,7 @@
     }
 
     async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
-      const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,DataTurno,IDTurnistica,IDTurno,Minuti,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
+      const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,IDTurnistica,IDTurno,Minuti,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
       let viewQuery = `select=${unifiedSelectCols}&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
       if (deptFilter === 'NONE') {
         viewQuery += '&IDReparto=is.null';
@@ -1354,7 +1355,8 @@
               Nome: r.Nome ?? '',
               Matricola: r.Matricola ?? '',
               'Attività Lavorativa': r['Attività Lavorativa'] ?? r.Professione ?? '',
-              Contratto: r.Contratto ?? ''
+              Contratto: r.Contratto ?? '',
+              'Giorni Settimanali': r['Giorni Settimanali'] ?? r.giorni_settimanali ?? null
             }
           });
         }
@@ -1396,6 +1398,51 @@
       };
     }
 
+    async function enrichEmployeesWithArchivioGiorniSettimanali(baseUrl, apiKey, employeesList) {
+      if (!Array.isArray(employeesList) || employeesList.length === 0) return;
+
+      const missingArchIds = Array.from(new Set(
+        employeesList
+          .filter(emp => {
+            const arch = emp?.CICC_Tbl_Dati_Archivio_anagrafico || {};
+            const val = arch['Giorni Settimanali'] ?? arch.giorni_settimanali ?? null;
+            return val === null || val === undefined || String(val).trim() === '';
+          })
+          .map(emp => getEmployeeShiftKey(emp))
+          .filter(id => id !== null && id !== undefined)
+          .map(id => String(id))
+      ));
+
+      if (missingArchIds.length === 0) return;
+
+      const archIdList = missingArchIds.map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
+      const archSelect = encodeURIComponent('IDARCHIVIO,"Giorni Settimanali"');
+      try {
+        const archRows = await fetchPaginated(
+          baseUrl,
+          apiKey,
+          'CICC_Tbl_Dati_Archivio_anagrafico',
+          `select=${archSelect}&IDARCHIVIO=in.(${archIdList.join(',')})`
+        );
+        const giorniByArchId = new Map();
+        for (const a of archRows) {
+          const aid = a.IDARCHIVIO ?? a.idarchivio;
+          if (aid !== null && aid !== undefined) {
+            giorniByArchId.set(String(aid), a['Giorni Settimanali'] ?? a.giorni_settimanali ?? null);
+          }
+        }
+        for (const emp of employeesList) {
+          const aid = getEmployeeShiftKey(emp);
+          if (aid !== null && aid !== undefined && giorniByArchId.has(String(aid))) {
+            emp.CICC_Tbl_Dati_Archivio_anagrafico = {
+              ...(emp.CICC_Tbl_Dati_Archivio_anagrafico || {}),
+              'Giorni Settimanali': giorniByArchId.get(String(aid))
+            };
+          }
+        }
+      } catch (e) {}
+    }
+
     async function loadTransmittedDataFromSupabase(forceRefresh = false) {
       const t0 = performance.now();
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
@@ -1433,6 +1480,8 @@
             loadDepartmentInfo(baseUrl, apiKey, deptFilter),
             loadConTurniMinutesMap(baseUrl, apiKey)
           ]);
+
+          await enrichEmployeesWithArchivioGiorniSettimanali(baseUrl, apiKey, unified.employees);
 
           const missingTurnazione = unified.employees.some(e => e.Turnazione === undefined || e.Turnazione === null);
           if (missingTurnazione && unified.employees.length > 0) {
@@ -1508,7 +1557,7 @@
 
         const deptPromise = loadDepartmentInfo(baseUrl, apiKey, deptFilter);
 
-        const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto');
+        const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto,"Giorni Settimanali"');
         let empQuery = `select=IDDipendente,IDReparto,IDArchivio,DA,AL,Visibile,Turnazione,CICC_Tbl_Dati_Archivio_anagrafico(${archSelect})&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&order=IDDipendente.asc`;
         if (deptFilter === 'NONE') {
           empQuery += '&IDReparto=is.null';
@@ -1627,7 +1676,7 @@
           DA: '2026-01-01',
           AL: '2027-12-31',
           Visibile: 1,
-          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50101, Cognome: 'Rossi', Nome: 'Marco', Matricola: 'MAT-104', 'Attività Lavorativa': 'Operaio Specializzato', Contratto: 'Tempo Indeterminato' }
+          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50101, Cognome: 'Rossi', Nome: 'Marco', Matricola: 'MAT-104', 'Attività Lavorativa': 'Operaio Specializzato', Contratto: 'Tempo Indeterminato', 'Giorni Settimanali': 6 }
         },
         {
           IDDipendente: 102,
@@ -1637,7 +1686,7 @@
           DA: '2026-01-01',
           AL: null,
           Visibile: 1,
-          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: 'MAT-118', 'Attività Lavorativa': 'Addetto Produzione', Contratto: 'Tempo Determinato' }
+          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: 'MAT-118', 'Attività Lavorativa': 'Addetto Produzione', Contratto: 'Tempo Determinato', 'Giorni Settimanali': 5 }
         },
         {
           IDDipendente: 103,
@@ -1647,7 +1696,7 @@
           DA: '2026-01-01',
           AL: null,
           Visibile: 1,
-          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50108, Cognome: 'Furlan', Nome: 'Luca', Matricola: 'MAT-209', 'Attività Lavorativa': 'Magazziniere', Contratto: 'Somministrazione' }
+          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50108, Cognome: 'Furlan', Nome: 'Luca', Matricola: 'MAT-209', 'Attività Lavorativa': 'Magazziniere', Contratto: 'Somministrazione', 'Giorni Settimanali': 6 }
         },
         {
           IDDipendente: 104,
@@ -1657,7 +1706,7 @@
           DA: '2026-01-01',
           AL: null,
           Visibile: 0,
-          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50109, Cognome: 'Conti', Nome: 'Giulia', Matricola: 'MAT-142', 'Attività Lavorativa': 'Addetto Controllo', Contratto: 'Tempo Indeterminato' }
+          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50109, Cognome: 'Conti', Nome: 'Giulia', Matricola: 'MAT-142', 'Attività Lavorativa': 'Addetto Controllo', Contratto: 'Tempo Indeterminato', 'Giorni Settimanali': 5 }
         }
       ];
 
@@ -1704,7 +1753,7 @@
           IDDipendente: 'MIS-50250',
           IDReparto: deptFilter,
           IDArchivio: 50250,
-          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50250, Cognome: 'De Luca', Nome: 'Sara', Matricola: 'MAT-330', 'Attività Lavorativa': 'Supporto Esterno', Contratto: 'Tempo Indeterminato' }
+          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50250, Cognome: 'De Luca', Nome: 'Sara', Matricola: 'MAT-330', 'Attività Lavorativa': 'Supporto Esterno', Contratto: 'Tempo Indeterminato', 'Giorni Settimanali': 5 }
         };
         state.missionEmployees = [demoMissionEmp];
         state.missionShifts = days
@@ -1793,58 +1842,24 @@
       return 0;
     }
 
-    function getEmployeeWorkCycleDays(empRow, shiftsList = [], days = []) {
+    function getEmployeeWorkCycleDays(empRow) {
       const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || {};
-      const candidateFields = [
-        empRow?.GiorniSettimana, empRow?.giorni_settimana, empRow?.GiorniSett,
-        empRow?.CicloGiorni, empRow?.TipoOrario, empRow?.OrarioTipo,
-        empRow?.SettimanaCorta, empRow?.Su5Giorni, empRow?.Su6Giorni,
-        arch?.GiorniSettimana, arch?.giorni_settimana, arch?.GiorniSett,
-        arch?.CicloGiorni, arch?.TipoOrario, arch?.OrarioTipo,
-        arch?.Contratto, arch?.['Attività Lavorativa'], arch?.ProfiloOrario, arch?.Note
-      ];
+      const raw = arch['Giorni Settimanali']
+        ?? arch['Giorni settimanali']
+        ?? arch['giorni settimanali']
+        ?? arch.GiorniSettimanali
+        ?? arch.giorni_settimanali
+        ?? empRow?.['Giorni Settimanali']
+        ?? null;
 
-      for (const raw of candidateFields) {
-        if (raw === null || raw === undefined) continue;
-        if (typeof raw === 'number') {
-          if (raw === 5) return 5;
-          if (raw === 6) return 6;
-        }
-        const s = String(raw).trim().toLowerCase();
-        if (!s) continue;
-        if (
-          /\b5\s*(gg|giorni|d|days|su\s*5)\b/.test(s) ||
-          /settimana\s*corta/.test(s) ||
-          /5\s*gg\//.test(s) ||
-          /5gg/.test(s)
-        ) {
-          return 5;
-        }
-        if (
-          /\b6\s*(gg|giorni|d|days|su\s*6)\b/.test(s) ||
-          /6\s*gg\//.test(s) ||
-          /6gg/.test(s)
-        ) {
-          return 6;
-        }
+      if (raw === null || raw === undefined || String(raw).trim() === '') {
+        return 6;
       }
 
-      const shiftKey = getEmployeeShiftKey(empRow) ?? empRow?.IDDipendente;
-      const dayIsoMap = new Map(days.map(d => [d.iso, d]));
-      let satWorkedCount = 0;
-
-      for (const sh of shiftsList) {
-        if (String(getShiftEmployeeId(sh)) !== String(shiftKey)) continue;
-        const iso = getShiftDateIso(sh);
-        const dInfo = iso ? dayIsoMap.get(iso) : null;
-        if (!dInfo || dInfo.dow !== 6) continue;
-        const code = String(getShiftAbb(sh) || getShiftCode(sh) || '').trim().toUpperCase();
-        if (code && !['R', 'RIP', 'SM', 'S', 'F', 'FER', 'FE', 'MAL', 'MAT', 'CONG'].includes(code)) {
-          satWorkedCount++;
-        }
-      }
-
-      return satWorkedCount > 0 ? 6 : 5;
+      const num = typeof raw === 'number' ? raw : Number(String(raw).trim().replace(',', '.'));
+      if (num === 5) return 5;
+      if (num === 6) return 6;
+      return 6;
     }
 
     function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false, includeHoursCol = false, dueMinutesByCycle = null, preferAbbOverTurno = false) {
@@ -1903,7 +1918,7 @@
         const shiftKey = getEmployeeShiftKey(emp) ?? idDip;
         const empName = getEmployeeName(emp);
         const empSub = getEmployeeSubtitle(emp);
-        const workCycleDays = getEmployeeWorkCycleDays(emp, shiftsList, days);
+        const workCycleDays = getEmployeeWorkCycleDays(emp);
         const empDueMinutes = workCycleDays === 5 ? due5 : due6;
         let rowShiftTotal = 0;
         let rowMinutesTotal = 0;
@@ -2414,7 +2429,6 @@
     }
 
     function bindUiEvents() {
-      // Login / Logout
       els.openLoginBtn?.addEventListener('click', openLoginModal);
       els.gateLoginBtn?.addEventListener('click', openLoginModal);
       els.closeLoginModalBtn?.addEventListener('click', closeLoginModal);
@@ -2469,7 +2483,6 @@
         showToast('Disconnessione effettuata');
       });
 
-      // Aggiorna & Esporta
       els.refreshDataBtn?.addEventListener('click', async () => {
         if (!state.currentUser) {
           openLoginModal();
@@ -2487,13 +2500,11 @@
         window.print();
       });
 
-      // Filtro Visibile
       els.visibileFilterSelect?.addEventListener('change', (e) => {
         state.visibileFilter = e.target.value;
         renderAllMatrices();
       });
 
-      // Copia SQL Hint
       els.copySqlBtn?.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(els.sqlHintCode.textContent);
@@ -2503,7 +2514,6 @@
         }
       });
 
-      // Click sulle celle della griglia principale
       els.matrixTbody?.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-iso-date]');
         if (!btn) return;
@@ -2515,7 +2525,6 @@
         );
       });
 
-      // Click sulle celle della griglia missioni
       els.missionsTbody?.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-iso-date]');
         if (!btn) return;
@@ -2527,7 +2536,6 @@
         );
       });
 
-      // Modale modifica cella turno
       els.closeCellModalBtn?.addEventListener('click', closeShiftCellModal);
       els.cancelCellModalBtn?.addEventListener('click', closeShiftCellModal);
       els.shiftCellModal?.addEventListener('click', (e) => {
@@ -2566,7 +2574,6 @@
         }
       });
 
-      // Chiusura modali con tasto ESC
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           if (!els.shiftCellModal.classList.contains('hidden')) closeShiftCellModal();
