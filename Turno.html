@@ -1092,6 +1092,63 @@
       return `${sign}${hours}h ${String(mins).padStart(2, '0')}m`;
     }
 
+    function formatTimeValue(rawVal) {
+      if (rawVal === null || rawVal === undefined) return '';
+      const s = String(rawVal).trim();
+      if (!s) return '';
+      const isoTimeMatch = s.match(/(?:T|\s|^)(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?/);
+      if (isoTimeMatch) {
+        return `${isoTimeMatch[1].padStart(2, '0')}:${isoTimeMatch[2]}`;
+      }
+      return s;
+    }
+
+    function extractLegendTimesFromRow(row) {
+      if (!row || typeof row !== 'object') return { oraInizio: '', oraFine: '' };
+      let oraInizio = '';
+      let oraFine = '';
+
+      const startKeys = [
+        'OraInizio', 'orainizio', 'ORAINIZIO', 'Ora_Inizio', 'ora_inizio',
+        'Inizio', 'inizio', 'INIZIO', 'Dalle', 'dalle', 'DALLE',
+        'OraInizioTurno', 'orainizioturno', 'Start', 'start'
+      ];
+      const endKeys = [
+        'OrarioFine', 'orariofine', 'ORARIOFINE', 'Orario_Fine', 'orario_fine',
+        'OraFine', 'orafine', 'ORAFINE', 'Ora_Fine', 'ora_fine',
+        'Fine', 'fine', 'FINE', 'Alle', 'alle', 'ALLE',
+        'OraFineTurno', 'orafineturno', 'End', 'end'
+      ];
+
+      for (const k of startKeys) {
+        if (row[k] !== null && row[k] !== undefined && String(row[k]).trim() !== '') {
+          oraInizio = formatTimeValue(row[k]);
+          break;
+        }
+      }
+      for (const k of endKeys) {
+        if (row[k] !== null && row[k] !== undefined && String(row[k]).trim() !== '') {
+          oraFine = formatTimeValue(row[k]);
+          break;
+        }
+      }
+
+      if (!oraInizio || !oraFine) {
+        for (const [k, v] of Object.entries(row)) {
+          if (v === null || v === undefined || String(v).trim() === '') continue;
+          const normK = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (!oraInizio && (normK.includes('inizi') || normK === 'dalle' || normK === 'start')) {
+            oraInizio = formatTimeValue(v);
+          }
+          if (!oraFine && (normK.includes('fine') || normK === 'alle' || normK === 'end')) {
+            oraFine = formatTimeValue(v);
+          }
+        }
+      }
+
+      return { oraInizio, oraFine };
+    }
+
     function extractMinutesFromRow(row) {
       if (!row || typeof row !== 'object') return null;
       const directVal = row.Minuti ?? row.minuti ?? row.MINUTI;
@@ -1159,6 +1216,7 @@
         const mins = extractMinutesFromRow(r);
         const abbVal = extractRawAbbFromRow(r);
         const descVal = extractLegendDescriptionFromRow(r);
+        const { oraInizio, oraFine } = extractLegendTimesFromRow(r);
 
         if (abbVal) {
           const normAbb = abbVal.toUpperCase();
@@ -1166,12 +1224,20 @@
             legendByAbb.set(normAbb, {
               abb: abbVal,
               descrizione: descVal || abbVal,
+              oraInizio,
+              oraFine,
               minuti: mins
             });
           } else {
             const existing = legendByAbb.get(normAbb);
             if ((!existing.descrizione || existing.descrizione === existing.abb) && descVal) {
               existing.descrizione = descVal;
+            }
+            if (!existing.oraInizio && oraInizio) {
+              existing.oraInizio = oraInizio;
+            }
+            if (!existing.oraFine && oraFine) {
+              existing.oraFine = oraFine;
             }
             if ((existing.minuti === null || existing.minuti === undefined) && mins !== null) {
               existing.minuti = mins;
@@ -1807,11 +1873,11 @@
         ['F', 360]
       ]);
       state.turniLegendList = [
-        { abb: 'M', descrizione: 'Mattina (07:00 - 14:00)', minuti: 420 },
-        { abb: 'P', descrizione: 'Pomeriggio (14:00 - 21:00)', minuti: 420 },
-        { abb: 'N', descrizione: 'Notte (21:00 - 07:00)', minuti: 600 },
-        { abb: 'R', descrizione: 'Riposo settimanale', minuti: 0 },
-        { abb: 'F', descrizione: 'Ferie', minuti: 360 }
+        { abb: 'M', descrizione: 'Mattina', oraInizio: '07:00', oraFine: '14:00', minuti: 420 },
+        { abb: 'P', descrizione: 'Pomeriggio', oraInizio: '14:00', oraFine: '21:00', minuti: 420 },
+        { abb: 'N', descrizione: 'Notte', oraInizio: '21:00', oraFine: '07:00', minuti: 600 },
+        { abb: 'R', descrizione: 'Riposo settimanale', oraInizio: '', oraFine: '', minuti: 0 },
+        { abb: 'F', descrizione: 'Ferie', oraInizio: '', oraFine: '', minuti: 360 }
       ];
 
       if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
@@ -2538,6 +2604,8 @@
         legendMap.set(norm, {
           abb: abb || code,
           descrizione: desc,
+          oraInizio: conf?.oraInizio || '',
+          oraFine: conf?.oraFine || '',
           minuti: mins
         });
       }
@@ -2548,6 +2616,8 @@
           legendMap.set(norm, {
             abb: conf.abb,
             descrizione: conf.descrizione || conf.abb,
+            oraInizio: conf.oraInizio || '',
+            oraFine: conf.oraFine || '',
             minuti: conf.minuti
           });
         }
@@ -2637,8 +2707,7 @@
       // Costruzione intestazione e righe tabella principale
       const headRow = [
         'Dipendente',
-        ...days.map(d => `${d.weekday.slice(0, 2)}
-${d.day}`),
+        ...days.map(d => `${d.weekday.slice(0, 2)}\n${d.day}`),
         'Tot.',
         'Ore'
       ];
@@ -2665,8 +2734,7 @@ ${d.day}`),
           const ruolo = getShiftRuolo(s);
           const ruolo1 = getShiftRuolo1(s);
           const extraRoles = [ruolo, ruolo1].filter(Boolean).join('/');
-          return extraRoles ? `${val}
-${extraRoles}` : val;
+          return extraRoles ? `${val}\n${extraRoles}` : val;
         });
 
         const isUnderDue = rowMinutesTotal < empDueMinutes;
@@ -2803,8 +2871,7 @@ ${extraRoles}` : val;
           missionShiftMap.set(`${String(keyId)}_${iso}`, s);
         }
 
-        const missionHead = ['Dipendente (Missione)', ...days.map(d => `${d.weekday.slice(0, 2)}
-${d.day}`), 'Tot.'];
+        const missionHead = ['Dipendente (Missione)', ...days.map(d => `${d.weekday.slice(0, 2)}\n${d.day}`), 'Tot.'];
         const missionBody = sortedMissionsEmp.map(emp => {
           const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
           let count = 0;
@@ -2856,7 +2923,7 @@ ${d.day}`), 'Tot.'];
         currentY = doc.lastAutoTable.finalY + 5;
       }
 
-      // Legenda Turni (Abb e Descrizione)
+      // Legenda Turni (Abb, Descrizione, Ora Inizio e Orario Fine)
       const allDisplayedShifts = [
         ...state.shifts.filter(s => daySet.has(getShiftDateIso(s))),
         ...state.missionShifts.filter(s => daySet.has(getShiftDateIso(s)))
@@ -2875,8 +2942,8 @@ ${d.day}`), 'Tot.'];
         doc.text('Legenda Turni', marginX, currentY);
         currentY += 2.5;
 
-        // Dispone la legenda su 3 coppie di colonne (Abb | Descrizione) per compattezza
-        const colsCount = 3;
+        // Dispone la legenda su 2 gruppi di 4 colonne (Abb | Descrizione | Ora Inizio | Orario Fine)
+        const colsCount = 2;
         const rowsPerCol = Math.ceil(legendItems.length / colsCount);
         const legendRows = [];
 
@@ -2888,22 +2955,28 @@ ${d.day}`), 'Tot.'];
               const durLabel = (item.minuti !== null && item.minuti !== undefined && item.minuti > 0)
                 ? ` (${formatMinutesToHoursAndMinutes(item.minuti)})`
                 : '';
-              rowCells.push(item.abb, `${item.descrizione}${durLabel}`);
+              rowCells.push(
+                item.abb,
+                `${item.descrizione}${durLabel}`,
+                item.oraInizio || '—',
+                item.oraFine || '—'
+              );
             } else {
-              rowCells.push('', '');
+              rowCells.push('', '', '', '');
             }
           }
           legendRows.push(rowCells);
         }
 
-        const pairWidth = usableWidth / colsCount;
+        const groupWidth = usableWidth / colsCount;
         const abbW = 14;
-        const descW = pairWidth - abbW;
+        const timeW = 18;
+        const descW = groupWidth - abbW - (timeW * 2);
 
         doc.autoTable({
           startY: currentY,
           margin: { left: marginX, right: marginX, bottom: 10 },
-          head: [['Abb', 'Descrizione', 'Abb', 'Descrizione', 'Abb', 'Descrizione']],
+          head: [['Abb', 'Descrizione', 'Ora Inizio', 'Orario Fine', 'Abb', 'Descrizione', 'Ora Inizio', 'Orario Fine']],
           body: legendRows,
           theme: 'grid',
           styles: {
@@ -2919,15 +2992,18 @@ ${d.day}`), 'Tot.'];
             fillColor: [226, 232, 240],
             textColor: [15, 23, 42],
             fontStyle: 'bold',
-            fontSize: 7
+            fontSize: 7,
+            halign: 'center'
           },
           columnStyles: {
             0: { cellWidth: abbW, halign: 'center', fontStyle: 'bold', fillColor: [248, 250, 252] },
             1: { cellWidth: descW, halign: 'left' },
-            2: { cellWidth: abbW, halign: 'center', fontStyle: 'bold', fillColor: [248, 250, 252] },
-            3: { cellWidth: descW, halign: 'left' },
+            2: { cellWidth: timeW, halign: 'center' },
+            3: { cellWidth: timeW, halign: 'center' },
             4: { cellWidth: abbW, halign: 'center', fontStyle: 'bold', fillColor: [248, 250, 252] },
-            5: { cellWidth: descW, halign: 'left' }
+            5: { cellWidth: descW, halign: 'left' },
+            6: { cellWidth: timeW, halign: 'center' },
+            7: { cellWidth: timeW, halign: 'center' }
           }
         });
       }
@@ -2954,7 +3030,7 @@ ${d.day}`), 'Tot.'];
 
       const safeDeptSlug = deptLabel
         .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
+        .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-zA-Z0-9_-]+/g, '_')
         .replace(/^_+|_+$/g, '') || 'Reparto';
 
