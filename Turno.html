@@ -860,12 +860,6 @@
       return shiftRow.ID ?? shiftRow.id ?? shiftRow.IDTurnistica ?? shiftRow.idturnistica ?? null;
     }
 
-    function getVisibileFilterLabel(fallback = 'Tutti') {
-      const sel = els?.visibileFilterSelect || state?.visibileFilterSelect;
-      const opt = sel?.options?.[sel.selectedIndex];
-      return (opt?.text || fallback || 'Tutti').trim();
-    }
-
     function getMonthDays(monthYearStr) {
       const valid = /^\d{4}-\d{2}$/.test(monthYearStr || '')
         ? monthYearStr
@@ -2265,7 +2259,7 @@
       els.kpiEmployeesCount.textContent = String(visibleEmployees.length);
       els.kpiEmployeesSub.textContent = state.visibileFilter === 'ALL'
         ? 'Dipendenti nel perimetro'
-        : `Filtro Visibile: ${getVisibileFilterLabel(state.visibileFilter)} (su ${state.employees.length})`;
+        : `Filtro Visibile: ${state.visibileFilterSelect.options[state.visibileFilterSelect.selectedIndex]?.text || state.visibileFilter} (su ${state.employees.length})`;
 
       els.kpiShiftsCount.textContent = String(filteredShifts.length);
       els.kpiShiftsSub.textContent = 'Celle valorizzate nel mese';
@@ -2280,7 +2274,7 @@
       `;
       els.kpiDueHoursSub.textContent = `6gg: ${dueInfo.effectiveDays6d} gg • 5gg: ${dueInfo.effectiveDays5d} gg (${dueInfo.fixedHolidaysCount} fest.)`;
 
-      const filterLabel = getVisibileFilterLabel('Tutti');
+      const filterLabel = state.visibileFilterSelect.options[state.visibileFilterSelect.selectedIndex]?.text || 'Tutti';
       els.transmittedSummary.textContent = `Parametri attivi • Reparto: ${deptLabel} • Periodo: ${monthFormatted} • Visibile: ${filterLabel}`;
 
       setLoading(false);
@@ -2618,7 +2612,7 @@
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8);
       doc.setTextColor(71, 85, 105);
-      const filterLabel = getVisibileFilterLabel('Tutti');
+      const filterLabel = state.visibileFilterSelect.options[state.visibileFilterSelect.selectedIndex]?.text || 'Tutti';
       const metaLine = `Periodo: ${monthFormatted}   |   Filtro Visibile: ${filterLabel}   |   Dipendenti: ${visibleEmployees.length}   |   Ore dovute (6gg/5gg): ${formatMinutesToHoursAndMinutes(dueInfo.totalMinutes6d)} / ${formatMinutesToHoursAndMinutes(dueInfo.totalMinutes5d)}`;
       doc.text(metaLine, marginX, topY + 4.5);
 
@@ -2678,15 +2672,13 @@
       });
 
       const usableWidth = pageWidth - (marginX * 2);
+      const empColW = 38;
       const totColW = 10;
       const hoursColW = 19;
-      // Colonna Dipendente (indice 0) e colonne Data (indici 1..days.length) hanno larghezza uguale
-      const equalEmpAndDayW = (usableWidth - totColW - hoursColW) / (1 + days.length);
-      const empColW = equalEmpAndDayW;
-      const dayColW = equalEmpAndDayW;
+      const dayColW = (usableWidth - empColW - totColW - hoursColW) / days.length;
 
       const columnStyles = {
-        0: { cellWidth: empColW, halign: 'left', fontStyle: 'bold', overflow: 'ellipsize' },
+        0: { cellWidth: empColW, halign: 'left', fontStyle: 'bold' },
         [days.length + 1]: { cellWidth: totColW, halign: 'center', fontStyle: 'bold' },
         [days.length + 2]: { cellWidth: hoursColW, halign: 'center', fontStyle: 'bold' }
       };
