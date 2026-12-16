@@ -284,7 +284,7 @@
         </div>
 
         <div id="matrixWrapper" class="hidden overflow-auto max-h-[70vh] matrix-scroll relative">
-          <table class="min-w-full border-separate border-spacing-0 text-left">
+          <table class="min-w-full w-max table-fixed border-separate border-spacing-0 text-left">
             <thead id="matrixThead" class="bg-slate-50 select-none"></thead>
             <tbody id="matrixTbody" class="divide-y divide-slate-100 bg-white text-xs"></tbody>
           </table>
@@ -317,7 +317,7 @@
         </div>
 
         <div id="missionsMatrixWrapper" class="hidden overflow-auto max-h-[55vh] matrix-scroll relative">
-          <table class="min-w-full border-separate border-spacing-0 text-left">
+          <table class="min-w-full w-max table-fixed border-separate border-spacing-0 text-left">
             <thead id="missionsThead" class="bg-slate-50 select-none"></thead>
             <tbody id="missionsTbody" class="divide-y divide-slate-100 bg-white text-xs"></tbody>
           </table>
@@ -2025,9 +2025,23 @@
         ? dueMinutesByCycle
         : (dueMinutesByCycle?.totalMinutes5d ?? due6);
 
+      const empColWidthPx = 220;
+      const dayColWidthPx = 68;
+      const totColWidthPx = 68;
+      const hoursColWidthPx = 88;
+
+      const colgroupHtml = `
+        <colgroup>
+          <col style="width: ${empColWidthPx}px;" />
+          ${days.map(() => `<col style="width: ${dayColWidthPx}px;" />`).join('')}
+          <col style="width: ${totColWidthPx}px;" />
+          <col style="width: ${hoursColWidthPx}px;" />
+        </colgroup>
+      `;
+
       const theadHtml = `
         <tr>
-          <th scope="col" class="sticky top-0 left-0 z-30 bg-slate-100 px-4 py-3 text-xs font-semibold text-slate-700 uppercase tracking-wider min-w-[220px] border-b border-r border-slate-200 sticky-col-shadow">
+          <th scope="col" style="width: ${empColWidthPx}px;" class="sticky top-0 left-0 z-30 bg-slate-100 px-4 py-3 text-xs font-semibold text-slate-700 uppercase tracking-wider w-[220px] min-w-[220px] max-w-[220px] border-b border-r border-slate-200 sticky-col-shadow">
             Dipendente
           </th>
           ${days.map(d => {
@@ -2035,20 +2049,24 @@
               ? 'bg-rose-50 text-rose-700'
               : (d.isWeekend ? 'bg-amber-50 text-amber-800' : 'bg-slate-50 text-slate-700');
             return `
-              <th scope="col" class="sticky top-0 z-20 px-1 py-2 text-center border-b border-r border-slate-200/80 min-w-[68px] ${weekendCls}">
+              <th scope="col" style="width: ${dayColWidthPx}px;" class="sticky top-0 z-20 px-1 py-2 text-center border-b border-r border-slate-200/80 w-[68px] min-w-[68px] max-w-[68px] ${weekendCls}">
                 <div class="text-[10px] font-medium uppercase leading-none">${escapeHtml(d.weekday)}</div>
                 <div class="text-xs font-bold mt-1 leading-none">${d.day}</div>
               </th>
             `;
           }).join('')}
-          <th scope="col" class="sticky top-0 z-20 px-3 py-3 text-center text-xs font-semibold text-slate-700 uppercase tracking-wider min-w-[68px] bg-slate-100 border-b ${includeHoursCol ? 'border-r ' : ''}border-slate-200">
+          <th scope="col" style="width: ${totColWidthPx}px;" class="sticky top-0 z-20 px-3 py-3 text-center text-xs font-semibold text-slate-700 uppercase tracking-wider w-[68px] min-w-[68px] max-w-[68px] bg-slate-100 border-b border-r border-slate-200">
             Tot.
           </th>
           ${includeHoursCol ? `
-            <th scope="col" class="sticky top-0 z-20 px-3 py-3 text-center text-xs font-semibold text-indigo-800 uppercase tracking-wider min-w-[88px] bg-indigo-50/90 border-b border-slate-200">
+            <th scope="col" style="width: ${hoursColWidthPx}px;" class="sticky top-0 z-20 px-3 py-3 text-center text-xs font-semibold text-indigo-800 uppercase tracking-wider w-[88px] min-w-[88px] max-w-[88px] bg-indigo-50/90 border-b border-slate-200">
               Tot. Ore
             </th>
-          ` : ''}
+          ` : `
+            <th scope="col" aria-hidden="true" style="width: ${hoursColWidthPx}px;" class="sticky top-0 z-10 px-3 py-3 text-center text-xs font-semibold text-slate-300 uppercase tracking-wider w-[88px] min-w-[88px] max-w-[88px] bg-slate-50/60 border-b border-slate-200">
+              —
+            </th>
+          `}
         </tr>
       `;
 
@@ -2092,14 +2110,14 @@
           const ruolo1BadgeCls = getRuoloBadgeClass(ruolo1, isRaggruppamentoA, true);
 
           const rolesLineHtml = (showRoles && (ruolo || ruolo1))
-            ? `<div class="mt-0.5 flex flex-col items-center gap-0.5 leading-none max-w-[68px]">
+            ? `<div class="mt-0.5 flex flex-col items-center gap-0.5 leading-none max-w-[60px]">
                  ${ruolo ? `<span class="px-1 py-0.5 rounded ${ruoloBadgeCls} text-[9px] font-medium truncate max-w-full" title="Ruolo: ${escapeHtml(ruolo)}">${escapeHtml(ruolo)}</span>` : ''}
                  ${ruolo1 ? `<span class="px-1 py-0.5 rounded ${ruolo1BadgeCls} text-[9px] font-medium truncate max-w-full" title="Ruolo 1: ${escapeHtml(ruolo1)}">${escapeHtml(ruolo1)}</span>` : ''}
                </div>`
             : '';
 
           return `
-            <td data-raggruppamento="${escapeHtml(raggruppamento)}" class="p-1 text-center border-r border-slate-100 align-top ${colBg}">
+            <td style="width: ${dayColWidthPx}px;" data-raggruppamento="${escapeHtml(raggruppamento)}" class="p-1 text-center border-r border-slate-100 align-top w-[68px] min-w-[68px] max-w-[68px] ${colBg}">
               <div class="flex flex-col items-center">
                 <button
                   type="button"
@@ -2142,9 +2160,9 @@
 
         const totCellCls = isUnderDue
           ? (workCycleDays === 5
-              ? `px-3 py-2.5 text-center font-bold text-rose-900 bg-rose-200/70 ${includeHoursCol ? 'border-r border-rose-300' : ''}`
-              : `px-3 py-2.5 text-center font-bold text-amber-950 bg-amber-200/70 ${includeHoursCol ? 'border-r border-amber-300' : ''}`)
-          : `px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70 ${includeHoursCol ? 'border-r border-slate-200/70' : ''}`;
+              ? 'px-3 py-2.5 text-center font-bold text-rose-900 bg-rose-200/70 border-r border-rose-300'
+              : 'px-3 py-2.5 text-center font-bold text-amber-950 bg-amber-200/70 border-r border-amber-300')
+          : 'px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70 border-r border-slate-200/70';
 
         const hoursCellCls = isUnderDue
           ? (workCycleDays === 5
@@ -2158,7 +2176,7 @@
 
         return `
           <tr data-under-due="${isUnderDue ? '1' : '0'}" data-work-cycle="${workCycleDays}" class="${rowCls}">
-            <td class="${stickyNameCls}">
+            <td style="width: ${empColWidthPx}px;" class="${stickyNameCls} w-[220px] min-w-[220px] max-w-[220px]">
               <div class="flex items-center justify-between gap-1.5">
                 <span class="font-semibold ${isUnderDue ? (workCycleDays === 5 ? 'text-rose-950' : 'text-amber-950') : 'text-slate-900'} text-xs truncate max-w-[140px]" title="${escapeHtml(empName)}">${escapeHtml(empName)}</span>
                 <div class="flex items-center gap-1 shrink-0">
@@ -2166,22 +2184,26 @@
                   ${isUnderDue ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold ${deficitBadgeCls}" title="${escapeHtml(hoursTitle)}">${escapeHtml(diffFormatted)}</span>` : ''}
                 </div>
               </div>
-              <div class="text-[11px] ${isUnderDue ? (workCycleDays === 5 ? 'text-rose-800/90' : 'text-amber-900/90') : 'text-slate-500'} truncate max-w-[200px]" title="${escapeHtml(empSub)}">${escapeHtml(empSub)}</div>
+              <div class="text-[11px] ${isUnderDue ? (workCycleDays === 5 ? 'text-rose-800/90' : 'text-amber-900/90') : 'text-slate-500'} truncate max-w-[190px]" title="${escapeHtml(empSub)}">${escapeHtml(empSub)}</div>
             </td>
             ${cellsHtml}
-            <td class="${totCellCls}">
+            <td style="width: ${totColWidthPx}px;" class="${totCellCls} w-[68px] min-w-[68px] max-w-[68px]">
               ${rowShiftTotal}
             </td>
             ${includeHoursCol ? `
-              <td class="${hoursCellCls}" title="${escapeHtml(hoursTitle)}">
+              <td style="width: ${hoursColWidthPx}px;" class="${hoursCellCls} w-[88px] min-w-[88px] max-w-[88px]" title="${escapeHtml(hoursTitle)}">
                 ${escapeHtml(formatMinutesToHoursAndMinutes(rowMinutesTotal))}
               </td>
-            ` : ''}
+            ` : `
+              <td aria-hidden="true" style="width: ${hoursColWidthPx}px;" class="px-3 py-2.5 text-center text-slate-300 bg-slate-50/40 w-[88px] min-w-[88px] max-w-[88px]">
+                —
+              </td>
+            `}
           </tr>
         `;
       }).join('');
 
-      return { sortedEmployees, theadHtml, tbodyHtml };
+      return { sortedEmployees, colgroupHtml, theadHtml, tbodyHtml };
     }
 
     const WEEKLY_HOURS_SANITARY = 36;
@@ -2349,6 +2371,8 @@
       } else {
         els.emptyState.classList.add('hidden');
         els.matrixWrapper.classList.remove('hidden');
+        els.matrixThead.parentElement.querySelector('colgroup')?.remove();
+        els.matrixThead.insertAdjacentHTML('beforebegin', mainBuilt.colgroupHtml);
         els.matrixThead.innerHTML = mainBuilt.theadHtml;
         els.matrixTbody.innerHTML = mainBuilt.tbodyHtml;
       }
@@ -2369,6 +2393,8 @@
         } else {
           els.missionsEmptyState.classList.add('hidden');
           els.missionsMatrixWrapper.classList.remove('hidden');
+          els.missionsThead.parentElement.querySelector('colgroup')?.remove();
+          els.missionsThead.insertAdjacentHTML('beforebegin', missionsBuilt.colgroupHtml);
           els.missionsThead.innerHTML = missionsBuilt.theadHtml;
           els.missionsTbody.innerHTML = missionsBuilt.tbodyHtml;
         }
