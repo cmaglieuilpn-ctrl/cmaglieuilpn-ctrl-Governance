@@ -4,7 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Turnistica Personale • Supabase Dashboard</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -481,6 +483,7 @@
       missionEmployees: [],
       missionShifts: [],
       turniMinutesMap: new Map(),
+      turniLegendList: [],
       dataCache: new Map(),
       editingCell: null
     };
@@ -1105,8 +1108,34 @@
       return null;
     }
 
+    function extractLegendDescriptionFromRow(row) {
+      if (!row || typeof row !== 'object') return '';
+      const directKeys = [
+        'Descrizione', 'descrizione', 'DESCRIZIONE',
+        'DescrizioneTurno', 'descrizioneturno',
+        'Turno', 'turno', 'TURNO',
+        'NomeTurno', 'nometurno',
+        'Nome', 'nome', 'Label', 'label'
+      ];
+      for (const k of directKeys) {
+        if (row[k] !== null && row[k] !== undefined && String(row[k]).trim() !== '') {
+          return String(row[k]).trim();
+        }
+      }
+      for (const [k, v] of Object.entries(row)) {
+        if (v === null || v === undefined) continue;
+        const normK = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (normK.includes('descriz') || normK === 'turno' || normK === 'nometurno') {
+          const s = String(v).trim();
+          if (s) return s;
+        }
+      }
+      return '';
+    }
+
     async function loadConTurniMinutesMap(baseUrl, apiKey) {
       const map = new Map();
+      const legendByAbb = new Map();
       const tableCandidates = [
         'Tbl_Impostazioni_Conf_Turni',
         'tbl_impostazioni_conf_turni',
@@ -1128,6 +1157,28 @@
 
       for (const r of rows) {
         const mins = extractMinutesFromRow(r);
+        const abbVal = extractRawAbbFromRow(r);
+        const descVal = extractLegendDescriptionFromRow(r);
+
+        if (abbVal) {
+          const normAbb = abbVal.toUpperCase();
+          if (!legendByAbb.has(normAbb)) {
+            legendByAbb.set(normAbb, {
+              abb: abbVal,
+              descrizione: descVal || abbVal,
+              minuti: mins
+            });
+          } else {
+            const existing = legendByAbb.get(normAbb);
+            if ((!existing.descrizione || existing.descrizione === existing.abb) && descVal) {
+              existing.descrizione = descVal;
+            }
+            if ((existing.minuti === null || existing.minuti === undefined) && mins !== null) {
+              existing.minuti = mins;
+            }
+          }
+        }
+
         if (mins === null) continue;
 
         for (const [key, val] of Object.entries(r)) {
@@ -1142,7 +1193,11 @@
           }
         }
       }
-      return map;
+
+      const legendList = Array.from(legendByAbb.values()).sort((a, b) =>
+        a.abb.localeCompare(b.abb, 'it', { numeric: true, sensitivity: 'base' })
+      );
+      return { map, legendList };
     }
 
     async function loadDepartmentInfo(baseUrl, apiKey, deptFilter) {
@@ -1462,6 +1517,7 @@
         state.missionEmployees = cached.missionEmployees;
         state.missionShifts = cached.missionShifts;
         state.turniMinutesMap = cached.turniMinutesMap;
+        state.turniLegendList = cached.turniLegendList || [];
         renderAllMatrices();
         const elapsedMs = Math.round(performance.now() - t0);
         els.loadTimingText.textContent = `Cache: ${elapsedMs} ms`;
@@ -1475,7 +1531,7 @@
 
       try {
         try {
-          const [unified, fallbackDeptObj, turniMinutesMap] = await Promise.all([
+          const [unified, fallbackDeptObj, confTurniRes] = await Promise.all([
             loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso),
             loadDepartmentInfo(baseUrl, apiKey, deptFilter),
             loadConTurniMinutesMap(baseUrl, apiKey)
@@ -1515,7 +1571,8 @@
           state.shifts = unified.shifts;
           state.missionEmployees = [];
           state.missionShifts = [];
-          state.turniMinutesMap = turniMinutesMap;
+          state.turniMinutesMap = confTurniRes.map;
+          state.turniLegendList = confTurniRes.legendList || [];
 
           renderAllMatrices();
           const mainElapsedMs = Math.round(performance.now() - t0);
@@ -1540,7 +1597,8 @@
             shifts: unified.shifts,
             missionEmployees: missions.missionEmployees,
             missionShifts: missions.missionShifts,
-            turniMinutesMap
+            turniMinutesMap: confTurniRes.map,
+            turniLegendList: confTurniRes.legendList || []
           });
 
           renderAllMatrices();
@@ -1565,7 +1623,7 @@
           empQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
         }
 
-        const [deptObj, rawEmployees, turniMinutesMap] = await Promise.all([
+        const [deptObj, rawEmployees, confTurniResFallback] = await Promise.all([
           deptPromise,
           fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Dipendente', empQuery),
           loadConTurniMinutesMap(baseUrl, apiKey)
@@ -1609,7 +1667,8 @@
         state.shifts = filteredShifts;
         state.missionEmployees = [];
         state.missionShifts = [];
-        state.turniMinutesMap = turniMinutesMap;
+        state.turniMinutesMap = confTurniResFallback.map;
+        state.turniLegendList = confTurniResFallback.legendList || [];
 
         renderAllMatrices();
         const mainElapsedMs = Math.round(performance.now() - t0);
@@ -1634,7 +1693,8 @@
           shifts: filteredShifts,
           missionEmployees: missions.missionEmployees,
           missionShifts: missions.missionShifts,
-          turniMinutesMap
+          turniMinutesMap: confTurniResFallback.map,
+          turniLegendList: confTurniResFallback.legendList || []
         });
 
         renderAllMatrices();
@@ -1746,6 +1806,13 @@
         ['R', 0],
         ['F', 360]
       ]);
+      state.turniLegendList = [
+        { abb: 'M', descrizione: 'Mattina (07:00 - 14:00)', minuti: 420 },
+        { abb: 'P', descrizione: 'Pomeriggio (14:00 - 21:00)', minuti: 420 },
+        { abb: 'N', descrizione: 'Notte (21:00 - 07:00)', minuti: 600 },
+        { abb: 'R', descrizione: 'Riposo settimanale', minuti: 0 },
+        { abb: 'F', descrizione: 'Ferie', minuti: 360 }
+      ];
 
       if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
         const deptLabel = getDepartmentLabel(state.departmentObj, deptFilter);
@@ -2428,6 +2495,473 @@
       } catch (e) {}
     }
 
+    function buildPdfLegendItems(usedShiftsList) {
+      const configuredMap = new Map();
+      for (const item of (state.turniLegendList || [])) {
+        if (!item || !item.abb) continue;
+        configuredMap.set(String(item.abb).trim().toUpperCase(), item);
+      }
+
+      const legendMap = new Map();
+
+      // Inserisci prima i turni effettivamente presenti nella griglia del mese/reparto
+      for (const s of usedShiftsList) {
+        const abb = getShiftAbb(s);
+        const code = getShiftCode(s);
+        const keySource = abb || code;
+        if (!keySource) continue;
+        const norm = keySource.toUpperCase();
+        if (legendMap.has(norm)) continue;
+
+        const conf = configuredMap.get(norm) || (code ? configuredMap.get(code.toUpperCase()) : null);
+        let desc = conf?.descrizione || '';
+        if (!desc || desc.toUpperCase() === norm) {
+          if (code && code.toUpperCase() !== norm) {
+            desc = code;
+          } else {
+            const fallbackDescriptions = {
+              M: 'Mattina',
+              P: 'Pomeriggio',
+              N: 'Notte',
+              R: 'Riposo',
+              RIP: 'Riposo',
+              SM: 'Smonto notte',
+              S: 'Smonto',
+              F: 'Ferie',
+              FER: 'Ferie',
+              FE: 'Ferie'
+            };
+            desc = fallbackDescriptions[norm] || code || abb;
+          }
+        }
+        const mins = conf?.minuti ?? getShiftRowMinutes(s, state.turniMinutesMap);
+        legendMap.set(norm, {
+          abb: abb || code,
+          descrizione: desc,
+          minuti: mins
+        });
+      }
+
+      // Aggiungi anche eventuali altri turni configurati in tabella
+      for (const [norm, conf] of configuredMap.entries()) {
+        if (!legendMap.has(norm)) {
+          legendMap.set(norm, {
+            abb: conf.abb,
+            descrizione: conf.descrizione || conf.abb,
+            minuti: conf.minuti
+          });
+        }
+      }
+
+      return Array.from(legendMap.values()).sort((a, b) =>
+        a.abb.localeCompare(b.abb, 'it', { numeric: true, sensitivity: 'base' })
+      );
+    }
+
+    function exportShiftsToPdf() {
+      if (!state.currentUser) {
+        openLoginModal();
+        return;
+      }
+
+      const jspdfNs = window.jspdf;
+      if (!jspdfNs || typeof jspdfNs.jsPDF !== 'function') {
+        showToast('Libreria PDF non disponibile, avvio stampa browser...');
+        window.print();
+        return;
+      }
+
+      const deptFilter = state.transmittedDept;
+      const { year, monthIndex, monthStr, days } = getMonthDays(state.transmittedMonth);
+      const monthLabel = new Date(year, monthIndex, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+      const deptLabel = deptFilter === 'ALL'
+        ? 'Tutti i reparti'
+        : (deptFilter === 'NONE' ? 'Senza reparto assegnato' : getDepartmentLabel(state.departmentObj, deptFilter));
+
+      const visibleFilteredEmployees = state.employees
+        .filter(e => matchesVisibileFilter(e, state.visibileFilter))
+        .sort((a, b) => compareByTurnazioneAsc(a, b));
+
+      if (visibleFilteredEmployees.length === 0 && state.missionEmployees.length === 0) {
+        showToast('Nessun turno da esportare per il reparto e mese selezionati');
+        return;
+      }
+
+      const dueHoursInfo = calculateMonthlyDueHours(year, monthIndex, days, WEEKLY_HOURS_SANITARY);
+      const daySet = new Set(days.map(d => d.iso));
+
+      const shiftMap = new Map();
+      for (const s of state.shifts) {
+        const keyId = getShiftEmployeeId(s);
+        const iso = getShiftDateIso(s);
+        if (keyId === null || !iso || !daySet.has(iso)) continue;
+        shiftMap.set(`${String(keyId)}_${iso}`, s);
+      }
+
+      const { jsPDF } = jspdfNs;
+      const doc = new jsPDF({
+        orientation: 'landscape',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const marginX = 8;
+      const nowStr = new Date().toLocaleString('it-IT', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+
+      // Intestazione documento PDF
+      doc.setFillColor(30, 58, 138);
+      doc.rect(marginX, 7, pageWidth - marginX * 2, 14, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.text(`Turnistica Mensile • ${deptLabel}`, marginX + 3, 13);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      const capitalizedMonth = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
+      doc.text(
+        `Periodo: ${capitalizedMonth}   |   Ore dovute: 6gg ${dueHoursInfo.formatted6d} / 5gg ${dueHoursInfo.formatted5d}   |   Generato il ${nowStr}`,
+        marginX + 3,
+        18.5
+      );
+
+      // Costruzione intestazione e righe tabella principale
+      const headRow = [
+        'Dipendente',
+        ...days.map(d => `${d.weekday.slice(0, 2)}
+${d.day}`),
+        'Tot.',
+        'Ore'
+      ];
+
+      const bodyRows = visibleFilteredEmployees.map(emp => {
+        const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
+        const empName = getEmployeeName(emp);
+        const workCycleDays = getEmployeeWorkCycleDays(emp);
+        const empDueMinutes = workCycleDays === 5 ? dueHoursInfo.totalMinutes5d : dueHoursInfo.totalMinutes6d;
+
+        let rowShiftTotal = 0;
+        let rowMinutesTotal = 0;
+
+        const dayCells = days.map(d => {
+          const s = shiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
+          if (!s) return '';
+          const abb = getShiftAbb(s);
+          const code = getShiftCode(s);
+          const val = abb || code;
+          if (val) {
+            rowShiftTotal++;
+            rowMinutesTotal += getShiftRowMinutes(s, state.turniMinutesMap);
+          }
+          const ruolo = getShiftRuolo(s);
+          const ruolo1 = getShiftRuolo1(s);
+          const extraRoles = [ruolo, ruolo1].filter(Boolean).join('/');
+          return extraRoles ? `${val}
+${extraRoles}` : val;
+        });
+
+        const isUnderDue = rowMinutesTotal < empDueMinutes;
+        return {
+          _isUnderDue: isUnderDue,
+          _workCycleDays: workCycleDays,
+          cells: [
+            `${empName} (${workCycleDays}gg)`,
+            ...dayCells,
+            String(rowShiftTotal),
+            formatMinutesToHoursAndMinutes(rowMinutesTotal)
+          ]
+        };
+      });
+
+      const usableWidth = pageWidth - marginX * 2;
+      const empColWidth = 36;
+      const totColWidth = 8.5;
+      const oreColWidth = 13.5;
+      const dayColWidth = (usableWidth - empColWidth - totColWidth - oreColWidth) / days.length;
+
+      const columnStyles = {
+        0: { cellWidth: empColWidth, halign: 'left', fontStyle: 'bold' },
+        [days.length + 1]: { cellWidth: totColWidth, halign: 'center', fontStyle: 'bold' },
+        [days.length + 2]: { cellWidth: oreColWidth, halign: 'center', fontStyle: 'bold' }
+      };
+      days.forEach((d, idx) => {
+        columnStyles[idx + 1] = { cellWidth: dayColWidth, halign: 'center' };
+      });
+
+      let currentY = 23;
+
+      if (bodyRows.length > 0) {
+        doc.autoTable({
+          startY: currentY,
+          margin: { left: marginX, right: marginX, bottom: 10 },
+          head: [headRow],
+          body: bodyRows.map(r => r.cells),
+          theme: 'grid',
+          styles: {
+            font: 'helvetica',
+            fontSize: 6.3,
+            cellPadding: { top: 1.1, right: 0.5, bottom: 1.1, left: 0.5 },
+            lineColor: [203, 213, 225],
+            lineWidth: 0.15,
+            textColor: [30, 41, 59],
+            valign: 'middle',
+            overflow: 'linebreak'
+          },
+          headStyles: {
+            fillColor: [241, 245, 249],
+            textColor: [15, 23, 42],
+            fontStyle: 'bold',
+            fontSize: 6.2,
+            halign: 'center'
+          },
+          columnStyles,
+          didParseCell: (data) => {
+            if (data.section === 'head') {
+              const colIdx = data.column.index;
+              if (colIdx >= 1 && colIdx <= days.length) {
+                const dInfo = days[colIdx - 1];
+                if (dInfo?.isSunday) {
+                  data.cell.styles.fillColor = [254, 226, 226];
+                  data.cell.styles.textColor = [185, 28, 28];
+                } else if (dInfo?.isWeekend) {
+                  data.cell.styles.fillColor = [254, 243, 199];
+                  data.cell.styles.textColor = [146, 64, 14];
+                }
+              }
+              return;
+            }
+
+            if (data.section === 'body') {
+              const rowMeta = bodyRows[data.row.index];
+              const colIdx = data.column.index;
+
+              if (rowMeta?._isUnderDue && (colIdx === 0 || colIdx >= days.length + 1)) {
+                data.cell.styles.fillColor = rowMeta._workCycleDays === 5 ? [254, 226, 226] : [254, 243, 199];
+              }
+
+              if (colIdx >= 1 && colIdx <= days.length) {
+                const dInfo = days[colIdx - 1];
+                const emp = visibleFilteredEmployees[data.row.index];
+                const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
+                const s = shiftMap.get(`${String(shiftKey)}_${dInfo.iso}`) || null;
+                const rag = s ? getShiftRaggruppamento(s).toUpperCase() : '';
+                const code = s ? (getShiftAbb(s) || getShiftCode(s)).toUpperCase() : '';
+
+                if (rag === 'A') {
+                  data.cell.styles.textColor = [220, 38, 38];
+                  data.cell.styles.fontStyle = 'bold';
+                } else if (['R', 'RIP', 'SM', 'S'].includes(code)) {
+                  data.cell.styles.fillColor = [254, 249, 195];
+                  data.cell.styles.textColor = [133, 77, 14];
+                } else if (['F', 'FER', 'FE'].includes(code)) {
+                  data.cell.styles.fillColor = [209, 250, 229];
+                  data.cell.styles.textColor = [6, 95, 70];
+                } else if (dInfo?.isSunday) {
+                  data.cell.styles.fillColor = [255, 241, 242];
+                } else if (dInfo?.isWeekend) {
+                  data.cell.styles.fillColor = [255, 251, 235];
+                }
+              }
+            }
+          }
+        });
+
+        currentY = doc.lastAutoTable.finalY + 5;
+      }
+
+      // Eventuale tabella Missioni se presenti nel reparto/mese
+      const sortedMissionsEmp = [...state.missionEmployees].sort((a, b) =>
+        getEmployeeName(a).localeCompare(getEmployeeName(b), 'it')
+      );
+
+      if (deptFilter !== 'ALL' && deptFilter !== 'NONE' && sortedMissionsEmp.length > 0) {
+        if (currentY > pageHeight - 35) {
+          doc.addPage();
+          currentY = 12;
+        }
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.setTextColor(146, 64, 14);
+        doc.text(`Missioni in ${deptLabel} (${capitalizedMonth})`, marginX, currentY);
+        currentY += 2.5;
+
+        const missionShiftMap = new Map();
+        for (const s of state.missionShifts) {
+          const keyId = getShiftEmployeeId(s);
+          const iso = getShiftDateIso(s);
+          if (keyId === null || !iso || !daySet.has(iso)) continue;
+          missionShiftMap.set(`${String(keyId)}_${iso}`, s);
+        }
+
+        const missionHead = ['Dipendente (Missione)', ...days.map(d => `${d.weekday.slice(0, 2)}
+${d.day}`), 'Tot.'];
+        const missionBody = sortedMissionsEmp.map(emp => {
+          const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
+          let count = 0;
+          const cells = days.map(d => {
+            const s = missionShiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
+            if (!s) return '';
+            const val = getShiftAbb(s) || getShiftCode(s);
+            if (val) count++;
+            return val;
+          });
+          return [getEmployeeName(emp), ...cells, String(count)];
+        });
+
+        const mEmpWidth = 42;
+        const mTotWidth = 10;
+        const mDayWidth = (usableWidth - mEmpWidth - mTotWidth) / days.length;
+        const mColStyles = {
+          0: { cellWidth: mEmpWidth, halign: 'left', fontStyle: 'bold' },
+          [days.length + 1]: { cellWidth: mTotWidth, halign: 'center', fontStyle: 'bold' }
+        };
+        days.forEach((_, idx) => {
+          mColStyles[idx + 1] = { cellWidth: mDayWidth, halign: 'center' };
+        });
+
+        doc.autoTable({
+          startY: currentY,
+          margin: { left: marginX, right: marginX, bottom: 10 },
+          head: [missionHead],
+          body: missionBody,
+          theme: 'grid',
+          styles: {
+            font: 'helvetica',
+            fontSize: 6.2,
+            cellPadding: { top: 1, right: 0.5, bottom: 1, left: 0.5 },
+            lineColor: [203, 213, 225],
+            lineWidth: 0.15,
+            textColor: [30, 41, 59],
+            valign: 'middle'
+          },
+          headStyles: {
+            fillColor: [254, 243, 199],
+            textColor: [120, 53, 15],
+            fontStyle: 'bold',
+            halign: 'center'
+          },
+          columnStyles: mColStyles
+        });
+
+        currentY = doc.lastAutoTable.finalY + 5;
+      }
+
+      // Legenda Turni (Abb e Descrizione)
+      const allDisplayedShifts = [
+        ...state.shifts.filter(s => daySet.has(getShiftDateIso(s))),
+        ...state.missionShifts.filter(s => daySet.has(getShiftDateIso(s)))
+      ];
+      const legendItems = buildPdfLegendItems(allDisplayedShifts);
+
+      if (legendItems.length > 0) {
+        if (currentY > pageHeight - 32) {
+          doc.addPage();
+          currentY = 12;
+        }
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.setTextColor(15, 23, 42);
+        doc.text('Legenda Turni', marginX, currentY);
+        currentY += 2.5;
+
+        // Dispone la legenda su 3 coppie di colonne (Abb | Descrizione) per compattezza
+        const colsCount = 3;
+        const rowsPerCol = Math.ceil(legendItems.length / colsCount);
+        const legendRows = [];
+
+        for (let r = 0; r < rowsPerCol; r++) {
+          const rowCells = [];
+          for (let c = 0; c < colsCount; c++) {
+            const item = legendItems[c * rowsPerCol + r];
+            if (item) {
+              const durLabel = (item.minuti !== null && item.minuti !== undefined && item.minuti > 0)
+                ? ` (${formatMinutesToHoursAndMinutes(item.minuti)})`
+                : '';
+              rowCells.push(item.abb, `${item.descrizione}${durLabel}`);
+            } else {
+              rowCells.push('', '');
+            }
+          }
+          legendRows.push(rowCells);
+        }
+
+        const pairWidth = usableWidth / colsCount;
+        const abbW = 14;
+        const descW = pairWidth - abbW;
+
+        doc.autoTable({
+          startY: currentY,
+          margin: { left: marginX, right: marginX, bottom: 10 },
+          head: [['Abb', 'Descrizione', 'Abb', 'Descrizione', 'Abb', 'Descrizione']],
+          body: legendRows,
+          theme: 'grid',
+          styles: {
+            font: 'helvetica',
+            fontSize: 6.8,
+            cellPadding: { top: 1.1, right: 1.5, bottom: 1.1, left: 1.5 },
+            lineColor: [203, 213, 225],
+            lineWidth: 0.15,
+            textColor: [30, 41, 59],
+            valign: 'middle'
+          },
+          headStyles: {
+            fillColor: [226, 232, 240],
+            textColor: [15, 23, 42],
+            fontStyle: 'bold',
+            fontSize: 7
+          },
+          columnStyles: {
+            0: { cellWidth: abbW, halign: 'center', fontStyle: 'bold', fillColor: [248, 250, 252] },
+            1: { cellWidth: descW, halign: 'left' },
+            2: { cellWidth: abbW, halign: 'center', fontStyle: 'bold', fillColor: [248, 250, 252] },
+            3: { cellWidth: descW, halign: 'left' },
+            4: { cellWidth: abbW, halign: 'center', fontStyle: 'bold', fillColor: [248, 250, 252] },
+            5: { cellWidth: descW, halign: 'left' }
+          }
+        });
+      }
+
+      // Numerazione pagine a piè di pagina
+      const totalPages = doc.internal.getNumberOfPages();
+      for (let p = 1; p <= totalPages; p++) {
+        doc.setPage(p);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7);
+        doc.setTextColor(100, 116, 139);
+        doc.text(
+          `Turnistica • ${deptLabel} • ${capitalizedMonth}`,
+          marginX,
+          pageHeight - 4
+        );
+        doc.text(
+          `Pagina ${p} di ${totalPages}`,
+          pageWidth - marginX,
+          pageHeight - 4,
+          { align: 'right' }
+        );
+      }
+
+      const safeDeptSlug = deptLabel
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-zA-Z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'Reparto';
+
+      doc.save(`Turni_${safeDeptSlug}_${monthStr}.pdf`);
+      showToast('PDF turni e legenda scaricato');
+    }
+
     function bindUiEvents() {
       els.openLoginBtn?.addEventListener('click', openLoginModal);
       els.gateLoginBtn?.addEventListener('click', openLoginModal);
@@ -2497,7 +3031,7 @@
       });
 
       els.exportPdfBtn?.addEventListener('click', () => {
-        window.print();
+        exportShiftsToPdf();
       });
 
       els.visibileFilterSelect?.addEventListener('change', (e) => {
