@@ -2068,11 +2068,12 @@
           const abb = shiftRow ? getShiftAbb(shiftRow) : '';
           const raggruppamento = shiftRow ? getShiftRaggruppamento(shiftRow) : '';
           const isRaggruppamentoA = raggruppamento.toUpperCase() === 'A';
-          const displayGridVal = abb || code;
+          const rawGridVal = abb || code;
+          const displayGridVal = isRaggruppamentoA ? 'A' : rawGridVal;
           const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
           const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
-          const hasShiftVal = Boolean(abb || code);
+          const hasShiftVal = Boolean(rawGridVal);
           if (hasShiftVal) {
             rowShiftTotal++;
             if (includeHoursCol) {
@@ -2641,9 +2642,11 @@
         }
       }
 
-      return Array.from(legendMap.values()).sort((a, b) =>
-        a.abb.localeCompare(b.abb, 'it', { numeric: true, sensitivity: 'base' })
-      );
+      return Array.from(legendMap.values())
+        .filter(item => item.oraInizio && String(item.oraInizio).trim() !== '')
+        .sort((a, b) =>
+          a.abb.localeCompare(b.abb, 'it', { numeric: true, sensitivity: 'base' })
+        );
     }
 
     function exportShiftsToPdf() {
@@ -2744,8 +2747,10 @@
           if (!s) return '';
           const abb = getShiftAbb(s);
           const code = getShiftCode(s);
-          const val = abb || code;
-          if (val) {
+          const rag = getShiftRaggruppamento(s).toUpperCase();
+          const rawVal = abb || code;
+          const val = rag === 'A' ? 'A' : rawVal;
+          if (rawVal) {
             rowShiftTotal++;
             rowMinutesTotal += getShiftRowMinutes(s, state.turniMinutesMap);
           }
