@@ -1637,6 +1637,9 @@
       let deptsWithoutPlatform = 0;
 
       for (const dept of state.departments) {
+        const enabledVal = dept?.Abilitato ?? dept?.abilitato ?? dept?.ABILITATO;
+        if (Number(enabledVal) !== -1) continue;
+
         const plat = getDepartmentPlatformValue(dept);
         if (plat === null) {
           if (selectedYear === 'ALL' || selectedYear === 'NONE') {
