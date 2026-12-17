@@ -2681,7 +2681,40 @@
         );
     }
 
-    function exportShiftsToPdf() {
+    const PDF_LOGO_URL = 'https://github.com/cmaglieuilpn-ctrl/cmaglieuilpn-ctrl-Governance/blob/main/WhatsApp%20Image%202026-12-15%20at%2013.31.44.jpeg?raw=true';
+
+    async function loadPdfLogoDataUrl(url) {
+      return new Promise((resolve) => {
+        try {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            try {
+              const canvas = document.createElement('canvas');
+              canvas.width = img.naturalWidth || img.width;
+              canvas.height = img.naturalHeight || img.height;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(img, 0, 0);
+              resolve({
+                dataUrl: canvas.toDataURL('image/jpeg', 0.92),
+                width: canvas.width,
+                height: canvas.height
+              });
+            } catch (e) {
+              resolve(null);
+            }
+          };
+          img.onerror = () => resolve(null);
+          img.src = url;
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function exportShiftsToPdf() {
       if (!state.currentUser) {
         openLoginModal();
         return;
@@ -2739,21 +2772,41 @@
         minute: '2-digit'
       });
 
-      // Intestazione documento PDF
+      // Intestazione documento PDF con logo in alto a sinistra
+      const logoObj = await loadPdfLogoDataUrl(PDF_LOGO_URL);
       doc.setFillColor(30, 58, 138);
       doc.rect(marginX, 7, pageWidth - marginX * 2, 14, 'F');
+
+      let headerTextX = marginX + 3;
+      if (logoObj && logoObj.dataUrl) {
+        const maxLogoH = 11.5;
+        const maxLogoW = 28;
+        const ratio = (logoObj.width && logoObj.height) ? (logoObj.width / logoObj.height) : 1;
+        let logoH = maxLogoH;
+        let logoW = logoH * ratio;
+        if (logoW > maxLogoW) {
+          logoW = maxLogoW;
+          logoH = logoW / ratio;
+        }
+        const logoX = marginX + 2;
+        const logoY = 7 + (14 - logoH) / 2;
+        doc.setFillColor(255, 255, 255);
+        doc.rect(logoX - 0.5, logoY - 0.5, logoW + 1, logoH + 1, 'F');
+        doc.addImage(logoObj.dataUrl, 'JPEG', logoX, logoY, logoW, logoH);
+        headerTextX = logoX + logoW + 4;
+      }
 
       doc.setTextColor(255, 255, 255);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
-      doc.text(`Turnistica Mensile • ${deptLabel}`, marginX + 3, 13);
+      doc.text(`Turnistica Mensile • ${deptLabel}`, headerTextX, 13);
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.5);
       const capitalizedMonth = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
       doc.text(
         `Periodo: ${capitalizedMonth}   |   Ore dovute: 6gg ${dueHoursInfo.formatted6d} / 5gg ${dueHoursInfo.formatted5d}   |   Generato il ${nowStr}`,
-        marginX + 3,
+        headerTextX,
         18.5
       );
 
@@ -3117,7 +3170,7 @@
         .replace(/[^a-zA-Z0-9_-]+/g, '_')
         .replace(/^_+|_+$/g, '') || 'Reparto';
 
-      doc.save(`Turni_${safeDeptSlug}_${monthStr}.pdf`);
+      doc.save(`${safeDeptSlug}_${monthStr}_Turni.pdf`);
       showToast('PDF turni e legenda scaricato');
     }
 
@@ -3189,8 +3242,8 @@
         showToast('Dati aggiornati');
       });
 
-      els.exportPdfBtn?.addEventListener('click', () => {
-        exportShiftsToPdf();
+      els.exportPdfBtn?.addEventListener('click', async () => {
+        await exportShiftsToPdf();
       });
 
       els.visibileFilterSelect?.addEventListener('change', (e) => {
