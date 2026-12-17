@@ -1465,11 +1465,11 @@
       ];
 
       state.departments = [
-        { ID: 1, NomeReparto: 'Produzione Linea A', Reparto: 'Produzione Linea A', Contatore: 'PRD-A', IDPiattaforma: 1 },
-        { ID: 2, NomeReparto: 'Logistica e Magazzino', Reparto: 'Logistica e Magazzino', Contatore: 'LOG-01', IDPiattaforma: 2 },
-        { ID: 3, NomeReparto: 'Controllo Qualità', Reparto: 'Controllo Qualità', Contatore: 'QA-02', IDPiattaforma: 2 },
-        { ID: 4, NomeReparto: 'Manutenzione Impianti', Reparto: 'Manutenzione Impianti', Contatore: 'MNT-01', IDPiattaforma: null },
-        { ID: 5, NomeReparto: 'Produzione Linea B (2025)', Reparto: 'Produzione Linea B (2025)', Contatore: 'PRD-B25', IDPiattaforma: 3 }
+        { ID: 1, NomeReparto: 'Produzione Linea A', Reparto: 'Produzione Linea A', Contatore: 'PRD-A', IDPiattaforma: 1, Abilitato: -1 },
+        { ID: 2, NomeReparto: 'Logistica e Magazzino', Reparto: 'Logistica e Magazzino', Contatore: 'LOG-01', IDPiattaforma: 2, Abilitato: -1 },
+        { ID: 3, NomeReparto: 'Controllo Qualità', Reparto: 'Controllo Qualità', Contatore: 'QA-02', IDPiattaforma: 2, Abilitato: -1 },
+        { ID: 4, NomeReparto: 'Manutenzione Impianti', Reparto: 'Manutenzione Impianti', Contatore: 'MNT-01', IDPiattaforma: null, Abilitato: -1 },
+        { ID: 5, NomeReparto: 'Produzione Linea B (2025)', Reparto: 'Produzione Linea B (2025)', Contatore: 'PRD-B25', IDPiattaforma: 3, Abilitato: -1 }
       ];
 
       state.registry = [
@@ -1618,10 +1618,12 @@
         els.yearFilter.appendChild(optNone);
       }
 
-      if ([...els.yearFilter.options].some(o => o.value === currentVal)) {
+      if (currentVal && currentVal !== 'ALL' && [...els.yearFilter.options].some(o => o.value === currentVal)) {
         els.yearFilter.value = currentVal;
+      } else if ([...els.yearFilter.options].some(o => o.value === '2024')) {
+        els.yearFilter.value = '2024';
       } else {
-        els.yearFilter.value = 'ALL';
+        els.yearFilter.value = [...els.yearFilter.options].some(o => o.value === '2024') ? '2024' : 'ALL';
       }
     }
 
@@ -1698,6 +1700,9 @@
       const selectedPlatform = els.platformFilter ? els.platformFilter.value : 'ALL';
 
       const visibleDepartments = state.departments.filter(dept => {
+        const enabledVal = dept?.Abilitato ?? dept?.abilitato ?? dept?.ABILITATO;
+        if (Number(enabledVal) !== -1) return false;
+
         const deptPlat = getDepartmentPlatformValue(dept);
 
         if (selectedPlatform === 'NONE') {
