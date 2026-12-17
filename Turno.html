@@ -2681,13 +2681,16 @@
         );
     }
 
-    const PDF_LOGO_URL = 'https://github.com/cmaglieuilpn-ctrl/cmaglieuilpn-ctrl-Governance/blob/main/WhatsApp%20Image%202026-12-15%20at%2013.31.44.jpeg?raw=true';
+    const PDF_LOGO_URL = 'https://raw.githubusercontent.com/cmaglieuilpn-ctrl/cmaglieuilpn-ctrl-Governance/main/WhatsApp%20Image%202026-12-15%20at%2013.31.44.jpeg';
+    const PDF_LOGO_FALLBACK_URL = 'https://github.com/cmaglieuilpn-ctrl/cmaglieuilpn-ctrl-Governance/raw/main/WhatsApp%20Image%202026-12-15%20at%2013.31.44.jpeg';
 
-    async function loadPdfLogoDataUrl(url) {
+    function imageToDataUrl(srcUrl, useCrossOrigin = true) {
       return new Promise((resolve) => {
         try {
           const img = new Image();
-          img.crossOrigin = 'anonymous';
+          if (useCrossOrigin) {
+            img.crossOrigin = 'anonymous';
+          }
           img.onload = () => {
             try {
               const canvas = document.createElement('canvas');
@@ -2707,11 +2710,41 @@
             }
           };
           img.onerror = () => resolve(null);
-          img.src = url;
+          img.src = srcUrl;
         } catch (e) {
           resolve(null);
         }
       });
+    }
+
+    async function loadPdfLogoDataUrl(url) {
+      const urlsToTry = [url, PDF_LOGO_FALLBACK_URL].filter(Boolean);
+
+      for (const candidateUrl of urlsToTry) {
+        // Tentativo 1: fetch -> blob -> FileReader (gestisce meglio redirect e CORS di GitHub)
+        try {
+          const res = await fetch(candidateUrl, { mode: 'cors', cache: 'no-cache' });
+          if (res.ok) {
+            const blob = await res.blob();
+            const rawDataUrl = await new Promise((resolve) => {
+              const reader = new FileReader();
+              reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+              reader.onerror = () => resolve(null);
+              reader.readAsDataURL(blob);
+            });
+            if (rawDataUrl) {
+              const converted = await imageToDataUrl(rawDataUrl, false);
+              if (converted) return converted;
+            }
+          }
+        } catch (e) {}
+
+        // Tentativo 2: caricamento diretto tramite Image con crossOrigin
+        const direct = await imageToDataUrl(candidateUrl, true);
+        if (direct) return direct;
+      }
+
+      return null;
     }
 
     async function exportShiftsToPdf() {
@@ -3165,12 +3198,16 @@
       }
 
       const safeDeptSlug = deptLabel
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-zA-Z0-9_-]+/g, '_')
-        .replace(/^_+|_+$/g, '') || 'Reparto';
+        .replace(/[\\/:*?"<>|]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim() || 'Reparto';
 
-      doc.save(`${safeDeptSlug}_${monthStr}_Turni.pdf`);
+      const safeMonthSlug = capitalizedMonth
+        .replace(/[\\/:*?"<>|]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim() || monthStr;
+
+      doc.save(`${safeDeptSlug}-${safeMonthSlug}.pdf`);
       showToast('PDF turni e legenda scaricato');
     }
 
