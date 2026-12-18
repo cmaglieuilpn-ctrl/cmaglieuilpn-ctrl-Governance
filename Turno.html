@@ -607,17 +607,52 @@
       }
     }
 
+    function getDepartmentPlatform(deptObj) {
+      if (!deptObj || typeof deptObj !== 'object') return '';
+      const direct = deptObj.Piattaforma ?? deptObj.piattaforma ?? deptObj.PIATTAFORMA ?? null;
+      if (direct !== null && direct !== undefined && String(direct).trim() !== '') {
+        return String(direct).trim();
+      }
+      for (const [k, v] of Object.entries(deptObj)) {
+        if (v === null || v === undefined) continue;
+        const normK = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (normK === 'piattaforma') {
+          const s = String(v).trim();
+          if (s) return s;
+        }
+      }
+      return '';
+    }
+
     function populateDepartmentSelect(departmentsList, selectedDept) {
       if (!els.kpiDeptSelect) return;
       const seen = new Set();
-      const opts = [
-        `<option value="ALL">Tutti i reparti</option>`,
-        `<option value="NONE">Senza reparto assegnato</option>`
-      ];
-      seen.add('ALL');
-      seen.add('NONE');
+      const allDepts = Array.isArray(departmentsList) ? departmentsList : [];
 
-      const sorted = [...(departmentsList || [])].sort((a, b) =>
+      const selStr = (selectedDept !== undefined && selectedDept !== null) ? String(selectedDept).trim() : '';
+      let targetPlatform = '';
+      if (selStr && selStr !== 'ALL' && selStr !== 'NONE') {
+        const matchedDept = allDepts.find(d => String(d?.ID ?? d?.id ?? '').trim() === selStr) || state.departmentObj;
+        targetPlatform = getDepartmentPlatform(matchedDept);
+      }
+      const normTargetPlatform = targetPlatform.toLowerCase();
+
+      const filteredDepts = normTargetPlatform
+        ? allDepts.filter(d => getDepartmentPlatform(d).toLowerCase() === normTargetPlatform)
+        : allDepts;
+
+      const opts = normTargetPlatform
+        ? []
+        : [
+            `<option value="ALL">Tutti i reparti</option>`,
+            `<option value="NONE">Senza reparto assegnato</option>`
+          ];
+      if (!normTargetPlatform) {
+        seen.add('ALL');
+        seen.add('NONE');
+      }
+
+      const sorted = [...filteredDepts].sort((a, b) =>
         getDepartmentLabel(a, a?.ID).localeCompare(getDepartmentLabel(b, b?.ID), 'it', { numeric: true, sensitivity: 'base' })
       );
 
@@ -632,16 +667,20 @@
         opts.push(`<option value="${escapeHtml(idStr)}">${escapeHtml(label)}</option>`);
       }
 
-      if (selectedDept && !seen.has(String(selectedDept))) {
-        const fallbackLabel = state.departmentObj
-          ? getDepartmentLabel(state.departmentObj, selectedDept)
-          : `Reparto #${selectedDept}`;
-        opts.push(`<option value="${escapeHtml(selectedDept)}">${escapeHtml(fallbackLabel)}</option>`);
+      if (selStr && !seen.has(selStr)) {
+        const fallbackLabel = selStr === 'ALL'
+          ? 'Tutti i reparti'
+          : (selStr === 'NONE'
+              ? 'Senza reparto assegnato'
+              : (state.departmentObj
+                  ? getDepartmentLabel(state.departmentObj, selStr)
+                  : `Reparto #${selStr}`));
+        opts.push(`<option value="${escapeHtml(selStr)}">${escapeHtml(fallbackLabel)}</option>`);
       }
 
       els.kpiDeptSelect.innerHTML = opts.join('');
-      if (selectedDept !== undefined && selectedDept !== null) {
-        els.kpiDeptSelect.value = String(selectedDept);
+      if (selStr) {
+        els.kpiDeptSelect.value = selStr;
       }
     }
 
@@ -651,7 +690,7 @@
           baseUrl,
           apiKey,
           'CICC_Tbl_Impostazioni_Reparto',
-          'select=ID,Reparto,Descrizione&order=ID.asc'
+          'select=ID,Reparto,Descrizione,Piattaforma&order=ID.asc'
         );
         if (Array.isArray(rows) && rows.length > 0) {
           state.departmentsList = rows;
@@ -1405,7 +1444,7 @@
       }
       try {
         const res = await fetch(
-          `${baseUrl}/rest/v1/CICC_Tbl_Impostazioni_Reparto?select=ID,Reparto,Descrizione&ID=eq.${encodeURIComponent(deptFilter)}&limit=1`,
+          `${baseUrl}/rest/v1/CICC_Tbl_Impostazioni_Reparto?select=ID,Reparto,Descrizione,Piattaforma&ID=eq.${encodeURIComponent(deptFilter)}&limit=1`,
           {
             headers: {
               'apikey': apiKey,
@@ -1933,8 +1972,8 @@
       const { monthStr, days } = getMonthDays(state.transmittedMonth);
 
       const allDemoDepts = [
-        { ID: 1, NomeReparto: 'Produzione Linea A' },
-        { ID: 2, NomeReparto: 'Logistica e Magazzino' }
+        { ID: 1, NomeReparto: 'Produzione Linea A', Piattaforma: 'Piattaforma Nord' },
+        { ID: 2, NomeReparto: 'Logistica e Magazzino', Piattaforma: 'Piattaforma Sud' }
       ];
 
       state.departmentsList = allDemoDepts;
