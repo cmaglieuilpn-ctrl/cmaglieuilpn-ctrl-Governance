@@ -403,6 +403,18 @@
       color: #fcd34d;
     }
 
+    .mission-tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border-radius: 4px;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
     /* Monthly Calendar View */
     .calendar-grid {
       display: grid;
@@ -573,7 +585,7 @@
         padding: 5px 7px !important;
         font-size: 9pt !important;
       }
-      .shift-badge {
+      .shift-badge, .mission-tag {
         border: 1px solid #000 !important;
         background: #f8fafc !important;
         color: #000 !important;
@@ -815,6 +827,7 @@
     const DEFAULT_SUPABASE_ANON_KEY = "";
 
     const TABELLA_ANAGRAFICA = "CICC_Tbl_Dati_Archivio_anagrafico";
+    const TABELLA_REPARTI = "CICC_Tbl_Impostazioni_Reparto";
     const VISTA_TURNISTICA = "CICC_Vw_Turnistica_Griglia";
 
     const STORAGE_CFG_URL = "cicc_sb_url";
@@ -852,6 +865,7 @@
     let currentMonth = new Date().getMonth() + 1;
     let currentView = "vertical";
     let cachedTurni = [];
+    let repartiMap = new Map(); // Mappa IDReparto -> Nome Reparto (da CICC_Tbl_Impostazioni_Reparto.Reparto)
 
     function getSupabaseConfig() {
       const url = DEFAULT_SUPABASE_URL || localStorage.getItem(STORAGE_CFG_URL) || "";
@@ -901,7 +915,39 @@
       return fallback;
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
+    // Risolve l'ID reparto/sede nel nome leggibile dalla tabella CICC_Tbl_Impostazioni_Reparto ("Reparto")
+    function resolveNomeReparto(rawVal, fallbackName = "") {
+      if (rawVal === undefined || rawVal === null || String(rawVal).trim() === "") {
+        return fallbackName || "—";
+      }
+      const key = String(rawVal).trim();
+      if (repartoLookup(key)) {
+        return repartoLookup(key);
+      }
+      return fallbackName || key;
+    }
+
+    function repartoLookup(idStr) {
+      return repartiMap.get(String(idStr).trim()) || "";
+    }
+
+    async function loadRepartiLookup() {
+      try {
+        const rows = await supabaseQuery(TABELLA_REPARTI, "select=*");
+        repartiMap.clear();
+        (rows || []).forEach(r => {
+          const id = String(pickField(r, ["IDReparto", "id_reparto", "ID", "id"], "")).trim();
+          const nome = String(pickField(r, ["Reparto", "NomeReparto", "DescrizioneReparto", "Descrizione"], "")).trim();
+          if (id && nome) {
+            repartiMap.set(id, nome);
+          }
+        });
+      } catch (err) {
+        console.warn("Impossibile caricare la tabella reparti:", err.message);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
       initYearSelector();
       checkConfigBanner();
       bindEvents();
@@ -911,7 +957,8 @@
         try {
           currentSession = JSON.parse(saved);
           showDashboard();
-          loadTurniMese();
+          await loadRepartiLookup();
+          await loadTurniMese();
         } catch (e) {
           sessionStorage.removeItem(STORAGE_SESSION);
         }
@@ -988,7 +1035,10 @@
         loadTurniMese();
       });
 
-      document.getElementById("btnRefresh").addEventListener("click", loadTurniMese);
+      document.getElementById("btnRefresh").addEventListener("click", async () => {
+        await loadRepartiLookup();
+        await loadTurniMese();
+      });
       document.getElementById("btnViewVertical").addEventListener("click", () => switchView("vertical"));
       document.getElementById("btnViewCalendar").addEventListener("click", () => switchView("calendar"));
       document.getElementById("btnPrintPdf").addEventListener("click", exportPdf);
@@ -1028,9 +1078,9 @@
 
         const record = rows[0];
         const idArchivio = pickField(record, ["IDArchivio", "id_archivio", "ID", "id"]);
-        const nome = pickField(record, ["Nome", "nome"], "");
-        const cognome = pickField(record, ["Cognome", "cognome"], "");
-        const matricola = pickField(record, ["Matricola", "matricola"], matricolaInput);
+        const nome = String(pickField(record, ["Nome", "nome"], "")).trim();
+        const cognome = String(pickField(record, ["Cognome", "cognome"], "")).trim();
+        const matricola = String(pickField(record, ["Matricola", "matricola"], matricolaInput)).trim();
         const oreSettimanali = Number(pickField(record, ["OreSettimanali", "OreContratto", "MonteOreSettimanale"], 36)) || 36;
 
         currentSession = {
@@ -1044,6 +1094,7 @@
 
         sessionStorage.setItem(STORAGE_SESSION, JSON.stringify(currentSession));
         showDashboard();
+        await loadRepartiLookup();
         await loadTurniMese();
 
       } catch (err) {
@@ -1085,6 +1136,10 @@
 
       const statusAlert = document.getElementById("statusAlert");
       statusAlert.style.display = "none";
+
+      if (repartiMap.size === 0) {
+        await loadRepartiLookup();
+      }
 
       const primoGiorno = `${currentYear}-${String(currentMonth).padStart(2, "0")}-01`;
       const numGiorni = new Date(currentYear, currentMonth, 0).getDate();
@@ -1130,7 +1185,7 @@
       const codice = String(codiceRaw).trim();
       const upper = codice.toUpperCase();
 
-      const descDb = pickField(row, ["DescrizioneTurno", "Descrizione", "DescTurno", "NomeTurno"], "");
+      const descDb = String(pickField(row, ["DescrizioneTurno", "Descrizione", "DescTurno", "NomeTurno"], "")).trim();
       const oreDbRaw = pickField(row, ["OreTurno", "Ore", "DurataOre", "ValoreOre", "OreLavorate"], null);
 
       const std = CODICI_TURNO_STANDARD[upper] || null;
@@ -1146,6 +1201,30 @@
       }
 
       return { codice, descrizione, ore };
+    }
+
+    // Estrae il nome leggibile di Sede e Reparto da una riga turno
+    function resolveSedeAndReparto(row) {
+      const idRep = String(pickField(row, ["IDReparto", "id_reparto"], "")).trim();
+      const nomeRepVista = String(pickField(row, ["NomeReparto", "Reparto", "DescrizioneReparto"], "")).trim();
+      const repartoPrincipale = resolveNomeReparto(idRep, nomeRepVista);
+
+      const rawSede = String(pickField(row, ["Sede", "SedeTurno"], "")).trim();
+      let sedeNome = "—";
+      let isMissione = false;
+
+      if (rawSede) {
+        sedeNome = resolveNomeReparto(rawSede, rawSede);
+        if (idRep && /^\d+$/.test(rawSede)) {
+          isMissione = (rawSede !== idRep);
+        } else if (repartoPrincipale !== "—" && sedeNome !== "—") {
+          isMissione = (sedeNome.toLowerCase() !== repartoPrincipale.toLowerCase());
+        }
+      } else if (repartoPrincipale !== "—") {
+        sedeNome = repartoPrincipale;
+      }
+
+      return { repartoPrincipale, sedeNome, isMissione };
     }
 
     function calcOreDovuteMese(year, month, oreSettimanali) {
@@ -1164,16 +1243,18 @@
     function updateKpisLegendAndHours() {
       let turniAssegnati = 0;
       let missioniCount = 0;
-      let repartoNome = "—";
+      let repartoPrincipaleMese = "—";
       let totaleOrePianificate = 0;
       const codiciPresenti = new Map();
 
       cachedTurni.forEach(t => {
         const { codice, descrizione, ore } = resolveTurnoInfo(t);
-        const rep = pickField(t, ["NomeReparto", "Reparto", "DescrizioneReparto"], "");
-        const sede = pickField(t, ["Sede", "SedeTurno"], "");
+        const { repartoPrincipale, isMissione } = resolveSedeAndReparto(t);
 
-        if (rep && repartoNome === "—") repartoNome = rep;
+        if (repartoPrincipale && repartoPrincipale !== "—" && repartoPrincipaleMese === "—") {
+          repartoPrincipaleMese = repartoPrincipale;
+        }
+
         if (codice) {
           turniAssegnati++;
           totaleOrePianificate += ore;
@@ -1190,7 +1271,7 @@
           }
         }
 
-        if (sede && rep && sede.toLowerCase() !== rep.toLowerCase()) {
+        if (isMissione) {
           missioniCount++;
         }
       });
@@ -1198,7 +1279,7 @@
       const oreDovute = calcOreDovuteMese(currentYear, currentMonth, currentSession.oreSettimanali);
       const saldoOre = totaleOrePianificate - oreDovute;
 
-      document.getElementById("kpiReparto").textContent = repartoNome;
+      document.getElementById("kpiReparto").textContent = repartoPrincipaleMese;
       document.getElementById("kpiTurniCount").textContent = turniAssegnati;
       document.getElementById("kpiMissioniSub").textContent = `Missioni nel mese: ${missioniCount}`;
       document.getElementById("kpiOrePianificate").textContent = `${totaleOrePianificate.toFixed(1)}h`;
@@ -1233,7 +1314,7 @@
       document.getElementById("printTitle").textContent =
         `Turnistica Personale — ${currentSession.nominativo} (Matricola: ${currentSession.matricola})`;
       document.getElementById("printSubtitle").textContent =
-        `Periodo: ${MESI_ITALIANI[currentMonth - 1]} ${currentYear} • Reparto: ${repartoNome} • Turni: ${turniAssegnati} • Ore Pianificate: ${totaleOrePianificate.toFixed(1)}h / Dovute: ${oreDovute.toFixed(1)}h`;
+        `Periodo: ${MESI_ITALIANI[currentMonth - 1]} ${currentYear} • Reparto: ${repartoPrincipaleMese} • Turni: ${turniAssegnati} • Ore Pianificate: ${totaleOrePianificate.toFixed(1)}h / Dovute: ${oreDovute.toFixed(1)}h`;
       document.getElementById("printGeneratedAt").textContent =
         `Documento generato il ${new Date().toLocaleDateString("it-IT")} alle ${new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`;
     }
@@ -1310,12 +1391,13 @@
           if (isToday) tr.classList.add("today");
 
           const info = t ? resolveTurnoInfo(t) : { codice: "—", ore: 0 };
-          const ruolo = t ? pickField(t, ["Ruolo", "DescrizioneRuolo"], "—") : "—";
-          const sede = t ? pickField(t, ["Sede", "NomeReparto", "Reparto"], "—") : "—";
-          const nota = t ? pickField(t, ["NotaTurno", "Nota", "Note"], "") : "";
+          const ruolo = t ? String(pickField(t, ["Ruolo", "DescrizioneRuolo"], "—")) : "—";
+          const { sedeNome, isMissione } = t ? resolveSedeAndReparto(t) : { sedeNome: "—", isMissione: false };
+          const nota = t ? String(pickField(t, ["NotaTurno", "Nota", "Note"], "")) : "";
 
           const dateLabel = `${String(day).padStart(2, "0")}/${String(currentMonth).padStart(2, "0")}/${currentYear}`;
           const dayName = GIORNI_SETTIMANA[dayOfWeek];
+          const missionBadge = isMissione ? `<span class="mission-tag">Missione</span>` : "";
 
           tr.innerHTML = `
             <td><strong>${idx === 0 ? dateLabel : ""}</strong></td>
@@ -1323,7 +1405,7 @@
             <td><span class="${t && info.codice !== "—" ? getShiftBadgeClass(info.codice) : "shift-badge"}">${info.codice || "—"}</span></td>
             <td>${t && info.codice ? info.ore + "h" : "—"}</td>
             <td>${ruolo}</td>
-            <td>${sede}</td>
+            <td>${sedeNome}${missionBadge}</td>
             <td style="color: var(--muted);">${nota || "—"}</td>
           `;
           tbody.appendChild(tr);
@@ -1374,9 +1456,9 @@
         } else {
           dayTurni.forEach(t => {
             const info = resolveTurnoInfo(t);
-            const ruolo = pickField(t, ["Ruolo", "DescrizioneRuolo"], "");
-            const sede = pickField(t, ["Sede"], "");
-            const nota = pickField(t, ["NotaTurno", "Nota", "Note"], "");
+            const ruolo = String(pickField(t, ["Ruolo", "DescrizioneRuolo"], ""));
+            const { sedeNome, isMissione } = resolveSedeAndReparto(t);
+            const nota = String(pickField(t, ["NotaTurno", "Nota", "Note"], ""));
 
             bodyHtml += `
               <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
@@ -1384,7 +1466,7 @@
                 ${info.ore ? `<span class="cal-meta"><strong>${info.ore}h</strong></span>` : ""}
               </div>
               ${ruolo ? `<div class="cal-meta"><strong>Ruolo:</strong> ${ruolo}</div>` : ""}
-              ${sede ? `<div class="cal-meta"><strong>Sede:</strong> ${sede}</div>` : ""}
+              ${sedeNome && sedeNome !== "—" ? `<div class="cal-meta"><strong>Sede:</strong> ${sedeNome}${isMissione ? " (Missione)" : ""}</div>` : ""}
               ${nota ? `<div class="cal-meta"><em>${nota}</em></div>` : ""}
             `;
           });
