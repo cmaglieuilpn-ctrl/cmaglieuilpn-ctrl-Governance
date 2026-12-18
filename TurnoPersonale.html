@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Turnistica Personale • Consultazione Dipendente</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #273549;
+      border-color: #475569;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    .btn-active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Cards & KPI */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Summary & Legend Grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1.4fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .legend-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    .legend-desc {
+      color: var(--muted);
+    }
+
+    .hours-breakdown {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .hours-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .hours-box-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .hours-box-val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .hours-pos {
+      color: #6ee7b7;
+    }
+
+    .hours-neg {
+      color: #fca5a5;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    select, input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--primary);
+    }
+
+    /* Login Box */
+    .login-wrapper {
+      max-width: 440px;
+      margin: 60px auto;
+    }
+
+    .login-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+
+    .login-card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 6px;
+    }
+
+    .login-card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+
+    .form-group input {
+      width: 100%;
+      font-size: 1rem;
+      padding: 11px 14px;
+    }
+
+    .alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .alert-error {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .alert-info {
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #93c5fd;
+    }
+
+    /* Vertical List View */
+    .table-responsive {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    tr.weekend {
+      background: rgba(30, 41, 59, 0.45);
+    }
+
+    tr.today {
+      background: rgba(59, 130, 246, 0.15);
+      outline: 1px solid rgba(59, 130, 246, 0.5);
+    }
+
+    .shift-badge {
+      display: inline-block;
+      min-width: 42px;
+      text-align: center;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .shift-work {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .shift-rest {
+      background: rgba(148, 163, 184, 0.15);
+      border-color: rgba(148, 163, 184, 0.35);
+      color: #cbd5e1;
+    }
+
+    .shift-leave {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    /* Monthly Calendar View */
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+
+    .cal-header {
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding: 8px 4px;
+      background: var(--surface-2);
+      border-radius: 8px;
+      text-transform: uppercase;
+    }
+
+    .cal-cell {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-height: 105px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .cal-cell.empty {
+      background: transparent;
+      border: 1px dashed rgba(51, 65, 85, 0.5);
+    }
+
+    .cal-cell.weekend {
+      background: rgba(30, 41, 59, 0.4);
+    }
+
+    .cal-cell.today {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+
+    .cal-day-num {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .cal-cell.today .cal-day-num {
+      color: var(--primary);
+    }
+
+    .cal-body {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .cal-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Config Banner */
+    .config-box {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 20px;
+      font-size: 0.88rem;
+    }
+
+    .config-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .calendar-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .cal-header {
+        display: none;
+      }
+      .config-grid {
+        grid-template-columns: 1fr;
+      }
+      .hours-breakdown {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Print / PDF Styles */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 10pt;
+      }
+      header, .no-print, #loginSection, #configBanner {
+        display: none !important;
+      }
+      .container {
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+      }
+      .print-header {
+        display: block !important;
+        border-bottom: 2px solid #000;
+        padding-bottom: 8px;
+        margin-bottom: 14px;
+      }
+      .card, .kpi-card, .hours-box, .legend-item {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #000000 !important;
+        box-shadow: none !important;
+      }
+      .card {
+        padding: 12px !important;
+        margin-bottom: 12px !important;
+      }
+      .kpi-grid {
+        gap: 8px !important;
+        margin-bottom: 12px !important;
+      }
+      .kpi-card {
+        padding: 10px !important;
+      }
+      .summary-grid {
+        grid-template-columns: 1fr 1.3fr !important;
+        gap: 10px !important;
+        margin-bottom: 12px !important;
+        page-break-inside: avoid;
+      }
+      .kpi-label, .kpi-sub, th, .cal-day-num, .cal-meta, .legend-desc, .hours-box-label {
+        color: #334155 !important;
+      }
+      .kpi-value, .hours-box-val, .card-title {
+        color: #000000 !important;
+      }
+      th {
+        background: #f1f5f9 !important;
+      }
+      td, th {
+        border-color: #cbd5e1 !important;
+        padding: 5px 7px !important;
+        font-size: 9pt !important;
+      }
+      .shift-badge {
+        border: 1px solid #000 !important;
+        background: #f8fafc !important;
+        color: #000 !important;
+        padding: 2px 6px !important;
+        font-size: 8.5pt !important;
+      }
+      .calendar-grid {
+        grid-template-columns: repeat(7, 1fr) !important;
+        gap: 4px !important;
+      }
+      .cal-header {
+        display: block !important;
+        background: #f1f5f9 !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .cal-cell {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        min-height: 70px !important;
+        page-break-inside: avoid;
+      }
+      .print-footer {
+        display: flex !important;
+        justify-content: space-between;
+        margin-top: 14px;
+        padding-top: 8px;
+        border-top: 1px solid #cbd5e1;
+        font-size: 8.5pt;
+        color: #475569;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>Turnistica Personale</h1>
+      <p>Consultazione turni individuali • CICC_Vw_Turnistica_Griglia</p>
+    </div>
+    <div class="header-actions" id="userHeaderActions" style="display: none;">
+      <span id="headerUserBadge" style="font-size: 0.875rem; color: var(--muted); margin-right: 8px;"></span>
+      <button type="button" class="btn btn-primary" id="btnPrintPdf">
+        Stampa / Crea PDF
+      </button>
+      <button type="button" class="btn btn-danger" id="btnLogout">
+        Esci
+      </button>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- Intestazione visibile solo in fase di esportazione PDF / Stampa -->
+    <div class="print-header" style="display: none;">
+      <h2 id="printTitle">Prospetto Turni Personale</h2>
+      <p id="printSubtitle" style="margin-top: 4px; font-size: 9.5pt;"></p>
+    </div>
+
+    <!-- Configurazione connessione Supabase (se non impostata nel codice) -->
+    <div id="configBanner" class="config-box hidden">
+      <strong>Configurazione Supabase richiesta:</strong> inserisci URL e Anon Key del progetto Supabase (oppure valorizzali direttamente nelle costanti <code>DEFAULT_SUPABASE_URL</code> e <code>DEFAULT_SUPABASE_ANON_KEY</code> del file HTML).
+      <div class="config-grid">
+        <input type="text" id="cfgUrl" placeholder="https://xxxx.supabase.co" />
+        <input type="text" id="cfgKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." />
+        <button type="button" class="btn btn-primary" id="btnSaveConfig">Salva Connessione</button>
+      </div>
+    </div>
+
+    <!-- SEZIONE LOGIN CON SOLA MATRICOLA -->
+    <section id="loginSection" class="login-wrapper">
+      <div class="login-card">
+        <h2>Accesso Dipendente</h2>
+        <p>Inserisci la tua <strong>matricola</strong> per visualizzare esclusivamente i tuoi turni assegnati.</p>
+
+        <div id="loginError" class="alert alert-error"></div>
+
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="inputMatricola">Matricola</label>
+            <input
+              type="text"
+              id="inputMatricola"
+              placeholder="Es. 12345"
+              autocomplete="off"
+              required
+            />
+          </div>
+          <button type="submit" class="btn btn-primary" id="btnLoginSubmit" style="width: 100%; padding: 11px;">
+            Visualizza il mio turno
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- SEZIONE DASHBOARD TURNI PERSONALI -->
+    <section id="dashboardSection" class="hidden">
+
+      <!-- KPI Riepilogativi -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Dipendente</div>
+          <div class="kpi-value" id="kpiNome" style="font-size: 1.15rem;">—</div>
+          <div class="kpi-sub" id="kpiMatricola">Matricola: —</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Reparto</div>
+          <div class="kpi-value" id="kpiReparto" style="font-size: 1.15rem;">—</div>
+          <div class="kpi-sub" id="kpiPeriodoLabel">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Turni Assegnati</div>
+          <div class="kpi-value" id="kpiTurniCount">0</div>
+          <div class="kpi-sub" id="kpiMissioniSub">Missioni nel mese: 0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Ore Pianificate</div>
+          <div class="kpi-value" id="kpiOrePianificate">0h</div>
+          <div class="kpi-sub" id="kpiOreDovuteSub">Dovute: —</div>
+        </div>
+      </div>
+
+      <!-- Riepilogo Ore & Legenda Codici Turno (inclusi anche nel PDF) -->
+      <div class="summary-grid">
+        <div class="card" style="margin-bottom: 0;">
+          <div class="card-title">
+            <span>Riepilogo Ore Mensili</span>
+            <span id="contractLabel" style="font-size: 0.78rem; color: var(--muted); font-weight: 500;">Base 36h/sett</span>
+          </div>
+          <div class="hours-breakdown">
+            <div class="hours-box">
+              <div class="hours-box-label">Ore Dovute</div>
+              <div class="hours-box-val" id="sumOreDovute">0.0h</div>
+            </div>
+            <div class="hours-box">
+              <div class="hours-box-label">Ore Turni</div>
+              <div class="hours-box-val" id="sumOreLavorate">0.0h</div>
+            </div>
+            <div class="hours-box">
+              <div class="hours-box-label">Saldo Mese</div>
+              <div class="hours-box-val" id="sumSaldoOre">0.0h</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 0;">
+          <div class="card-title">
+            <span>Legenda Codici Turno del Mese</span>
+          </div>
+          <div class="legend-list" id="legendContainer">
+            <span style="font-size: 0.85rem; color: var(--muted);">Nessun codice turno presente nel mese.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra Controlli: Mese/Anno, Switch Vista Verticale/Calendario, Stampa PDF -->
+      <div class="toolbar no-print">
+        <div class="toolbar-group">
+          <button type="button" class="btn" id="btnPrevMonth" title="Mese precedente">&larr;</button>
+          <select id="selectMese" aria-label="Seleziona Mese">
+            <option value="1">Gennaio</option>
+            <option value="2">Febbraio</option>
+            <option value="3">Marzo</option>
+            <option value="4">Aprile</option>
+            <option value="5">Maggio</option>
+            <option value="6">Giugno</option>
+            <option value="7">Luglio</option>
+            <option value="8">Agosto</option>
+            <option value="9">Settembre</option>
+            <option value="10">Ottobre</option>
+            <option value="11">Novembre</option>
+            <option value="12">Dicembre</option>
+          </select>
+          <select id="selectAnno" aria-label="Seleziona Anno"></select>
+          <button type="button" class="btn" id="btnNextMonth" title="Mese successivo">&rarr;</button>
+          <button type="button" class="btn" id="btnRefresh">Aggiorna</button>
+        </div>
+
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-active" id="btnViewVertical">
+            Vista Verticale
+          </button>
+          <button type="button" class="btn" id="btnViewCalendar">
+            Vista Calendario
+          </button>
+          <button type="button" class="btn btn-primary" id="btnToolbarPdf">
+            Crea PDF
+          </button>
+        </div>
+      </div>
+
+      <div id="statusAlert" class="alert alert-info"></div>
+
+      <!-- VISTA 1: LISTA VERTICALE -->
+      <div id="verticalViewContainer" class="card">
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Giorno</th>
+                <th>Turno</th>
+                <th>Ore</th>
+                <th>Ruolo</th>
+                <th>Sede / Reparto</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody id="verticalTableBody">
+              <tr>
+                <td colspan="7" style="text-align: center; color: var(--muted);">Caricamento turni...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VISTA 2: CALENDARIO MENSILE -->
+      <div id="calendarViewContainer" class="card hidden">
+        <div class="calendar-grid" id="calendarGrid"></div>
+      </div>
+
+      <!-- Piè di pagina visibile solo nel PDF -->
+      <div class="print-footer" style="display: none;">
+        <span id="printGeneratedAt">Documento generato il —</span>
+        <span>Turnistica Personale • Uso interno</span>
+      </div>
+
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAZIONE SUPABASE
+    // Inserisci qui l'URL e la Public Anon Key del tuo progetto Supabase
+    // =========================================================================
+    const DEFAULT_SUPABASE_URL = "";
+    const DEFAULT_SUPABASE_ANON_KEY = "";
+
+    const STORAGE_CFG_URL = "cicc_sb_url";
+    const STORAGE_CFG_KEY = "cicc_sb_key";
+    const STORAGE_SESSION = "cicc_dipendente_session";
+
+    const MESI_ITALIANI = [
+      "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
+      "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
+    ];
+
+    const GIORNI_SETTIMANA = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"];
+    const GIORNI_BREVI = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
+
+    // Dizionario standard fallback per descrizione e durata ore dei codici turno
+    const CODICI_TURNO_STANDARD = {
+      "M": { desc: "Mattina", ore: 6 },
+      "P": { desc: "Pomeriggio", ore: 6 },
+      "N": { desc: "Notte", ore: 12 },
+      "G": { desc: "Giornaliero", ore: 7.2 },
+      "G1": { desc: "Giornaliero 1", ore: 6 },
+      "G2": { desc: "Giornaliero 2", ore: 7.2 },
+      "R": { desc: "Riposo", ore: 0 },
+      "RIP": { desc: "Riposo", ore: 0 },
+      "SM": { desc: "Smonto Notte", ore: 0 },
+      "F": { desc: "Ferie", ore: 6 },
+      "FE": { desc: "Ferie", ore: 6 },
+      "PERM": { desc: "Permesso", ore: 6 },
+      "MAL": { desc: "Malattia", ore: 6 },
+      "104": { desc: "Legge 104", ore: 6 },
+      "R12": { desc: "Turno 12 Ore", ore: 12 }
+    };
+
+    let currentSession = null;
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth() + 1;
+    let currentView = "vertical"; // "vertical" | "calendar"
+    let cachedTurni = [];
+
+    function getSupabaseConfig() {
+      const url = DEFAULT_SUPABASE_URL || localStorage.getItem(STORAGE_CFG_URL) || "";
+      const key = DEFAULT_SUPABASE_ANON_KEY || localStorage.getItem(STORAGE_CFG_KEY) || "";
+      return { url: url.replace(/\/$/, ""), key };
+    }
+
+    async function supabaseQuery(tableOrView, queryParams = "") {
+      const { url, key } = getSupabaseConfig();
+      if (!url || !key) {
+        throw new Error("Configurazione Supabase mancante. Inserisci URL e Anon Key.");
+      }
+
+      const endpoint = `${url}/rest/v1/${tableOrView}${queryParams ? "?" + queryParams : ""}`;
+      const response = await fetch(endpoint, {
+        method: "GET",
+        headers: {
+          "apikey": key,
+          "Authorization": `Bearer ${key}`,
+          "Content-Type": "application/json"
+        }
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Errore database (${response.status}): ${errText}`);
+      }
+
+      return await response.json();
+    }
+
+    function pickField(obj, candidates, fallback = "") {
+      if (!obj) return fallback;
+      for (const key of candidates) {
+        if (obj[key] !== undefined && obj[key] !== null && String(obj[key]).trim() !== "") {
+          return obj[key];
+        }
+      }
+      const lowerMap = {};
+      Object.keys(obj).forEach(k => lowerMap[k.toLowerCase()] = obj[k]);
+      for (const key of candidates) {
+        const val = lowerMap[key.toLowerCase()];
+        if (val !== undefined && val !== null && String(val).trim() !== "") {
+          return val;
+        }
+      }
+      return fallback;
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initYearSelector();
+      checkConfigBanner();
+      bindEvents();
+
+      const saved = sessionStorage.getItem(STORAGE_SESSION);
+      if (saved) {
+        try {
+          currentSession = JSON.parse(saved);
+          showDashboard();
+          loadTurniMese();
+        } catch (e) {
+          sessionStorage.removeItem(STORAGE_SESSION);
+        }
+      }
+    });
+
+    function checkConfigBanner() {
+      const { url, key } = getSupabaseConfig();
+      const banner = document.getElementById("configBanner");
+      if (!url || !key) {
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+    }
+
+    function initYearSelector() {
+      const selectAnno = document.getElementById("selectAnno");
+      const nowYear = new Date().getFullYear();
+      selectAnno.innerHTML = "";
+      for (let y = nowYear - 2; y <= nowYear + 2; y++) {
+        const opt = document.createElement("option");
+        opt.value = y;
+        opt.textContent = y;
+        if (y === currentYear) opt.selected = true;
+        selectAnno.appendChild(opt);
+      }
+      document.getElementById("selectMese").value = String(currentMonth);
+    }
+
+    function bindEvents() {
+      document.getElementById("btnSaveConfig").addEventListener("click", () => {
+        const url = document.getElementById("cfgUrl").value.trim();
+        const key = document.getElementById("cfgKey").value.trim();
+        if (url && key) {
+          localStorage.setItem(STORAGE_CFG_URL, url);
+          localStorage.setItem(STORAGE_CFG_KEY, key);
+          checkConfigBanner();
+        }
+      });
+
+      document.getElementById("loginForm").addEventListener("submit", handleLogin);
+      document.getElementById("btnLogout").addEventListener("click", handleLogout);
+
+      document.getElementById("selectMese").addEventListener("change", (e) => {
+        currentMonth = parseInt(e.target.value, 10);
+        loadTurniMese();
+      });
+
+      document.getElementById("selectAnno").addEventListener("change", (e) => {
+        currentYear = parseInt(e.target.value, 10);
+        loadTurniMese();
+      });
+
+      document.getElementById("btnPrevMonth").addEventListener("click", () => {
+        if (currentMonth === 1) {
+          currentMonth = 12;
+          currentYear--;
+        } else {
+          currentMonth--;
+        }
+        syncDateSelectors();
+        loadTurniMese();
+      });
+
+      document.getElementById("btnNextMonth").addEventListener("click", () => {
+        if (currentMonth === 12) {
+          currentMonth = 1;
+          currentYear++;
+        } else {
+          currentMonth++;
+        }
+        syncDateSelectors();
+        loadTurniMese();
+      });
+
+      document.getElementById("btnRefresh").addEventListener("click", loadTurniMese);
+      document.getElementById("btnViewVertical").addEventListener("click", () => switchView("vertical"));
+      document.getElementById("btnViewCalendar").addEventListener("click", () => switchView("calendar"));
+      document.getElementById("btnPrintPdf").addEventListener("click", exportPdf);
+      document.getElementById("btnToolbarPdf").addEventListener("click", exportPdf);
+    }
+
+    function syncDateSelectors() {
+      document.getElementById("selectMese").value = String(currentMonth);
+      document.getElementById("selectAnno").value = String(currentYear);
+    }
+
+    // =========================================================================
+    // LOGIN TRAMITE MATRICOLA SU CICC_Tbl_Archivio_anagrafico
+    // =========================================================================
+    async function handleLogin(e) {
+      e.preventDefault();
+      const matricolaInput = document.getElementById("inputMatricola").value.trim();
+      const errorBox = document.getElementById("loginError");
+      const btnSubmit = document.getElementById("btnLoginSubmit");
+
+      errorBox.style.display = "none";
+      if (!matricolaInput) return;
+
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = "Verifica matricola in corso...";
+
+      try {
+        const encodedMat = encodeURIComponent(matricolaInput);
+        const rows = await supabaseQuery(
+          "CICC_Tbl_Archivio_anagrafico",
+          `select=*&Matricola=eq.${encodedMat}`
+        );
+
+        if (!rows || rows.length === 0) {
+          throw new Error("Matricola non trovata in anagrafica. Controlla il codice inserito.");
+        }
+
+        const record = rows[0];
+        const idArchivio = pickField(record, ["IDArchivio", "id_archivio", "ID", "id"]);
+        const nome = pickField(record, ["Nome", "nome"], "");
+        const cognome = pickField(record, ["Cognome", "cognome"], "");
+        const matricola = pickField(record, ["Matricola", "matricola"], matricolaInput);
+        const oreSettimanali = Number(pickField(record, ["OreSettimanali", "OreContratto", "MonteOreSettimanale"], 36)) || 36;
+
+        currentSession = {
+          idArchivio,
+          matricola,
+          nome,
+          cognome,
+          oreSettimanali,
+          nominativo: `${cognome} ${nome}`.trim() || `Matricola ${matricola}`
+        };
+
+        sessionStorage.setItem(STORAGE_SESSION, JSON.stringify(currentSession));
+        showDashboard();
+        await loadTurniMese();
+
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.style.display = "block";
+      } finally {
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = "Visualizza il mio turno";
+      }
+    }
+
+    function handleLogout() {
+      sessionStorage.removeItem(STORAGE_SESSION);
+      currentSession = null;
+      cachedTurni = [];
+      document.getElementById("inputMatricola").value = "";
+      document.getElementById("dashboardSection").classList.add("hidden");
+      document.getElementById("userHeaderActions").style.display = "none";
+      document.getElementById("loginSection").classList.remove("hidden");
+    }
+
+    function showDashboard() {
+      document.getElementById("loginSection").classList.add("hidden");
+      document.getElementById("dashboardSection").classList.remove("hidden");
+      document.getElementById("userHeaderActions").style.display = "flex";
+
+      document.getElementById("headerUserBadge").textContent =
+        `${currentSession.nominativo} (Matr. ${currentSession.matricola})`;
+      document.getElementById("kpiNome").textContent = currentSession.nominativo;
+      document.getElementById("kpiMatricola").textContent = `Matricola: ${currentSession.matricola}`;
+      document.getElementById("contractLabel").textContent = `Base ${currentSession.oreSettimanali}h/sett`;
+    }
+
+    // =========================================================================
+    // CARICAMENTO TURNI DA CICC_Vw_Turnistica_Griglia
+    // =========================================================================
+    async function loadTurniMese() {
+      if (!currentSession) return;
+
+      const statusAlert = document.getElementById("statusAlert");
+      statusAlert.style.display = "none";
+
+      const primoGiorno = `${currentYear}-${String(currentMonth).padStart(2, "0")}-01`;
+      const numGiorni = new Date(currentYear, currentMonth, 0).getDate();
+      const ultimoGiorno = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(numGiorni).padStart(2, "0")}`;
+
+      document.getElementById("kpiPeriodoLabel").textContent = `${MESI_ITALIANI[currentMonth - 1]} ${currentYear}`;
+
+      try {
+        const encodedMat = encodeURIComponent(currentSession.matricola);
+        let rows = await supabaseQuery(
+          "CICC_Vw_Turnistica_Griglia",
+          `select=*&Matricola=eq.${encodedMat}&DataTurno=gte.${primoGiorno}&DataTurno=lte.${ultimoGiorno}&order=DataTurno.asc`
+        );
+
+        if ((!rows || rows.length === 0) && currentSession.idArchivio) {
+          rows = await supabaseQuery(
+            "CICC_Vw_Turnistica_Griglia",
+            `select=*&IDArchivio=eq.${encodeURIComponent(currentSession.idArchivio)}&DataTurno=gte.${primoGiorno}&DataTurno=lte.${ultimoGiorno}&order=DataTurno.asc`
+          );
+        }
+
+        cachedTurni = (rows || []).filter(r => {
+          if (r.Visibile !== undefined && r.Visibile !== null) {
+            return Number(r.Visibile) === -1 || r.Visibile === true;
+          }
+          return true;
+        });
+
+        updateKpisLegendAndHours();
+        renderCurrentView();
+
+      } catch (err) {
+        statusAlert.textContent = `Impossibile caricare i turni: ${err.message}`;
+        statusAlert.style.display = "block";
+        cachedTurni = [];
+        updateKpisLegendAndHours();
+        renderCurrentView();
+      }
+    }
+
+    // Calcola ore del singolo turno (da colonne della vista o fallback dizionario)
+    function resolveTurnoInfo(row) {
+      const codiceRaw = pickField(row, ["CodiceTurno", "Turno", "ValoreTurno", "Codice"], "");
+      const codice = String(codiceRaw).trim();
+      const upper = codice.toUpperCase();
+
+      const descDb = pickField(row, ["DescrizioneTurno", "Descrizione", "DescTurno", "NomeTurno"], "");
+      const oreDbRaw = pickField(row, ["OreTurno", "Ore", "DurataOre", "ValoreOre", "OreLavorate"], null);
+
+      const std = CODICI_TURNO_STANDARD[upper] || null;
+      const descrizione = descDb || (std ? std.desc : "Turno assegnato");
+
+      let ore = 0;
+      if (oreDbRaw !== null && !isNaN(Number(oreDbRaw))) {
+        ore = Number(oreDbRaw);
+      } else if (std) {
+        ore = std.ore;
+      } else if (codice && !["R", "RIP", "SM"].includes(upper)) {
+        // Default 6h se è un turno lavorativo senza durata esplicita
+        ore = 6;
+      }
+
+      return { codice, descrizione, ore };
+    }
+
+    // Calcolo ore dovute nel mese (giorni feriali Lun-Sab * oreSettimanali / 6, come da standard 36h/sett)
+    function calcOreDovuteMese(year, month, oreSettimanali) {
+      const numGiorni = new Date(year, month, 0).getDate();
+      let giorniLavorativiTeorici = 0;
+      for (let d = 1; d <= numGiorni; d++) {
+        const dow = new Date(year, month - 1, d).getDay();
+        if (dow !== 0) { // Esclude la domenica (settimana su 6 giorni per 36h/sett)
+          giorniLavorativiTeorici++;
+        }
+      }
+      const oreGiorno = oreSettimanali / 6;
+      return giorniLavorativiTeorici * oreGiorno;
+    }
+
+    function updateKpisLegendAndHours() {
+      let turniAssegnati = 0;
+      let missioniCount = 0;
+      let repartoNome = "—";
+      let totaleOrePianificate = 0;
+      const codiciPresenti = new Map();
+
+      cachedTurni.forEach(t => {
+        const { codice, descrizione, ore } = resolveTurnoInfo(t);
+        const rep = pickField(t, ["NomeReparto", "Reparto", "DescrizioneReparto"], "");
+        const sede = pickField(t, ["Sede", "SedeTurno"], "");
+
+        if (rep && repartoNome === "—") repartoNome = rep;
+        if (codice) {
+          turniAssegnati++;
+          totaleOrePianificate += ore;
+
+          if (!codiciPresenti.has(codice)) {
+            codiciPresenti.set(codice, {
+              codice,
+              descrizione,
+              ore,
+              count: 1
+            });
+          } else {
+            codiciPresenti.get(codice).count++;
+          }
+        }
+
+        if (sede && rep && sede.toLowerCase() !== rep.toLowerCase()) {
+          missioniCount++;
+        }
+      });
+
+      const oreDovute = calcOreDovuteMese(currentYear, currentMonth, currentSession.oreSettimanali);
+      const saldoOre = totaleOrePianificate - oreDovute;
+
+      // KPI Cards
+      document.getElementById("kpiReparto").textContent = repartoNome;
+      document.getElementById("kpiTurniCount").textContent = turniAssegnati;
+      document.getElementById("kpiMissioniSub").textContent = `Missioni nel mese: ${missioniCount}`;
+      document.getElementById("kpiOrePianificate").textContent = `${totaleOrePianificate.toFixed(1)}h`;
+      document.getElementById("kpiOreDovuteSub").textContent = `Dovute: ${oreDovute.toFixed(1)}h`;
+
+      // Riepilogo Ore
+      document.getElementById("sumOreDovute").textContent = `${oreDovute.toFixed(1)}h`;
+      document.getElementById("sumOreLavorate").textContent = `${totaleOrePianificate.toFixed(1)}h`;
+      const saldoEl = document.getElementById("sumSaldoOre");
+      const sign = saldoOre > 0 ? "+" : "";
+      saldoEl.textContent = `${sign}${saldoOre.toFixed(1)}h`;
+      saldoEl.className = "hours-box-val " + (saldoOre >= 0 ? "hours-pos" : "hours-neg");
+
+      // Legenda Codici Turno
+      const legendContainer = document.getElementById("legendContainer");
+      legendContainer.innerHTML = "";
+
+      if (codiciPresenti.size === 0) {
+        legendContainer.innerHTML =
+          `<span style="font-size: 0.85rem; color: var(--muted);">Nessun codice turno presente nel mese selezionato.</span>`;
+      } else {
+        codiciPresenti.forEach(item => {
+          const div = document.createElement("div");
+          div.className = "legend-item";
+          div.innerHTML = `
+            <span class="${getShiftBadgeClass(item.codice)}">${item.codice}</span>
+            <span><strong>${item.descrizione}</strong></span>
+            <span class="legend-desc">(${item.ore}h • ${item.count}g)</span>
+          `;
+          legendContainer.appendChild(div);
+        });
+      }
+
+      // Intestazione e piè di pagina per PDF
+      document.getElementById("printTitle").textContent =
+        `Turnistica Personale — ${currentSession.nominativo} (Matricola: ${currentSession.matricola})`;
+      document.getElementById("printSubtitle").textContent =
+        `Periodo: ${MESI_ITALIANI[currentMonth - 1]} ${currentYear} • Reparto: ${repartoNome} • Turni: ${turniAssegnati} • Ore Pianificate: ${totaleOrePianificate.toFixed(1)}h / Dovute: ${oreDovute.toFixed(1)}h`;
+      document.getElementById("printGeneratedAt").textContent =
+        `Documento generato il ${new Date().toLocaleDateString("it-IT")} alle ${new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`;
+    }
+
+    function switchView(view) {
+      currentView = view;
+      const btnVert = document.getElementById("btnViewVertical");
+      const btnCal = document.getElementById("btnViewCalendar");
+      const contVert = document.getElementById("verticalViewContainer");
+      const contCal = document.getElementById("calendarViewContainer");
+
+      if (view === "vertical") {
+        btnVert.classList.add("btn-active");
+        btnCal.classList.remove("btn-active");
+        contVert.classList.remove("hidden");
+        contCal.classList.add("hidden");
+      } else {
+        btnCal.classList.add("btn-active");
+        btnVert.classList.remove("btn-active");
+        contCal.classList.remove("hidden");
+        contVert.classList.add("hidden");
+      }
+      renderCurrentView();
+    }
+
+    function renderCurrentView() {
+      if (currentView === "vertical") {
+        renderVerticalView();
+      } else {
+        renderCalendarView();
+      }
+    }
+
+    function getShiftBadgeClass(codice) {
+      if (!codice) return "shift-badge";
+      const up = String(codice).trim().toUpperCase();
+      if (["R", "RIP", "RIPOSO", "SM", "SMONTO"].includes(up)) return "shift-badge shift-rest";
+      if (["F", "FE", "FERIE", "P", "PERM", "PERMESSO", "MAL", "MALATTIA", "104"].includes(up)) return "shift-badge shift-leave";
+      return "shift-badge shift-work";
+    }
+
+    function buildTurniByDateMap() {
+      const map = {};
+      cachedTurni.forEach(row => {
+        const rawDate = pickField(row, ["DataTurno", "Data", "Giorno"], "");
+        if (!rawDate) return;
+        const iso = String(rawDate).slice(0, 10);
+        if (!map[iso]) map[iso] = [];
+        map[iso].push(row);
+      });
+      return map;
+    }
+
+    // =========================================================================
+    // RENDER VISTA 1: LISTA VERTICALE GIORNALIERA
+    // =========================================================================
+    function renderVerticalView() {
+      const tbody = document.getElementById("verticalTableBody");
+      tbody.innerHTML = "";
+
+      const numGiorni = new Date(currentYear, currentMonth, 0).getDate();
+      const turniMap = buildTurniByDateMap();
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      for (let day = 1; day <= numGiorni; day++) {
+        const dateObj = new Date(currentYear, currentMonth - 1, day);
+        const iso = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const dayOfWeek = dateObj.getDay();
+        const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+        const isToday = (iso === todayIso);
+
+        const dayTurni = turniMap[iso] || [null];
+
+        dayTurni.forEach((t, idx) => {
+          const tr = document.createElement("tr");
+          if (isWeekend) tr.classList.add("weekend");
+          if (isToday) tr.classList.add("today");
+
+          const info = t ? resolveTurnoInfo(t) : { codice: "—", ore: 0 };
+          const ruolo = t ? pickField(t, ["Ruolo", "DescrizioneRuolo"], "—") : "—";
+          const sede = t ? pickField(t, ["Sede", "NomeReparto", "Reparto"], "—") : "—";
+          const nota = t ? pickField(t, ["NotaTurno", "Nota", "Note"], "") : "";
+
+          const dateLabel = `${String(day).padStart(2, "0")}/${String(currentMonth).padStart(2, "0")}/${currentYear}`;
+          const dayName = GIORNI_SETTIMANA[dayOfWeek];
+
+          tr.innerHTML = `
+            <td><strong>${idx === 0 ? dateLabel : ""}</strong></td>
+            <td>${idx === 0 ? dayName : ""}</td>
+            <td><span class="${t && info.codice !== "—" ? getShiftBadgeClass(info.codice) : "shift-badge"}">${info.codice || "—"}</span></td>
+            <td>${t && info.codice ? info.ore + "h" : "—"}</td>
+            <td>${ruolo}</td>
+            <td>${sede}</td>
+            <td style="color: var(--muted);">${nota || "—"}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    // =========================================================================
+    // RENDER VISTA 2: CALENDARIO MENSILE
+    // =========================================================================
+    function renderCalendarView() {
+      const grid = document.getElementById("calendarGrid");
+      grid.innerHTML = "";
+
+      GIORNI_BREVI.forEach(g => {
+        const h = document.createElement("div");
+        h.className = "cal-header";
+        h.textContent = g;
+        grid.appendChild(h);
+      });
+
+      const firstDayObj = new Date(currentYear, currentMonth - 1, 1);
+      const startOffset = (firstDayObj.getDay() + 6) % 7;
+      const numGiorni = new Date(currentYear, currentMonth, 0).getDate();
+      const turniMap = buildTurniByDateMap();
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      for (let i = 0; i < startOffset; i++) {
+        const empty = document.createElement("div");
+        empty.className = "cal-cell empty";
+        grid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= numGiorni; day++) {
+        const dateObj = new Date(currentYear, currentMonth - 1, day);
+        const iso = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const dayOfWeek = dateObj.getDay();
+        const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+        const isToday = (iso === todayIso);
+
+        const cell = document.createElement("div");
+        cell.className = "cal-cell";
+        if (isWeekend) cell.classList.add("weekend");
+        if (isToday) cell.classList.add("today");
+
+        const dayTurni = turniMap[iso] || [];
+        let bodyHtml = "";
+
+        if (dayTurni.length === 0) {
+          bodyHtml = `<div class="cal-meta" style="opacity:0.5;">Nessun turno</div>`;
+        } else {
+          dayTurni.forEach(t => {
+            const info = resolveTurnoInfo(t);
+            const ruolo = pickField(t, ["Ruolo", "DescrizioneRuolo"], "");
+            const sede = pickField(t, ["Sede"], "");
+            const nota = pickField(t, ["NotaTurno", "Nota", "Note"], "");
+
+            bodyHtml += `
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
+                <span class="${getShiftBadgeClass(info.codice)}">${info.codice || "—"}</span>
+                ${info.ore ? `<span class="cal-meta"><strong>${info.ore}h</strong></span>` : ""}
+              </div>
+              ${ruolo ? `<div class="cal-meta"><strong>Ruolo:</strong> ${ruolo}</div>` : ""}
+              ${sede ? `<div class="cal-meta"><strong>Sede:</strong> ${sede}</div>` : ""}
+              ${nota ? `<div class="cal-meta"><em>${nota}</em></div>` : ""}
+            `;
+          });
+        }
+
+        cell.innerHTML = `
+          <div class="cal-day-num">
+            <span>${day}</span>
+            <span style="font-size:0.7rem; font-weight:500;">${GIORNI_SETTIMANA[dayOfWeek].slice(0, 3)}</span>
+          </div>
+          <div class="cal-body">${bodyHtml}</div>
+        `;
+        grid.appendChild(cell);
+      }
+    }
+
+    // =========================================================================
+    // CREAZIONE PDF / STAMPA PROSPETTO TURNI
+    // =========================================================================
+    function exportPdf() {
+      const prevTitle = document.title;
+      const meseNome = MESI_ITALIANI[currentMonth - 1];
+      document.title = `Turno_${currentSession.matricola}_${meseNome}_${currentYear}`;
+      window.print();
+      document.title = prevTitle;
+    }
+  </script>
+</body>
+</html>
