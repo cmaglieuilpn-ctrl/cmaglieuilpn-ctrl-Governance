@@ -821,14 +821,12 @@
   <script>
     // =========================================================================
     // CONFIGURAZIONE SUPABASE
-    // Inserisci qui l'URL e la Public Anon Key del tuo progetto Supabase
     // =========================================================================
     const DEFAULT_SUPABASE_URL = "";
     const DEFAULT_SUPABASE_ANON_KEY = "";
 
-    const TABELLA_ANAGRAFICA = "CICC_Tbl_Dati_Archivio_anagrafico";
-    const TABELLA_REPARTI = "CICC_Tbl_Impostazioni_Reparto";
     const VISTA_TURNISTICA = "CICC_Vw_Turnistica_Griglia";
+    const TABELLA_REPARTI = "CICC_Tbl_Impostazioni_Reparto";
 
     const STORAGE_CFG_URL = "cicc_sb_url";
     const STORAGE_CFG_KEY = "cicc_sb_key";
@@ -865,7 +863,7 @@
     let currentMonth = new Date().getMonth() + 1;
     let currentView = "vertical";
     let cachedTurni = [];
-    let repartiMap = new Map(); // Mappa IDReparto -> Nome Reparto (da CICC_Tbl_Impostazioni_Reparto.Reparto)
+    let repartiMap = new Map();
 
     function getSupabaseConfig() {
       const url = DEFAULT_SUPABASE_URL || localStorage.getItem(STORAGE_CFG_URL) || "";
@@ -915,20 +913,14 @@
       return fallback;
     }
 
-    // Risolve l'ID reparto/sede nel nome leggibile dalla tabella CICC_Tbl_Impostazioni_Reparto ("Reparto")
     function resolveNomeReparto(rawVal, fallbackName = "") {
       if (rawVal === undefined || rawVal === null || String(rawVal).trim() === "") {
         return fallbackName || "—";
       }
       const key = String(rawVal).trim();
-      if (repartoLookup(key)) {
-        return repartoLookup(key);
-      }
+      const mapped = repartiMap.get(key);
+      if (mapped) return mapped;
       return fallbackName || key;
-    }
-
-    function repartoLookup(idStr) {
-      return repartiMap.get(String(idStr).trim()) || "";
     }
 
     async function loadRepartiLookup() {
@@ -1051,7 +1043,7 @@
     }
 
     // =========================================================================
-    // LOGIN TRAMITE MATRICOLA SU CICC_Tbl_Dati_Archivio_anagrafico
+    // LOGIN DIRETTAMENTE SULLA VISTA CICC_Vw_Turnistica_Griglia TRAMITE MATRICOLA
     // =========================================================================
     async function handleLogin(e) {
       e.preventDefault();
@@ -1067,29 +1059,29 @@
 
       try {
         const encodedMat = encodeURIComponent(matricolaInput);
+        // Interroga direttamente la vista CICC_Vw_Turnistica_Griglia filtrando per Matricola
         const rows = await supabaseQuery(
-          TABELLA_ANAGRAFICA,
-          `select=*&Matricola=eq.${encodedMat}`
+          VISTA_TURNISTICA,
+          `select=*&Matricola=eq.${encodedMat}&limit=1`
         );
 
         if (!rows || rows.length === 0) {
-          throw new Error("Matricola non trovata in anagrafica. Controlla il codice inserito.");
+          throw new Error("Matricola non trovata nella vista turnistica (CICC_Vw_Turnistica_Griglia).");
         }
 
         const record = rows[0];
-        const idArchivio = pickField(record, ["IDArchivio", "id_archivio", "ID", "id"]);
         const nome = String(pickField(record, ["Nome", "nome"], "")).trim();
         const cognome = String(pickField(record, ["Cognome", "cognome"], "")).trim();
+        const dipendenteFull = String(pickField(record, ["Dipendente", "Nominativo", "NomeCognome"], "")).trim();
         const matricola = String(pickField(record, ["Matricola", "matricola"], matricolaInput)).trim();
         const oreSettimanali = Number(pickField(record, ["OreSettimanali", "OreContratto", "MonteOreSettimanale"], 36)) || 36;
 
+        const nominativo = dipendenteFull || `${cognome} ${nome}`.trim() || `Matricola ${matricola}`;
+
         currentSession = {
-          idArchivio,
           matricola,
-          nome,
-          cognome,
-          oreSettimanali,
-          nominativo: `${cognome} ${nome}`.trim() || `Matricola ${matricola}`
+          nominativo,
+          oreSettimanali
         };
 
         sessionStorage.setItem(STORAGE_SESSION, JSON.stringify(currentSession));
@@ -1129,7 +1121,7 @@
     }
 
     // =========================================================================
-    // CARICAMENTO TURNI DA CICC_Vw_Turnistica_Griglia
+    // CARICAMENTO TURNI DIRETTAMENTE DA CICC_Vw_Turnistica_Griglia
     // =========================================================================
     async function loadTurniMese() {
       if (!currentSession) return;
@@ -1149,18 +1141,12 @@
 
       try {
         const encodedMat = encodeURIComponent(currentSession.matricola);
-        let rows = await supabaseQuery(
+        const rows = await supabaseQuery(
           VISTA_TURNISTICA,
           `select=*&Matricola=eq.${encodedMat}&DataTurno=gte.${primoGiorno}&DataTurno=lte.${ultimoGiorno}&order=DataTurno.asc`
         );
 
-        if ((!rows || rows.length === 0) && currentSession.idArchivio) {
-          rows = await supabaseQuery(
-            VISTA_TURNISTICA,
-            `select=*&IDArchivio=eq.${encodeURIComponent(currentSession.idArchivio)}&DataTurno=gte.${primoGiorno}&DataTurno=lte.${ultimoGiorno}&order=DataTurno.asc`
-          );
-        }
-
+        // Filtra solo i turni visibili se il campo Visibile è presente nella vista
         cachedTurni = (rows || []).filter(r => {
           if (r.Visibile !== undefined && r.Visibile !== null) {
             return Number(r.Visibile) === -1 || r.Visibile === true;
@@ -1203,10 +1189,9 @@
       return { codice, descrizione, ore };
     }
 
-    // Estrae il nome leggibile di Sede e Reparto da una riga turno
     function resolveSedeAndReparto(row) {
       const idRep = String(pickField(row, ["IDReparto", "id_reparto"], "")).trim();
-      const nomeRepVista = String(pickField(row, ["NomeReparto", "Reparto", "DescrizioneReparto"], "")).trim();
+      const nomeRepVista = String(pickField(row, ["Reparto", "NomeReparto", "DescrizioneReparto"], "")).trim();
       const repartoPrincipale = resolveNomeReparto(idRep, nomeRepVista);
 
       const rawSede = String(pickField(row, ["Sede", "SedeTurno"], "")).trim();
