@@ -692,7 +692,7 @@
           <div class="kpi-sub" id="kpiMatricola">Matricola: —</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Reparto</div>
+          <div class="kpi-label">Reparto Attivo</div>
           <div class="kpi-value" id="kpiReparto" style="font-size: 1.15rem;">—</div>
           <div class="kpi-sub" id="kpiPeriodoLabel">—</div>
         </div>
@@ -913,6 +913,20 @@
       return fallback;
     }
 
+    function normalizeIsoDate(rawVal) {
+      if (!rawVal) return "";
+      const str = String(rawVal).trim();
+      if (!str) return "";
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+        return str.slice(0, 10);
+      }
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        return d.toISOString().slice(0, 10);
+      }
+      return "";
+    }
+
     function resolveNomeReparto(rawVal, fallbackName = "") {
       if (rawVal === undefined || rawVal === null || String(rawVal).trim() === "") {
         return fallbackName || "—";
@@ -1059,7 +1073,6 @@
 
       try {
         const encodedMat = encodeURIComponent(matricolaInput);
-        // Interroga direttamente la vista CICC_Vw_Turnistica_Griglia filtrando per Matricola
         const rows = await supabaseQuery(
           VISTA_TURNISTICA,
           `select=*&Matricola=eq.${encodedMat}&limit=1`
@@ -1121,6 +1134,94 @@
     }
 
     // =========================================================================
+    // INDIVIDUAZIONE DINAMICA DELLE COLONNE PERIODO (DAL / AL) E FILTRO RIGHE
+    // =========================================================================
+    function extractDalAl(row) {
+      let dalIso = "";
+      let alIso = "";
+
+      // 1. Ricerca per nomi espliciti più comuni
+      const rawDal = pickField(row, [
+        "DataDal", "Dal", "DataInizio", "Inizio", "InizioPeriodo", "DataInizioPeriodo",
+        "PeriodoDal", "Data_Dal", "DataInizioServizio", "DataAssunzione"
+      ], "");
+      const rawAl = pickField(row, [
+        "DataAl", "Al", "DataFine", "Fine", "FinePeriodo", "DataFinePeriodo",
+        "PeriodoAl", "Data_Al", "DataFineServizio", "DataCessazione"
+      ], "");
+
+      dalIso = normalizeIsoDate(rawDal);
+      alIso = normalizeIsoDate(rawAl);
+
+      // 2. Fallback dinamico: ispeziona tutte le chiavi dell'oggetto che contengono "dal"/"inizio" e "al"/"fine"
+      if (!dalIso || !alIso) {
+        Object.keys(row).forEach(k => {
+          const kl = k.toLowerCase();
+          if (kl.includes("turno")) return;
+          if (!dalIso && (kl === "dal" || kl.endsWith("dal") || kl.includes("inizio"))) {
+            const parsed = normalizeIsoDate(row[k]);
+            if (parsed) dalIso = parsed;
+          }
+          if (!alIso && (kl === "al" || kl.endsWith("_al") || kl.endsWith("al") || kl.includes("fine"))) {
+            const parsed = normalizeIsoDate(row[k]);
+            if (parsed) alIso = parsed;
+          }
+        });
+      }
+
+      return { dalIso, alIso };
+    }
+
+    function isDataInPeriodoDalAl(row, dataTurnoIso) {
+      const { dalIso, alIso } = extractDalAl(row);
+      if (dalIso && dataTurnoIso < dalIso) return false;
+      if (alIso && dataTurnoIso > alIso) return false;
+      return true;
+    }
+
+    function filterAndCleanTurni(rows) {
+      // Prima filtra per visibilità e periodo DAL - AL
+      const validRows = (rows || []).filter(r => {
+        if (r.Visibile !== undefined && r.Visibile !== null) {
+          if (!(Number(r.Visibile) === -1 || r.Visibile === true)) {
+            return false;
+          }
+        }
+        const dataIso = normalizeIsoDate(pickField(r, ["DataTurno", "Data", "Giorno"], ""));
+        if (!dataIso) return false;
+        return isDataInPeriodoDalAl(r, dataIso);
+      });
+
+      // Poi deduplica per DataTurno (o DataTurno + Ruolo/CodiceTurno se realmente distinti)
+      // in modo che eventuali JOIN multipli della vista non triplichino le righe della stessa giornata
+      const uniqueMap = new Map();
+
+      validRows.forEach(r => {
+        const dataIso = normalizeIsoDate(pickField(r, ["DataTurno", "Data", "Giorno"], ""));
+        const codice = String(pickField(r, ["CodiceTurno", "Turno", "ValoreTurno", "Codice"], "")).trim().toUpperCase();
+        const ruolo = String(pickField(r, ["Ruolo", "DescrizioneRuolo"], "")).trim().toUpperCase();
+        const sede = String(pickField(r, ["Sede", "SedeTurno"], "")).trim().toUpperCase();
+
+        // Chiave basata sui dati effettivi del turno (esclude IDDipendente/IDReparto storici che causano la triplicazione)
+        const key = `${dataIso}|${codice}|${ruolo}|${sede}`;
+
+        if (!uniqueMap.has(key)) {
+          uniqueMap.set(key, r);
+        } else {
+          // Se ci sono più righe per lo stesso turno, mantieni quella con periodo DAL più recente o senza data AL chiusa
+          const existing = uniqueMap.get(key);
+          const newPeriod = extractDalAl(r);
+          const oldPeriod = extractDalAl(existing);
+          if ((!newPeriod.alIso && oldPeriod.alIso) || (newPeriod.dalIso > oldPeriod.dalIso)) {
+            uniqueMap.set(key, r);
+          }
+        }
+      });
+
+      return Array.from(uniqueMap.values());
+    }
+
+    // =========================================================================
     // CARICAMENTO TURNI DIRETTAMENTE DA CICC_Vw_Turnistica_Griglia
     // =========================================================================
     async function loadTurniMese() {
@@ -1146,13 +1247,7 @@
           `select=*&Matricola=eq.${encodedMat}&DataTurno=gte.${primoGiorno}&DataTurno=lte.${ultimoGiorno}&order=DataTurno.asc`
         );
 
-        // Filtra solo i turni visibili se il campo Visibile è presente nella vista
-        cachedTurni = (rows || []).filter(r => {
-          if (r.Visibile !== undefined && r.Visibile !== null) {
-            return Number(r.Visibile) === -1 || r.Visibile === true;
-          }
-          return true;
-        });
+        cachedTurni = filterAndCleanTurni(rows);
 
         updateKpisLegendAndHours();
         renderCurrentView();
@@ -1344,9 +1439,8 @@
     function buildTurniByDateMap() {
       const map = {};
       cachedTurni.forEach(row => {
-        const rawDate = pickField(row, ["DataTurno", "Data", "Giorno"], "");
-        if (!rawDate) return;
-        const iso = String(rawDate).slice(0, 10);
+        const iso = normalizeIsoDate(pickField(row, ["DataTurno", "Data", "Giorno"], ""));
+        if (!iso) return;
         if (!map[iso]) map[iso] = [];
         map[iso].push(row);
       });
