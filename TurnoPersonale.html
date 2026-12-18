@@ -814,6 +814,9 @@
     const DEFAULT_SUPABASE_URL = "";
     const DEFAULT_SUPABASE_ANON_KEY = "";
 
+    const TABELLA_ANAGRAFICA = "CICC_Tbl_Dati_Archivio_anagrafico";
+    const VISTA_TURNISTICA = "CICC_Vw_Turnistica_Griglia";
+
     const STORAGE_CFG_URL = "cicc_sb_url";
     const STORAGE_CFG_KEY = "cicc_sb_key";
     const STORAGE_SESSION = "cicc_dipendente_session";
@@ -826,7 +829,6 @@
     const GIORNI_SETTIMANA = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"];
     const GIORNI_BREVI = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
 
-    // Dizionario standard fallback per descrizione e durata ore dei codici turno
     const CODICI_TURNO_STANDARD = {
       "M": { desc: "Mattina", ore: 6 },
       "P": { desc: "Pomeriggio", ore: 6 },
@@ -848,7 +850,7 @@
     let currentSession = null;
     let currentYear = new Date().getFullYear();
     let currentMonth = new Date().getMonth() + 1;
-    let currentView = "vertical"; // "vertical" | "calendar"
+    let currentView = "vertical";
     let cachedTurni = [];
 
     function getSupabaseConfig() {
@@ -999,7 +1001,7 @@
     }
 
     // =========================================================================
-    // LOGIN TRAMITE MATRICOLA SU CICC_Tbl_Archivio_anagrafico
+    // LOGIN TRAMITE MATRICOLA SU CICC_Tbl_Dati_Archivio_anagrafico
     // =========================================================================
     async function handleLogin(e) {
       e.preventDefault();
@@ -1016,7 +1018,7 @@
       try {
         const encodedMat = encodeURIComponent(matricolaInput);
         const rows = await supabaseQuery(
-          "CICC_Tbl_Archivio_anagrafico",
+          TABELLA_ANAGRAFICA,
           `select=*&Matricola=eq.${encodedMat}`
         );
 
@@ -1093,13 +1095,13 @@
       try {
         const encodedMat = encodeURIComponent(currentSession.matricola);
         let rows = await supabaseQuery(
-          "CICC_Vw_Turnistica_Griglia",
+          VISTA_TURNISTICA,
           `select=*&Matricola=eq.${encodedMat}&DataTurno=gte.${primoGiorno}&DataTurno=lte.${ultimoGiorno}&order=DataTurno.asc`
         );
 
         if ((!rows || rows.length === 0) && currentSession.idArchivio) {
           rows = await supabaseQuery(
-            "CICC_Vw_Turnistica_Griglia",
+            VISTA_TURNISTICA,
             `select=*&IDArchivio=eq.${encodeURIComponent(currentSession.idArchivio)}&DataTurno=gte.${primoGiorno}&DataTurno=lte.${ultimoGiorno}&order=DataTurno.asc`
           );
         }
@@ -1123,7 +1125,6 @@
       }
     }
 
-    // Calcola ore del singolo turno (da colonne della vista o fallback dizionario)
     function resolveTurnoInfo(row) {
       const codiceRaw = pickField(row, ["CodiceTurno", "Turno", "ValoreTurno", "Codice"], "");
       const codice = String(codiceRaw).trim();
@@ -1141,20 +1142,18 @@
       } else if (std) {
         ore = std.ore;
       } else if (codice && !["R", "RIP", "SM"].includes(upper)) {
-        // Default 6h se è un turno lavorativo senza durata esplicita
         ore = 6;
       }
 
       return { codice, descrizione, ore };
     }
 
-    // Calcolo ore dovute nel mese (giorni feriali Lun-Sab * oreSettimanali / 6, come da standard 36h/sett)
     function calcOreDovuteMese(year, month, oreSettimanali) {
       const numGiorni = new Date(year, month, 0).getDate();
       let giorniLavorativiTeorici = 0;
       for (let d = 1; d <= numGiorni; d++) {
         const dow = new Date(year, month - 1, d).getDay();
-        if (dow !== 0) { // Esclude la domenica (settimana su 6 giorni per 36h/sett)
+        if (dow !== 0) {
           giorniLavorativiTeorici++;
         }
       }
@@ -1199,14 +1198,12 @@
       const oreDovute = calcOreDovuteMese(currentYear, currentMonth, currentSession.oreSettimanali);
       const saldoOre = totaleOrePianificate - oreDovute;
 
-      // KPI Cards
       document.getElementById("kpiReparto").textContent = repartoNome;
       document.getElementById("kpiTurniCount").textContent = turniAssegnati;
       document.getElementById("kpiMissioniSub").textContent = `Missioni nel mese: ${missioniCount}`;
       document.getElementById("kpiOrePianificate").textContent = `${totaleOrePianificate.toFixed(1)}h`;
       document.getElementById("kpiOreDovuteSub").textContent = `Dovute: ${oreDovute.toFixed(1)}h`;
 
-      // Riepilogo Ore
       document.getElementById("sumOreDovute").textContent = `${oreDovute.toFixed(1)}h`;
       document.getElementById("sumOreLavorate").textContent = `${totaleOrePianificate.toFixed(1)}h`;
       const saldoEl = document.getElementById("sumSaldoOre");
@@ -1214,7 +1211,6 @@
       saldoEl.textContent = `${sign}${saldoOre.toFixed(1)}h`;
       saldoEl.className = "hours-box-val " + (saldoOre >= 0 ? "hours-pos" : "hours-neg");
 
-      // Legenda Codici Turno
       const legendContainer = document.getElementById("legendContainer");
       legendContainer.innerHTML = "";
 
@@ -1234,7 +1230,6 @@
         });
       }
 
-      // Intestazione e piè di pagina per PDF
       document.getElementById("printTitle").textContent =
         `Turnistica Personale — ${currentSession.nominativo} (Matricola: ${currentSession.matricola})`;
       document.getElementById("printSubtitle").textContent =
@@ -1292,9 +1287,6 @@
       return map;
     }
 
-    // =========================================================================
-    // RENDER VISTA 1: LISTA VERTICALE GIORNALIERA
-    // =========================================================================
     function renderVerticalView() {
       const tbody = document.getElementById("verticalTableBody");
       tbody.innerHTML = "";
@@ -1339,9 +1331,6 @@
       }
     }
 
-    // =========================================================================
-    // RENDER VISTA 2: CALENDARIO MENSILE
-    // =========================================================================
     function renderCalendarView() {
       const grid = document.getElementById("calendarGrid");
       grid.innerHTML = "";
@@ -1412,9 +1401,6 @@
       }
     }
 
-    // =========================================================================
-    // CREAZIONE PDF / STAMPA PROSPETTO TURNI
-    // =========================================================================
     function exportPdf() {
       const prevTitle = document.title;
       const meseNome = MESI_ITALIANI[currentMonth - 1];
