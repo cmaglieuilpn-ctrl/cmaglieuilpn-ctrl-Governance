@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Turnistica Personale • Consultazione Dipendente</title>
+  <title>Turnistica Personale • Griglia CICC_Vw_Turnistica_Griglia</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -36,7 +36,7 @@
     }
 
     .container {
-      max-width: 1200px;
+      max-width: 1400px;
       margin: 0 auto;
       padding: 20px;
     }
@@ -77,9 +77,9 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 9px 16px;
+      padding: 9px 15px;
       border-radius: 8px;
-      font-size: 0.875rem;
+      font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
       border: 1px solid var(--border);
@@ -130,8 +130,8 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 20px;
-      margin-bottom: 20px;
+      padding: 18px;
+      margin-bottom: 18px;
     }
 
     .card-title {
@@ -142,31 +142,33 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
-      margin-bottom: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
     }
 
     .kpi-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px;
+      padding: 15px;
     }
 
     .kpi-label {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
 
     .kpi-value {
-      font-size: 1.45rem;
+      font-size: 1.4rem;
       font-weight: 700;
       margin-top: 4px;
       color: var(--text);
@@ -178,12 +180,47 @@
       margin-top: 2px;
     }
 
-    /* Summary & Legend Grid */
+    /* Filters Grid */
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .filter-item label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .filter-item select,
+    .filter-item input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      outline: none;
+    }
+
+    .filter-item select:focus,
+    .filter-item input:focus {
+      border-color: var(--primary);
+    }
+
+    /* Summary & Legend */
     .summary-grid {
       display: grid;
-      grid-template-columns: 1.1fr 1.4fr;
-      gap: 16px;
-      margin-bottom: 20px;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 14px;
+      margin-bottom: 18px;
     }
 
     .legend-list {
@@ -221,7 +258,7 @@
     }
 
     .hours-box-label {
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: var(--muted);
       text-transform: uppercase;
     }
@@ -240,45 +277,10 @@
       color: #fca5a5;
     }
 
-    /* Toolbar */
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 18px;
-      margin-bottom: 20px;
-    }
-
-    .toolbar-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    select, input {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 9px 12px;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      outline: none;
-    }
-
-    select:focus, input:focus {
-      border-color: var(--primary);
-    }
-
     /* Login Box */
     .login-wrapper {
       max-width: 440px;
-      margin: 60px auto;
+      margin: 50px auto;
     }
 
     .login-card {
@@ -314,8 +316,17 @@
 
     .form-group input {
       width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
       font-size: 1rem;
       padding: 11px 14px;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .form-group input:focus {
+      border-color: var(--primary);
     }
 
     .alert {
@@ -338,7 +349,7 @@
       color: #93c5fd;
     }
 
-    /* Vertical List View */
+    /* Table View */
     .table-responsive {
       overflow-x: auto;
     }
@@ -350,16 +361,22 @@
     }
 
     th, td {
-      padding: 11px 14px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--border);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    td.wrap-cell {
+      white-space: normal;
+      min-width: 150px;
     }
 
     th {
       background: var(--surface-2);
       color: var(--muted);
       font-weight: 600;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       text-transform: uppercase;
       letter-spacing: 0.03em;
     }
@@ -403,18 +420,6 @@
       color: #fcd34d;
     }
 
-    .mission-tag {
-      display: inline-block;
-      margin-left: 6px;
-      padding: 1px 6px;
-      font-size: 0.72rem;
-      font-weight: 600;
-      border-radius: 4px;
-      background: rgba(245, 158, 11, 0.2);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fcd34d;
-    }
-
     /* Monthly Calendar View */
     .calendar-grid {
       display: grid;
@@ -437,7 +442,7 @@
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 10px;
-      min-height: 105px;
+      min-height: 115px;
       padding: 8px;
       display: flex;
       flex-direction: column;
@@ -479,7 +484,7 @@
     }
 
     .cal-meta {
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: var(--muted);
       line-height: 1.25;
       word-break: break-word;
@@ -504,6 +509,15 @@
       grid-template-columns: 1fr 1fr auto;
       gap: 10px;
       margin-top: 10px;
+    }
+
+    .config-grid input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
     }
 
     @media (max-width: 900px) {
@@ -532,7 +546,7 @@
       body {
         background: #ffffff !important;
         color: #000000 !important;
-        font-size: 10pt;
+        font-size: 9.5pt;
       }
       header, .no-print, #loginSection, #configBanner {
         display: none !important;
@@ -546,7 +560,7 @@
         display: block !important;
         border-bottom: 2px solid #000;
         padding-bottom: 8px;
-        margin-bottom: 14px;
+        margin-bottom: 12px;
       }
       .card, .kpi-card, .hours-box, .legend-item {
         background: #ffffff !important;
@@ -555,20 +569,20 @@
         box-shadow: none !important;
       }
       .card {
-        padding: 12px !important;
-        margin-bottom: 12px !important;
+        padding: 10px !important;
+        margin-bottom: 10px !important;
       }
       .kpi-grid {
         gap: 8px !important;
-        margin-bottom: 12px !important;
+        margin-bottom: 10px !important;
       }
       .kpi-card {
-        padding: 10px !important;
+        padding: 8px !important;
       }
       .summary-grid {
         grid-template-columns: 1fr 1.3fr !important;
-        gap: 10px !important;
-        margin-bottom: 12px !important;
+        gap: 8px !important;
+        margin-bottom: 10px !important;
         page-break-inside: avoid;
       }
       .kpi-label, .kpi-sub, th, .cal-day-num, .cal-meta, .legend-desc, .hours-box-label {
@@ -582,15 +596,15 @@
       }
       td, th {
         border-color: #cbd5e1 !important;
-        padding: 5px 7px !important;
-        font-size: 9pt !important;
+        padding: 4px 6px !important;
+        font-size: 8.5pt !important;
       }
-      .shift-badge, .mission-tag {
+      .shift-badge {
         border: 1px solid #000 !important;
         background: #f8fafc !important;
         color: #000 !important;
-        padding: 2px 6px !important;
-        font-size: 8.5pt !important;
+        padding: 2px 5px !important;
+        font-size: 8pt !important;
       }
       .calendar-grid {
         grid-template-columns: repeat(7, 1fr) !important;
@@ -604,16 +618,16 @@
       .cal-cell {
         background: #ffffff !important;
         border: 1px solid #cbd5e1 !important;
-        min-height: 70px !important;
+        min-height: 68px !important;
         page-break-inside: avoid;
       }
       .print-footer {
         display: flex !important;
         justify-content: space-between;
-        margin-top: 14px;
+        margin-top: 12px;
         padding-top: 8px;
         border-top: 1px solid #cbd5e1;
-        font-size: 8.5pt;
+        font-size: 8pt;
         color: #475569;
       }
     }
@@ -623,43 +637,43 @@
 
   <header>
     <div class="brand">
-      <h1>Turnistica Personale</h1>
-      <p>Consultazione turni individuali • CICC_Vw_Turnistica_Griglia</p>
+      <h1>Griglia Turnistica Personale</h1>
+      <p>Consultazione diretta da <code>CICC_Vw_Turnistica_Griglia</code></p>
     </div>
     <div class="header-actions" id="userHeaderActions" style="display: none;">
-      <span id="headerUserBadge" style="font-size: 0.875rem; color: var(--muted); margin-right: 8px;"></span>
-      <button type="button" class="btn btn-primary" id="btnPrintPdf">
-        Stampa / Crea PDF
-      </button>
-      <button type="button" class="btn btn-danger" id="btnLogout">
-        Esci
-      </button>
+      <span id="headerUserBadge" style="font-size: 0.85rem; color: var(--muted); margin-right: 8px;"></span>
+      <button type="button" class="btn" id="btnConfigToggle" title="Impostazioni Supabase">Supabase</button>
+      <button type="button" class="btn btn-primary" id="btnPrintPdf">Stampa / Crea PDF</button>
+      <button type="button" class="btn btn-danger" id="btnLogout">Esci</button>
     </div>
   </header>
 
   <div class="container">
 
-    <!-- Intestazione visibile solo in fase di esportazione PDF / Stampa -->
+    <!-- Intestazione dedicata alla stampa / PDF -->
     <div class="print-header" style="display: none;">
       <h2 id="printTitle">Prospetto Turni Personale</h2>
       <p id="printSubtitle" style="margin-top: 4px; font-size: 9.5pt;"></p>
     </div>
 
-    <!-- Configurazione connessione Supabase (se non impostata nel codice) -->
+    <!-- Configurazione Supabase incorporata / modificabile -->
     <div id="configBanner" class="config-box hidden">
-      <strong>Configurazione Supabase richiesta:</strong> inserisci URL e Anon Key del progetto Supabase (oppure valorizzali direttamente nelle costanti <code>DEFAULT_SUPABASE_URL</code> e <code>DEFAULT_SUPABASE_ANON_KEY</code> del file HTML).
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <strong>Connessione Supabase:</strong>
+        <span style="font-size:0.8rem; color:var(--muted);">Puoi anche valorizzare <code>DEFAULT_SUPABASE_URL</code> e <code>DEFAULT_SUPABASE_ANON_KEY</code> direttamente nel codice sorgente.</span>
+      </div>
       <div class="config-grid">
         <input type="text" id="cfgUrl" placeholder="https://xxxx.supabase.co" />
         <input type="text" id="cfgKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." />
-        <button type="button" class="btn btn-primary" id="btnSaveConfig">Salva Connessione</button>
+        <button type="button" class="btn btn-primary" id="btnSaveConfig">Salva e Connetti</button>
       </div>
     </div>
 
-    <!-- SEZIONE LOGIN CON SOLA MATRICOLA -->
+    <!-- ACCESSO CON SOLA MATRICOLA -->
     <section id="loginSection" class="login-wrapper">
       <div class="login-card">
         <h2>Accesso Dipendente</h2>
-        <p>Inserisci la tua <strong>matricola</strong> per visualizzare esclusivamente i tuoi turni assegnati.</p>
+        <p>Inserisci la tua <strong>matricola</strong> per visualizzare i tuoi turni dalla vista <code>CICC_Vw_Turnistica_Griglia</code>.</p>
 
         <div id="loginError" class="alert alert-error"></div>
 
@@ -681,7 +695,7 @@
       </div>
     </section>
 
-    <!-- SEZIONE DASHBOARD TURNI PERSONALI -->
+    <!-- DASHBOARD GRIGLIA TURNISTICA -->
     <section id="dashboardSection" class="hidden">
 
       <!-- KPI Riepilogativi -->
@@ -692,23 +706,23 @@
           <div class="kpi-sub" id="kpiMatricola">Matricola: —</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Reparto Attivo</div>
-          <div class="kpi-value" id="kpiReparto" style="font-size: 1.15rem;">—</div>
+          <div class="kpi-label">Righe Filtrate</div>
+          <div class="kpi-value" id="kpiRigheCount">0</div>
+          <div class="kpi-sub" id="kpiTotaliSub">Su 0 righe caricate</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Turni Valorizzati</div>
+          <div class="kpi-value" id="kpiTurniCount">0</div>
           <div class="kpi-sub" id="kpiPeriodoLabel">—</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Turni Assegnati</div>
-          <div class="kpi-value" id="kpiTurniCount">0</div>
-          <div class="kpi-sub" id="kpiMissioniSub">Missioni nel mese: 0</div>
-        </div>
-        <div class="kpi-card">
           <div class="kpi-label">Ore Pianificate</div>
-          <div class="kpi-value" id="kpiOrePianificate">0h</div>
+          <div class="kpi-value" id="kpiOrePianificate">0.0h</div>
           <div class="kpi-sub" id="kpiOreDovuteSub">Dovute: —</div>
         </div>
       </div>
 
-      <!-- Riepilogo Ore & Legenda Codici Turno (inclusi anche nel PDF) -->
+      <!-- Riepilogo Ore & Legenda Codici Turno -->
       <div class="summary-grid">
         <div class="card" style="margin-bottom: 0;">
           <div class="card-title">
@@ -733,70 +747,106 @@
 
         <div class="card" style="margin-bottom: 0;">
           <div class="card-title">
-            <span>Legenda Codici Turno del Mese</span>
+            <span>Legenda Codici / Abb Presenti</span>
           </div>
           <div class="legend-list" id="legendContainer">
-            <span style="font-size: 0.85rem; color: var(--muted);">Nessun codice turno presente nel mese.</span>
+            <span style="font-size: 0.85rem; color: var(--muted);">Nessun turno presente nella selezione corrente.</span>
           </div>
         </div>
       </div>
 
-      <!-- Barra Controlli: Mese/Anno, Switch Vista Verticale/Calendario, Stampa PDF -->
-      <div class="toolbar no-print">
-        <div class="toolbar-group">
-          <button type="button" class="btn" id="btnPrevMonth" title="Mese precedente">&larr;</button>
-          <select id="selectMese" aria-label="Seleziona Mese">
-            <option value="1">Gennaio</option>
-            <option value="2">Febbraio</option>
-            <option value="3">Marzo</option>
-            <option value="4">Aprile</option>
-            <option value="5">Maggio</option>
-            <option value="6">Giugno</option>
-            <option value="7">Luglio</option>
-            <option value="8">Agosto</option>
-            <option value="9">Settembre</option>
-            <option value="10">Ottobre</option>
-            <option value="11">Novembre</option>
-            <option value="12">Dicembre</option>
-          </select>
-          <select id="selectAnno" aria-label="Seleziona Anno"></select>
-          <button type="button" class="btn" id="btnNextMonth" title="Mese successivo">&rarr;</button>
-          <button type="button" class="btn" id="btnRefresh">Aggiorna</button>
+      <!-- BARRA FILTRI RICHIESTI: Periodo, Data, Abb, Turno, OraInizio, OraFine, Reparto, Sede -->
+      <div class="card no-print">
+        <div class="card-title">
+          <span>Filtri Griglia (CICC_Vw_Turnistica_Griglia)</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn" id="btnResetFilters">Azzera Filtri</button>
+            <button type="button" class="btn" id="btnRefresh">Ricarica Dati</button>
+            <button type="button" class="btn btn-active" id="btnViewVertical">Vista Tabella</button>
+            <button type="button" class="btn" id="btnViewCalendar">Vista Calendario</button>
+            <button type="button" class="btn btn-primary" id="btnToolbarPdf">Crea PDF</button>
+          </div>
         </div>
 
-        <div class="toolbar-group">
-          <button type="button" class="btn btn-active" id="btnViewVertical">
-            Vista Verticale
-          </button>
-          <button type="button" class="btn" id="btnViewCalendar">
-            Vista Calendario
-          </button>
-          <button type="button" class="btn btn-primary" id="btnToolbarPdf">
-            Crea PDF
-          </button>
+        <div class="filters-grid">
+          <div class="filter-item">
+            <label for="fltPeriodo">Periodo</label>
+            <select id="fltPeriodo">
+              <option value="">Tutti i periodi</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label for="fltData">Data</label>
+            <input type="date" id="fltData" />
+          </div>
+
+          <div class="filter-item">
+            <label for="fltAbb">Abb</label>
+            <select id="fltAbb">
+              <option value="">Tutte</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label for="fltTurno">Turno</label>
+            <select id="fltTurno">
+              <option value="">Tutti</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label for="fltOraInizio">OraInizio</label>
+            <select id="fltOraInizio">
+              <option value="">Tutte</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label for="fltOraFine">OraFine</label>
+            <select id="fltOraFine">
+              <option value="">Tutte</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label for="fltReparto">Reparto</label>
+            <select id="fltReparto">
+              <option value="">Tutti</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label for="fltSede">Sede</label>
+            <select id="fltSede">
+              <option value="">Tutte</option>
+            </select>
+          </div>
         </div>
       </div>
 
       <div id="statusAlert" class="alert alert-info"></div>
 
-      <!-- VISTA 1: LISTA VERTICALE -->
+      <!-- VISTA 1: GRIGLIA TABELLARE (SOLO DATI DA CICC_Vw_Turnistica_Griglia) -->
       <div id="verticalViewContainer" class="card">
         <div class="table-responsive">
           <table>
             <thead>
               <tr>
+                <th>Periodo</th>
                 <th>Data</th>
                 <th>Giorno</th>
+                <th>Abb</th>
                 <th>Turno</th>
-                <th>Ore</th>
-                <th>Ruolo</th>
-                <th>Sede / Reparto</th>
-                <th>Note</th>
+                <th>OraInizio</th>
+                <th>OraFine</th>
+                <th>Reparto</th>
+                <th>Sede</th>
               </tr>
             </thead>
             <tbody id="verticalTableBody">
               <tr>
-                <td colspan="7" style="text-align: center; color: var(--muted);">Caricamento turni...</td>
+                <td colspan="9" style="text-align: center; color: var(--muted);">Caricamento dati...</td>
               </tr>
             </tbody>
           </table>
@@ -808,10 +858,10 @@
         <div class="calendar-grid" id="calendarGrid"></div>
       </div>
 
-      <!-- Piè di pagina visibile solo nel PDF -->
+      <!-- Piè di pagina PDF -->
       <div class="print-footer" style="display: none;">
         <span id="printGeneratedAt">Documento generato il —</span>
-        <span>Turnistica Personale • Uso interno</span>
+        <span>Griglia Turnistica Personale • CICC_Vw_Turnistica_Griglia</span>
       </div>
 
     </section>
@@ -820,17 +870,17 @@
 
   <script>
     // =========================================================================
-    // CONFIGURAZIONE SUPABASE
+    // CONFIGURAZIONE SUPABASE INCORPORATA
+    // Inserisci qui URL e Public Anon Key del tuo progetto Supabase
     // =========================================================================
     const DEFAULT_SUPABASE_URL = "";
     const DEFAULT_SUPABASE_ANON_KEY = "";
 
     const VISTA_TURNISTICA = "CICC_Vw_Turnistica_Griglia";
-    const TABELLA_REPARTI = "CICC_Tbl_Impostazioni_Reparto";
 
     const STORAGE_CFG_URL = "cicc_sb_url";
     const STORAGE_CFG_KEY = "cicc_sb_key";
-    const STORAGE_SESSION = "cicc_dipendente_session";
+    const STORAGE_SESSION = "cicc_dipendente_session_v11";
 
     const MESI_ITALIANI = [
       "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
@@ -840,30 +890,10 @@
     const GIORNI_SETTIMANA = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"];
     const GIORNI_BREVI = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
 
-    const CODICI_TURNO_STANDARD = {
-      "M": { desc: "Mattina", ore: 6 },
-      "P": { desc: "Pomeriggio", ore: 6 },
-      "N": { desc: "Notte", ore: 12 },
-      "G": { desc: "Giornaliero", ore: 7.2 },
-      "G1": { desc: "Giornaliero 1", ore: 6 },
-      "G2": { desc: "Giornaliero 2", ore: 7.2 },
-      "R": { desc: "Riposo", ore: 0 },
-      "RIP": { desc: "Riposo", ore: 0 },
-      "SM": { desc: "Smonto Notte", ore: 0 },
-      "F": { desc: "Ferie", ore: 6 },
-      "FE": { desc: "Ferie", ore: 6 },
-      "PERM": { desc: "Permesso", ore: 6 },
-      "MAL": { desc: "Malattia", ore: 6 },
-      "104": { desc: "Legge 104", ore: 6 },
-      "R12": { desc: "Turno 12 Ore", ore: 12 }
-    };
-
     let currentSession = null;
-    let currentYear = new Date().getFullYear();
-    let currentMonth = new Date().getMonth() + 1;
     let currentView = "vertical";
-    let cachedTurni = [];
-    let repartiMap = new Map();
+    let allTurniRows = [];      // Tutte le righe grezze caricate per la matricola da CICC_Vw_Turnistica_Griglia
+    let filteredTurniRows = []; // Righe risultanti dai filtri UI
 
     function getSupabaseConfig() {
       const url = DEFAULT_SUPABASE_URL || localStorage.getItem(STORAGE_CFG_URL) || "";
@@ -889,7 +919,7 @@
 
       if (!response.ok) {
         const errText = await response.text();
-        throw new Error(`Errore database (${response.status}): ${errText}`);
+        throw new Error(`Errore Supabase (${response.status}): ${errText}`);
       }
 
       return await response.json();
@@ -931,34 +961,65 @@
       return "";
     }
 
-    function resolveNomeReparto(rawVal, fallbackName = "") {
-      if (rawVal === undefined || rawVal === null || String(rawVal).trim() === "") {
-        return fallbackName || "—";
-      }
-      const key = String(rawVal).trim();
-      const mapped = repartiMap.get(key);
-      if (mapped) return mapped;
-      return fallbackName || key;
+    function formatDateIt(isoStr) {
+      if (!isoStr || isoStr.length < 10) return isoStr || "—";
+      const [y, m, d] = isoStr.slice(0, 10).split("-");
+      return `${d}/${m}/${y}`;
     }
 
-    async function loadRepartiLookup() {
-      try {
-        const rows = await supabaseQuery(TABELLA_REPARTI, "select=*");
-        repartiMap.clear();
-        (rows || []).forEach(r => {
-          const id = String(pickField(r, ["IDReparto", "id_reparto", "ID", "id"], "")).trim();
-          const nome = String(pickField(r, ["Reparto", "NomeReparto", "DescrizioneReparto", "Descrizione"], "")).trim();
-          if (id && nome) {
-            repartiMap.set(id, nome);
-          }
-        });
-      } catch (err) {
-        console.warn("Impossibile caricare la tabella reparti:", err.message);
+    function formatTime(rawTime) {
+      if (!rawTime) return "";
+      const str = String(rawTime).trim();
+      if (/^\d{2}:\d{2}:\d{2}/.test(str)) {
+        return str.slice(0, 5);
       }
+      return str;
+    }
+
+    // Normalizza una riga della vista CICC_Vw_Turnistica_Griglia nei campi esatti della griglia
+    function normalizeGridRow(row) {
+      const dataIso = normalizeIsoDate(pickField(row, ["Data", "DataTurno"], ""));
+      const periodoCol = String(pickField(row, ["Periodo"], "")).trim();
+      const periodoDerived = dataIso ? `${MESI_ITALIANI[parseInt(dataIso.slice(5, 7), 10) - 1]} ${dataIso.slice(0, 4)}` : "";
+      const periodo = periodoCol || periodoDerived;
+
+      const abb = String(pickField(row, ["Abb", "Abbreviazione", "CodiceTurno"], "")).trim();
+      const turno = String(pickField(row, ["Turno", "DescrizioneTurno", "Descrizione"], "")).trim();
+      const oraInizio = formatTime(pickField(row, ["OraInizio", "Ora_Inizio", "Inizio"], ""));
+      const oraFine = formatTime(pickField(row, ["OraFine", "Ora_Fine", "Fine"], ""));
+      const reparto = String(pickField(row, ["Reparto", "NomeReparto", "IDReparto"], "")).trim();
+      const sede = String(pickField(row, ["Sede", "SedeTurno"], "")).trim();
+
+      // Calcolo durata ore da OraInizio/OraFine oppure da colonna numerica se presente
+      let ore = 0;
+      const oreDb = pickField(row, ["Ore", "OreTurno", "DurataOre", "OreLavorate"], null);
+      if (oreDb !== null && !isNaN(Number(oreDb))) {
+        ore = Number(oreDb);
+      } else if (oraInizio && oraFine && oraInizio.includes(":") && oraFine.includes(":")) {
+        const [h1, m1] = oraInizio.split(":").map(Number);
+        const [h2, m2] = oraFine.split(":").map(Number);
+        if (!isNaN(h1) && !isNaN(h2)) {
+          let diffMins = (h2 * 60 + (m2 || 0)) - (h1 * 60 + (m1 || 0));
+          if (diffMins < 0) diffMins += 24 * 60; // Turno notturno a cavallo della mezzanotte
+          ore = Math.round((diffMins / 60) * 100) / 100;
+        }
+      }
+
+      return {
+        raw: row,
+        periodo,
+        dataIso,
+        abb,
+        turno,
+        oraInizio,
+        oraFine,
+        reparto,
+        sede,
+        ore
+      };
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
-      initYearSelector();
       checkConfigBanner();
       bindEvents();
 
@@ -967,8 +1028,7 @@
         try {
           currentSession = JSON.parse(saved);
           showDashboard();
-          await loadRepartiLookup();
-          await loadTurniMese();
+          await loadAllTurniMatricola();
         } catch (e) {
           sessionStorage.removeItem(STORAGE_SESSION);
         }
@@ -978,6 +1038,8 @@
     function checkConfigBanner() {
       const { url, key } = getSupabaseConfig();
       const banner = document.getElementById("configBanner");
+      document.getElementById("cfgUrl").value = url;
+      document.getElementById("cfgKey").value = key;
       if (!url || !key) {
         banner.classList.remove("hidden");
       } else {
@@ -985,83 +1047,51 @@
       }
     }
 
-    function initYearSelector() {
-      const selectAnno = document.getElementById("selectAnno");
-      const nowYear = new Date().getFullYear();
-      selectAnno.innerHTML = "";
-      for (let y = nowYear - 2; y <= nowYear + 2; y++) {
-        const opt = document.createElement("option");
-        opt.value = y;
-        opt.textContent = y;
-        if (y === currentYear) opt.selected = true;
-        selectAnno.appendChild(opt);
-      }
-      document.getElementById("selectMese").value = String(currentMonth);
-    }
-
     function bindEvents() {
-      document.getElementById("btnSaveConfig").addEventListener("click", () => {
+      document.getElementById("btnConfigToggle").addEventListener("click", () => {
+        document.getElementById("configBanner").classList.toggle("hidden");
+      });
+
+      document.getElementById("btnSaveConfig").addEventListener("click", async () => {
         const url = document.getElementById("cfgUrl").value.trim();
         const key = document.getElementById("cfgKey").value.trim();
         if (url && key) {
           localStorage.setItem(STORAGE_CFG_URL, url);
           localStorage.setItem(STORAGE_CFG_KEY, key);
           checkConfigBanner();
+          if (currentSession) {
+            await loadAllTurniMatricola();
+          }
         }
       });
 
       document.getElementById("loginForm").addEventListener("submit", handleLogin);
       document.getElementById("btnLogout").addEventListener("click", handleLogout);
 
-      document.getElementById("selectMese").addEventListener("change", (e) => {
-        currentMonth = parseInt(e.target.value, 10);
-        loadTurniMese();
+      // Eventi filtri griglia
+      const filterIds = ["fltPeriodo", "fltData", "fltAbb", "fltTurno", "fltOraInizio", "fltOraFine", "fltReparto", "fltSede"];
+      filterIds.forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener("change", applyFilters);
+        el.addEventListener("input", applyFilters);
       });
 
-      document.getElementById("selectAnno").addEventListener("change", (e) => {
-        currentYear = parseInt(e.target.value, 10);
-        loadTurniMese();
+      document.getElementById("btnResetFilters").addEventListener("click", () => {
+        filterIds.forEach(id => {
+          document.getElementById(id).value = "";
+        });
+        applyFilters();
       });
 
-      document.getElementById("btnPrevMonth").addEventListener("click", () => {
-        if (currentMonth === 1) {
-          currentMonth = 12;
-          currentYear--;
-        } else {
-          currentMonth--;
-        }
-        syncDateSelectors();
-        loadTurniMese();
-      });
-
-      document.getElementById("btnNextMonth").addEventListener("click", () => {
-        if (currentMonth === 12) {
-          currentMonth = 1;
-          currentYear++;
-        } else {
-          currentMonth++;
-        }
-        syncDateSelectors();
-        loadTurniMese();
-      });
-
-      document.getElementById("btnRefresh").addEventListener("click", async () => {
-        await loadRepartiLookup();
-        await loadTurniMese();
-      });
+      document.getElementById("btnRefresh").addEventListener("click", loadAllTurniMatricola);
       document.getElementById("btnViewVertical").addEventListener("click", () => switchView("vertical"));
       document.getElementById("btnViewCalendar").addEventListener("click", () => switchView("calendar"));
       document.getElementById("btnPrintPdf").addEventListener("click", exportPdf);
       document.getElementById("btnToolbarPdf").addEventListener("click", exportPdf);
     }
 
-    function syncDateSelectors() {
-      document.getElementById("selectMese").value = String(currentMonth);
-      document.getElementById("selectAnno").value = String(currentYear);
-    }
-
     // =========================================================================
-    // LOGIN DIRETTAMENTE SULLA VISTA CICC_Vw_Turnistica_Griglia TRAMITE MATRICOLA
+    // LOGIN CON SOLA MATRICOLA SU CICC_Vw_Turnistica_Griglia
     // =========================================================================
     async function handleLogin(e) {
       e.preventDefault();
@@ -1073,7 +1103,7 @@
       if (!matricolaInput) return;
 
       btnSubmit.disabled = true;
-      btnSubmit.textContent = "Verifica matricola in corso...";
+      btnSubmit.textContent = "Caricamento dati da Supabase...";
 
       try {
         const encodedMat = encodeURIComponent(matricolaInput);
@@ -1083,7 +1113,7 @@
         );
 
         if (!rows || rows.length === 0) {
-          throw new Error("Matricola non trovata nella vista turnistica (CICC_Vw_Turnistica_Griglia).");
+          throw new Error("Matricola non trovata in CICC_Vw_Turnistica_Griglia.");
         }
 
         const record = rows[0];
@@ -1103,8 +1133,7 @@
 
         sessionStorage.setItem(STORAGE_SESSION, JSON.stringify(currentSession));
         showDashboard();
-        await loadRepartiLookup();
-        await loadTurniMese();
+        await loadAllTurniMatricola();
 
       } catch (err) {
         errorBox.textContent = err.message;
@@ -1118,7 +1147,8 @@
     function handleLogout() {
       sessionStorage.removeItem(STORAGE_SESSION);
       currentSession = null;
-      cachedTurni = [];
+      allTurniRows = [];
+      filteredTurniRows = [];
       document.getElementById("inputMatricola").value = "";
       document.getElementById("dashboardSection").classList.add("hidden");
       document.getElementById("userHeaderActions").style.display = "none";
@@ -1138,212 +1168,208 @@
     }
 
     // =========================================================================
-    // FILTRO PERIODO ("Da" e "A") SULLA VISTA CICC_Vw_Turnistica_Griglia
+    // CARICAMENTO COMPLETO DA CICC_Vw_Turnistica_Griglia (NESSUN FILTRO PREVENTIVO)
     // =========================================================================
-    function getPeriodoDaA(row) {
-      const daIso = normalizeIsoDate(pickField(row, ["Da", "da"], ""));
-      const aIso = normalizeIsoDate(pickField(row, ["A", "a"], ""));
-      return { daIso, aIso };
-    }
-
-    function isDataInPeriodoDaA(row, dataTurnoIso) {
-      const { daIso, aIso } = getPeriodoDaA(row);
-      if (daIso && dataTurnoIso < daIso) return false;
-      if (aIso && dataTurnoIso > aIso) return false;
-      return true;
-    }
-
-    function filterTurniByPeriodoDaA(rows) {
-      return (rows || []).filter(r => {
-        // 1. Filtro visibilità
-        if (r.Visibile !== undefined && r.Visibile !== null) {
-          if (!(Number(r.Visibile) === -1 || r.Visibile === true)) {
-            return false;
-          }
-        }
-
-        // 2. Verifica che DataTurno rientri esattamente nell'intervallo ["Da", "A"] della riga
-        const dataIso = normalizeIsoDate(pickField(r, ["DataTurno", "Data", "Giorno"], ""));
-        if (!dataIso) return false;
-
-        return isDataInPeriodoDaA(r, dataIso);
-      });
-    }
-
-    // =========================================================================
-    // CARICAMENTO TURNI DIRETTAMENTE DA CICC_Vw_Turnistica_Griglia
-    // =========================================================================
-    async function loadTurniMese() {
+    async function loadAllTurniMatricola() {
       if (!currentSession) return;
 
       const statusAlert = document.getElementById("statusAlert");
       statusAlert.style.display = "none";
 
-      if (repartiMap.size === 0) {
-        await loadRepartiLookup();
-      }
-
-      const primoGiorno = `${currentYear}-${String(currentMonth).padStart(2, "0")}-01`;
-      const numGiorni = new Date(currentYear, currentMonth, 0).getDate();
-      const ultimoGiorno = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(numGiorni).padStart(2, "0")}`;
-
-      document.getElementById("kpiPeriodoLabel").textContent = `${MESI_ITALIANI[currentMonth - 1]} ${currentYear}`;
-
       try {
         const encodedMat = encodeURIComponent(currentSession.matricola);
         const rows = await supabaseQuery(
           VISTA_TURNISTICA,
-          `select=*&Matricola=eq.${encodedMat}&DataTurno=gte.${primoGiorno}&DataTurno=lte.${ultimoGiorno}&order=DataTurno.asc`
+          `select=*&Matricola=eq.${encodedMat}`
         );
 
-        cachedTurni = filterTurniByPeriodoDaA(rows);
+        allTurniRows = (rows || []).map(normalizeGridRow);
 
-        updateKpisLegendAndHours();
-        renderCurrentView();
+        // Ordina cronologicamente per Data
+        allTurniRows.sort((a, b) => (a.dataIso || "").localeCompare(b.dataIso || ""));
+
+        populateFilterDropdowns(allTurniRows);
+
+        // Seleziona automaticamente il periodo corrente se presente nei dati
+        const now = new Date();
+        const currentPeriodoLabel = `${MESI_ITALIANI[now.getMonth()]} ${now.getFullYear()}`;
+        const selPeriodo = document.getElementById("fltPeriodo");
+        const hasCurrentPeriodo = Array.from(selPeriodo.options).some(opt => opt.value === currentPeriodoLabel);
+        if (hasCurrentPeriodo && !selPeriodo.value) {
+          selPeriodo.value = currentPeriodoLabel;
+        }
+
+        applyFilters();
 
       } catch (err) {
-        statusAlert.textContent = `Impossibile caricare i turni: ${err.message}`;
+        statusAlert.textContent = `Impossibile caricare i dati: ${err.message}`;
         statusAlert.style.display = "block";
-        cachedTurni = [];
-        updateKpisLegendAndHours();
+        allTurniRows = [];
+        filteredTurniRows = [];
+        updateKpisAndSummary();
         renderCurrentView();
       }
     }
 
-    function resolveTurnoInfo(row) {
-      const codiceRaw = pickField(row, ["CodiceTurno", "Turno", "ValoreTurno", "Codice"], "");
-      const codice = String(codiceRaw).trim();
-      const upper = codice.toUpperCase();
+    function populateFilterDropdowns(rows) {
+      const sets = {
+        fltPeriodo: new Set(),
+        fltAbb: new Set(),
+        fltTurno: new Set(),
+        fltOraInizio: new Set(),
+        fltOraFine: new Set(),
+        fltReparto: new Set(),
+        fltSede: new Set()
+      };
 
-      const descDb = String(pickField(row, ["DescrizioneTurno", "Descrizione", "DescTurno", "NomeTurno"], "")).trim();
-      const oreDbRaw = pickField(row, ["OreTurno", "Ore", "DurataOre", "ValoreOre", "OreLavorate"], null);
+      rows.forEach(r => {
+        if (r.periodo) sets.fltPeriodo.add(r.periodo);
+        if (r.abb) sets.fltAbb.add(r.abb);
+        if (r.turno) sets.fltTurno.add(r.turno);
+        if (r.oraInizio) sets.fltOraInizio.add(r.oraInizio);
+        if (r.oraFine) sets.fltOraFine.add(r.oraFine);
+        if (r.reparto) sets.fltReparto.add(r.reparto);
+        if (r.sede) sets.fltSede.add(r.sede);
+      });
 
-      const std = CODICI_TURNO_STANDARD[upper] || null;
-      const descrizione = descDb || (std ? std.desc : "Turno assegnato");
-
-      let ore = 0;
-      if (oreDbRaw !== null && !isNaN(Number(oreDbRaw))) {
-        ore = Number(oreDbRaw);
-      } else if (std) {
-        ore = std.ore;
-      } else if (codice && !["R", "RIP", "SM"].includes(upper)) {
-        ore = 6;
-      }
-
-      return { codice, descrizione, ore };
-    }
-
-    function resolveSedeAndReparto(row) {
-      const idRep = String(pickField(row, ["IDReparto", "id_reparto"], "")).trim();
-      const nomeRepVista = String(pickField(row, ["Reparto", "NomeReparto", "DescrizioneReparto"], "")).trim();
-      const repartoPrincipale = resolveNomeReparto(idRep, nomeRepVista);
-
-      const rawSede = String(pickField(row, ["Sede", "SedeTurno"], "")).trim();
-      let sedeNome = "—";
-      let isMissione = false;
-
-      if (rawSede) {
-        sedeNome = resolveNomeReparto(rawSede, rawSede);
-        if (idRep && /^\d+$/.test(rawSede)) {
-          isMissione = (rawSede !== idRep);
-        } else if (repartoPrincipale !== "—" && sedeNome !== "—") {
-          isMissione = (sedeNome.toLowerCase() !== repartoPrincipale.toLowerCase());
+      const fillSelect = (id, valuesSet, defaultText) => {
+        const sel = document.getElementById(id);
+        const prev = sel.value;
+        sel.innerHTML = `<option value="">${defaultText}</option>`;
+        Array.from(valuesSet).forEach(val => {
+          const opt = document.createElement("option");
+          opt.value = val;
+          opt.textContent = val;
+          sel.appendChild(opt);
+        });
+        if (prev && valuesSet.has(prev)) {
+          sel.value = prev;
         }
-      } else if (repartoPrincipale !== "—") {
-        sedeNome = repartoPrincipale;
-      }
+      };
 
-      return { repartoPrincipale, sedeNome, isMissione };
+      fillSelect("fltPeriodo", sets.fltPeriodo, "Tutti i periodi");
+      fillSelect("fltAbb", sets.fltAbb, "Tutte");
+      fillSelect("fltTurno", sets.fltTurno, "Tutti");
+      fillSelect("fltOraInizio", sets.fltOraInizio, "Tutte");
+      fillSelect("fltOraFine", sets.fltOraFine, "Tutte");
+      fillSelect("fltReparto", sets.fltReparto, "Tutti");
+      fillSelect("fltSede", sets.fltSede, "Tutte");
     }
 
-    function calcOreDovuteMese(year, month, oreSettimanali) {
+    function applyFilters() {
+      const fPeriodo = document.getElementById("fltPeriodo").value;
+      const fData = document.getElementById("fltData").value;
+      const fAbb = document.getElementById("fltAbb").value;
+      const fTurno = document.getElementById("fltTurno").value;
+      const fOraInizio = document.getElementById("fltOraInizio").value;
+      const fOraFine = document.getElementById("fltOraFine").value;
+      const fReparto = document.getElementById("fltReparto").value;
+      const fSede = document.getElementById("fltSede").value;
+
+      filteredTurniRows = allTurniRows.filter(r => {
+        if (fPeriodo && r.periodo !== fPeriodo) return false;
+        if (fData && r.dataIso !== fData) return false;
+        if (fAbb && r.abb !== fAbb) return false;
+        if (fTurno && r.turno !== fTurno) return false;
+        if (fOraInizio && r.oraInizio !== fOraInizio) return false;
+        if (fOraFine && r.oraFine !== fOraFine) return false;
+        if (fReparto && r.reparto !== fReparto) return false;
+        if (fSede && r.sede !== fSede) return false;
+        return true;
+      });
+
+      updateKpisAndSummary();
+      renderCurrentView();
+    }
+
+    function calcOreDovutePeriodo(rows, oreSettimanali) {
+      // Individua il mese/anno prevalente nelle righe filtrate per calcolare le ore dovute del mese
+      const refRow = rows.find(r => r.dataIso) || allTurniRows.find(r => r.dataIso);
+      if (!refRow) return 0;
+
+      const year = parseInt(refRow.dataIso.slice(0, 4), 10);
+      const month = parseInt(refRow.dataIso.slice(5, 7), 10);
       const numGiorni = new Date(year, month, 0).getDate();
-      let giorniLavorativiTeorici = 0;
+
+      let giorniFeriali = 0;
       for (let d = 1; d <= numGiorni; d++) {
         const dow = new Date(year, month - 1, d).getDay();
-        if (dow !== 0) {
-          giorniLavorativiTeorici++;
-        }
+        if (dow !== 0) giorniFeriali++;
       }
-      const oreGiorno = oreSettimanali / 6;
-      return giorniLavorativiTeorici * oreGiorno;
+      return giorniFeriali * (oreSettimanali / 6);
     }
 
-    function updateKpisLegendAndHours() {
-      let turniAssegnati = 0;
-      let missioniCount = 0;
-      let repartoPrincipaleMese = "—";
-      let totaleOrePianificate = 0;
-      const codiciPresenti = new Map();
+    function updateKpisAndSummary() {
+      let turniValorizzati = 0;
+      let totaleOre = 0;
+      const legendaMap = new Map();
 
-      cachedTurni.forEach(t => {
-        const { codice, descrizione, ore } = resolveTurnoInfo(t);
-        const { repartoPrincipale, isMissione } = resolveSedeAndReparto(t);
+      filteredTurniRows.forEach(r => {
+        const codeKey = r.abb || r.turno;
+        if (codeKey) {
+          turniValorizzati++;
+          totaleOre += r.ore;
 
-        if (repartoPrincipale && repartoPrincipale !== "—" && repartoPrincipaleMese === "—") {
-          repartoPrincipaleMese = repartoPrincipale;
-        }
-
-        if (codice) {
-          turniAssegnati++;
-          totaleOrePianificate += ore;
-
-          if (!codiciPresenti.has(codice)) {
-            codiciPresenti.set(codice, {
-              codice,
-              descrizione,
-              ore,
+          const labelKey = `${r.abb}|${r.turno}`;
+          if (!legendaMap.has(labelKey)) {
+            legendaMap.set(labelKey, {
+              abb: r.abb || r.turno,
+              turno: r.turno || r.abb,
+              oraInizio: r.oraInizio,
+              oraFine: r.oraFine,
+              ore: r.ore,
               count: 1
             });
           } else {
-            codiciPresenti.get(codice).count++;
+            legendaMap.get(labelKey).count++;
           }
-        }
-
-        if (isMissione) {
-          missioniCount++;
         }
       });
 
-      const oreDovute = calcOreDovuteMese(currentYear, currentMonth, currentSession.oreSettimanali);
-      const saldoOre = totaleOrePianificate - oreDovute;
+      const oreDovute = calcOreDovutePeriodo(filteredTurniRows, currentSession.oreSettimanali);
+      const saldoOre = totaleOre - oreDovute;
+      const periodoAttivo = document.getElementById("fltPeriodo").value || "Tutti i periodi";
 
-      document.getElementById("kpiReparto").textContent = repartoPrincipaleMese;
-      document.getElementById("kpiTurniCount").textContent = turniAssegnati;
-      document.getElementById("kpiMissioniSub").textContent = `Missioni nel mese: ${missioniCount}`;
-      document.getElementById("kpiOrePianificate").textContent = `${totaleOrePianificate.toFixed(1)}h`;
-      document.getElementById("kpiOreDovuteSub").textContent = `Dovute: ${oreDovute.toFixed(1)}h`;
+      document.getElementById("kpiRigheCount").textContent = filteredTurniRows.length;
+      document.getElementById("kpiTotaliSub").textContent = `Su ${allTurniRows.length} righe totali in vista`;
+      document.getElementById("kpiTurniCount").textContent = turniValorizzati;
+      document.getElementById("kpiPeriodoLabel").textContent = `Periodo: ${periodoAttivo}`;
+      document.getElementById("kpiOrePianificate").textContent = `${totaleOre.toFixed(1)}h`;
+      document.getElementById("kpiOreDovuteSub").textContent = `Dovute (mese): ${oreDovute.toFixed(1)}h`;
 
       document.getElementById("sumOreDovute").textContent = `${oreDovute.toFixed(1)}h`;
-      document.getElementById("sumOreLavorate").textContent = `${totaleOrePianificate.toFixed(1)}h`;
+      document.getElementById("sumOreLavorate").textContent = `${totaleOre.toFixed(1)}h`;
       const saldoEl = document.getElementById("sumSaldoOre");
       const sign = saldoOre > 0 ? "+" : "";
       saldoEl.textContent = `${sign}${saldoOre.toFixed(1)}h`;
       saldoEl.className = "hours-box-val " + (saldoOre >= 0 ? "hours-pos" : "hours-neg");
 
+      // Legenda Abb / Turno
       const legendContainer = document.getElementById("legendContainer");
       legendContainer.innerHTML = "";
 
-      if (codiciPresenti.size === 0) {
+      if (legendaMap.size === 0) {
         legendContainer.innerHTML =
-          `<span style="font-size: 0.85rem; color: var(--muted);">Nessun codice turno presente nel mese selezionato.</span>`;
+          `<span style="font-size: 0.85rem; color: var(--muted);">Nessun codice turno presente nella selezione corrente.</span>`;
       } else {
-        codiciPresenti.forEach(item => {
+        legendaMap.forEach(item => {
+          const orarioStr = (item.oraInizio || item.oraFine) ? `${item.oraInizio || "—"} - ${item.oraFine || "—"} • ` : "";
           const div = document.createElement("div");
           div.className = "legend-item";
           div.innerHTML = `
-            <span class="${getShiftBadgeClass(item.codice)}">${item.codice}</span>
-            <span><strong>${item.descrizione}</strong></span>
-            <span class="legend-desc">(${item.ore}h • ${item.count}g)</span>
+            <span class="${getShiftBadgeClass(item.abb)}">${item.abb}</span>
+            <span><strong>${item.turno}</strong></span>
+            <span class="legend-desc">(${orarioStr}${item.ore}h • ${item.count}x)</span>
           `;
           legendContainer.appendChild(div);
         });
       }
 
+      // Intestazioni PDF
       document.getElementById("printTitle").textContent =
-        `Turnistica Personale — ${currentSession.nominativo} (Matricola: ${currentSession.matricola})`;
+        `Griglia Turnistica Personale — ${currentSession.nominativo} (Matricola: ${currentSession.matricola})`;
       document.getElementById("printSubtitle").textContent =
-        `Periodo: ${MESI_ITALIANI[currentMonth - 1]} ${currentYear} • Reparto: ${repartoPrincipaleMese} • Turni: ${turniAssegnati} • Ore Pianificate: ${totaleOrePianificate.toFixed(1)}h / Dovute: ${oreDovute.toFixed(1)}h`;
+        `Periodo: ${periodoAttivo} • Righe: ${filteredTurniRows.length} • Ore Turni: ${totaleOre.toFixed(1)}h / Dovute: ${oreDovute.toFixed(1)}h`;
       document.getElementById("printGeneratedAt").textContent =
         `Documento generato il ${new Date().toLocaleDateString("it-IT")} alle ${new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`;
     }
@@ -1371,7 +1397,7 @@
 
     function renderCurrentView() {
       if (currentView === "vertical") {
-        renderVerticalView();
+        renderVerticalTable();
       } else {
         renderCalendarView();
       }
@@ -1385,65 +1411,70 @@
       return "shift-badge shift-work";
     }
 
-    function buildTurniByDateMap() {
-      const map = {};
-      cachedTurni.forEach(row => {
-        const iso = normalizeIsoDate(pickField(row, ["DataTurno", "Data", "Giorno"], ""));
-        if (!iso) return;
-        if (!map[iso]) map[iso] = [];
-        map[iso].push(row);
-      });
-      return map;
-    }
-
-    function renderVerticalView() {
+    // =========================================================================
+    // VISTA 1: TABELLA DIRETTA DA CICC_Vw_Turnistica_Griglia
+    // Colonne: Periodo, Data, Giorno, Abb, Turno, OraInizio, OraFine, Reparto, Sede
+    // =========================================================================
+    function renderVerticalTable() {
       const tbody = document.getElementById("verticalTableBody");
       tbody.innerHTML = "";
 
-      const numGiorni = new Date(currentYear, currentMonth, 0).getDate();
-      const turniMap = buildTurniByDateMap();
+      if (filteredTurniRows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" style="text-align: center; color: var(--muted); padding: 24px;">
+              Nessun turno trovato per i filtri selezionati.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
       const todayIso = new Date().toISOString().slice(0, 10);
 
-      for (let day = 1; day <= numGiorni; day++) {
-        const dateObj = new Date(currentYear, currentMonth - 1, day);
-        const iso = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-        const dayOfWeek = dateObj.getDay();
-        const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
-        const isToday = (iso === todayIso);
+      filteredTurniRows.forEach(r => {
+        const tr = document.createElement("tr");
+        let dayName = "—";
+        let isWeekend = false;
 
-        const dayTurni = turniMap[iso] || [null];
+        if (r.dataIso) {
+          const [y, m, d] = r.dataIso.split("-").map(Number);
+          const dt = new Date(y, m - 1, d);
+          const dow = dt.getDay();
+          dayName = GIORNI_SETTIMANA[dow];
+          isWeekend = (dow === 0 || dow === 6);
+        }
 
-        dayTurni.forEach((t, idx) => {
-          const tr = document.createElement("tr");
-          if (isWeekend) tr.classList.add("weekend");
-          if (isToday) tr.classList.add("today");
+        if (isWeekend) tr.classList.add("weekend");
+        if (r.dataIso === todayIso) tr.classList.add("today");
 
-          const info = t ? resolveTurnoInfo(t) : { codice: "—", ore: 0 };
-          const ruolo = t ? String(pickField(t, ["Ruolo", "DescrizioneRuolo"], "—")) : "—";
-          const { sedeNome, isMissione } = t ? resolveSedeAndReparto(t) : { sedeNome: "—", isMissione: false };
-          const nota = t ? String(pickField(t, ["NotaTurno", "Nota", "Note"], "")) : "";
-
-          const dateLabel = `${String(day).padStart(2, "0")}/${String(currentMonth).padStart(2, "0")}/${currentYear}`;
-          const dayName = GIORNI_SETTIMANA[dayOfWeek];
-          const missionBadge = isMissione ? `<span class="mission-tag">Missione</span>` : "";
-
-          tr.innerHTML = `
-            <td><strong>${idx === 0 ? dateLabel : ""}</strong></td>
-            <td>${idx === 0 ? dayName : ""}</td>
-            <td><span class="${t && info.codice !== "—" ? getShiftBadgeClass(info.codice) : "shift-badge"}">${info.codice || "—"}</span></td>
-            <td>${t && info.codice ? info.ore + "h" : "—"}</td>
-            <td>${ruolo}</td>
-            <td>${sedeNome}${missionBadge}</td>
-            <td style="color: var(--muted);">${nota || "—"}</td>
-          `;
-          tbody.appendChild(tr);
-        });
-      }
+        tr.innerHTML = `
+          <td>${r.periodo || "—"}</td>
+          <td><strong>${formatDateIt(r.dataIso)}</strong></td>
+          <td>${dayName}</td>
+          <td><span class="${getShiftBadgeClass(r.abb)}">${r.abb || "—"}</span></td>
+          <td class="wrap-cell">${r.turno || "—"}</td>
+          <td>${r.oraInizio || "—"}</td>
+          <td>${r.oraFine || "—"}</td>
+          <td class="wrap-cell">${r.reparto || "—"}</td>
+          <td class="wrap-cell">${r.sede || "—"}</td>
+        `;
+        tbody.appendChild(tr);
+      });
     }
 
+    // =========================================================================
+    // VISTA 2: CALENDARIO MENSILE BASATO SULLE RIGHE FILTRATE
+    // =========================================================================
     function renderCalendarView() {
       const grid = document.getElementById("calendarGrid");
       grid.innerHTML = "";
+
+      // Determina anno e mese da visualizzare dal primo record filtrato o dal mese corrente
+      const refRow = filteredTurniRows.find(r => r.dataIso) || allTurniRows.find(r => r.dataIso);
+      const now = new Date();
+      const year = refRow ? parseInt(refRow.dataIso.slice(0, 4), 10) : now.getFullYear();
+      const month = refRow ? parseInt(refRow.dataIso.slice(5, 7), 10) : (now.getMonth() + 1);
 
       GIORNI_BREVI.forEach(g => {
         const h = document.createElement("div");
@@ -1452,11 +1483,17 @@
         grid.appendChild(h);
       });
 
-      const firstDayObj = new Date(currentYear, currentMonth - 1, 1);
+      const firstDayObj = new Date(year, month - 1, 1);
       const startOffset = (firstDayObj.getDay() + 6) % 7;
-      const numGiorni = new Date(currentYear, currentMonth, 0).getDate();
-      const turniMap = buildTurniByDateMap();
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const numGiorni = new Date(year, month, 0).getDate();
+      const todayIso = now.toISOString().slice(0, 10);
+
+      const byDate = {};
+      filteredTurniRows.forEach(r => {
+        if (!r.dataIso) return;
+        if (!byDate[r.dataIso]) byDate[r.dataIso] = [];
+        byDate[r.dataIso].push(r);
+      });
 
       for (let i = 0; i < startOffset; i++) {
         const empty = document.createElement("div");
@@ -1465,8 +1502,8 @@
       }
 
       for (let day = 1; day <= numGiorni; day++) {
-        const dateObj = new Date(currentYear, currentMonth - 1, day);
-        const iso = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const dateObj = new Date(year, month - 1, day);
+        const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
         const dayOfWeek = dateObj.getDay();
         const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
         const isToday = (iso === todayIso);
@@ -1476,26 +1513,24 @@
         if (isWeekend) cell.classList.add("weekend");
         if (isToday) cell.classList.add("today");
 
-        const dayTurni = turniMap[iso] || [];
+        const dayTurni = byDate[iso] || [];
         let bodyHtml = "";
 
         if (dayTurni.length === 0) {
-          bodyHtml = `<div class="cal-meta" style="opacity:0.5;">Nessun turno</div>`;
+          bodyHtml = `<div class="cal-meta" style="opacity:0.45;">—</div>`;
         } else {
-          dayTurni.forEach(t => {
-            const info = resolveTurnoInfo(t);
-            const ruolo = String(pickField(t, ["Ruolo", "DescrizioneRuolo"], ""));
-            const { sedeNome, isMissione } = resolveSedeAndReparto(t);
-            const nota = String(pickField(t, ["NotaTurno", "Nota", "Note"], ""));
-
+          dayTurni.forEach(r => {
+            const orario = (r.oraInizio || r.oraFine) ? `${r.oraInizio || "?"} - ${r.oraFine || "?"}` : "";
             bodyHtml += `
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
-                <span class="${getShiftBadgeClass(info.codice)}">${info.codice || "—"}</span>
-                ${info.ore ? `<span class="cal-meta"><strong>${info.ore}h</strong></span>` : ""}
+              <div style="border-bottom: 1px dashed rgba(51,65,85,0.5); padding-bottom: 4px; margin-bottom: 2px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
+                  <span class="${getShiftBadgeClass(r.abb)}">${r.abb || r.turno || "—"}</span>
+                  ${orario ? `<span class="cal-meta"><strong>${orario}</strong></span>` : ""}
+                </div>
+                ${r.turno && r.turno !== r.abb ? `<div class="cal-meta">${r.turno}</div>` : ""}
+                ${r.reparto ? `<div class="cal-meta"><strong>Rep:</strong> ${r.reparto}</div>` : ""}
+                ${r.sede ? `<div class="cal-meta"><strong>Sede:</strong> ${r.sede}</div>` : ""}
               </div>
-              ${ruolo ? `<div class="cal-meta"><strong>Ruolo:</strong> ${ruolo}</div>` : ""}
-              ${sedeNome && sedeNome !== "—" ? `<div class="cal-meta"><strong>Sede:</strong> ${sedeNome}${isMissione ? " (Missione)" : ""}</div>` : ""}
-              ${nota ? `<div class="cal-meta"><em>${nota}</em></div>` : ""}
             `;
           });
         }
@@ -1513,8 +1548,8 @@
 
     function exportPdf() {
       const prevTitle = document.title;
-      const meseNome = MESI_ITALIANI[currentMonth - 1];
-      document.title = `Turno_${currentSession.matricola}_${meseNome}_${currentYear}`;
+      const periodoAttivo = (document.getElementById("fltPeriodo").value || "Tutti").replace(/\s+/g, "_");
+      document.title = `Turno_${currentSession.matricola}_${periodoAttivo}`;
       window.print();
       document.title = prevTitle;
     }
