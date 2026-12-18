@@ -609,14 +609,21 @@
 
     function getDepartmentPlatform(deptObj) {
       if (!deptObj || typeof deptObj !== 'object') return '';
-      const direct = deptObj.Piattaforma ?? deptObj.piattaforma ?? deptObj.PIATTAFORMA ?? null;
-      if (direct !== null && direct !== undefined && String(direct).trim() !== '') {
-        return String(direct).trim();
+      const directKeys = [
+        'Piattaforma', 'piattaforma', 'PIATTAFORMA',
+        'IDPiattaforma', 'idpiattaforma', 'ID_Piattaforma', 'id_piattaforma',
+        'PiattaformaID', 'piattaforma_id', 'CodPiattaforma', 'NomePiattaforma'
+      ];
+      for (const k of directKeys) {
+        const val = deptObj[k];
+        if (val !== null && val !== undefined && String(val).trim() !== '') {
+          return String(val).trim();
+        }
       }
       for (const [k, v] of Object.entries(deptObj)) {
         if (v === null || v === undefined) continue;
         const normK = k.toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (normK === 'piattaforma') {
+        if (normK.includes('piattaform')) {
           const s = String(v).trim();
           if (s) return s;
         }
@@ -690,7 +697,7 @@
           baseUrl,
           apiKey,
           'CICC_Tbl_Impostazioni_Reparto',
-          'select=ID,Reparto,Descrizione,Piattaforma&order=ID.asc'
+          'select=*&order=ID.asc'
         );
         if (Array.isArray(rows) && rows.length > 0) {
           state.departmentsList = rows;
@@ -2500,7 +2507,9 @@
         els.kpiDeptSub.textContent = `IDReparto: ${deptFilter}`;
       }
 
-      if (els.kpiDeptSelect) {
+      if (Array.isArray(state.departmentsList) && state.departmentsList.length > 0) {
+        populateDepartmentSelect(state.departmentsList, deptFilter);
+      } else if (els.kpiDeptSelect) {
         els.kpiDeptSelect.value = String(deptFilter);
       }
 
