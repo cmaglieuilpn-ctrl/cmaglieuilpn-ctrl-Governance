@@ -69,6 +69,8 @@
       header a,
       #visibileFilterSelect,
       label[for="visibileFilterSelect"],
+      #kpiDeptSelect,
+      #kpiMonthSelect,
       #toast,
       #loginModal,
       #shiftCellModal {
@@ -183,11 +185,18 @@
 
       <!-- Schede Riepilogative (KPI) -->
       <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between">
-          <div>
-            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Reparto Trasmesso</p>
-            <p id="kpiDeptName" class="text-base sm:text-lg font-bold text-indigo-700 mt-1 truncate max-w-[210px]">—</p>
-            <p id="kpiDeptSub" class="text-xs text-slate-500 mt-0.5">IDReparto: —</p>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <label for="kpiDeptSelect" class="block text-xs font-medium text-slate-500 uppercase tracking-wider">Reparto Trasmesso</label>
+            <p id="kpiDeptName" class="hidden">—</p>
+            <select
+              id="kpiDeptSelect"
+              class="mt-1 w-full rounded-xl border border-indigo-200 bg-indigo-50/50 hover:bg-indigo-50 px-2.5 py-1.5 text-sm font-bold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition cursor-pointer truncate"
+              title="Seleziona il reparto per eseguire un nuovo filtro"
+            >
+              <option value="ALL">Tutti i reparti</option>
+            </select>
+            <p id="kpiDeptSub" class="text-xs text-slate-500 mt-0.5 truncate">IDReparto: —</p>
           </div>
           <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -196,10 +205,15 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between">
-          <div>
-            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Periodo Trasmesso</p>
-            <p id="kpiMonthLabel" class="text-base sm:text-lg font-bold text-slate-900 mt-1 capitalize">—</p>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <label for="kpiMonthSelect" class="block text-xs font-medium text-slate-500 uppercase tracking-wider">Periodo Trasmesso</label>
+            <p id="kpiMonthLabel" class="hidden">—</p>
+            <select
+              id="kpiMonthSelect"
+              class="mt-1 w-full rounded-xl border border-brand-200 bg-brand-50/50 hover:bg-brand-50 px-2.5 py-1.5 text-sm font-bold text-slate-900 capitalize focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer truncate"
+              title="Seleziona il mese/anno per eseguire un nuovo filtro"
+            ></select>
             <p id="kpiDaysCount" class="text-xs text-slate-500 mt-0.5">0 giorni nel mese</p>
           </div>
           <div class="w-11 h-11 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
@@ -483,6 +497,7 @@
       transmittedDept: 'ALL',
       transmittedMonth: '',
       visibileFilter: 'ALL',
+      departmentsList: [],
       departmentObj: null,
       employees: [],
       shifts: [],
@@ -513,8 +528,10 @@
       loginGateCard: document.getElementById('loginGateCard'),
       gateLoginBtn: document.getElementById('gateLoginBtn'),
       kpiDeptName: document.getElementById('kpiDeptName'),
+      kpiDeptSelect: document.getElementById('kpiDeptSelect'),
       kpiDeptSub: document.getElementById('kpiDeptSub'),
       kpiMonthLabel: document.getElementById('kpiMonthLabel'),
+      kpiMonthSelect: document.getElementById('kpiMonthSelect'),
       kpiDaysCount: document.getElementById('kpiDaysCount'),
       kpiEmployeesCount: document.getElementById('kpiEmployeesCount'),
       kpiEmployeesSub: document.getElementById('kpiEmployeesSub'),
@@ -564,6 +581,114 @@
       saveCellShiftBtn: document.getElementById('saveCellShiftBtn'),
       toast: document.getElementById('toast')
     };
+
+    function populateMonthSelect(selectedMonthStr) {
+      if (!els.kpiMonthSelect) return;
+      const now = new Date();
+      const baseYear = now.getFullYear();
+      const years = new Set([baseYear - 1, baseYear, baseYear + 1]);
+      if (selectedMonthStr && /^\d{4}-\d{2}$/.test(selectedMonthStr)) {
+        years.add(Number(selectedMonthStr.slice(0, 4)));
+      }
+      const sortedYears = Array.from(years).sort((a, b) => a - b);
+      const optionsHtml = [];
+      for (const y of sortedYears) {
+        for (let m = 0; m < 12; m++) {
+          const mm = String(m + 1).padStart(2, '0');
+          const val = `${y}-${mm}`;
+          const label = new Date(y, m, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+          const capitalized = label.charAt(0).toUpperCase() + label.slice(1);
+          optionsHtml.push(`<option value="${val}">${escapeHtml(capitalized)}</option>`);
+        }
+      }
+      els.kpiMonthSelect.innerHTML = optionsHtml.join('');
+      if (selectedMonthStr) {
+        els.kpiMonthSelect.value = selectedMonthStr;
+      }
+    }
+
+    function populateDepartmentSelect(departmentsList, selectedDept) {
+      if (!els.kpiDeptSelect) return;
+      const seen = new Set();
+      const opts = [
+        `<option value="ALL">Tutti i reparti</option>`,
+        `<option value="NONE">Senza reparto assegnato</option>`
+      ];
+      seen.add('ALL');
+      seen.add('NONE');
+
+      const sorted = [...(departmentsList || [])].sort((a, b) =>
+        getDepartmentLabel(a, a?.ID).localeCompare(getDepartmentLabel(b, b?.ID), 'it', { numeric: true, sensitivity: 'base' })
+      );
+
+      for (const d of sorted) {
+        if (d === null || d === undefined) continue;
+        const idVal = d.ID ?? d.id ?? null;
+        if (idVal === null || idVal === undefined) continue;
+        const idStr = String(idVal).trim();
+        if (!idStr || seen.has(idStr)) continue;
+        seen.add(idStr);
+        const label = getDepartmentLabel(d, idStr);
+        opts.push(`<option value="${escapeHtml(idStr)}">${escapeHtml(label)}</option>`);
+      }
+
+      if (selectedDept && !seen.has(String(selectedDept))) {
+        const fallbackLabel = state.departmentObj
+          ? getDepartmentLabel(state.departmentObj, selectedDept)
+          : `Reparto #${selectedDept}`;
+        opts.push(`<option value="${escapeHtml(selectedDept)}">${escapeHtml(fallbackLabel)}</option>`);
+      }
+
+      els.kpiDeptSelect.innerHTML = opts.join('');
+      if (selectedDept !== undefined && selectedDept !== null) {
+        els.kpiDeptSelect.value = String(selectedDept);
+      }
+    }
+
+    async function loadAllDepartments(baseUrl, apiKey) {
+      try {
+        const rows = await fetchPaginated(
+          baseUrl,
+          apiKey,
+          'CICC_Tbl_Impostazioni_Reparto',
+          'select=ID,Reparto,Descrizione&order=ID.asc'
+        );
+        if (Array.isArray(rows) && rows.length > 0) {
+          state.departmentsList = rows;
+          populateDepartmentSelect(rows, state.transmittedDept);
+          return rows;
+        }
+      } catch (e) {}
+
+      try {
+        const rowsFallback = await fetchPaginated(
+          baseUrl,
+          apiKey,
+          'CICC_Tbl_Impostazioni_Reparto',
+          'select=*'
+        );
+        if (Array.isArray(rowsFallback) && rowsFallback.length > 0) {
+          state.departmentsList = rowsFallback;
+          populateDepartmentSelect(rowsFallback, state.transmittedDept);
+          return rowsFallback;
+        }
+      } catch (e) {}
+
+      return [];
+    }
+
+    function persistSelectedFilters(dept, month) {
+      try {
+        if (dept !== undefined && dept !== null) {
+          sessionStorage.setItem(SHARED_DEPT_KEY, String(dept));
+          localStorage.setItem(SHARED_DEPT_KEY, String(dept));
+        }
+        if (month !== undefined && month !== null) {
+          sessionStorage.setItem(SHARED_MONTH_KEY, String(month));
+          localStorage.setItem(SHARED_MONTH_KEY, String(month));
+        }
+      } catch (e) {}
+    }
 
     function readInheritedContext() {
       const params = new URLSearchParams(window.location.search);
@@ -1274,6 +1399,10 @@
 
     async function loadDepartmentInfo(baseUrl, apiKey, deptFilter) {
       if (deptFilter === 'ALL' || deptFilter === 'NONE') return null;
+      if (Array.isArray(state.departmentsList) && state.departmentsList.length > 0) {
+        const found = state.departmentsList.find(d => String(d.ID ?? d.id) === String(deptFilter));
+        if (found) return found;
+      }
       try {
         const res = await fetch(
           `${baseUrl}/rest/v1/CICC_Tbl_Impostazioni_Reparto?select=ID,Reparto,Descrizione&ID=eq.${encodeURIComponent(deptFilter)}&limit=1`,
@@ -1585,6 +1714,13 @@
       const { monthStr, firstIso, lastIso } = getMonthDays(state.transmittedMonth);
       const cacheKey = `${String(deptFilter)}|${monthStr}`;
 
+      if (!Array.isArray(state.departmentsList) || state.departmentsList.length === 0) {
+        loadAllDepartments(baseUrl, apiKey);
+      } else {
+        populateDepartmentSelect(state.departmentsList, deptFilter);
+      }
+      populateMonthSelect(monthStr);
+
       if (!forceRefresh && state.dataCache.has(cacheKey)) {
         const cached = state.dataCache.get(cacheKey);
         hideError();
@@ -1800,6 +1936,10 @@
         { ID: 1, NomeReparto: 'Produzione Linea A' },
         { ID: 2, NomeReparto: 'Logistica e Magazzino' }
       ];
+
+      state.departmentsList = allDemoDepts;
+      populateDepartmentSelect(allDemoDepts, deptFilter);
+      populateMonthSelect(monthStr);
 
       state.departmentObj = (deptFilter !== 'ALL' && deptFilter !== 'NONE')
         ? (allDemoDepts.find(d => String(d.ID) === String(deptFilter)) || { ID: deptFilter, NomeReparto: `Reparto #${deptFilter}` })
@@ -2307,7 +2447,7 @@
       if (!state.currentUser) return;
 
       const deptFilter = state.transmittedDept;
-      const { year, monthIndex, days } = getMonthDays(state.transmittedMonth);
+      const { year, monthIndex, monthStr, days } = getMonthDays(state.transmittedMonth);
       const monthLabel = new Date(year, monthIndex, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
 
       if (deptFilter === 'ALL') {
@@ -2321,7 +2461,14 @@
         els.kpiDeptSub.textContent = `IDReparto: ${deptFilter}`;
       }
 
+      if (els.kpiDeptSelect) {
+        els.kpiDeptSelect.value = String(deptFilter);
+      }
+
       els.kpiMonthLabel.textContent = monthLabel;
+      if (els.kpiMonthSelect) {
+        els.kpiMonthSelect.value = monthStr;
+      }
       els.kpiDaysCount.textContent = `${days.length} giorni nel mese`;
 
       const visibleFilteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter));
@@ -2367,13 +2514,13 @@
       els.kpiDueHoursSub.textContent = `${dueHoursInfo.holidaysInMonth.length} festivita nel mese`;
 
       const visLabel = state.visibileFilter === '-1' ? 'Solo Visibili (-1)' : (state.visibileFilter === 'NOT_-1' ? 'Solo Non visibili (≠ -1)' : 'Tutti');
-      els.transmittedSummary.textContent = `Perimetro trasmesso • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Visibile: ${visLabel}`;
+      els.transmittedSummary.textContent = `Perimetro attivo • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Visibile: ${visLabel}`;
 
       if (mainBuilt.sortedEmployees.length === 0) {
         els.matrixWrapper.classList.add('hidden');
         els.emptyState.classList.remove('hidden');
-        els.emptyTitle.textContent = 'Nessun dipendente nel perimetro trasmesso';
-        els.emptySubtitle.textContent = 'Non risultano dipendenti attivi per il reparto e il mese trasmessi.';
+        els.emptyTitle.textContent = 'Nessun dipendente nel perimetro selezionato';
+        els.emptySubtitle.textContent = 'Non risultano dipendenti attivi per il reparto e il mese selezionati.';
       } else {
         els.emptyState.classList.add('hidden');
         els.matrixWrapper.classList.remove('hidden');
@@ -2609,7 +2756,6 @@
 
       const legendMap = new Map();
 
-      // Inserisci prima i turni effettivamente presenti nella griglia del mese/reparto
       for (const s of usedShiftsList) {
         const abb = getShiftAbb(s);
         const code = getShiftCode(s);
@@ -2661,7 +2807,6 @@
         }
       }
 
-      // Aggiungi anche eventuali altri turni configurati in tabella
       for (const [norm, conf] of configuredMap.entries()) {
         if (!legendMap.has(norm)) {
           legendMap.set(norm, {
@@ -2721,7 +2866,6 @@
       const urlsToTry = [url, PDF_LOGO_FALLBACK_URL].filter(Boolean);
 
       for (const candidateUrl of urlsToTry) {
-        // Tentativo 1: fetch -> blob -> FileReader (gestisce meglio redirect e CORS di GitHub)
         try {
           const res = await fetch(candidateUrl, { mode: 'cors', cache: 'no-cache' });
           if (res.ok) {
@@ -2739,7 +2883,6 @@
           }
         } catch (e) {}
 
-        // Tentativo 2: caricamento diretto tramite Image con crossOrigin
         const direct = await imageToDataUrl(candidateUrl, true);
         if (direct) return direct;
       }
@@ -2805,7 +2948,6 @@
         minute: '2-digit'
       });
 
-      // Intestazione documento PDF con logo in alto a sinistra
       const logoObj = await loadPdfLogoDataUrl(PDF_LOGO_URL);
       doc.setFillColor(30, 58, 138);
       doc.rect(marginX, 7, pageWidth - marginX * 2, 14, 'F');
@@ -2843,7 +2985,6 @@
         18.5
       );
 
-      // Costruzione intestazione e righe tabella principale
       const headRow = [
         'Dipendente',
         ...days.map(d => `${d.weekday.slice(0, 2)}\n${d.day}`),
@@ -2994,7 +3135,6 @@
         currentY = doc.lastAutoTable.finalY + 5;
       }
 
-      // Eventuale tabella Missioni se presenti nel reparto/mese
       const sortedMissionsEmp = [...state.missionEmployees].sort((a, b) =>
         getEmployeeName(a).localeCompare(getEmployeeName(b), 'it')
       );
@@ -3092,7 +3232,6 @@
         currentY = doc.lastAutoTable.finalY + 5;
       }
 
-      // Legenda Turni (Abb, Descrizione, Ora Inizio e Orario Fine)
       const allDisplayedShifts = [
         ...state.shifts.filter(s => daySet.has(getShiftDateIso(s))),
         ...state.missionShifts.filter(s => daySet.has(getShiftDateIso(s)))
@@ -3111,7 +3250,6 @@
         doc.text('Legenda Turni', marginX, currentY);
         currentY += 2.5;
 
-        // Dispone la legenda su 2 gruppi di 4 colonne (Abb | Descrizione | Ora Inizio | Orario Fine)
         const colsCount = 2;
         const rowsPerCol = Math.ceil(legendItems.length / colsCount);
         const legendRows = [];
@@ -3177,7 +3315,6 @@
         });
       }
 
-      // Numerazione pagine a piè di pagina
       const totalPages = doc.internal.getNumberOfPages();
       for (let p = 1; p <= totalPages; p++) {
         doc.setPage(p);
@@ -3264,6 +3401,38 @@
         setLoggedUser(null);
         setConnectionStatus('idle', 'Disconnesso');
         showToast('Disconnessione effettuata');
+      });
+
+      els.kpiDeptSelect?.addEventListener('change', async (e) => {
+        const newDept = e.target.value;
+        state.transmittedDept = newDept;
+        persistSelectedFilters(newDept, state.transmittedMonth);
+        if (!state.currentUser) {
+          openLoginModal();
+          return;
+        }
+        if (state.isDemo) {
+          loadDemoTransmittedData();
+        } else {
+          await loadTransmittedDataFromSupabase(false);
+        }
+        showToast(`Filtro reparto aggiornato`);
+      });
+
+      els.kpiMonthSelect?.addEventListener('change', async (e) => {
+        const newMonth = e.target.value;
+        state.transmittedMonth = newMonth;
+        persistSelectedFilters(state.transmittedDept, newMonth);
+        if (!state.currentUser) {
+          openLoginModal();
+          return;
+        }
+        if (state.isDemo) {
+          loadDemoTransmittedData();
+        } else {
+          await loadTransmittedDataFromSupabase(false);
+        }
+        showToast(`Filtro periodo aggiornato`);
       });
 
       els.refreshDataBtn?.addEventListener('click', async () => {
@@ -3374,6 +3543,9 @@
       state.isDemo = inheritedDemo;
       state.transmittedDept = inheritedDept;
       state.transmittedMonth = inheritedMonth;
+
+      populateMonthSelect(inheritedMonth);
+      populateDepartmentSelect([], inheritedDept);
 
       if (state.inheritedFromUrlOrStorage) {
         els.inheritedContextPill.classList.remove('hidden');
