@@ -468,6 +468,7 @@
      * Mappatura nomi colonna della vista CICC_Vw_Turnistica_Griglia.
      */
     const CAMPI = {
+      idArchivio: ["IDArchivio", "idarchivio", "IDARCHIVIO", "IdArchivio"],
       cognome: ["Cognome", "cognome", "COGNOME"],
       nome: ["Nome", "nome", "NOME"],
       dipendente: ["dipendente", "Dipendente", "nominativo", "Nominativo", "cognome_nome", "CognomeNome"],
@@ -587,6 +588,7 @@
     }
 
     function normalizzaRiga(row) {
+      const idArchivio = String(leggiCampo(row, CAMPI.idArchivio)).trim();
       const cognome = String(leggiCampo(row, CAMPI.cognome)).trim();
       const nome = String(leggiCampo(row, CAMPI.nome)).trim();
       const dipCombinato = [cognome, nome].filter(Boolean).join(" ").trim();
@@ -643,7 +645,8 @@
       }
 
       return {
-        dipendente: dip || mat || "Sconosciuto",
+        idArchivio: idArchivio || "",
+        dipendente: dip || "Sconosciuto",
         matricola: mat,
         idPiattaforma: idPiattaforma || "",
         piattaformaLabel: idPiattaforma ? getPlatformDisplayName(idPiattaforma) : (piattafNome || "Non specificata"),
@@ -683,8 +686,11 @@
         elAnno.appendChild(opt);
       }
 
+      const annoCorrente = String(new Date().getFullYear());
       if (currentVal && [...elAnno.options].some(o => o.value === currentVal)) {
         elAnno.value = currentVal;
+      } else if (sortedYears.includes(annoCorrente)) {
+        elAnno.value = annoCorrente;
       } else if (sortedYears.length > 0) {
         elAnno.value = sortedYears[0];
       } else {
@@ -854,8 +860,12 @@
     }
 
     async function caricaDati() {
-      setStatus("Caricamento piattaforme, reparti e dati dalla vista " + VISTA_NOME + "...");
+      setStatus("Caricamento rapido anno corrente dalla vista " + VISTA_NOME + "...");
       try {
+        const { paramAnno, paramPiattaforma, paramReparto } = leggiParametriIngresso();
+        const annoCorrente = String(new Date().getFullYear());
+        const annoTarget = paramAnno || annoCorrente;
+
         const [platforms, departments, rawTurni] = await Promise.all([
           fetchAllRows("Tbl_Impostazioni_Piattaforme", "IDPiattaforma"),
           fetchAllRows("CICC_Tbl_Impostazioni_Reparto", "ID"),
@@ -868,13 +878,13 @@
           .map(normalizzaRiga)
           .filter(r => r.anno && r.meseIdx >= 0 && r.meseIdx <= 11);
 
-        const { paramAnno, paramPiattaforma, paramReparto } = leggiParametriIngresso();
-
-        // Se è stata passata una piattaforma da Anagrafica ma non l'anno, imposta l'anno coerente (o ALL)
-        let annoIniziale = paramAnno || undefined;
-        if (!annoIniziale && paramPiattaforma && paramPiattaforma !== "ALL" && paramPiattaforma !== "NONE") {
+        // Imposta direttamente l'anno corrente come default (o quello passato da URL)
+        let annoIniziale = annoTarget;
+        if (!paramAnno && paramPiattaforma && paramPiattaforma !== "ALL" && paramPiattaforma !== "NONE") {
           const platYear = getPlatformYearById(paramPiattaforma);
-          if (platYear) annoIniziale = platYear;
+          if (platYear && [...new Set(state.turni.map(t => t.anno))].includes(platYear)) {
+            annoIniziale = platYear;
+          }
         }
 
         populateYearDropdown(annoIniziale);
@@ -929,9 +939,10 @@
 
       const mappa = new Map();
       filtrati.forEach(r => {
-        const chiave = `${r.dipendente}|${r.matricola}|${r.piattaformaLabel}|${r.repartoLabel}`;
+        const chiave = r.idArchivio || r.dipendente;
         if (!mappa.has(chiave)) {
           mappa.set(chiave, {
+            idArchivio: r.idArchivio,
             dipendente: r.dipendente,
             matricola: r.matricola,
             piattaforma: r.piattaformaLabel,
@@ -969,8 +980,7 @@
 
         const tdDip = document.createElement("td");
         tdDip.className = "col-dipendente";
-        const metaMat = r.matricola ? `Matr. ${r.matricola} • ` : "";
-        tdDip.innerHTML = `<div class="emp-name">${r.dipendente}</div><div class="emp-meta">${metaMat}${r.piattaforma} • ${r.reparto}</div>`;
+        tdDip.innerHTML = `<div class="emp-name">${r.dipendente}</div>`;
         tr.appendChild(tdDip);
 
         r.mesi.forEach((val, idx) => {
