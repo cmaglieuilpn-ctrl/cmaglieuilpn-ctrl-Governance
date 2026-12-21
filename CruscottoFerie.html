@@ -478,7 +478,7 @@
       idReparto: ["IDReparto", "idreparto", "IDREPARTO"],
       reparto: ["reparto", "Reparto", "NomeReparto", "nomereparto", "unita", "Unita", "cdc", "CDC"],
       data: ["dataturno", "DataTurno", "data_turno", "Data", "data", "giorno", "Giorno"],
-      codiceTurno: ["Turno", "turno", "TURNO", "CodiceTurno", "codice_turno", "sigla", "Sigla", "codice", "Codice"]
+      codiceTurno: ["Turno", "turno", "TURNO"]
     };
 
     const MESI_LABEL = ["Gen", "Feb", "Mar", "Apr", "Mag", "Giu", "Lug", "Ago", "Set", "Ott", "Nov", "Dic"];
@@ -599,7 +599,7 @@
       const idRepRaw = String(leggiCampo(row, CAMPI.idReparto)).trim();
       const repNome = String(leggiCampo(row, CAMPI.reparto)).trim();
       const dataRaw = String(leggiCampo(row, CAMPI.data)).trim();
-      const codice = String(leggiCampo(row, CAMPI.codiceTurno)).trim().toUpperCase();
+      const codice = String(leggiCampo(row, CAMPI.codiceTurno)).trim().toLowerCase();
 
       // Risolve IDReparto e IDPiattaforma anche tramite le tabelle di lookup se nella vista ci sono solo i nomi
       let idReparto = idRepRaw;
@@ -642,6 +642,12 @@
         const parti = dataRaw.split("/");
         anno = parti[2].slice(0, 4);
         meseIdx = parseInt(parti[1], 10) - 1;
+      } else if (dataRaw) {
+        const dt = new Date(dataRaw);
+        if (!Number.isNaN(dt.getTime())) {
+          anno = String(dt.getFullYear());
+          meseIdx = dt.getMonth();
+        }
       }
 
       return {
@@ -892,8 +898,9 @@
         populateDepartmentDropdown(paramReparto || "ALL");
         aggiornaGriglia();
 
+        const totaleFerieRaw = state.turni.filter(r => r.codiceTurno.includes("ferie")).length;
         setStatus(
-          `Connesso: ${state.platforms.length} piattaforme, ${state.departments.length} reparti e ${state.turni.length} record turni caricati.`,
+          `Connesso: ${state.platforms.length} piattaforme, ${state.departments.length} reparti, ${state.turni.length} record turni (${totaleFerieRaw} con "ferie").`,
           "ok"
         );
       } catch (err) {
@@ -914,19 +921,19 @@
       const ricerca = elRicerca.value.trim().toLowerCase();
 
       const filtrati = state.turni.filter(r => {
-        if (!r.codiceTurno || !r.codiceTurno.includes("FERIE")) return false;
+        if (!r.codiceTurno || !r.codiceTurno.includes("ferie")) return false;
         if (annoSel !== "ALL" && r.anno !== annoSel) return false;
 
         if (piattafSel === "NONE") {
           if (r.idPiattaforma !== "") return false;
         } else if (piattafSel !== "ALL") {
-          if (r.idPiattaforma !== piattafSel) return false;
+          if (String(r.idPiattaforma).trim() !== String(piattafSel).trim()) return false;
         }
 
         if (repartoSel === "NONE") {
           if (r.idReparto !== "") return false;
         } else if (repartoSel !== "ALL") {
-          if (r.idReparto !== repartoSel) return false;
+          if (String(r.idReparto).trim() !== String(repartoSel).trim()) return false;
         }
 
         if (ricerca) {
