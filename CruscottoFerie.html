@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cruscotto Ferie</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --header-bg: #0f172a;
+      --header-text: #ffffff;
+      --total-bg: #eff6ff;
+      --total-text: #1e3a8a;
+      --zebra: #f8fafc;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--header-bg);
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      padding: 9px 16px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      background: #f1f5f9;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover {
+      background: var(--primary-hover);
+    }
+
+    /* Filtri */
+    .filters-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .filter-group label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .filter-group select,
+    .filter-group input {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      color: var(--text);
+      background-color: #fff;
+      outline: none;
+    }
+
+    .filter-group select:focus,
+    .filter-group input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.12);
+    }
+
+    /* Riepilogo KPI */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .kpi-card .label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .kpi-card .value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--header-bg);
+      margin-top: 4px;
+    }
+
+    /* Griglia Tabella */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+      font-size: 0.875rem;
+    }
+
+    thead th {
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 12px 10px;
+      font-weight: 600;
+      text-align: center;
+      border-bottom: 2px solid #1e293b;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    thead th.col-dipendente {
+      text-align: left;
+      padding-left: 16px;
+      min-width: 240px;
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      background: var(--header-bg);
+    }
+
+    thead th.col-totale {
+      background: #1e3a8a;
+      min-width: 110px;
+    }
+
+    tbody tr:nth-child(even) {
+      background-color: var(--zebra);
+    }
+
+    tbody tr:hover {
+      background-color: #f1f5f9;
+    }
+
+    tbody td {
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody td.col-dipendente {
+      text-align: left;
+      padding-left: 16px;
+      position: sticky;
+      left: 0;
+      background: inherit;
+      z-index: 1;
+      border-right: 1px solid var(--border);
+    }
+
+    .emp-name {
+      font-weight: 600;
+      color: var(--header-bg);
+    }
+
+    .emp-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .val-zero {
+      color: #cbd5e1;
+    }
+
+    .val-positive {
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    .val-high {
+      background-color: #fef3c7;
+      color: #92400e;
+      font-weight: 700;
+      border-radius: 4px;
+      padding: 2px 6px;
+      display: inline-block;
+    }
+
+    tbody td.col-totale {
+      background-color: var(--total-bg);
+      color: var(--total-text);
+      font-weight: 700;
+      border-left: 1px solid #bfdbfe;
+    }
+
+    tfoot td {
+      background-color: #e2e8f0;
+      font-weight: 700;
+      padding: 12px 10px;
+      text-align: center;
+      border-top: 2px solid #cbd5e1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tfoot td.col-dipendente {
+      text-align: left;
+      padding-left: 16px;
+      position: sticky;
+      left: 0;
+      background-color: #e2e8f0;
+      z-index: 1;
+    }
+
+    tfoot td.col-totale {
+      background-color: #dbeafe;
+      color: #1e3a8a;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    @media print {
+      body {
+        padding: 0;
+        background: #fff;
+      }
+      .filters-card,
+      .actions {
+        display: none;
+      }
+      .table-card {
+        border: none;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Cruscotto Ferie</h1>
+        <p>Riepilogo mensile e totale annuo dei giorni di ferie estratti dai turni</p>
+      </div>
+      <div class="actions">
+        <button id="btnReset" type="button">Azzera filtri</button>
+        <button id="btnExport" class="primary" type="button">Esporta CSV</button>
+      </div>
+    </header>
+
+    <!-- Sezione Filtri -->
+    <section class="filters-card" aria-label="Filtri cruscotto">
+      <div class="filter-group">
+        <label for="filtroAnno">Anno di riferimento</label>
+        <select id="filtroAnno"></select>
+      </div>
+      <div class="filter-group">
+        <label for="filtroPiattaforma">Piattaforma</label>
+        <select id="filtroPiattaforma">
+          <option value="TUTTE">Tutte le piattaforme</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filtroReparto">Reparto</label>
+        <select id="filtroReparto">
+          <option value="TUTTI">Tutti i reparti</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filtroRicerca">Cerca dipendente</label>
+        <input id="filtroRicerca" type="text" placeholder="Nome o cognome..." />
+      </div>
+    </section>
+
+    <!-- KPI Sintetici -->
+    <section class="kpi-row">
+      <div class="kpi-card">
+        <div class="label">Dipendenti filtrati</div>
+        <div class="value" id="kpiDipendenti">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Totale giorni ferie</div>
+        <div class="value" id="kpiTotaleFerie">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Media per dipendente</div>
+        <div class="value" id="kpiMedia">0.0</div>
+      </div>
+    </section>
+
+    <!-- Griglia Principale -->
+    <section class="table-card">
+      <div class="table-wrapper">
+        <table id="tabellaFerie">
+          <thead>
+            <tr>
+              <th class="col-dipendente">Dipendente</th>
+              <th>Gen</th>
+              <th>Feb</th>
+              <th>Mar</th>
+              <th>Apr</th>
+              <th>Mag</th>
+              <th>Giu</th>
+              <th>Lug</th>
+              <th>Ago</th>
+              <th>Set</th>
+              <th>Ott</th>
+              <th>Nov</th>
+              <th>Dic</th>
+              <th class="col-totale">Totale Anno</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyFerie"></tbody>
+          <tfoot id="tfootFerie"></tfoot>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * Dati di esempio estratti dai turni.
+     * Sostituisci questo array con il payload JSON proveniente dal tuo backend/API.
+     * Ogni record rappresenta un turno/giorno di ferie (es. codiceTurno === "FE").
+     */
+    const turniData = [
+      // Piattaforma Nord - Reparto Logistica (2026)
+      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-01-12", codiceTurno: "FE" },
+      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-01-13", codiceTurno: "FE" },
+      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-04-20", codiceTurno: "FE" },
+      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-08-10", codiceTurno: "FE" },
+      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-08-11", codiceTurno: "FE" },
+      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-08-12", codiceTurno: "FE" },
+      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-08-13", codiceTurno: "FE" },
+      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-08-14", codiceTurno: "FE" },
+      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-12-23", codiceTurno: "FE" },
+      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-12-24", codiceTurno: "FE" },
+
+      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-02-05", codiceTurno: "FE" },
+      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-06-15", codiceTurno: "FE" },
+      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-06-16", codiceTurno: "FE" },
+      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-07-06", codiceTurno: "FE" },
+      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-07-07", codiceTurno: "FE" },
+      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-07-08", codiceTurno: "FE" },
+      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-07-09", codiceTurno: "FE" },
+      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-07-10", codiceTurno: "FE" },
+      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-11-02", codiceTurno: "FE" },
+
+      // Piattaforma Nord - Reparto Magazzino (2026)
+      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-03-10", codiceTurno: "FE" },
+      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-03-11", codiceTurno: "FE" },
+      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-05-04", codiceTurno: "FE" },
+      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-08-17", codiceTurno: "FE" },
+      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-08-18", codiceTurno: "FE" },
+      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-08-19", codiceTurno: "FE" },
+      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-08-20", codiceTurno: "FE" },
+      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-08-21", codiceTurno: "FE" },
+
+      // Piattaforma Sud - Reparto Logistica (2026)
+      { dipendente: "Anna Russo", piattaforma: "Sud", reparto: "Logistica", data: "2026-02-19", codiceTurno: "FE" },
+      { dipendente: "Anna Russo", piattaforma: "Sud", reparto: "Logistica", data: "2026-02-20", codiceTurno: "FE" },
+      { dipendente: "Anna Russo", piattaforma: "Sud", reparto: "Logistica", data: "2026-09-07", codiceTurno: "FE" },
+      { dipendente: "Anna Russo", piattaforma: "Sud", reparto: "Logistica", data: "2026-09-08", codiceTurno: "FE" },
+      { dipendente: "Anna Russo", piattaforma: "Sud", reparto: "Logistica", data: "2026-09-09", codiceTurno: "FE" },
+      { dipendente: "Anna Russo", piattaforma: "Sud", reparto: "Logistica", data: "2026-09-10", codiceTurno: "FE" },
+      { dipendente: "Anna Russo", piattaforma: "Sud", reparto: "Logistica", data: "2026-09-11", codiceTurno: "FE" },
+
+      // Piattaforma Sud - Reparto Amministrazione (2026)
+      { dipendente: "Marco Esposito", piattaforma: "Sud", reparto: "Amministrazione", data: "2026-01-02", codiceTurno: "FE" },
+      { dipendente: "Marco Esposito", piattaforma: "Sud", reparto: "Amministrazione", data: "2026-04-06", codiceTurno: "FE" },
+      { dipendente: "Marco Esposito", piattaforma: "Sud", reparto: "Amministrazione", data: "2026-04-07", codiceTurno: "FE" },
+      { dipendente: "Marco Esposito", piattaforma: "Sud", reparto: "Amministrazione", data: "2026-10-12", codiceTurno: "FE" },
+      { dipendente: "Marco Esposito", piattaforma: "Sud", reparto: "Amministrazione", data: "2026-10-13", codiceTurno: "FE" },
+      { dipendente: "Marco Esposito", piattaforma: "Sud", reparto: "Amministrazione", data: "2026-12-28", codiceTurno: "FE" },
+      { dipendente: "Marco Esposito", piattaforma: "Sud", reparto: "Amministrazione", data: "2026-12-29", codiceTurno: "FE" },
+
+      // Turno non di ferie (verrà ignorato dal calcolo)
+      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-01-14", codiceTurno: "M" },
+
+      // Esempio anno precedente (2025)
+      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2025-08-11", codiceTurno: "FE" },
+      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2025-08-12", codiceTurno: "FE" },
+      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2025-07-14", codiceTurno: "FE" }
+    ];
+
+    const CODICE_FERIE = "FE";
+    const MESI_LABEL = ["Gen", "Feb", "Mar", "Apr", "Mag", "Giu", "Lug", "Ago", "Set", "Ott", "Nov", "Dic"];
+
+    const elAnno = document.getElementById("filtroAnno");
+    const elPiattaforma = document.getElementById("filtroPiattaforma");
+    const elReparto = document.getElementById("filtroReparto");
+    const elRicerca = document.getElementById("filtroRicerca");
+    const elTbody = document.getElementById("tbodyFerie");
+    const elTfoot = document.getElementById("tfootFerie");
+    const elKpiDip = document.getElementById("kpiDipendenti");
+    const elKpiTot = document.getElementById("kpiTotaleFerie");
+    const elKpiMedia = document.getElementById("kpiMedia");
+
+    let righeAttuali = [];
+
+    function initFiltri() {
+      const anni = [...new Set(turniData.map(t => t.data.slice(0, 4)))].sort((a, b) => b - a);
+      const piattaforme = [...new Set(turniData.map(t => t.piattaforma))].sort();
+      const reparti = [...new Set(turniData.map(t => t.reparto))].sort();
+
+      anni.forEach(anno => {
+        const opt = document.createElement("option");
+        opt.value = anno;
+        opt.textContent = anno;
+        elAnno.appendChild(opt);
+      });
+
+      piattaforme.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p;
+        opt.textContent = p;
+        elPiattaforma.appendChild(opt);
+      });
+
+      reparti.forEach(r => {
+        const opt = document.createElement("option");
+        opt.value = r;
+        opt.textContent = r;
+        elReparto.appendChild(opt);
+      });
+    }
+
+    function aggiornaGriglia() {
+      const annoSel = elAnno.value;
+      const piattafSel = elPiattaforma.value;
+      const repartoSel = elReparto.value;
+      const ricerca = elRicerca.value.trim().toLowerCase();
+
+      // Filtra i soli record di ferie per anno, piattaforma, reparto e ricerca
+      const filtrati = turniData.filter(t => {
+        if (t.codiceTurno !== CODICE_FERIE) return false;
+        if (!t.data.startsWith(annoSel + "-")) return false;
+        if (piattafSel !== "TUTTE" && t.piattaforma !== piattafSel) return false;
+        if (repartoSel !== "TUTTI" && t.reparto !== repartoSel) return false;
+        if (ricerca && !t.dipendente.toLowerCase().includes(ricerca)) return false;
+        return true;
+      });
+
+      // Aggrega per dipendente e mese (0..11)
+      const mappa = new Map();
+      filtrati.forEach(t => {
+        const meseIdx = parseInt(t.data.slice(5, 7), 10) - 1;
+        if (!mappa.has(t.dipendente)) {
+          mappa.set(t.dipendente, {
+            dipendente: t.dipendente,
+            piattaforma: t.piattaforma,
+            reparto: t.reparto,
+            mesi: new Array(12).fill(0),
+            totale: 0
+          });
+        }
+        const entry = mappa.get(t.dipendente);
+        entry.mesi[meseIdx] += 1;
+        entry.totale += 1;
+      });
+
+      righeAttuali = Array.from(mappa.values()).sort((a, b) => a.dipendente.localeCompare(b.dipendente));
+
+      // Render corpo tabella
+      elTbody.innerHTML = "";
+      elTfoot.innerHTML = "";
+
+      if (righeAttuali.length === 0) {
+        elTbody.innerHTML = `<tr><td colspan="14" class="empty-state">Nessun dato di ferie trovato per i filtri selezionati.</td></tr>`;
+        elKpiDip.textContent = "0";
+        elKpiTot.textContent = "0";
+        elKpiMedia.textContent = "0.0";
+        return;
+      }
+
+      const totaliMese = new Array(12).fill(0);
+      let totaleGenerale = 0;
+
+      righeAttuali.forEach(r => {
+        const tr = document.createElement("tr");
+
+        const tdDip = document.createElement("td");
+        tdDip.className = "col-dipendente";
+        tdDip.innerHTML = `<div class="emp-name">${r.dipendente}</div><div class="emp-meta">${r.piattaforma} • ${r.reparto}</div>`;
+        tr.appendChild(tdDip);
+
+        r.mesi.forEach((val, idx) => {
+          totaliMese[idx] += val;
+          const td = document.createElement("td");
+          if (val === 0) {
+            td.innerHTML = `<span class="val-zero">-</span>`;
+          } else if (val >= 5) {
+            td.innerHTML = `<span class="val-high">${val}</span>`;
+          } else {
+            td.innerHTML = `<span class="val-positive">${val}</span>`;
+          }
+          tr.appendChild(td);
+        });
+
+        totaleGenerale += r.totale;
+        const tdTot = document.createElement("td");
+        tdTot.className = "col-totale";
+        tdTot.textContent = r.totale;
+        tr.appendChild(tdTot);
+
+        elTbody.appendChild(tr);
+      });
+
+      // Render riga totali
+      const trFoot = document.createElement("tr");
+      const tdFootLabel = document.createElement("td");
+      tdFootLabel.className = "col-dipendente";
+      tdFootLabel.textContent = "Totale Mensile";
+      trFoot.appendChild(tdFootLabel);
+
+      totaliMese.forEach(sum => {
+        const td = document.createElement("td");
+        td.textContent = sum;
+        trFoot.appendChild(td);
+      });
+
+      const tdGrand = document.createElement("td");
+      tdGrand.className = "col-totale";
+      tdGrand.textContent = totaleGenerale;
+      trFoot.appendChild(tdGrand);
+      elTfoot.appendChild(trFoot);
+
+      // Aggiorna KPI
+      elKpiDip.textContent = righeAttuali.length;
+      elKpiTot.textContent = totaleGenerale;
+      elKpiMedia.textContent = (totaleGenerale / righeAttuali.length).toFixed(1);
+    }
+
+    function esportaCSV() {
+      if (righeAttuali.length === 0) return;
+      const intestazione = ["Dipendente", "Piattaforma", "Reparto", ...MESI_LABEL, "Totale Anno"];
+      const righe = righeAttuali.map(r => [
+        `"${r.dipendente}"`,
+        `"${r.piattaforma}"`,
+        `"${r.reparto}"`,
+        ...r.mesi,
+        r.totale
+      ]);
+      const csvContent = [intestazione.join(";"), ...righe.map(e => e.join(";"))].join("
+");
+      const blob = new Blob(["﻿" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `CruscottoFerie_${elAnno.value}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Event listener
+    [elAnno, elPiattaforma, elReparto].forEach(el => el.addEventListener("change", aggiornaGriglia));
+    elRicerca.addEventListener("input", aggiornaGriglia);
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      elPiattaforma.value = "TUTTE";
+      elReparto.value = "TUTTI";
+      elRicerca.value = "";
+      aggiornaGriglia();
+    });
+
+    document.getElementById("btnExport").addEventListener("click", esportaCSV);
+
+    // Avvio
+    initFiltri();
+    aggiornaGriglia();
+  </script>
+</body>
+</html>
