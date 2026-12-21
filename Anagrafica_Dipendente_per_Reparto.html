@@ -327,6 +327,17 @@
             </svg>
             Ricerca per dipendete
           </button>
+
+          <button
+            id="cruscottoFerieBtn"
+            type="button"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-300 hover:border-amber-200 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            Cruscotto Ferie
+          </button>
         </div>
       </section>
 
@@ -575,6 +586,7 @@
     const SHARED_AUTH_KEY = 'cicc_shared_auth_v1';
     const SHARED_DEMO_KEY = 'cicc_shared_demo_v1';
     const SHARED_DEPT_KEY = 'cicc_selected_reparto_v1';
+    const SHARED_PLATFORM_KEY = 'cicc_selected_piattaforma_v1';
     const SHARED_MONTH_KEY = 'cicc_selected_mese_v1';
 
     const state = {
@@ -639,6 +651,7 @@
       fullShiftBtn: document.getElementById('fullShiftBtn'),
       whoIsHereTodayBtn: document.getElementById('whoIsHereTodayBtn'),
       searchByEmployeeBtn: document.getElementById('searchByEmployeeBtn'),
+      cruscottoFerieBtn: document.getElementById('cruscottoFerieBtn'),
       loadingState: document.getElementById('loadingState'),
       loadingText: document.getElementById('loadingText'),
       emptyState: document.getElementById('emptyState'),
@@ -2418,6 +2431,54 @@
 
     els.searchByEmployeeBtn.addEventListener('click', () => {
       showToast('Ricerca per dipendete: funzione in arrivo');
+    });
+
+    // Apertura pagina CruscottoFerie.html con trasmissione del filtro Piattaforma (e opzionalmente reparto/anno/auth/demo)
+    els.cruscottoFerieBtn.addEventListener('click', () => {
+      const selectedPlatform = els.platformFilter.value; // IDPiattaforma oppure 'ALL' / 'NONE'
+      const selectedDept = els.departmentSelect.value;
+      const selectedYear = els.yearFilter.value;
+
+      try {
+        sessionStorage.setItem(SHARED_PLATFORM_KEY, selectedPlatform);
+        localStorage.setItem(SHARED_PLATFORM_KEY, selectedPlatform);
+        sessionStorage.setItem(SHARED_DEPT_KEY, selectedDept);
+        localStorage.setItem(SHARED_DEPT_KEY, selectedDept);
+        localStorage.setItem(SHARED_DEMO_KEY, state.isDemo ? '1' : '0');
+        if (state.currentUser) {
+          const serializedUser = JSON.stringify(state.currentUser);
+          sessionStorage.setItem(SESSION_USER_KEY, serializedUser);
+          localStorage.setItem(SESSION_USER_KEY, serializedUser);
+          localStorage.setItem(SHARED_AUTH_KEY, serializedUser);
+        }
+      } catch (e) {
+        // Ignora eventuali restrizioni sullo storage
+      }
+
+      const params = new URLSearchParams();
+      if (selectedPlatform && selectedPlatform !== 'ALL' && selectedPlatform !== 'NONE') {
+        params.set('piattaforma', selectedPlatform);
+      }
+      if (selectedDept && selectedDept !== 'ALL' && selectedDept !== 'NONE') {
+        params.set('reparto', selectedDept);
+      }
+      if (selectedYear && selectedYear !== 'ALL' && selectedYear !== 'NONE') {
+        params.set('anno', selectedYear);
+      }
+      if (state.isDemo) {
+        params.set('demo', '1');
+      }
+      if (state.currentUser) {
+        params.set('auth', btoa(unescape(encodeURIComponent(JSON.stringify(state.currentUser)))));
+      }
+
+      const queryString = params.toString();
+      const targetUrl = queryString ? `CruscottoFerie.html?${queryString}` : 'CruscottoFerie.html';
+
+      const newTab = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      if (!newTab) {
+        showToast('Il browser ha bloccato la nuova scheda: abilita i popup per questo sito');
+      }
     });
 
     els.employeesTableBody.addEventListener('click', (e) => {
