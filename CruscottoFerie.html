@@ -358,7 +358,7 @@
     <header>
       <div>
         <h1>Cruscotto Ferie</h1>
-        <p>Fonte dati: vista <strong>CICC_Vw_Turnistica_Griglia</strong> (Supabase)</p>
+        <p>Fonte dati: vista <strong>CICC_Vw_Turnistica_Griglia</strong> • Filtri da Anagrafica</p>
       </div>
       <div class="actions">
         <button id="btnRicarica" type="button">Aggiorna dati</button>
@@ -368,25 +368,27 @@
     </header>
 
     <div id="statusBar" class="status-bar">
-      <span id="statusText">Inizializzazione connessione alla vista CICC_Vw_Turnistica_Griglia...</span>
+      <span id="statusText">Inizializzazione connessione a Supabase...</span>
     </div>
 
-    <!-- Filtri -->
+    <!-- Filtri (popolati come in Anagrafica: Anno, Piattaforma, Reparto) -->
     <section class="filters-card" aria-label="Filtri cruscotto">
       <div class="filter-group">
         <label for="filtroAnno">Anno di riferimento</label>
-        <select id="filtroAnno"></select>
+        <select id="filtroAnno">
+          <option value="ALL">Tutti gli anni</option>
+        </select>
       </div>
       <div class="filter-group">
         <label for="filtroPiattaforma">Piattaforma</label>
         <select id="filtroPiattaforma">
-          <option value="TUTTE">Tutte le piattaforme</option>
+          <option value="ALL">Tutte le piattaforme</option>
         </select>
       </div>
       <div class="filter-group">
         <label for="filtroReparto">Reparto</label>
         <select id="filtroReparto">
-          <option value="TUTTI">Tutti i reparti</option>
+          <option value="ALL">Tutti i reparti</option>
         </select>
       </div>
       <div class="filter-group">
@@ -449,28 +451,31 @@
      * =========================================================
      * 1. CONFIGURAZIONE SUPABASE (solo chiave pubblica anon!)
      * =========================================================
-     * Inserisci qui i tuoi valori di progetto Supabase.
-     * Non inserire MAI la chiave service_role nel codice HTML client.
      */
     const SUPABASE_URL = "https://iruibthbogiktggdzrjh.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_ZDcIzD4liZx6m3rMrSQdMw_RdKEE4Zy";
     const VISTA_NOME = "CICC_Vw_Turnistica_Griglia";
 
+    // Chiavi condivise con Anagrafica_Dipendente_per_Reparto
+    const SHARED_PLATFORM_KEY = "cicc_selected_piattaforma_v1";
+    const SHARED_DEPT_KEY = "cicc_selected_reparto_v1";
+    const SHARED_DEMO_KEY = "cicc_shared_demo_v1";
+
     /**
      * Codici turno da conteggiare come Ferie.
-     * Adatta l'elenco in base ai codici reali presenti nella vista (es. FE, FER, F).
      */
     const CODICI_FERIE = ["FE", "FER", "FERIE", "F"];
 
     /**
      * Mappatura flessibile dei nomi colonna della vista CICC_Vw_Turnistica_Griglia.
-     * Se i tuoi nomi colonna differiscono, aggiungili negli array qui sotto o modificali.
      */
     const CAMPI = {
       dipendente: ["dipendente", "Dipendente", "nominativo", "Nominativo", "cognome_nome", "CognomeNome"],
       matricola: ["matricola", "Matricola"],
+      idPiattaforma: ["IDPiattaforma", "idpiattaforma", "IDPIATTAFORMA"],
       piattaforma: ["piattaforma", "Piattaforma", "sede", "Sede"],
-      reparto: ["reparto", "Reparto", "unita", "Unita", "cdc", "CDC"],
+      idReparto: ["IDReparto", "idreparto", "IDREPARTO"],
+      reparto: ["reparto", "Reparto", "NomeReparto", "nomereparto", "unita", "Unita", "cdc", "CDC"],
       data: ["data", "Data", "data_turno", "DataTurno", "giorno", "Giorno"],
       codiceTurno: ["codice_turno", "CodiceTurno", "turno", "Turno", "sigla", "Sigla", "codice", "Codice"]
     };
@@ -490,24 +495,86 @@
     const elKpiTot = document.getElementById("kpiTotaleFerie");
     const elKpiMedia = document.getElementById("kpiMedia");
 
-    let supabaseClient = null;
-    let datiNormalizzati = [];
-    let righeAttuali = [];
+    const state = {
+      platforms: [],    // da Tbl_Impostazioni_Piattaforme
+      departments: [],  // da CICC_Tbl_Impostazioni_Reparto
+      turni: [],        // normalizzati da CICC_Vw_Turnistica_Griglia
+      righeAttuali: []
+    };
 
-    function initSupabase() {
-      if (
-        SUPABASE_URL &&
-        SUPABASE_ANON_KEY &&
-        !SUPABASE_URL.includes("IL_TUO_PROGETTO") &&
-        !SUPABASE_ANON_KEY.includes("LA_TUA_ANON_KEY")
-      ) {
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      }
-    }
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     function setStatus(msg, tipo = "") {
       statusText.textContent = msg;
       statusBar.className = "status-bar" + (tipo ? " " + tipo : "");
+    }
+
+    // =========================================================
+    // HELPER LOOKUP (stessa logica di Anagrafica)
+    // =========================================================
+    function getPlatformYearValue(platObj) {
+      if (!platObj) return null;
+      const val = platObj.Anno ?? platObj.anno ?? platObj.ANNO ?? null;
+      if (val === null || val === undefined || String(val).trim() === "") return null;
+      return String(val).trim();
+    }
+
+    function getPlatformYearById(platId) {
+      if (platId === null || platId === undefined || String(platId).trim() === "") return null;
+      const key = String(platId).trim();
+      const found = state.platforms.find(p => {
+        const pid = p.IDPiattaforma ?? p.idpiattaforma ?? p.IDPIATTAFORMA ?? p.ID ?? null;
+        return pid !== null && pid !== undefined && String(pid).trim() === key;
+      });
+      return found ? getPlatformYearValue(found) : null;
+    }
+
+    function getDepartmentPlatformValue(deptObj) {
+      if (!deptObj) return null;
+      const val = deptObj.IDPiattaforma ?? deptObj.idpiattaforma ?? deptObj.IDPIATTAFORMA ?? null;
+      if (val === null || val === undefined || String(val).trim() === "") return null;
+      return String(val).trim();
+    }
+
+    function getPlatformDisplayName(platId) {
+      if (platId === null || platId === undefined || String(platId).trim() === "") {
+        return "Senza piattaforma";
+      }
+      const key = String(platId).trim();
+      const found = state.platforms.find(p => {
+        const pid = p.IDPiattaforma ?? p.idpiattaforma ?? p.IDPIATTAFORMA ?? p.ID ?? null;
+        return pid !== null && pid !== undefined && String(pid).trim() === key;
+      });
+      if (found) {
+        const nome = found.Piattaforma ?? found.piattaforma ?? found.PIATTAFORMA ?? found.Nome ?? null;
+        if (nome !== null && nome !== undefined && String(nome).trim() !== "") {
+          return String(nome).trim();
+        }
+      }
+      return `IDPiattaforma ${key}`;
+    }
+
+    function getDepartmentLabel(deptObj, fallbackId) {
+      if (!deptObj && (fallbackId === null || fallbackId === undefined)) return "Nessun reparto assegnato";
+      if (!deptObj) return `Reparto #${fallbackId}`;
+      const candidateKeys = [
+        "NomeReparto", "nomereparto", "NOMEREPARTO",
+        "Reparto", "reparto", "REPARTO",
+        "DReparto", "Descrizione", "Nome", "Titolo"
+      ];
+      for (const key of candidateKeys) {
+        if (deptObj[key] !== null && deptObj[key] !== undefined && String(deptObj[key]).trim() !== "") {
+          return String(deptObj[key]).trim();
+        }
+      }
+      return `Reparto #${deptObj.ID ?? fallbackId ?? "?"}`;
+    }
+
+    function matchesSelectedYear(platId, selectedYear) {
+      if (!selectedYear || selectedYear === "ALL") return true;
+      const platYear = getPlatformYearById(platId);
+      if (selectedYear === "NONE") return platYear === null;
+      return platYear === selectedYear;
     }
 
     function leggiCampo(row, candidati) {
@@ -522,12 +589,45 @@
     function normalizzaRiga(row) {
       const dip = String(leggiCampo(row, CAMPI.dipendente)).trim();
       const mat = String(leggiCampo(row, CAMPI.matricola)).trim();
-      const piattaf = String(leggiCampo(row, CAMPI.piattaforma) || "Non specificata").trim();
-      const rep = String(leggiCampo(row, CAMPI.reparto) || "Non specificato").trim();
+      const idPlatRaw = String(leggiCampo(row, CAMPI.idPiattaforma)).trim();
+      const piattafNome = String(leggiCampo(row, CAMPI.piattaforma)).trim();
+      const idRepRaw = String(leggiCampo(row, CAMPI.idReparto)).trim();
+      const repNome = String(leggiCampo(row, CAMPI.reparto)).trim();
       const dataRaw = String(leggiCampo(row, CAMPI.data)).trim();
       const codice = String(leggiCampo(row, CAMPI.codiceTurno)).trim().toUpperCase();
 
-      // Normalizza la data in formato YYYY-MM-DD (gestisce sia ISO che DD/MM/YYYY)
+      // Risolve IDReparto e IDPiattaforma anche tramite le tabelle di lookup se nella vista ci sono solo i nomi
+      let idReparto = idRepRaw;
+      let idPiattaforma = idPlatRaw;
+
+      if (!idReparto && repNome) {
+        const matchDept = state.departments.find(
+          d => getDepartmentLabel(d, d.ID).toLowerCase() === repNome.toLowerCase()
+        );
+        if (matchDept && matchDept.ID !== undefined && matchDept.ID !== null) {
+          idReparto = String(matchDept.ID);
+        }
+      }
+
+      if (!idPiattaforma && idReparto) {
+        const matchDept = state.departments.find(d => String(d.ID) === String(idReparto));
+        if (matchDept) {
+          const dp = getDepartmentPlatformValue(matchDept);
+          if (dp !== null) idPiattaforma = dp;
+        }
+      }
+
+      if (!idPiattaforma && piattafNome) {
+        const matchPlat = state.platforms.find(p => {
+          const nome = p.Piattaforma ?? p.piattaforma ?? p.PIATTAFORMA ?? p.Nome ?? "";
+          return String(nome).trim().toLowerCase() === piattafNome.toLowerCase();
+        });
+        if (matchPlat) {
+          const pid = matchPlat.IDPiattaforma ?? matchPlat.idpiattaforma ?? matchPlat.IDPIATTAFORMA ?? matchPlat.ID;
+          if (pid !== undefined && pid !== null) idPiattaforma = String(pid);
+        }
+      }
+
       let anno = "";
       let meseIdx = -1;
       if (/^\d{4}-\d{2}-\d{2}/.test(dataRaw)) {
@@ -542,128 +642,298 @@
       return {
         dipendente: dip || mat || "Sconosciuto",
         matricola: mat,
-        piattaforma: piattaf,
-        reparto: rep,
+        idPiattaforma: idPiattaforma || "",
+        piattaformaLabel: idPiattaforma ? getPlatformDisplayName(idPiattaforma) : (piattafNome || "Non specificata"),
+        idReparto: idReparto || "",
+        repartoLabel: idReparto
+          ? getDepartmentLabel(state.departments.find(d => String(d.ID) === String(idReparto)), idReparto)
+          : (repNome || "Non specificato"),
         anno,
         meseIdx,
         codiceTurno: codice
       };
     }
 
-    function popolaFiltri(recordList) {
-      const annoPrec = elAnno.value;
-      const piattafPrec = elPiattaforma.value;
-      const repPrec = elReparto.value;
+    // =========================================================
+    // POPOLAMENTO FILTRI A CASCATA (identico ad Anagrafica)
+    // =========================================================
+    function populateYearDropdown(preferredYear) {
+      const currentVal = preferredYear || elAnno.value;
+      elAnno.innerHTML = '<option value="ALL">Tutti gli anni</option>';
 
-      const anni = [...new Set(recordList.map(r => r.anno).filter(Boolean))].sort((a, b) => b - a);
-      const piattaforme = [...new Set(recordList.map(r => r.piattaforma).filter(Boolean))].sort();
-      const reparti = [...new Set(recordList.map(r => r.reparto).filter(Boolean))].sort();
+      const yearCounts = new Map();
+      let withoutYearCount = 0;
 
-      elAnno.innerHTML = "";
-      if (anni.length === 0) {
-        const annoCorrente = String(new Date().getFullYear());
-        const opt = document.createElement("option");
-        opt.value = annoCorrente;
-        opt.textContent = annoCorrente;
-        elAnno.appendChild(opt);
-      } else {
-        anni.forEach(a => {
-          const opt = document.createElement("option");
-          opt.value = a;
-          opt.textContent = a;
-          elAnno.appendChild(opt);
-        });
+      for (const p of state.platforms) {
+        const yr = getPlatformYearValue(p);
+        if (yr === null) {
+          withoutYearCount++;
+        } else {
+          yearCounts.set(yr, (yearCounts.get(yr) || 0) + 1);
+        }
       }
 
-      elPiattaforma.innerHTML = '<option value="TUTTE">Tutte le piattaforme</option>';
-      piattaforme.forEach(p => {
-        const opt = document.createElement("option");
-        opt.value = p;
-        opt.textContent = p;
-        elPiattaforma.appendChild(opt);
-      });
+      // Aggiunge eventuali anni presenti solo nella vista turni
+      for (const t of state.turni) {
+        if (t.anno && !yearCounts.has(t.anno)) {
+          yearCounts.set(t.anno, 0);
+        }
+      }
 
-      elReparto.innerHTML = '<option value="TUTTI">Tutti i reparti</option>';
-      reparti.forEach(r => {
-        const opt = document.createElement("option");
-        opt.value = r;
-        opt.textContent = r;
-        elReparto.appendChild(opt);
-      });
+      const sortedYears = [...yearCounts.entries()].sort((a, b) =>
+        b[0].localeCompare(a[0], "it", { numeric: true })
+      );
 
-      if (annoPrec && anni.includes(annoPrec)) elAnno.value = annoPrec;
-      if (piattafPrec && piattaforme.includes(piattafPrec)) elPiattaforma.value = piattafPrec;
-      if (repPrec && reparti.includes(repPrec)) elReparto.value = repPrec;
+      for (const [yr, count] of sortedYears) {
+        const opt = document.createElement("option");
+        opt.value = yr;
+        opt.textContent = count > 0 ? `${yr} (${count} ${count === 1 ? "piattaforma" : "piattaforme"})` : yr;
+        elAnno.appendChild(opt);
+      }
+
+      if (withoutYearCount > 0) {
+        const optNone = document.createElement("option");
+        optNone.value = "NONE";
+        optNone.textContent = `Senza anno (${withoutYearCount})`;
+        elAnno.appendChild(optNone);
+      }
+
+      if (currentVal && [...elAnno.options].some(o => o.value === currentVal)) {
+        elAnno.value = currentVal;
+      } else if (sortedYears.length > 0) {
+        elAnno.value = sortedYears[0][0];
+      } else {
+        elAnno.value = "ALL";
+      }
     }
 
-    async function caricaDaSupabase() {
-      if (!supabaseClient) {
-        setStatus(
-          "Configura SUPABASE_URL e SUPABASE_ANON_KEY nello script per leggere i dati reali da CICC_Vw_Turnistica_Griglia.",
-          "err"
-        );
-        elTbody.innerHTML =
-          '<tr><td colspan="14" class="empty-state">In attesa di configurazione Supabase (SUPABASE_URL / SUPABASE_ANON_KEY).</td></tr>';
-        return;
+    function populatePlatformDropdown(preferredPlatform) {
+      const currentVal = preferredPlatform !== undefined ? preferredPlatform : elPiattaforma.value;
+      const selectedYear = elAnno.value || "ALL";
+
+      elPiattaforma.innerHTML = '<option value="ALL">Tutte le piattaforme</option>';
+
+      const deptCountsByPlatform = new Map();
+      let deptsWithoutPlatform = 0;
+
+      for (const dept of state.departments) {
+        const enabledVal = dept?.Abilitato ?? dept?.abilitato ?? dept?.ABILITATO;
+        if (Number(enabledVal) !== -1) continue;
+
+        const plat = getDepartmentPlatformValue(dept);
+        if (plat === null) {
+          if (selectedYear === "ALL" || selectedYear === "NONE") {
+            deptsWithoutPlatform++;
+          }
+        } else if (matchesSelectedYear(plat, selectedYear)) {
+          deptCountsByPlatform.set(plat, (deptCountsByPlatform.get(plat) || 0) + 1);
+        }
       }
 
-      setStatus("Caricamento dati dalla vista " + VISTA_NOME + "...");
-      try {
-        // Paginazione automatica per superare il limite di 1000 righe per richiesta di Supabase
-        let tuttiRecord = [];
-        const pageSize = 1000;
-        let from = 0;
-        let continua = true;
-
-        while (continua) {
-          const { data, error } = await supabaseClient
-            .from(VISTA_NOME)
-            .select("*")
-            .range(from, from + pageSize - 1);
-
-          if (error) throw error;
-
-          if (data && data.length > 0) {
-            tuttiRecord = tuttiRecord.concat(data);
-            if (data.length < pageSize) {
-              continua = false;
-            } else {
-              from += pageSize;
-            }
-          } else {
-            continua = false;
+      const platformKeys = new Set([...deptCountsByPlatform.keys()]);
+      for (const p of state.platforms) {
+        const pid = p.IDPiattaforma ?? p.idpiattaforma ?? p.IDPIATTAFORMA ?? p.ID ?? null;
+        if (pid !== null && pid !== undefined && String(pid).trim() !== "") {
+          const key = String(pid).trim();
+          const pYear = getPlatformYearValue(p);
+          const matchesYear = selectedYear === "ALL"
+            ? true
+            : (selectedYear === "NONE" ? pYear === null : pYear === selectedYear);
+          if (matchesYear) {
+            platformKeys.add(key);
           }
         }
+      }
 
-        datiNormalizzati = tuttiRecord
+      const sortedPlatforms = [...platformKeys]
+        .map(platVal => ({
+          id: platVal,
+          name: getPlatformDisplayName(platVal),
+          year: getPlatformYearById(platVal),
+          deptCount: deptCountsByPlatform.get(platVal) || 0
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, "it", { numeric: true }));
+
+      for (const plat of sortedPlatforms) {
+        const opt = document.createElement("option");
+        opt.value = plat.id;
+        const yearSuffix = (selectedYear === "ALL" && plat.year) ? ` • ${plat.year}` : "";
+        opt.textContent = `${plat.name}${yearSuffix} (${plat.deptCount} ${plat.deptCount === 1 ? "reparto" : "reparti"})`;
+        elPiattaforma.appendChild(opt);
+      }
+
+      if (deptsWithoutPlatform > 0 && (selectedYear === "ALL" || selectedYear === "NONE")) {
+        const optNone = document.createElement("option");
+        optNone.value = "NONE";
+        optNone.textContent = `Senza piattaforma (${deptsWithoutPlatform})`;
+        elPiattaforma.appendChild(optNone);
+      }
+
+      if (currentVal && [...elPiattaforma.options].some(o => o.value === currentVal)) {
+        elPiattaforma.value = currentVal;
+      } else {
+        elPiattaforma.value = "ALL";
+      }
+    }
+
+    function populateDepartmentDropdown(preferredDept) {
+      const currentVal = preferredDept !== undefined ? preferredDept : elReparto.value;
+      const selectedYear = elAnno.value || "ALL";
+      const selectedPlatform = elPiattaforma.value || "ALL";
+
+      const visibleDepartments = state.departments.filter(dept => {
+        const enabledVal = dept?.Abilitato ?? dept?.abilitato ?? dept?.ABILITATO;
+        if (Number(enabledVal) !== -1) return false;
+
+        const deptPlat = getDepartmentPlatformValue(dept);
+        if (selectedPlatform === "NONE") {
+          if (deptPlat !== null) return false;
+        } else if (selectedPlatform !== "ALL") {
+          if (deptPlat !== selectedPlatform) return false;
+        }
+
+        if (selectedYear !== "ALL") {
+          if (!matchesSelectedYear(deptPlat, selectedYear)) return false;
+        }
+
+        return true;
+      });
+
+      elReparto.innerHTML = `<option value="ALL">Tutti i reparti (${visibleDepartments.length})</option>`;
+
+      const sortedDepts = [...visibleDepartments].sort((a, b) =>
+        getDepartmentLabel(a, a.ID).localeCompare(getDepartmentLabel(b, b.ID), "it")
+      );
+
+      for (const dept of sortedDepts) {
+        const opt = document.createElement("option");
+        opt.value = String(dept.ID);
+        opt.textContent = getDepartmentLabel(dept, dept.ID);
+        elReparto.appendChild(opt);
+      }
+
+      if (currentVal && [...elReparto.options].some(o => o.value === currentVal)) {
+        elReparto.value = currentVal;
+      } else {
+        elReparto.value = "ALL";
+      }
+    }
+
+    // =========================================================
+    // CARICAMENTO DATI DA SUPABASE (Lookup + Vista Turni)
+    // =========================================================
+    async function fetchAllRows(tableName, orderCol) {
+      let tuttiRecord = [];
+      const pageSize = 1000;
+      let from = 0;
+      let continua = true;
+
+      while (continua) {
+        let query = supabaseClient.from(tableName).select("*").range(from, from + pageSize - 1);
+        if (orderCol) query = query.order(orderCol, { ascending: true });
+        const { data, error } = await query;
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          tuttiRecord = tuttiRecord.concat(data);
+          if (data.length < pageSize) {
+            continua = false;
+          } else {
+            from += pageSize;
+          }
+        } else {
+          continua = false;
+        }
+      }
+      return tuttiRecord;
+    }
+
+    function leggiParametriIngresso() {
+      const params = new URLSearchParams(window.location.search);
+      let paramAnno = params.get("anno") || "";
+      let paramPiattaforma = params.get("piattaforma") || "";
+      let paramReparto = params.get("reparto") || "";
+
+      if (!paramPiattaforma) {
+        try {
+          paramPiattaforma = sessionStorage.getItem(SHARED_PLATFORM_KEY) || localStorage.getItem(SHARED_PLATFORM_KEY) || "";
+        } catch (e) {}
+      }
+      if (!paramReparto) {
+        try {
+          paramReparto = sessionStorage.getItem(SHARED_DEPT_KEY) || localStorage.getItem(SHARED_DEPT_KEY) || "";
+        } catch (e) {}
+      }
+
+      return { paramAnno, paramPiattaforma, paramReparto };
+    }
+
+    async function caricaDati() {
+      setStatus("Caricamento piattaforme, reparti e dati dalla vista " + VISTA_NOME + "...");
+      try {
+        const [platforms, departments, rawTurni] = await Promise.all([
+          fetchAllRows("Tbl_Impostazioni_Piattaforme", "IDPiattaforma"),
+          fetchAllRows("CICC_Tbl_Impostazioni_Reparto", "ID"),
+          fetchAllRows(VISTA_NOME)
+        ]);
+
+        state.platforms = platforms;
+        state.departments = departments;
+        state.turni = rawTurni
           .map(normalizzaRiga)
           .filter(r => r.anno && r.meseIdx >= 0 && r.meseIdx <= 11);
 
-        popolaFiltri(datiNormalizzati);
+        const { paramAnno, paramPiattaforma, paramReparto } = leggiParametriIngresso();
+
+        // Se è stata passata una piattaforma da Anagrafica ma non l'anno, imposta l'anno coerente (o ALL)
+        let annoIniziale = paramAnno || undefined;
+        if (!annoIniziale && paramPiattaforma && paramPiattaforma !== "ALL" && paramPiattaforma !== "NONE") {
+          const platYear = getPlatformYearById(paramPiattaforma);
+          if (platYear) annoIniziale = platYear;
+        }
+
+        populateYearDropdown(annoIniziale);
+        populatePlatformDropdown(paramPiattaforma || "ALL");
+        populateDepartmentDropdown(paramReparto || "ALL");
         aggiornaGriglia();
+
         setStatus(
-          `Connesso a ${VISTA_NOME}: caricati ${datiNormalizzati.length} record validi.`,
+          `Connesso: ${state.platforms.length} piattaforme, ${state.departments.length} reparti e ${state.turni.length} record turni caricati.`,
           "ok"
         );
       } catch (err) {
-        console.error("Errore caricamento vista:", err);
-        setStatus("Errore nel caricamento da " + VISTA_NOME + ": " + err.message, "err");
+        console.error("Errore caricamento dati:", err);
+        setStatus("Errore nel caricamento: " + (err.message || err), "err");
         elTbody.innerHTML =
-          '<tr><td colspan="14" class="empty-state">Impossibile leggere i dati dalla vista. Controlla permessi RLS e configurazione.</td></tr>';
+          '<tr><td colspan="14" class="empty-state">Impossibile leggere i dati da Supabase. Controlla permessi RLS e connessione.</td></tr>';
       }
     }
 
+    // =========================================================
+    // RENDERING GRIGLIA FERIE
+    // =========================================================
     function aggiornaGriglia() {
       const annoSel = elAnno.value;
       const piattafSel = elPiattaforma.value;
       const repartoSel = elReparto.value;
       const ricerca = elRicerca.value.trim().toLowerCase();
 
-      const filtrati = datiNormalizzati.filter(r => {
+      const filtrati = state.turni.filter(r => {
         if (!CODICI_FERIE.includes(r.codiceTurno)) return false;
-        if (r.anno !== annoSel) return false;
-        if (piattafSel !== "TUTTE" && r.piattaforma !== piattafSel) return false;
-        if (repartoSel !== "TUTTI" && r.reparto !== repartoSel) return false;
+        if (annoSel !== "ALL" && r.anno !== annoSel) return false;
+
+        if (piattafSel === "NONE") {
+          if (r.idPiattaforma !== "") return false;
+        } else if (piattafSel !== "ALL") {
+          if (r.idPiattaforma !== piattafSel) return false;
+        }
+
+        if (repartoSel === "NONE") {
+          if (r.idReparto !== "") return false;
+        } else if (repartoSel !== "ALL") {
+          if (r.idReparto !== repartoSel) return false;
+        }
+
         if (ricerca) {
           const matchNome = r.dipendente.toLowerCase().includes(ricerca);
           const matchMat = r.matricola.toLowerCase().includes(ricerca);
@@ -674,13 +944,13 @@
 
       const mappa = new Map();
       filtrati.forEach(r => {
-        const chiave = `${r.dipendente}|${r.matricola}|${r.piattaforma}|${r.reparto}`;
+        const chiave = `${r.dipendente}|${r.matricola}|${r.piattaformaLabel}|${r.repartoLabel}`;
         if (!mappa.has(chiave)) {
           mappa.set(chiave, {
             dipendente: r.dipendente,
             matricola: r.matricola,
-            piattaforma: r.piattaforma,
-            reparto: r.reparto,
+            piattaforma: r.piattaformaLabel,
+            reparto: r.repartoLabel,
             mesi: new Array(12).fill(0),
             totale: 0
           });
@@ -690,14 +960,14 @@
         entry.totale += 1;
       });
 
-      righeAttuali = Array.from(mappa.values()).sort((a, b) =>
-        a.dipendente.localeCompare(b.dipendente)
+      state.righeAttuali = Array.from(mappa.values()).sort((a, b) =>
+        a.dipendente.localeCompare(b.dipendente, "it")
       );
 
       elTbody.innerHTML = "";
       elTfoot.innerHTML = "";
 
-      if (righeAttuali.length === 0) {
+      if (state.righeAttuali.length === 0) {
         elTbody.innerHTML =
           '<tr><td colspan="14" class="empty-state">Nessun giorno di ferie trovato per i filtri selezionati.</td></tr>';
         elKpiDip.textContent = "0";
@@ -709,7 +979,7 @@
       const totaliMese = new Array(12).fill(0);
       let totaleGenerale = 0;
 
-      righeAttuali.forEach(r => {
+      state.righeAttuali.forEach(r => {
         const tr = document.createElement("tr");
 
         const tdDip = document.createElement("td");
@@ -758,15 +1028,15 @@
       trFoot.appendChild(tdGrand);
       elTfoot.appendChild(trFoot);
 
-      elKpiDip.textContent = righeAttuali.length;
+      elKpiDip.textContent = state.righeAttuali.length;
       elKpiTot.textContent = totaleGenerale;
-      elKpiMedia.textContent = (totaleGenerale / righeAttuali.length).toFixed(1);
+      elKpiMedia.textContent = (totaleGenerale / state.righeAttuali.length).toFixed(1);
     }
 
     function esportaCSV() {
-      if (righeAttuali.length === 0) return;
+      if (state.righeAttuali.length === 0) return;
       const intestazione = ["Dipendente", "Matricola", "Piattaforma", "Reparto", ...MESI_LABEL, "Totale Anno"];
-      const righe = righeAttuali.map(r => [
+      const righe = state.righeAttuali.map(r => [
         `"${r.dipendente}"`,
         `"${r.matricola}"`,
         `"${r.piattaforma}"`,
@@ -784,23 +1054,32 @@
       URL.revokeObjectURL(url);
     }
 
-    // Event listener
-    [elAnno, elPiattaforma, elReparto].forEach(el => el.addEventListener("change", aggiornaGriglia));
+    // Event listener a cascata (come in Anagrafica)
+    elAnno.addEventListener("change", () => {
+      populatePlatformDropdown();
+      populateDepartmentDropdown();
+      aggiornaGriglia();
+    });
+    elPiattaforma.addEventListener("change", () => {
+      populateDepartmentDropdown();
+      aggiornaGriglia();
+    });
+    elReparto.addEventListener("change", aggiornaGriglia);
     elRicerca.addEventListener("input", aggiornaGriglia);
 
     document.getElementById("btnReset").addEventListener("click", () => {
-      elPiattaforma.value = "TUTTE";
-      elReparto.value = "TUTTI";
+      elAnno.value = "ALL";
+      populatePlatformDropdown("ALL");
+      populateDepartmentDropdown("ALL");
       elRicerca.value = "";
       aggiornaGriglia();
     });
 
-    document.getElementById("btnRicarica").addEventListener("click", caricaDaSupabase);
+    document.getElementById("btnRicarica").addEventListener("click", caricaDati);
     document.getElementById("btnExport").addEventListener("click", esportaCSV);
 
     // Avvio
-    initSupabase();
-    caricaDaSupabase();
+    caricaDati();
   </script>
 </body>
 </html>
