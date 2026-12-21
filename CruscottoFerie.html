@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cruscotto Ferie</title>
+  <title>Cruscotto Ferie - CICC_Vw_Turnistica_Griglia</title>
+  <!-- Client Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -19,6 +21,10 @@
       --total-text: #1e3a8a;
       --zebra: #f8fafc;
       --radius: 10px;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --err-bg: #fee2e2;
+      --err-text: #991b1b;
     }
 
     * {
@@ -36,7 +42,7 @@
     }
 
     .container {
-      max-width: 1400px;
+      max-width: 1440px;
       margin: 0 auto;
     }
 
@@ -45,7 +51,7 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       gap: 12px;
     }
 
@@ -62,6 +68,7 @@
 
     .actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
     }
 
@@ -91,15 +98,40 @@
       background: var(--primary-hover);
     }
 
+    /* Status bar */
+    .status-bar {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .status-bar.ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: #bbf7d0;
+    }
+
+    .status-bar.err {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-color: #fecaca;
+    }
+
     /* Filtri */
     .filters-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px 20px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
       gap: 16px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     }
@@ -111,7 +143,7 @@
     }
 
     .filter-group label {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       color: var(--text-muted);
       text-transform: uppercase;
@@ -135,12 +167,12 @@
       box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.12);
     }
 
-    /* Riepilogo KPI */
+    /* KPI */
     .kpi-row {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 14px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .kpi-card {
@@ -152,7 +184,7 @@
     }
 
     .kpi-card .label {
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       color: var(--text-muted);
       text-transform: uppercase;
       font-weight: 600;
@@ -165,7 +197,7 @@
       margin-top: 4px;
     }
 
-    /* Griglia Tabella */
+    /* Tabella */
     .table-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -181,7 +213,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 980px;
+      min-width: 1020px;
       font-size: 0.875rem;
     }
 
@@ -201,7 +233,7 @@
     thead th.col-dipendente {
       text-align: left;
       padding-left: 16px;
-      min-width: 240px;
+      min-width: 250px;
       position: sticky;
       left: 0;
       z-index: 3;
@@ -210,7 +242,7 @@
 
     thead th.col-totale {
       background: #1e3a8a;
-      min-width: 110px;
+      min-width: 115px;
     }
 
     tbody tr:nth-child(even) {
@@ -222,7 +254,7 @@
     }
 
     tbody td {
-      padding: 11px 10px;
+      padding: 10px;
       border-bottom: 1px solid var(--border);
       text-align: center;
       font-variant-numeric: tabular-nums;
@@ -310,7 +342,8 @@
         background: #fff;
       }
       .filters-card,
-      .actions {
+      .actions,
+      .status-bar {
         display: none;
       }
       .table-card {
@@ -325,15 +358,20 @@
     <header>
       <div>
         <h1>Cruscotto Ferie</h1>
-        <p>Riepilogo mensile e totale annuo dei giorni di ferie estratti dai turni</p>
+        <p>Fonte dati: vista <strong>CICC_Vw_Turnistica_Griglia</strong> (Supabase)</p>
       </div>
       <div class="actions">
+        <button id="btnRicarica" type="button">Aggiorna dati</button>
         <button id="btnReset" type="button">Azzera filtri</button>
         <button id="btnExport" class="primary" type="button">Esporta CSV</button>
       </div>
     </header>
 
-    <!-- Sezione Filtri -->
+    <div id="statusBar" class="status-bar">
+      <span id="statusText">Inizializzazione connessione alla vista CICC_Vw_Turnistica_Griglia...</span>
+    </div>
+
+    <!-- Filtri -->
     <section class="filters-card" aria-label="Filtri cruscotto">
       <div class="filter-group">
         <label for="filtroAnno">Anno di riferimento</label>
@@ -353,7 +391,7 @@
       </div>
       <div class="filter-group">
         <label for="filtroRicerca">Cerca dipendente</label>
-        <input id="filtroRicerca" type="text" placeholder="Nome o cognome..." />
+        <input id="filtroRicerca" type="text" placeholder="Nome o matricola..." />
       </div>
     </section>
 
@@ -373,7 +411,7 @@
       </div>
     </section>
 
-    <!-- Griglia Principale -->
+    <!-- Griglia Tabella -->
     <section class="table-card">
       <div class="table-wrapper">
         <table id="tabellaFerie">
@@ -395,7 +433,11 @@
               <th class="col-totale">Totale Anno</th>
             </tr>
           </thead>
-          <tbody id="tbodyFerie"></tbody>
+          <tbody id="tbodyFerie">
+            <tr>
+              <td colspan="14" class="empty-state">Caricamento dati in corso...</td>
+            </tr>
+          </tbody>
           <tfoot id="tfootFerie"></tfoot>
         </table>
       </div>
@@ -404,73 +446,40 @@
 
   <script>
     /**
-     * Dati di esempio estratti dai turni.
-     * Sostituisci questo array con il payload JSON proveniente dal tuo backend/API.
-     * Ogni record rappresenta un turno/giorno di ferie (es. codiceTurno === "FE").
+     * =========================================================
+     * 1. CONFIGURAZIONE SUPABASE (solo chiave pubblica anon!)
+     * =========================================================
+     * Inserisci qui i tuoi valori di progetto Supabase.
+     * Non inserire MAI la chiave service_role nel codice HTML client.
      */
-    const turniData = [
-      // Piattaforma Nord - Reparto Logistica (2026)
-      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-01-12", codiceTurno: "FE" },
-      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-01-13", codiceTurno: "FE" },
-      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-04-20", codiceTurno: "FE" },
-      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-08-10", codiceTurno: "FE" },
-      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-08-11", codiceTurno: "FE" },
-      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-08-12", codiceTurno: "FE" },
-      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-08-13", codiceTurno: "FE" },
-      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-08-14", codiceTurno: "FE" },
-      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-12-23", codiceTurno: "FE" },
-      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-12-24", codiceTurno: "FE" },
+    const SUPABASE_URL = "https://IL_TUO_PROGETTO.supabase.co";
+    const SUPABASE_ANON_KEY = "LA_TUA_ANON_KEY";
+    const VISTA_NOME = "CICC_Vw_Turnistica_Griglia";
 
-      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-02-05", codiceTurno: "FE" },
-      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-06-15", codiceTurno: "FE" },
-      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-06-16", codiceTurno: "FE" },
-      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-07-06", codiceTurno: "FE" },
-      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-07-07", codiceTurno: "FE" },
-      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-07-08", codiceTurno: "FE" },
-      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-07-09", codiceTurno: "FE" },
-      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-07-10", codiceTurno: "FE" },
-      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2026-11-02", codiceTurno: "FE" },
+    /**
+     * Codici turno da conteggiare come Ferie.
+     * Adatta l'elenco in base ai codici reali presenti nella vista (es. FE, FER, F).
+     */
+    const CODICI_FERIE = ["FE", "FER", "FERIE", "F"];
 
-      // Piattaforma Nord - Reparto Magazzino (2026)
-      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-03-10", codiceTurno: "FE" },
-      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-03-11", codiceTurno: "FE" },
-      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-05-04", codiceTurno: "FE" },
-      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-08-17", codiceTurno: "FE" },
-      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-08-18", codiceTurno: "FE" },
-      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-08-19", codiceTurno: "FE" },
-      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-08-20", codiceTurno: "FE" },
-      { dipendente: "Luca Verdi", piattaforma: "Nord", reparto: "Magazzino", data: "2026-08-21", codiceTurno: "FE" },
+    /**
+     * Mappatura flessibile dei nomi colonna della vista CICC_Vw_Turnistica_Griglia.
+     * Se i tuoi nomi colonna differiscono, aggiungili negli array qui sotto o modificali.
+     */
+    const CAMPI = {
+      dipendente: ["dipendente", "Dipendente", "nominativo", "Nominativo", "cognome_nome", "CognomeNome"],
+      matricola: ["matricola", "Matricola"],
+      piattaforma: ["piattaforma", "Piattaforma", "sede", "Sede"],
+      reparto: ["reparto", "Reparto", "unita", "Unita", "cdc", "CDC"],
+      data: ["data", "Data", "data_turno", "DataTurno", "giorno", "Giorno"],
+      codiceTurno: ["codice_turno", "CodiceTurno", "turno", "Turno", "sigla", "Sigla", "codice", "Codice"]
+    };
 
-      // Piattaforma Sud - Reparto Logistica (2026)
-      { dipendente: "Anna Russo", piattaforma: "Sud", reparto: "Logistica", data: "2026-02-19", codiceTurno: "FE" },
-      { dipendente: "Anna Russo", piattaforma: "Sud", reparto: "Logistica", data: "2026-02-20", codiceTurno: "FE" },
-      { dipendente: "Anna Russo", piattaforma: "Sud", reparto: "Logistica", data: "2026-09-07", codiceTurno: "FE" },
-      { dipendente: "Anna Russo", piattaforma: "Sud", reparto: "Logistica", data: "2026-09-08", codiceTurno: "FE" },
-      { dipendente: "Anna Russo", piattaforma: "Sud", reparto: "Logistica", data: "2026-09-09", codiceTurno: "FE" },
-      { dipendente: "Anna Russo", piattaforma: "Sud", reparto: "Logistica", data: "2026-09-10", codiceTurno: "FE" },
-      { dipendente: "Anna Russo", piattaforma: "Sud", reparto: "Logistica", data: "2026-09-11", codiceTurno: "FE" },
-
-      // Piattaforma Sud - Reparto Amministrazione (2026)
-      { dipendente: "Marco Esposito", piattaforma: "Sud", reparto: "Amministrazione", data: "2026-01-02", codiceTurno: "FE" },
-      { dipendente: "Marco Esposito", piattaforma: "Sud", reparto: "Amministrazione", data: "2026-04-06", codiceTurno: "FE" },
-      { dipendente: "Marco Esposito", piattaforma: "Sud", reparto: "Amministrazione", data: "2026-04-07", codiceTurno: "FE" },
-      { dipendente: "Marco Esposito", piattaforma: "Sud", reparto: "Amministrazione", data: "2026-10-12", codiceTurno: "FE" },
-      { dipendente: "Marco Esposito", piattaforma: "Sud", reparto: "Amministrazione", data: "2026-10-13", codiceTurno: "FE" },
-      { dipendente: "Marco Esposito", piattaforma: "Sud", reparto: "Amministrazione", data: "2026-12-28", codiceTurno: "FE" },
-      { dipendente: "Marco Esposito", piattaforma: "Sud", reparto: "Amministrazione", data: "2026-12-29", codiceTurno: "FE" },
-
-      // Turno non di ferie (verrà ignorato dal calcolo)
-      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2026-01-14", codiceTurno: "M" },
-
-      // Esempio anno precedente (2025)
-      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2025-08-11", codiceTurno: "FE" },
-      { dipendente: "Mario Rossi", piattaforma: "Nord", reparto: "Logistica", data: "2025-08-12", codiceTurno: "FE" },
-      { dipendente: "Giulia Bianchi", piattaforma: "Nord", reparto: "Logistica", data: "2025-07-14", codiceTurno: "FE" }
-    ];
-
-    const CODICE_FERIE = "FE";
     const MESI_LABEL = ["Gen", "Feb", "Mar", "Apr", "Mag", "Giu", "Lug", "Ago", "Set", "Ott", "Nov", "Dic"];
 
+    // Elementi DOM
+    const statusBar = document.getElementById("statusBar");
+    const statusText = document.getElementById("statusText");
     const elAnno = document.getElementById("filtroAnno");
     const elPiattaforma = document.getElementById("filtroPiattaforma");
     const elReparto = document.getElementById("filtroReparto");
@@ -481,20 +490,92 @@
     const elKpiTot = document.getElementById("kpiTotaleFerie");
     const elKpiMedia = document.getElementById("kpiMedia");
 
+    let supabaseClient = null;
+    let datiNormalizzati = [];
     let righeAttuali = [];
 
-    function initFiltri() {
-      const anni = [...new Set(turniData.map(t => t.data.slice(0, 4)))].sort((a, b) => b - a);
-      const piattaforme = [...new Set(turniData.map(t => t.piattaforma))].sort();
-      const reparti = [...new Set(turniData.map(t => t.reparto))].sort();
+    function initSupabase() {
+      if (
+        SUPABASE_URL &&
+        SUPABASE_ANON_KEY &&
+        !SUPABASE_URL.includes("IL_TUO_PROGETTO") &&
+        !SUPABASE_ANON_KEY.includes("LA_TUA_ANON_KEY")
+      ) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    }
 
-      anni.forEach(anno => {
+    function setStatus(msg, tipo = "") {
+      statusText.textContent = msg;
+      statusBar.className = "status-bar" + (tipo ? " " + tipo : "");
+    }
+
+    function leggiCampo(row, candidati) {
+      for (const k of candidati) {
+        if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== "") {
+          return row[k];
+        }
+      }
+      return "";
+    }
+
+    function normalizzaRiga(row) {
+      const dip = String(leggiCampo(row, CAMPI.dipendente)).trim();
+      const mat = String(leggiCampo(row, CAMPI.matricola)).trim();
+      const piattaf = String(leggiCampo(row, CAMPI.piattaforma) || "Non specificata").trim();
+      const rep = String(leggiCampo(row, CAMPI.reparto) || "Non specificato").trim();
+      const dataRaw = String(leggiCampo(row, CAMPI.data)).trim();
+      const codice = String(leggiCampo(row, CAMPI.codiceTurno)).trim().toUpperCase();
+
+      // Normalizza la data in formato YYYY-MM-DD (gestisce sia ISO che DD/MM/YYYY)
+      let anno = "";
+      let meseIdx = -1;
+      if (/^\d{4}-\d{2}-\d{2}/.test(dataRaw)) {
+        anno = dataRaw.slice(0, 4);
+        meseIdx = parseInt(dataRaw.slice(5, 7), 10) - 1;
+      } else if (/^\d{2}\/\d{2}\/\d{4}/.test(dataRaw)) {
+        const parti = dataRaw.split("/");
+        anno = parti[2].slice(0, 4);
+        meseIdx = parseInt(parti[1], 10) - 1;
+      }
+
+      return {
+        dipendente: dip || mat || "Sconosciuto",
+        matricola: mat,
+        piattaforma: piattaf,
+        reparto: rep,
+        anno,
+        meseIdx,
+        codiceTurno: codice
+      };
+    }
+
+    function popolaFiltri(recordList) {
+      const annoPrec = elAnno.value;
+      const piattafPrec = elPiattaforma.value;
+      const repPrec = elReparto.value;
+
+      const anni = [...new Set(recordList.map(r => r.anno).filter(Boolean))].sort((a, b) => b - a);
+      const piattaforme = [...new Set(recordList.map(r => r.piattaforma).filter(Boolean))].sort();
+      const reparti = [...new Set(recordList.map(r => r.reparto).filter(Boolean))].sort();
+
+      elAnno.innerHTML = "";
+      if (anni.length === 0) {
+        const annoCorrente = String(new Date().getFullYear());
         const opt = document.createElement("option");
-        opt.value = anno;
-        opt.textContent = anno;
+        opt.value = annoCorrente;
+        opt.textContent = annoCorrente;
         elAnno.appendChild(opt);
-      });
+      } else {
+        anni.forEach(a => {
+          const opt = document.createElement("option");
+          opt.value = a;
+          opt.textContent = a;
+          elAnno.appendChild(opt);
+        });
+      }
 
+      elPiattaforma.innerHTML = '<option value="TUTTE">Tutte le piattaforme</option>';
       piattaforme.forEach(p => {
         const opt = document.createElement("option");
         opt.value = p;
@@ -502,12 +583,74 @@
         elPiattaforma.appendChild(opt);
       });
 
+      elReparto.innerHTML = '<option value="TUTTI">Tutti i reparti</option>';
       reparti.forEach(r => {
         const opt = document.createElement("option");
         opt.value = r;
         opt.textContent = r;
         elReparto.appendChild(opt);
       });
+
+      if (annoPrec && anni.includes(annoPrec)) elAnno.value = annoPrec;
+      if (piattafPrec && piattaforme.includes(piattafPrec)) elPiattaforma.value = piattafPrec;
+      if (repPrec && reparti.includes(repPrec)) elReparto.value = repPrec;
+    }
+
+    async function caricaDaSupabase() {
+      if (!supabaseClient) {
+        setStatus(
+          "Configura SUPABASE_URL e SUPABASE_ANON_KEY nello script per leggere i dati reali da CICC_Vw_Turnistica_Griglia.",
+          "err"
+        );
+        elTbody.innerHTML =
+          '<tr><td colspan="14" class="empty-state">In attesa di configurazione Supabase (SUPABASE_URL / SUPABASE_ANON_KEY).</td></tr>';
+        return;
+      }
+
+      setStatus("Caricamento dati dalla vista " + VISTA_NOME + "...");
+      try {
+        // Paginazione automatica per superare il limite di 1000 righe per richiesta di Supabase
+        let tuttiRecord = [];
+        const pageSize = 1000;
+        let from = 0;
+        let continua = true;
+
+        while (continua) {
+          const { data, error } = await supabaseClient
+            .from(VISTA_NOME)
+            .select("*")
+            .range(from, from + pageSize - 1);
+
+          if (error) throw error;
+
+          if (data && data.length > 0) {
+            tuttiRecord = tuttiRecord.concat(data);
+            if (data.length < pageSize) {
+              continua = false;
+            } else {
+              from += pageSize;
+            }
+          } else {
+            continua = false;
+          }
+        }
+
+        datiNormalizzati = tuttiRecord
+          .map(normalizzaRiga)
+          .filter(r => r.anno && r.meseIdx >= 0 && r.meseIdx <= 11);
+
+        popolaFiltri(datiNormalizzati);
+        aggiornaGriglia();
+        setStatus(
+          `Connesso a ${VISTA_NOME}: caricati ${datiNormalizzati.length} record validi.`,
+          "ok"
+        );
+      } catch (err) {
+        console.error("Errore caricamento vista:", err);
+        setStatus("Errore nel caricamento da " + VISTA_NOME + ": " + err.message, "err");
+        elTbody.innerHTML =
+          '<tr><td colspan="14" class="empty-state">Impossibile leggere i dati dalla vista. Controlla permessi RLS e configurazione.</td></tr>';
+      }
     }
 
     function aggiornaGriglia() {
@@ -516,42 +659,47 @@
       const repartoSel = elReparto.value;
       const ricerca = elRicerca.value.trim().toLowerCase();
 
-      // Filtra i soli record di ferie per anno, piattaforma, reparto e ricerca
-      const filtrati = turniData.filter(t => {
-        if (t.codiceTurno !== CODICE_FERIE) return false;
-        if (!t.data.startsWith(annoSel + "-")) return false;
-        if (piattafSel !== "TUTTE" && t.piattaforma !== piattafSel) return false;
-        if (repartoSel !== "TUTTI" && t.reparto !== repartoSel) return false;
-        if (ricerca && !t.dipendente.toLowerCase().includes(ricerca)) return false;
+      const filtrati = datiNormalizzati.filter(r => {
+        if (!CODICI_FERIE.includes(r.codiceTurno)) return false;
+        if (r.anno !== annoSel) return false;
+        if (piattafSel !== "TUTTE" && r.piattaforma !== piattafSel) return false;
+        if (repartoSel !== "TUTTI" && r.reparto !== repartoSel) return false;
+        if (ricerca) {
+          const matchNome = r.dipendente.toLowerCase().includes(ricerca);
+          const matchMat = r.matricola.toLowerCase().includes(ricerca);
+          if (!matchNome && !matchMat) return false;
+        }
         return true;
       });
 
-      // Aggrega per dipendente e mese (0..11)
       const mappa = new Map();
-      filtrati.forEach(t => {
-        const meseIdx = parseInt(t.data.slice(5, 7), 10) - 1;
-        if (!mappa.has(t.dipendente)) {
-          mappa.set(t.dipendente, {
-            dipendente: t.dipendente,
-            piattaforma: t.piattaforma,
-            reparto: t.reparto,
+      filtrati.forEach(r => {
+        const chiave = `${r.dipendente}|${r.matricola}|${r.piattaforma}|${r.reparto}`;
+        if (!mappa.has(chiave)) {
+          mappa.set(chiave, {
+            dipendente: r.dipendente,
+            matricola: r.matricola,
+            piattaforma: r.piattaforma,
+            reparto: r.reparto,
             mesi: new Array(12).fill(0),
             totale: 0
           });
         }
-        const entry = mappa.get(t.dipendente);
-        entry.mesi[meseIdx] += 1;
+        const entry = mappa.get(chiave);
+        entry.mesi[r.meseIdx] += 1;
         entry.totale += 1;
       });
 
-      righeAttuali = Array.from(mappa.values()).sort((a, b) => a.dipendente.localeCompare(b.dipendente));
+      righeAttuali = Array.from(mappa.values()).sort((a, b) =>
+        a.dipendente.localeCompare(b.dipendente)
+      );
 
-      // Render corpo tabella
       elTbody.innerHTML = "";
       elTfoot.innerHTML = "";
 
       if (righeAttuali.length === 0) {
-        elTbody.innerHTML = `<tr><td colspan="14" class="empty-state">Nessun dato di ferie trovato per i filtri selezionati.</td></tr>`;
+        elTbody.innerHTML =
+          '<tr><td colspan="14" class="empty-state">Nessun giorno di ferie trovato per i filtri selezionati.</td></tr>';
         elKpiDip.textContent = "0";
         elKpiTot.textContent = "0";
         elKpiMedia.textContent = "0.0";
@@ -566,14 +714,15 @@
 
         const tdDip = document.createElement("td");
         tdDip.className = "col-dipendente";
-        tdDip.innerHTML = `<div class="emp-name">${r.dipendente}</div><div class="emp-meta">${r.piattaforma} • ${r.reparto}</div>`;
+        const metaMat = r.matricola ? `Matr. ${r.matricola} • ` : "";
+        tdDip.innerHTML = `<div class="emp-name">${r.dipendente}</div><div class="emp-meta">${metaMat}${r.piattaforma} • ${r.reparto}</div>`;
         tr.appendChild(tdDip);
 
         r.mesi.forEach((val, idx) => {
           totaliMese[idx] += val;
           const td = document.createElement("td");
           if (val === 0) {
-            td.innerHTML = `<span class="val-zero">-</span>`;
+            td.innerHTML = '<span class="val-zero">-</span>';
           } else if (val >= 5) {
             td.innerHTML = `<span class="val-high">${val}</span>`;
           } else {
@@ -591,7 +740,6 @@
         elTbody.appendChild(tr);
       });
 
-      // Render riga totali
       const trFoot = document.createElement("tr");
       const tdFootLabel = document.createElement("td");
       tdFootLabel.className = "col-dipendente";
@@ -610,7 +758,6 @@
       trFoot.appendChild(tdGrand);
       elTfoot.appendChild(trFoot);
 
-      // Aggiorna KPI
       elKpiDip.textContent = righeAttuali.length;
       elKpiTot.textContent = totaleGenerale;
       elKpiMedia.textContent = (totaleGenerale / righeAttuali.length).toFixed(1);
@@ -618,17 +765,17 @@
 
     function esportaCSV() {
       if (righeAttuali.length === 0) return;
-      const intestazione = ["Dipendente", "Piattaforma", "Reparto", ...MESI_LABEL, "Totale Anno"];
+      const intestazione = ["Dipendente", "Matricola", "Piattaforma", "Reparto", ...MESI_LABEL, "Totale Anno"];
       const righe = righeAttuali.map(r => [
         `"${r.dipendente}"`,
+        `"${r.matricola}"`,
         `"${r.piattaforma}"`,
         `"${r.reparto}"`,
         ...r.mesi,
         r.totale
       ]);
-      const csvContent = [intestazione.join(";"), ...righe.map(e => e.join(";"))].join("
-");
-      const blob = new Blob(["﻿" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const csvContent = [intestazione.join(";"), ...righe.map(e => e.join(";"))].join("\n");
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -648,11 +795,12 @@
       aggiornaGriglia();
     });
 
+    document.getElementById("btnRicarica").addEventListener("click", caricaDaSupabase);
     document.getElementById("btnExport").addEventListener("click", esportaCSV);
 
     // Avvio
-    initFiltri();
-    aggiornaGriglia();
+    initSupabase();
+    caricaDaSupabase();
   </script>
 </body>
 </html>
