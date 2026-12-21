@@ -650,8 +650,17 @@
         }
       }
 
+      let dataIso = dataRaw;
+      if (/^\d{4}-\d{2}-\d{2}/.test(dataRaw)) {
+        dataIso = dataRaw.slice(0, 10);
+      } else if (/^\d{2}\/\d{2}\/\d{4}/.test(dataRaw)) {
+        const p = dataRaw.split("/");
+        dataIso = `${p[2].slice(0, 4)}-${p[1].padStart(2, "0")}-${p[0].padStart(2, "0")}`;
+      }
+
       return {
         idArchivio: idArchivio || "",
+        dataIso,
         dipendente: dip || "Sconosciuto",
         matricola: mat,
         idPiattaforma: idPiattaforma || "",
@@ -766,7 +775,13 @@
         elPiattaforma.appendChild(optNone);
       }
 
-      if (currentVal && [...elPiattaforma.options].some(o => o.value === currentVal)) {
+      if (currentVal && currentVal !== "ALL") {
+        if (![...elPiattaforma.options].some(o => o.value === currentVal)) {
+          const optExtra = document.createElement("option");
+          optExtra.value = currentVal;
+          optExtra.textContent = getPlatformDisplayName(currentVal);
+          elPiattaforma.appendChild(optExtra);
+        }
         elPiattaforma.value = currentVal;
       } else {
         elPiattaforma.value = "ALL";
@@ -809,8 +824,15 @@
         elReparto.appendChild(opt);
       }
 
-      if (currentVal && [...elReparto.options].some(o => o.value === currentVal)) {
-        elReparto.value = currentVal;
+      if (currentVal && currentVal !== "ALL") {
+        if (![...elReparto.options].some(o => o.value === currentVal)) {
+          const deptObj = state.departments.find(d => String(d.ID) === String(currentVal));
+          const optExtra = document.createElement("option");
+          optExtra.value = String(currentVal);
+          optExtra.textContent = getDepartmentLabel(deptObj, currentVal);
+          elReparto.appendChild(optExtra);
+        }
+        elReparto.value = String(currentVal);
       } else {
         elReparto.value = "ALL";
       }
@@ -847,18 +869,30 @@
 
     function leggiParametriIngresso() {
       const params = new URLSearchParams(window.location.search);
-      let paramAnno = params.get("anno") || "";
-      let paramPiattaforma = params.get("piattaforma") || "";
-      let paramReparto = params.get("reparto") || "";
+      let paramAnno = (params.get("anno") || params.get("Anno") || "").trim();
+      let paramPiattaforma = (
+        params.get("piattaforma") ||
+        params.get("Piattaforma") ||
+        params.get("idpiattaforma") ||
+        params.get("IDPiattaforma") ||
+        ""
+      ).trim();
+      let paramReparto = (
+        params.get("reparto") ||
+        params.get("Reparto") ||
+        params.get("idreparto") ||
+        params.get("IDReparto") ||
+        ""
+      ).trim();
 
       if (!paramPiattaforma) {
         try {
-          paramPiattaforma = sessionStorage.getItem(SHARED_PLATFORM_KEY) || localStorage.getItem(SHARED_PLATFORM_KEY) || "";
+          paramPiattaforma = (sessionStorage.getItem(SHARED_PLATFORM_KEY) || localStorage.getItem(SHARED_PLATFORM_KEY) || "").trim();
         } catch (e) {}
       }
       if (!paramReparto) {
         try {
-          paramReparto = sessionStorage.getItem(SHARED_DEPT_KEY) || localStorage.getItem(SHARED_DEPT_KEY) || "";
+          paramReparto = (sessionStorage.getItem(SHARED_DEPT_KEY) || localStorage.getItem(SHARED_DEPT_KEY) || "").trim();
         } catch (e) {}
       }
 
@@ -893,8 +927,23 @@
           }
         }
 
+        let piattafIniziale = paramPiattaforma || "ALL";
+        if (paramReparto && paramReparto !== "ALL" && paramReparto !== "NONE") {
+          const deptFound = state.departments.find(d => String(d.ID) === String(paramReparto));
+          const deptPlat = deptFound ? getDepartmentPlatformValue(deptFound) : null;
+          if (!paramPiattaforma && deptPlat) {
+            piattafIniziale = deptPlat;
+          }
+          if (!paramAnno && deptPlat) {
+            const pYear = getPlatformYearById(deptPlat);
+            if (pYear && [...new Set(state.turni.map(t => t.anno))].includes(pYear)) {
+              annoIniziale = pYear;
+            }
+          }
+        }
+
         populateYearDropdown(annoIniziale);
-        populatePlatformDropdown(paramPiattaforma || "ALL");
+        populatePlatformDropdown(piattafIniziale);
         populateDepartmentDropdown(paramReparto || "ALL");
         aggiornaGriglia();
 
@@ -944,11 +993,19 @@
         return true;
       });
 
+      // Deduplica per (IDArchivio, data/anno/mese/Turno) per evitare conteggi multipli
+      // quando la vista CICC_Vw_Turnistica_Griglia espande lo stesso giorno su più righe (es. 3x).
+      const vistiGiorno = new Set();
       const mappa = new Map();
+
       filtrati.forEach(r => {
-        const chiave = r.idArchivio || r.dipendente;
-        if (!mappa.has(chiave)) {
-          mappa.set(chiave, {
+        const dipKey = r.idArchivio || r.dipendente;
+        const giornoKey = `${dipKey}|${r.dataIso || (r.anno + "-" + r.meseIdx)}|${r.codiceTurno}`;
+        if (vistiGiorno.has(giornoKey)) return;
+        vistiGiorno.add(giornoKey);
+
+        if (!mappa.has(dipKey)) {
+          mappa.set(dipKey, {
             idArchivio: r.idArchivio,
             dipendente: r.dipendente,
             matricola: r.matricola,
@@ -958,7 +1015,7 @@
             totale: 0
           });
         }
-        const entry = mappa.get(chiave);
+        const entry = mappa.get(dipKey);
         entry.mesi[r.meseIdx] += 1;
         entry.totale += 1;
       });
