@@ -464,20 +464,20 @@
     /**
      * Codici turno da conteggiare come Ferie.
      */
-    const CODICI_FERIE = ["FE", "FER", "FERIE", "F"];
-
     /**
-     * Mappatura flessibile dei nomi colonna della vista CICC_Vw_Turnistica_Griglia.
+     * Mappatura nomi colonna della vista CICC_Vw_Turnistica_Griglia.
      */
     const CAMPI = {
+      cognome: ["Cognome", "cognome", "COGNOME"],
+      nome: ["Nome", "nome", "NOME"],
       dipendente: ["dipendente", "Dipendente", "nominativo", "Nominativo", "cognome_nome", "CognomeNome"],
       matricola: ["matricola", "Matricola"],
       idPiattaforma: ["IDPiattaforma", "idpiattaforma", "IDPIATTAFORMA"],
       piattaforma: ["piattaforma", "Piattaforma", "sede", "Sede"],
       idReparto: ["IDReparto", "idreparto", "IDREPARTO"],
       reparto: ["reparto", "Reparto", "NomeReparto", "nomereparto", "unita", "Unita", "cdc", "CDC"],
-      data: ["data", "Data", "data_turno", "DataTurno", "giorno", "Giorno"],
-      codiceTurno: ["codice_turno", "CodiceTurno", "turno", "Turno", "sigla", "Sigla", "codice", "Codice"]
+      data: ["dataturno", "DataTurno", "data_turno", "Data", "data", "giorno", "Giorno"],
+      codiceTurno: ["Turno", "turno", "TURNO", "CodiceTurno", "codice_turno", "sigla", "Sigla", "codice", "Codice"]
     };
 
     const MESI_LABEL = ["Gen", "Feb", "Mar", "Apr", "Mag", "Giu", "Lug", "Ago", "Set", "Ott", "Nov", "Dic"];
@@ -587,7 +587,10 @@
     }
 
     function normalizzaRiga(row) {
-      const dip = String(leggiCampo(row, CAMPI.dipendente)).trim();
+      const cognome = String(leggiCampo(row, CAMPI.cognome)).trim();
+      const nome = String(leggiCampo(row, CAMPI.nome)).trim();
+      const dipCombinato = [cognome, nome].filter(Boolean).join(" ").trim();
+      const dip = dipCombinato || String(leggiCampo(row, CAMPI.dipendente)).trim();
       const mat = String(leggiCampo(row, CAMPI.matricola)).trim();
       const idPlatRaw = String(leggiCampo(row, CAMPI.idPiattaforma)).trim();
       const piattafNome = String(leggiCampo(row, CAMPI.piattaforma)).trim();
@@ -661,47 +664,29 @@
       const currentVal = preferredYear || elAnno.value;
       elAnno.innerHTML = '<option value="ALL">Tutti gli anni</option>';
 
-      const yearCounts = new Map();
-      let withoutYearCount = 0;
-
-      for (const p of state.platforms) {
-        const yr = getPlatformYearValue(p);
-        if (yr === null) {
-          withoutYearCount++;
-        } else {
-          yearCounts.set(yr, (yearCounts.get(yr) || 0) + 1);
-        }
-      }
-
-      // Aggiunge eventuali anni presenti solo nella vista turni
+      // Popola SOLO con gli anni ricavati raggruppando il campo dataturno della vista
+      const yearSet = new Set();
       for (const t of state.turni) {
-        if (t.anno && !yearCounts.has(t.anno)) {
-          yearCounts.set(t.anno, 0);
+        if (t.anno) {
+          yearSet.add(t.anno);
         }
       }
 
-      const sortedYears = [...yearCounts.entries()].sort((a, b) =>
-        b[0].localeCompare(a[0], "it", { numeric: true })
+      const sortedYears = [...yearSet].sort((a, b) =>
+        b.localeCompare(a, "it", { numeric: true })
       );
 
-      for (const [yr, count] of sortedYears) {
+      for (const yr of sortedYears) {
         const opt = document.createElement("option");
         opt.value = yr;
-        opt.textContent = count > 0 ? `${yr} (${count} ${count === 1 ? "piattaforma" : "piattaforme"})` : yr;
+        opt.textContent = yr;
         elAnno.appendChild(opt);
-      }
-
-      if (withoutYearCount > 0) {
-        const optNone = document.createElement("option");
-        optNone.value = "NONE";
-        optNone.textContent = `Senza anno (${withoutYearCount})`;
-        elAnno.appendChild(optNone);
       }
 
       if (currentVal && [...elAnno.options].some(o => o.value === currentVal)) {
         elAnno.value = currentVal;
       } else if (sortedYears.length > 0) {
-        elAnno.value = sortedYears[0][0];
+        elAnno.value = sortedYears[0];
       } else {
         elAnno.value = "ALL";
       }
@@ -919,7 +904,7 @@
       const ricerca = elRicerca.value.trim().toLowerCase();
 
       const filtrati = state.turni.filter(r => {
-        if (!CODICI_FERIE.includes(r.codiceTurno)) return false;
+        if (!r.codiceTurno || !r.codiceTurno.includes("FERIE")) return false;
         if (annoSel !== "ALL" && r.anno !== annoSel) return false;
 
         if (piattafSel === "NONE") {
