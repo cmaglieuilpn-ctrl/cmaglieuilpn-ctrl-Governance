@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dipendenti per Reparto • Supabase Dashboard</title>
-  <!-- Tailwind CSS via CDN -->
+  <title>ChiCeOggi • Turni per Reparto e Mese</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Font Inter -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -30,501 +30,194 @@
       }
     };
   </script>
+  <style>
+    .matrix-scroll::-webkit-scrollbar {
+      height: 10px;
+      width: 10px;
+    }
+    .matrix-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .matrix-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .matrix-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+    }
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+      body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
-  <!-- Barra Superiore / Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
-          <!-- Icona Team / Organigramma -->
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
         </div>
         <div>
-          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Anagrafica Dipendenti per Reparto</h1>
-          <p class="text-xs sm:text-sm text-slate-500">Consultazione integrale da PostgreSQL / Supabase</p>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">ChiCeOggi</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Griglia presenze e turni da <span class="font-mono text-slate-600">CICC_Vw_Turnistica_Griglia</span></p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-        <!-- Badge Utente Loggato -->
-        <span id="userBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700 border border-brand-200">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
-          <span id="userBadgeText">Utente</span>
-        </span>
-
-        <!-- Badge Stato Connessione -->
         <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
           <span id="connectionDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-          <span id="connectionText">Inizializzazione...</span>
+          <span id="connectionText">Pronto</span>
         </span>
 
-        <button id="openLoginBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+        <button type="button" id="refreshBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
-          Accedi
+          Aggiorna
         </button>
 
-        <button id="logoutBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+        <button type="button" id="exportPdfBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
-          Esci
+          Esporta PDF
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Contenuto Principale -->
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+  <!-- Main -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5 flex-1">
 
-    <!-- Box Messaggi di Errore / Suggerimenti SQL -->
-    <section id="errorBox" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-5 text-rose-900 space-y-3">
-      <div class="flex items-start gap-3">
-        <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <div class="flex-1 space-y-1">
-          <h3 id="errorTitle" class="text-sm font-semibold text-rose-900">Errore di caricamento</h3>
-          <p id="errorMessage" class="text-xs sm:text-sm text-rose-800"></p>
+    <!-- Barra Filtri Principali: Reparto Assegnato + Mese e Anno -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4 no-print">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+        <div class="md:col-span-6">
+          <label for="departmentSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            Reparto Assegnato
+          </label>
+          <select
+            id="departmentSelect"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
+          >
+            <option value="">Caricamento reparti...</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-4">
+          <label for="periodSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            Mese / Anno
+          </label>
+          <select
+            id="periodSelect"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
+          ></select>
+        </div>
+
+        <div class="md:col-span-2">
+          <button
+            type="button"
+            id="filterBtn"
+            class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+            Filtra
+          </button>
         </div>
       </div>
 
-      <!-- Suggerimento SQL in caso di permessi SELECT mancanti -->
-      <div id="sqlHintContainer" class="hidden bg-slate-900 text-slate-100 rounded-xl p-4 text-xs font-mono space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-slate-400">Esegui questo comando nell'SQL Editor di Supabase per abilitare la lettura:</span>
-          <button type="button" id="copySqlBtn" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-sans transition cursor-pointer">
-            Copia SQL
-          </button>
-        </div>
-        <pre id="sqlHintCode" class="overflow-x-auto text-emerald-300 leading-relaxed">GRANT SELECT ON TABLE public."CICC_Tbl_Dati_Archivio_anagrafico", public."CICC_Tbl_Dati_Dipendente", public."CICC_Tbl_Impostazioni_Reparto", public."Tbl_Impostazioni_Piattaforme", public."Tbl_Impostazioni_Professione" TO anon, authenticated;</pre>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
+        <div id="filterSummary">Seleziona reparto assegnato e mese/anno per filtrare la griglia.</div>
+        <div id="loadInfoText" class="font-mono"></div>
       </div>
     </section>
 
-    <!-- Contenitore Dashboard Protetto da Login Utente -->
-    <div id="dashboardContent" class="hidden space-y-6">
-      <!-- Schede Riepilogative (KPI) -->
-      <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex items-center justify-between">
-          <div>
-            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Dipendenti Filtrati</p>
-            <p id="kpiFiltered" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
-            <p id="kpiFilteredSub" class="text-xs text-slate-500 mt-1">Su 0 totali caricati</p>
-          </div>
-          <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-            </svg>
-          </div>
-        </div>
+    <!-- KPI -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Reparto Assegnato</p>
+        <p id="kpiDeptName" class="text-base font-bold text-indigo-700 mt-1 truncate">—</p>
+        <p id="kpiDeptMeta" class="text-xs text-slate-500 mt-0.5 truncate">Filtro DA / AL attivo</p>
+      </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex items-center justify-between">
-          <div>
-            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Attivi alla Data Odierna</p>
-            <p id="kpiActiveToday" class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-1">0</p>
-            <p class="text-xs text-slate-500 mt-1">Periodo DA - AL in corso</p>
-          </div>
-          <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-        </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Periodo</p>
+        <p id="kpiPeriodLabel" class="text-base font-bold text-slate-900 mt-1">—</p>
+        <p id="kpiPeriodDays" class="text-xs text-slate-500 mt-0.5">—</p>
+      </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex items-center justify-between">
-          <div>
-            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Reparti Censiti</p>
-            <p id="kpiDepartments" class="text-2xl sm:text-3xl font-bold text-indigo-600 mt-1">0</p>
-            <p id="kpiSelectedDept" class="text-xs text-slate-500 mt-1 truncate max-w-[180px]">Tutti i reparti</p>
-          </div>
-          <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-            </svg>
-          </div>
-        </div>
-      </section>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Dipendenti in Griglia</p>
+        <p id="kpiEmployeesCount" class="text-base font-bold text-slate-900 mt-1">0</p>
+        <p id="kpiTodayCount" class="text-xs text-emerald-700 mt-0.5">Presenti oggi: —</p>
+      </div>
 
-      <!-- Barra Filtri Principale -->
-      <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
-          <!-- 0. Filtro Anno -->
-          <div class="lg:col-span-3">
-            <label for="yearFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Anno Piattaforma
-            </label>
-            <select id="yearFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option value="ALL">Tutti gli anni</option>
-            </select>
-          </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Turni Registrati</p>
+        <p id="kpiShiftsTotal" class="text-base font-bold text-brand-700 mt-1">0</p>
+        <p id="kpiHoursTotal" class="text-xs text-slate-500 mt-0.5">0h 00m totali</p>
+      </div>
+    </section>
 
-          <!-- 1. Filtro Piattaforma -->
-          <div class="lg:col-span-3">
-            <label for="platformFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Piattaforma
-            </label>
-            <select id="platformFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option value="ALL">Tutte le piattaforme</option>
-            </select>
-          </div>
+    <!-- Stato caricamento / vuoto -->
+    <section id="statusBox" class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2 shadow-xs">
+      <div id="statusSpinner" class="hidden inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin"></div>
+      <h3 id="statusTitle" class="text-base font-semibold text-slate-900">Seleziona i filtri</h3>
+      <p id="statusSubtitle" class="text-sm text-slate-500 max-w-md mx-auto">
+        Scegli un <strong>Reparto Assegnato</strong> e un <strong>Mese / Anno</strong> per visualizzare la griglia dei turni.
+      </p>
+    </section>
 
-          <!-- 2. Filtro Reparto -->
-          <div class="lg:col-span-3">
-            <label for="departmentSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Seleziona Reparto
-            </label>
-            <select id="departmentSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500">
-              <option value="ALL">Tutti i reparti</option>
-            </select>
-          </div>
-
-          <!-- 3. Filtro Attività Lavorativa -->
-          <div class="lg:col-span-3">
-            <label for="activityFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Attività Lavorativa
-            </label>
-            <select id="activityFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option value="ALL">Tutte le professioni</option>
-            </select>
-          </div>
-
-          <!-- 4. Filtro Contratto -->
-          <div class="lg:col-span-3">
-            <label for="contractFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Contratto
-            </label>
-            <select id="contractFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option value="ALL">Tutti i contratti</option>
-            </select>
-          </div>
-
-          <!-- 5. Ricerca Testuale -->
-          <div class="lg:col-span-3">
-            <label for="searchInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Cerca Dipendente / Note
-            </label>
-            <div class="relative">
-              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-              <input
-                type="text"
-                id="searchInput"
-                placeholder="Nome, ID, contratto, note..."
-                class="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
-              />
-            </div>
-          </div>
-
-          <!-- 6. Filtro Visibilità -->
-          <div class="lg:col-span-3">
-            <label for="visibilityFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Visibilità
-            </label>
-            <select id="visibilityFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option value="ALL">Tutti gli stati</option>
-              <option value="VISIBLE" selected>Solo visibili</option>
-              <option value="HIDDEN">Solo nascosti</option>
-            </select>
-          </div>
-
-          <!-- 7. Filtro Attivo / Non attivo -->
-          <div class="lg:col-span-3">
-            <label for="activeStatusFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Stato Periodo
-            </label>
-            <select id="activeStatusFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option value="ALL" selected>Tutti (Attivi e Non)</option>
-              <option value="ACTIVE">Attivo</option>
-              <option value="INACTIVE">Non attivo</option>
-            </select>
-          </div>
-
-          <!-- 8. Filtro Periodo (Mese e Anno) -->
-          <div class="lg:col-span-3">
-            <label for="monthYearFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Mese / Anno
-            </label>
-            <input
-              type="month"
-              id="monthYearFilter"
-              title="Filtra dipendenti attivi nel mese/anno selezionato"
-              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-            />
-          </div>
-        </div>
-
-        <!-- Barra azioni rapide sotto i filtri -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
-          <div id="activeFilterSummary">Nessun filtro attivo</div>
-          <div class="flex items-center gap-3">
-            <button type="button" id="applyFiltersBtn" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-              </svg>
-              Filtra
-            </button>
-            <button type="button" id="resetSortBtn" class="text-slate-600 hover:text-slate-900 font-medium hover:underline cursor-pointer">
-              Azzera ordinamento
-            </button>
-            <button type="button" id="resetFiltersBtn" class="text-brand-600 hover:text-brand-700 font-medium hover:underline cursor-pointer">
-              Reimposta filtri
-            </button>
-            <button type="button" id="refreshDataBtn" class="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 font-medium cursor-pointer">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-              Aggiorna
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Sezione Azioni / Viste Rapide -->
-      <section id="quickActionsSection" class="bg-white rounded-2xl border border-slate-200 px-5 py-4 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <!-- Griglia Mensile Dipendenti x Giorni -->
+    <section id="gridCard" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h2 class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Viste e Ricerche Rapide</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Seleziona una modalità operativa da configurare</p>
+          <h2 id="gridTitle" class="text-sm font-bold text-slate-900">Griglia Turni Mensile</h2>
+          <p id="gridSubtitle" class="text-xs text-slate-500">Clicca su una cella per vedere orario, sede e note del turno.</p>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button
-            id="fullShiftBtn"
-            type="button"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-300 hover:border-brand-200 transition cursor-pointer"
-          >
-            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            Turno Completo
-          </button>
-
-          <button
-            id="whoIsHereTodayBtn"
-            type="button"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-300 hover:border-emerald-200 transition cursor-pointer"
-          >
-            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            Chi ce oggi
-          </button>
-
-          <a
-            id="searchByEmployeeBtn"
-            href="https://governance-nu-one.vercel.app/RicercaDipendente.html"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-300 hover:border-indigo-200 transition cursor-pointer"
-          >
-            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            Ricerca per dipendente
-          </a>
-
-          <button
-            id="cruscottoFerieBtn"
-            type="button"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-amber-50 text-slate-700 hover:text-amber-800 border border-slate-300 hover:border-amber-200 transition cursor-pointer"
-          >
-            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            Cruscotto Ferie
-          </button>
-        </div>
-      </section>
-
-      <!-- Tabella Risultati -->
-      <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <!-- Stato caricamento -->
-        <div id="loadingState" class="hidden p-12 text-center space-y-3">
-          <div class="inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin"></div>
-          <p id="loadingText" class="text-sm font-medium text-slate-600">Interrogazione tabelle Supabase in corso...</p>
-        </div>
-
-        <!-- Stato vuoto -->
-        <div id="emptyState" class="p-12 text-center space-y-2">
-          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
-            </svg>
-          </div>
-          <h3 id="emptyTitle" class="text-base font-semibold text-slate-900">Nessun dato visualizzato</h3>
-          <p id="emptySubtitle" class="text-sm text-slate-500 max-w-md mx-auto">
-            Imposta i filtri desiderati e premi <strong>Filtra</strong> per caricare i dipendenti dal database.
-          </p>
-        </div>
-
-        <!-- Contenitore Tabella Responsiva -->
-        <div id="tableWrapper" class="hidden overflow-x-auto">
-          <table class="min-w-full divide-y divide-slate-200 text-left">
-            <thead class="bg-slate-50/80 select-none">
-              <tr>
-                <th scope="col" data-sort-col="employee" title="Clicca per ordinare (Crescente / Decrescente)" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
-                  <div class="inline-flex items-center gap-1.5">
-                    <span>Dipendente</span>
-                    <span data-sort-indicator="employee" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
-                  </div>
-                </th>
-                <th scope="col" data-sort-col="department" title="Clicca per ordinare (Crescente / Decrescente)" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
-                  <div class="inline-flex items-center gap-1.5">
-                    <span>Reparto</span>
-                    <span data-sort-indicator="department" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
-                  </div>
-                </th>
-                <th scope="col" data-sort-col="shift" title="Clicca per ordinare (Crescente / Decrescente)" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
-                  <div class="inline-flex items-center gap-1.5">
-                    <span>Turnazione</span>
-                    <span data-sort-indicator="shift" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
-                  </div>
-                </th>
-                <th scope="col" data-sort-col="period" title="Clicca per ordinare (Crescente / Decrescente)" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
-                  <div class="inline-flex items-center gap-1.5">
-                    <span>Periodo (DA - AL)</span>
-                    <span data-sort-indicator="period" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
-                  </div>
-                </th>
-                <th scope="col" data-sort-col="status" title="Clicca per ordinare (Crescente / Decrescente)" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
-                  <div class="inline-flex items-center gap-1.5">
-                    <span>Stato</span>
-                    <span data-sort-indicator="status" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
-                  </div>
-                </th>
-                <th scope="col" data-sort-col="notes" title="Clicca per ordinare (Crescente / Decrescente)" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
-                  <div class="inline-flex items-center gap-1.5">
-                    <span>Note</span>
-                    <span data-sort-indicator="notes" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
-                  </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody id="employeesTableBody" class="divide-y divide-slate-100 bg-white text-sm">
-              <!-- Righe generate dinamicamente -->
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Riepilogo IDReparto e NomeReparto sotto l'elenco dipendenti -->
-        <div id="departmentIdNameSummary" class="hidden border-t border-slate-200 bg-slate-50/70 px-5 py-4 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-              Riferimento Reparti nell'elenco (IDReparto • NomeReparto)
-            </span>
-            <span id="departmentSummaryCount" class="text-xs text-slate-500">0 reparti</span>
-          </div>
-          <div id="departmentIdNameList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            <!-- Elementi IDReparto + NomeReparto generati dinamicamente -->
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- Schermata/Card di Attesa Login quando non autenticato -->
-    <section id="loginGateCard" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-10 text-center space-y-4 max-w-lg mx-auto my-8">
-      <div class="w-14 h-14 rounded-2xl bg-brand-50 text-brand-600 mx-auto flex items-center justify-center">
-        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-        </svg>
+        <span id="gridCountBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">
+          0 dipendenti
+        </span>
       </div>
-      <div class="space-y-1">
-        <h2 class="text-lg font-bold text-slate-900">Accesso Riservato</h2>
-        <p class="text-sm text-slate-500">
-          Effettua il login con il tuo account (<span class="font-mono text-slate-700">iniziale_nome.cognome</span>) e la password dell'anagrafico.
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
-        <button id="gateLoginBtn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium shadow-sm transition cursor-pointer">
-          Accedi ora
-        </button>
-        <button id="gateDemoBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-sm font-medium transition cursor-pointer">
-          Carica Dati Demo
-        </button>
-        <a href="TurnoPersonale.html" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-sm font-medium transition">
-          Accesso per il dipendente
-        </a>
+      <div class="overflow-x-auto matrix-scroll">
+        <table class="min-w-full border-collapse text-left text-xs">
+          <thead id="gridHead" class="bg-slate-50 text-slate-600 uppercase text-[10px] font-semibold tracking-wider"></thead>
+          <tbody id="gridBody" class="divide-y divide-slate-200 bg-white"></tbody>
+        </table>
       </div>
     </section>
-
   </main>
 
-  <!-- Modale Login Utente -->
-  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-5">
-      <div class="flex items-start justify-between gap-4">
+  <!-- Modale Dettaglio Cella -->
+  <div id="cellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between gap-3">
         <div>
-          <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700 mb-1">Archivio Anagrafico</span>
-          <h3 class="text-lg font-bold text-slate-900">Login Utente</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Account: prima lettera del nome + punto + cognome (es. <span class="font-mono">m.rossi</span>)</p>
-        </div>
-        <button type="button" id="closeLoginModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <form id="loginForm" class="space-y-4">
-        <div>
-          <label for="loginAccountInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-            Account
-          </label>
-          <input
-            type="text"
-            id="loginAccountInput"
-            required
-            autocomplete="username"
-            placeholder="es. m.rossi"
-            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
-          />
-        </div>
-
-        <div>
-          <label for="loginPasswordInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-            Password
-          </label>
-          <input
-            type="password"
-            id="loginPasswordInput"
-            required
-            autocomplete="current-password"
-            placeholder="Inserisci password"
-            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
-          />
-        </div>
-
-        <div id="loginErrorBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700">
-          Credenziali non valide. Verifica account e password nell'anagrafico.
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" id="cancelLoginBtn" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium transition cursor-pointer">
-            Annulla
-          </button>
-          <button type="submit" id="submitLoginBtn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium shadow-sm transition cursor-pointer">
-            Accedi
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modale Dettaglio Note / Scheda Dipendente -->
-  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <span id="modalDeptBadge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 mb-1">Reparto</span>
-          <h3 id="modalEmployeeName" class="text-lg font-bold text-slate-900">Nome Cognome</h3>
-          <p id="modalEmployeeIds" class="text-xs text-slate-500">ID Dipendente: - • ID Archivio: -</p>
+          <p id="modalEmpName" class="text-base font-bold text-slate-900">—</p>
+          <p id="modalDateDept" class="text-xs text-slate-500">—</p>
         </div>
         <button type="button" id="closeModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -532,624 +225,69 @@
           </svg>
         </button>
       </div>
-
-      <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl text-xs">
-        <div>
-          <span class="text-slate-500 block">Dal</span>
-          <span id="modalDateFrom" class="font-semibold text-slate-800">-</span>
-        </div>
-        <div>
-          <span class="text-slate-500 block">Al</span>
-          <span id="modalDateTo" class="font-semibold text-slate-800">-</span>
-        </div>
-        <div>
-          <span class="text-slate-500 block">Turnazione</span>
-          <span id="modalShift" class="font-semibold text-slate-800">-</span>
-        </div>
-        <div>
-          <span class="text-slate-500 block">Visibilità</span>
-          <span id="modalVisibility" class="font-semibold text-slate-800">-</span>
-        </div>
-        <div>
-          <span class="text-slate-500 block">Attività lavorativa</span>
-          <span id="modalActivity" class="font-semibold text-slate-800">-</span>
-        </div>
-        <div>
-          <span class="text-slate-500 block">Contratto</span>
-          <span id="modalContract" class="font-semibold text-slate-800">-</span>
-        </div>
-      </div>
-
-      <div>
-        <span class="text-xs font-semibold text-slate-700 uppercase tracking-wider block mb-1">Note complete</span>
-        <div id="modalNotes" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-sm text-slate-700 whitespace-pre-wrap max-h-48 overflow-y-auto">
-          Nessuna nota.
-        </div>
-      </div>
-
+      <div id="modalShiftsList" class="space-y-2 text-xs"></div>
       <div class="flex justify-end">
-        <button type="button" id="closeModalFooterBtn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition cursor-pointer">
+        <button type="button" id="closeModalFooterBtn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer">
           Chiudi
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Toast di notifica -->
-  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg">
-    Messaggio
-  </div>
-
   <script>
-    // =========================================================================
-    // CREDENZIALI SUPABASE INCORPORATE
-    // =========================================================================
     const SUPABASE_URL = 'https://iruibthbogiktggdzrjh.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_ZDcIzD4liZx6m3rMrSQdMw_RdKEE4Zy';
 
-    const SESSION_USER_KEY = 'cicc_logged_user_v1';
-    const SHARED_AUTH_KEY = 'cicc_shared_auth_v1';
-    const SHARED_DEMO_KEY = 'cicc_shared_demo_v1';
-    const SHARED_DEPT_KEY = 'cicc_selected_reparto_v1';
-    const SHARED_PLATFORM_KEY = 'cicc_selected_piattaforma_v1';
-    const SHARED_MONTH_KEY = 'cicc_selected_mese_v1';
+    const MONTH_NAMES_IT = [
+      'Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
+      'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'
+    ];
+    const WEEKDAY_SHORT_IT = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
 
     const state = {
-      platforms: [],       // Record da Tbl_Impostazioni_Piattaforme
-      professions: [],     // Record da Tbl_Impostazioni_Professione
-      departments: [],     // Record da CICC_Tbl_Impostazioni_Reparto
-      registry: [],        // Record demo o caricati solo dopo il login
-      employees: [],       // Record da CICC_Tbl_Dati_Dipendente + relazioni
-      currentUser: null,   // Utente autenticato
-      sortCol: null,       // 'employee' | 'department' | 'shift' | 'period' | 'status' | 'notes' | null
-      sortDir: 'asc',      // 'asc' | 'desc'
-      isDemo: false,
-      hasAppliedFilter: false
+      departments: [],
+      selectedDeptId: '',
+      selectedPeriod: '2026-12',
+      rows: [],
+      employeesMatrix: []
     };
 
-    // Riferimenti DOM
     const els = {
-      userBadge: document.getElementById('userBadge'),
-      userBadgeText: document.getElementById('userBadgeText'),
-      openLoginBtn: document.getElementById('openLoginBtn'),
-      logoutBtn: document.getElementById('logoutBtn'),
-      dashboardContent: document.getElementById('dashboardContent'),
-      loginGateCard: document.getElementById('loginGateCard'),
-      gateLoginBtn: document.getElementById('gateLoginBtn'),
-      gateDemoBtn: document.getElementById('gateDemoBtn'),
-      loginModal: document.getElementById('loginModal'),
-      loginForm: document.getElementById('loginForm'),
-      loginAccountInput: document.getElementById('loginAccountInput'),
-      loginPasswordInput: document.getElementById('loginPasswordInput'),
-      loginErrorBox: document.getElementById('loginErrorBox'),
-      closeLoginModalBtn: document.getElementById('closeLoginModalBtn'),
-      cancelLoginBtn: document.getElementById('cancelLoginBtn'),
-      submitLoginBtn: document.getElementById('submitLoginBtn'),
       connectionBadge: document.getElementById('connectionBadge'),
       connectionDot: document.getElementById('connectionDot'),
       connectionText: document.getElementById('connectionText'),
-      errorBox: document.getElementById('errorBox'),
-      errorTitle: document.getElementById('errorTitle'),
-      errorMessage: document.getElementById('errorMessage'),
-      sqlHintContainer: document.getElementById('sqlHintContainer'),
-      copySqlBtn: document.getElementById('copySqlBtn'),
-      sqlHintCode: document.getElementById('sqlHintCode'),
-      kpiFiltered: document.getElementById('kpiFiltered'),
-      kpiFilteredSub: document.getElementById('kpiFilteredSub'),
-      kpiActiveToday: document.getElementById('kpiActiveToday'),
-      kpiDepartments: document.getElementById('kpiDepartments'),
-      kpiSelectedDept: document.getElementById('kpiSelectedDept'),
-      yearFilter: document.getElementById('yearFilter'),
-      platformFilter: document.getElementById('platformFilter'),
+      refreshBtn: document.getElementById('refreshBtn'),
+      exportPdfBtn: document.getElementById('exportPdfBtn'),
       departmentSelect: document.getElementById('departmentSelect'),
-      activityFilter: document.getElementById('activityFilter'),
-      contractFilter: document.getElementById('contractFilter'),
-      searchInput: document.getElementById('searchInput'),
-      visibilityFilter: document.getElementById('visibilityFilter'),
-      activeStatusFilter: document.getElementById('activeStatusFilter'),
-      monthYearFilter: document.getElementById('monthYearFilter'),
-      activeFilterSummary: document.getElementById('activeFilterSummary'),
-      applyFiltersBtn: document.getElementById('applyFiltersBtn'),
-      resetSortBtn: document.getElementById('resetSortBtn'),
-      resetFiltersBtn: document.getElementById('resetFiltersBtn'),
-      refreshDataBtn: document.getElementById('refreshDataBtn'),
-      fullShiftBtn: document.getElementById('fullShiftBtn'),
-      whoIsHereTodayBtn: document.getElementById('whoIsHereTodayBtn'),
-      searchByEmployeeBtn: document.getElementById('searchByEmployeeBtn'),
-      cruscottoFerieBtn: document.getElementById('cruscottoFerieBtn'),
-      loadingState: document.getElementById('loadingState'),
-      loadingText: document.getElementById('loadingText'),
-      emptyState: document.getElementById('emptyState'),
-      emptyTitle: document.getElementById('emptyTitle'),
-      emptySubtitle: document.getElementById('emptySubtitle'),
-      tableWrapper: document.getElementById('tableWrapper'),
-      employeesTableBody: document.getElementById('employeesTableBody'),
-      departmentIdNameSummary: document.getElementById('departmentIdNameSummary'),
-      departmentSummaryCount: document.getElementById('departmentSummaryCount'),
-      departmentIdNameList: document.getElementById('departmentIdNameList'),
-      detailModal: document.getElementById('detailModal'),
+      periodSelect: document.getElementById('periodSelect'),
+      filterBtn: document.getElementById('filterBtn'),
+      filterSummary: document.getElementById('filterSummary'),
+      loadInfoText: document.getElementById('loadInfoText'),
+      kpiDeptName: document.getElementById('kpiDeptName'),
+      kpiDeptMeta: document.getElementById('kpiDeptMeta'),
+      kpiPeriodLabel: document.getElementById('kpiPeriodLabel'),
+      kpiPeriodDays: document.getElementById('kpiPeriodDays'),
+      kpiEmployeesCount: document.getElementById('kpiEmployeesCount'),
+      kpiTodayCount: document.getElementById('kpiTodayCount'),
+      kpiShiftsTotal: document.getElementById('kpiShiftsTotal'),
+      kpiHoursTotal: document.getElementById('kpiHoursTotal'),
+      statusBox: document.getElementById('statusBox'),
+      statusSpinner: document.getElementById('statusSpinner'),
+      statusTitle: document.getElementById('statusTitle'),
+      statusSubtitle: document.getElementById('statusSubtitle'),
+      gridCard: document.getElementById('gridCard'),
+      gridTitle: document.getElementById('gridTitle'),
+      gridSubtitle: document.getElementById('gridSubtitle'),
+      gridCountBadge: document.getElementById('gridCountBadge'),
+      gridHead: document.getElementById('gridHead'),
+      gridBody: document.getElementById('gridBody'),
+      cellModal: document.getElementById('cellModal'),
       closeModalBtn: document.getElementById('closeModalBtn'),
       closeModalFooterBtn: document.getElementById('closeModalFooterBtn'),
-      toast: document.getElementById('toast')
+      modalEmpName: document.getElementById('modalEmpName'),
+      modalDateDept: document.getElementById('modalDateDept'),
+      modalShiftsList: document.getElementById('modalShiftsList')
     };
-
-    // =========================================================================
-    // FUNZIONI LOGIN UTENTE VIA RPC cicc_verifica_login (O DEMO LOCALE)
-    // =========================================================================
-
-    function normalizeAccountPart(str) {
-      return String(str || '')
-        .trim()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase();
-    }
-
-    function buildAccountFromArchRow(archRow) {
-      if (!archRow) return '';
-      const nome = String(archRow.Nome ?? archRow.NOME ?? archRow.nome ?? '').trim();
-      const cognome = String(archRow.Cognome ?? archRow.COGNOME ?? archRow.cognome ?? '').trim();
-      if (!nome || !cognome) return '';
-
-      const firstLetter = normalizeAccountPart(nome).charAt(0);
-      const cleanSurname = normalizeAccountPart(cognome).replace(/\s+/g, '');
-      if (!firstLetter || !cleanSurname) return '';
-
-      return `${firstLetter}.${cleanSurname}`;
-    }
-
-    function getPasswordFromArchRow(archRow) {
-      if (!archRow) return null;
-      const val = archRow.password ?? archRow.Password ?? archRow.PASSWORD ?? null;
-      if (val === null || val === undefined) return null;
-      return String(val);
-    }
-
-    function authenticateDemoUser(accountInput, passwordInput) {
-      const normalizedAccount = normalizeAccountPart(accountInput);
-      const inputPassword = String(passwordInput ?? '');
-      if (!normalizedAccount || !inputPassword) return null;
-
-      for (const archRow of state.registry) {
-        const expectedAccount = buildAccountFromArchRow(archRow);
-        const storedPassword = getPasswordFromArchRow(archRow);
-
-        if (expectedAccount && expectedAccount === normalizedAccount && storedPassword !== null && storedPassword === inputPassword) {
-          const nome = String(archRow.Nome ?? archRow.NOME ?? archRow.nome ?? '').trim();
-          const cognome = String(archRow.Cognome ?? archRow.COGNOME ?? archRow.cognome ?? '').trim();
-          return {
-            account: expectedAccount,
-            fullName: `${cognome} ${nome}`.trim() || expectedAccount
-          };
-        }
-      }
-
-      return null;
-    }
-
-    async function verifyLoginViaRpc(accountInput, passwordInput) {
-      const normalizedAccount = normalizeAccountPart(accountInput);
-      const inputPassword = String(passwordInput ?? '');
-      if (!normalizedAccount || !inputPassword) {
-        return null;
-      }
-
-      if (state.isDemo) {
-        return authenticateDemoUser(normalizedAccount, inputPassword);
-      }
-
-      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
-      const apiKey = SUPABASE_ANON_KEY.trim();
-
-      const rpcUrl = `${baseUrl}/rest/v1/rpc/cicc_verifica_login`;
-      const res = await fetch(rpcUrl, {
-        method: 'POST',
-        headers: {
-          'apikey': apiKey,
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({
-          p_account: normalizedAccount,
-          p_password: inputPassword
-        })
-      });
-
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody?.message || `Errore RPC (${res.status}) durante la verifica login.`);
-      }
-
-      const data = await res.json();
-      const row = Array.isArray(data) ? data[0] : data;
-
-      if (!row || !row.ok) {
-        return null;
-      }
-
-      const acc = String(row.account || normalizedAccount).trim();
-      const cognome = String(row.cognome || '').trim();
-      const nome = String(row.nome || '').trim();
-
-      return {
-        account: acc,
-        fullName: `${cognome} ${nome}`.trim() || acc
-      };
-    }
-
-    function setLoggedUser(userObj) {
-      state.currentUser = userObj || null;
-
-      if (state.currentUser) {
-        try {
-          const serializedUser = JSON.stringify(state.currentUser);
-          sessionStorage.setItem(SESSION_USER_KEY, serializedUser);
-          localStorage.setItem(SESSION_USER_KEY, serializedUser);
-          localStorage.setItem(SHARED_AUTH_KEY, serializedUser);
-          localStorage.setItem(SHARED_DEMO_KEY, state.isDemo ? '1' : '0');
-        } catch (e) {
-          // Ignora eventuali restrizioni storage
-        }
-        els.userBadgeText.textContent = `${state.currentUser.fullName} (${state.currentUser.account})`;
-        els.userBadge.classList.remove('hidden');
-        els.openLoginBtn.classList.add('hidden');
-        els.logoutBtn.classList.remove('hidden');
-        els.loginGateCard.classList.add('hidden');
-        els.dashboardContent.classList.remove('hidden');
-        renderDashboard();
-      } else {
-        try {
-          sessionStorage.removeItem(SESSION_USER_KEY);
-          localStorage.removeItem(SESSION_USER_KEY);
-          localStorage.removeItem(SHARED_AUTH_KEY);
-          localStorage.setItem(SHARED_DEMO_KEY, state.isDemo ? '1' : '0');
-        } catch (e) {
-          // Ignora eventuali restrizioni storage
-        }
-        els.userBadge.classList.add('hidden');
-        els.openLoginBtn.classList.remove('hidden');
-        els.logoutBtn.classList.add('hidden');
-        els.dashboardContent.classList.add('hidden');
-        els.loginGateCard.classList.remove('hidden');
-      }
-    }
-
-    function openLoginModal() {
-      els.loginErrorBox.classList.remove('bg-rose-50', 'border-rose-200', 'text-rose-700');
-      els.loginErrorBox.classList.add('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-700');
-      els.loginErrorBox.textContent = 'Credenziali non valide. Verifica account e password nell\'anagrafico.';
-      els.loginForm.reset();
-      els.loginModal.classList.remove('hidden');
-      setTimeout(() => els.loginAccountInput.focus(), 50);
-    }
-
-    function closeLoginModal() {
-      els.loginModal.classList.add('hidden');
-      els.loginErrorBox.classList.add('hidden');
-    }
-
-    // =========================================================================
-    // FUNZIONI DI UTILITÀ PER ESTRAZIONE CAMPI E DATE
-    // =========================================================================
-
-    function normalizeSupabaseBaseUrl(rawUrl) {
-      return String(rawUrl || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
-    }
-
-    function getPlatformYearValue(platObj) {
-      if (!platObj) return null;
-      const val = platObj.Anno ?? platObj.anno ?? platObj.ANNO ?? null;
-      if (val === null || val === undefined || String(val).trim() === '') return null;
-      return String(val).trim();
-    }
-
-    function getPlatformYearById(platId) {
-      if (platId === null || platId === undefined || String(platId).trim() === '') {
-        return null;
-      }
-      const key = String(platId).trim();
-      const found = state.platforms.find(p => {
-        const pid = p.IDPiattaforma ?? p.idpiattaforma ?? p.IDPIATTAFORMA ?? p.ID ?? null;
-        return pid !== null && pid !== undefined && String(pid).trim() === key;
-      });
-      return found ? getPlatformYearValue(found) : null;
-    }
-
-    function getDepartmentPlatformValue(deptObj) {
-      if (!deptObj) return null;
-      const val = deptObj.IDPiattaforma ?? deptObj.idpiattaforma ?? deptObj.IDPIATTAFORMA ?? null;
-      if (val === null || val === undefined || String(val).trim() === '') return null;
-      return String(val).trim();
-    }
-
-    function getPlatformDisplayName(platId) {
-      if (platId === null || platId === undefined || String(platId).trim() === '') {
-        return 'Senza piattaforma';
-      }
-      const key = String(platId).trim();
-      const found = state.platforms.find(p => {
-        const pid = p.IDPiattaforma ?? p.idpiattaforma ?? p.IDPIATTAFORMA ?? p.ID ?? null;
-        return pid !== null && pid !== undefined && String(pid).trim() === key;
-      });
-
-      if (found) {
-        const nomePiattaforma = found.Piattaforma ?? found.piattaforma ?? found.PIATTAFORMA ?? found.Nome ?? null;
-        if (nomePiattaforma !== null && nomePiattaforma !== undefined && String(nomePiattaforma).trim() !== '') {
-          return String(nomePiattaforma).trim();
-        }
-      }
-
-      return `IDPiattaforma ${key}`;
-    }
-
-    function getEmployeeActivityValue(empRow) {
-      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico;
-      if (!arch) return null;
-
-      let rawValue = null;
-      const candidateKeys = [
-        'Attività Lavorativa',
-        'Attivita Lavorativa',
-        'Attività lavorativa',
-        'Attivita lavorativa',
-        'Attività_lavorativa',
-        'Attivita_lavorativa',
-        'AttivitaLavorativa',
-        'AttivitàLavorativa',
-        'IDProfessione',
-        'idprofessione',
-        'Professione',
-        'professione',
-        'Attivita',
-        'Attività'
-      ];
-
-      for (const key of candidateKeys) {
-        if (arch[key] !== null && arch[key] !== undefined && String(arch[key]).trim() !== '') {
-          rawValue = String(arch[key]).trim();
-          break;
-        }
-      }
-
-      if (rawValue === null) {
-        for (const [k, v] of Object.entries(arch)) {
-          const normalizedKey = k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s_]/g, '');
-          if (
-            (normalizedKey === 'attivitaslavorativa' ||
-             normalizedKey === 'attivitavorativa' ||
-             normalizedKey === 'attivitalavorativa' ||
-             normalizedKey === 'idprofessione' ||
-             normalizedKey === 'professione' ||
-             normalizedKey === 'attivita') &&
-            v !== null && v !== undefined && String(v).trim() !== ''
-          ) {
-            rawValue = String(v).trim();
-            break;
-          }
-        }
-      }
-
-      if (rawValue === null) return null;
-
-      if (Array.isArray(state.professions) && state.professions.length > 0) {
-        const matchedProf = state.professions.find(prof => {
-          const pid = prof.IDProfessione ?? prof.idprofessione ?? prof.IDPROFESSIONE ?? prof.ID ?? null;
-          return pid !== null && pid !== undefined && String(pid).trim() === rawValue;
-        });
-
-        if (matchedProf) {
-          const nomeProfessione = matchedProf.Professione ?? matchedProf.professione ?? matchedProf.PROFESSIONE ?? null;
-          if (nomeProfessione !== null && nomeProfessione !== undefined && String(nomeProfessione).trim() !== '') {
-            return String(nomeProfessione).trim();
-          }
-        }
-      }
-
-      return rawValue;
-    }
-
-    function getEmployeeContractValue(empRow) {
-      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico;
-      if (!arch) return null;
-
-      const candidateKeys = [
-        'Contratto',
-        'contratto',
-        'CONTRATTO',
-        'TipoContratto',
-        'Tipo Contratto',
-        'Tipo_contratto',
-        'TipologiaContratto',
-        'Tipologia Contratto'
-      ];
-
-      for (const key of candidateKeys) {
-        if (arch[key] !== null && arch[key] !== undefined && String(arch[key]).trim() !== '') {
-          return String(arch[key]).trim();
-        }
-      }
-
-      for (const [k, v] of Object.entries(arch)) {
-        const normalizedKey = k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s_]/g, '');
-        if ((normalizedKey === 'contratto' || normalizedKey === 'tipocontratto' || normalizedKey === 'tipologiacontratto') && v !== null && v !== undefined && String(v).trim() !== '') {
-          return String(v).trim();
-        }
-      }
-
-      return null;
-    }
-
-    function resolveDepartmentObj(empRow) {
-      if (empRow && empRow.CICC_Tbl_Impostazioni_Reparto) {
-        return empRow.CICC_Tbl_Impostazioni_Reparto;
-      }
-      if (empRow && empRow.IDReparto !== null && empRow.IDReparto !== undefined) {
-        return state.departments.find(d => String(d.ID) === String(empRow.IDReparto)) || null;
-      }
-      return null;
-    }
-
-    function getDepartmentNomeReparto(deptObj, fallbackId) {
-      if (!deptObj && (fallbackId === null || fallbackId === undefined)) {
-        return 'Nessun reparto assegnato';
-      }
-      if (!deptObj) {
-        return `Reparto #${fallbackId}`;
-      }
-
-      const nomeRepartoKeys = ['NomeReparto', 'nomereparto', 'NOMEREPARTO', 'Nome_Reparto', 'Nome Reparto'];
-      for (const key of nomeRepartoKeys) {
-        if (deptObj[key] !== null && deptObj[key] !== undefined && String(deptObj[key]).trim() !== '') {
-          return String(deptObj[key]).trim();
-        }
-      }
-
-      return getDepartmentLabel(deptObj, fallbackId);
-    }
-
-    function getDepartmentLabel(deptObj, fallbackId) {
-      if (!deptObj && (fallbackId === null || fallbackId === undefined)) {
-        return 'Nessun reparto assegnato';
-      }
-      if (!deptObj) {
-        return `Reparto #${fallbackId}`;
-      }
-
-      const candidateKeys = [
-        'NomeReparto', 'nomereparto', 'NOMEREPARTO',
-        'Reparto', 'reparto', 'REPARTO',
-        'DReparto', 'Descrizione',
-        'Nome', 'Titolo', 'Contatore', 'Codice Assegnazione'
-      ];
-
-      for (const key of candidateKeys) {
-        if (deptObj[key] !== null && deptObj[key] !== undefined && String(deptObj[key]).trim() !== '') {
-          return String(deptObj[key]).trim();
-        }
-      }
-
-      for (const [k, v] of Object.entries(deptObj)) {
-        if (k.toLowerCase() !== 'id' && typeof v === 'string' && v.trim() !== '') {
-          return v.trim();
-        }
-      }
-
-      return `Reparto #${deptObj.ID ?? fallbackId ?? '?'}`;
-    }
-
-    function getEmployeeDisplayInfo(empRow) {
-      const arch = empRow.CICC_Tbl_Dati_Archivio_anagrafico || null;
-      const idArch = empRow.IDArchivio;
-
-      if (!arch) {
-        return {
-          fullName: idArch ? `Dipendente ID #${idArch}` : `Record #${empRow.IDDipendente}`,
-          subtitle: idArch ? `ID Archivio: ${idArch}` : 'Anagrafica non collegata',
-          initials: idArch ? String(idArch).slice(-2) : 'ND'
-        };
-      }
-
-      const cognome = arch.Cognome ?? arch.COGNOME ?? arch.cognome ?? '';
-      const nome = arch.Nome ?? arch.NOME ?? arch.nome ?? '';
-      const nominativo = arch.Nominativo ?? arch.NOMINATIVO ?? arch.Dipendente ?? '';
-
-      let fullName = '';
-      if (cognome || nome) {
-        fullName = `${String(cognome).trim()} ${String(nome).trim()}`.trim();
-      } else if (nominativo) {
-        fullName = String(nominativo).trim();
-      } else {
-        const firstText = Object.entries(arch).find(([k, v]) =>
-          !k.toLowerCase().includes('id') && typeof v === 'string' && v.trim().length > 1
-        );
-        fullName = firstText ? firstText[1].trim() : `Dipendente ID #${idArch}`;
-      }
-
-      const initials = fullName
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map(part => part[0].toUpperCase())
-        .join('') || 'DP';
-
-      const extraCode = arch.Matricola ?? arch.CodiceFiscale ?? arch.Codice ?? '';
-      const subtitle = extraCode
-        ? `ID Archivio: ${idArch} • ${extraCode}`
-        : `ID Archivio: ${idArch ?? '-'}`;
-
-      return { fullName, subtitle, initials };
-    }
-
-    function formatDateIT(isoStr) {
-      if (!isoStr) return '—';
-      const d = new Date(isoStr);
-      if (Number.isNaN(d.getTime())) return String(isoStr);
-      return d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    }
-
-    function formatMonthYearIT(monthYearStr) {
-      if (!monthYearStr) return '';
-      const [y, m] = monthYearStr.split('-');
-      const d = new Date(Number(y), Number(m) - 1, 1);
-      if (Number.isNaN(d.getTime())) return monthYearStr;
-      return d.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
-    }
-
-    function isRecordActiveToday(row) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      const start = row.DA ? new Date(row.DA) : null;
-      const end = row.AL ? new Date(row.AL) : null;
-
-      if (start && !Number.isNaN(start.getTime())) {
-        start.setHours(0, 0, 0, 0);
-        if (today < start) return false;
-      }
-      if (end && !Number.isNaN(end.getTime())) {
-        end.setHours(23, 59, 59, 999);
-        if (today > end) return false;
-      }
-      return true;
-    }
-
-    function isRecordActiveInMonth(row, monthYearStr) {
-      if (!monthYearStr) return true;
-
-      const [yearStr, monthStr] = monthYearStr.split('-');
-      const year = Number(yearStr);
-      const month = Number(monthStr);
-      if (!year || !month) return true;
-
-      const monthStart = new Date(year, month - 1, 1, 0, 0, 0, 0);
-      const monthEnd = new Date(year, month, 0, 23, 59, 59, 999);
-
-      const recStart = row.DA ? new Date(row.DA) : null;
-      const recEnd = row.AL ? new Date(row.AL) : null;
-
-      if (recStart && !Number.isNaN(recStart.getTime())) {
-        recStart.setHours(0, 0, 0, 0);
-        if (recStart > monthEnd) return false;
-      }
-
-      if (recEnd && !Number.isNaN(recEnd.getTime())) {
-        recEnd.setHours(23, 59, 59, 999);
-        if (recEnd < monthStart) return false;
-      }
-
-      return true;
-    }
-
-    function isRecordExpired(row) {
-      if (!row.AL) return false;
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const end = new Date(row.AL);
-      if (Number.isNaN(end.getTime())) return false;
-      end.setHours(23, 59, 59, 999);
-      return today > end;
-    }
 
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
@@ -1161,1375 +299,437 @@
         .replace(/'/g, '&#039;');
     }
 
-    function showToast(msg) {
-      els.toast.textContent = msg;
-      els.toast.classList.remove('hidden');
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => {
-        els.toast.classList.add('hidden');
-      }, 2800);
-    }
-
-    // =========================================================================
-    // ORDINAMENTO COLONNE (CRESCENTE / DECRESCENTE)
-    // =========================================================================
-
-    function getSortValue(row, colKey) {
-      switch (colKey) {
-        case 'employee':
-          return getEmployeeDisplayInfo(row).fullName.toLowerCase();
-        case 'department': {
-          const deptObj = resolveDepartmentObj(row);
-          return getDepartmentLabel(deptObj, row.IDReparto).toLowerCase();
-        }
-        case 'shift': {
-          const t = row.Turnazione;
-          if (t === null || t === undefined || String(t).trim() === '') return null;
-          const num = Number(t);
-          return Number.isNaN(num) ? String(t).toLowerCase() : num;
-        }
-        case 'period': {
-          if (!row.DA) return null;
-          const ts = new Date(row.DA).getTime();
-          return Number.isNaN(ts) ? String(row.DA) : ts;
-        }
-        case 'status': {
-          const isVis = row.Visibile === 1 || row.Visibile === true || row.Visibile === -1;
-          return isVis ? 1 : 0;
-        }
-        case 'notes':
-          return row.Note ? String(row.Note).trim().toLowerCase() : '';
-        default:
-          return '';
-      }
-    }
-
-    function sortEmployeesList(list) {
-      if (!state.sortCol) return list;
-
-      const factor = state.sortDir === 'asc' ? 1 : -1;
-
-      return [...list].sort((a, b) => {
-        const valA = getSortValue(a, state.sortCol);
-        const valB = getSortValue(b, state.sortCol);
-
-        const emptyA = valA === null || valA === undefined || valA === '';
-        const emptyB = valB === null || valB === undefined || valB === '';
-
-        if (emptyA && emptyB) return 0;
-        if (emptyA) return 1;
-        if (emptyB) return -1;
-
-        if (typeof valA === 'number' && typeof valB === 'number') {
-          return (valA - valB) * factor;
-        }
-
-        return String(valA).localeCompare(String(valB), 'it', { numeric: true }) * factor;
-      });
-    }
-
-    function handleColumnSort(colKey) {
-      if (state.sortCol !== colKey) {
-        state.sortCol = colKey;
-        state.sortDir = 'asc';
-      } else if (state.sortDir === 'asc') {
-        state.sortDir = 'desc';
-      } else {
-        state.sortCol = null;
-        state.sortDir = 'asc';
-      }
-      updateSortIndicators();
-      renderDashboard();
-    }
-
-    function updateSortIndicators() {
-      const indicators = document.querySelectorAll('[data-sort-indicator]');
-      indicators.forEach(el => {
-        const col = el.getAttribute('data-sort-indicator');
-        if (col === state.sortCol) {
-          el.textContent = state.sortDir === 'asc' ? '↑' : '↓';
-          el.className = 'text-brand-600 font-bold';
-        } else {
-          el.textContent = '⇅';
-          el.className = 'text-slate-400 group-hover:text-slate-700 font-bold';
-        }
-      });
-    }
-
-    // =========================================================================
-    // GESTIONE STATO UI & ERRORI
-    // =========================================================================
-
     function setConnectionStatus(mode, label) {
       els.connectionText.textContent = label;
       els.connectionBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border';
       els.connectionDot.className = 'w-2 h-2 rounded-full';
-
-      if (mode === 'connected') {
+      if (mode === 'ok') {
         els.connectionBadge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
         els.connectionDot.classList.add('bg-emerald-500');
-      } else if (mode === 'demo') {
-        els.connectionBadge.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
-        els.connectionDot.classList.add('bg-amber-500');
       } else if (mode === 'error') {
         els.connectionBadge.classList.add('bg-rose-50', 'text-rose-700', 'border-rose-200');
         els.connectionDot.classList.add('bg-rose-500');
+      } else if (mode === 'loading') {
+        els.connectionBadge.classList.add('bg-brand-50', 'text-brand-700', 'border-brand-200');
+        els.connectionDot.classList.add('bg-brand-500');
       } else {
         els.connectionBadge.classList.add('bg-slate-100', 'text-slate-600', 'border-slate-200');
         els.connectionDot.classList.add('bg-slate-400');
       }
     }
 
-    function showError(title, message, showSqlHint = false) {
-      els.errorTitle.textContent = title;
-      els.errorMessage.textContent = message;
-      els.errorBox.classList.remove('hidden');
-      if (showSqlHint) {
-        els.sqlHintContainer.classList.remove('hidden');
-      } else {
-        els.sqlHintContainer.classList.add('hidden');
+    function getMonthRange(ym) {
+      const [yStr, mStr] = ym.split('-');
+      const year = Number(yStr);
+      const monthIndex = Number(mStr) - 1;
+      const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+      const firstIso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-01`;
+      const lastIso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
+      return { year, monthIndex, daysInMonth, firstIso, lastIso };
+    }
+
+    function formatPeriodLabel(ym) {
+      const [yStr, mStr] = ym.split('-');
+      const mIdx = Number(mStr) - 1;
+      return `${MONTH_NAMES_IT[mIdx] || mStr} ${yStr}`;
+    }
+
+    function toIsoDate(val) {
+      if (!val) return null;
+      const s = String(val).trim();
+      const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+      const itMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (itMatch) return `${itMatch[3]}-${itMatch[2]}-${itMatch[1]}`;
+      return null;
+    }
+
+    function formatTime(val) {
+      if (!val) return '';
+      const s = String(val).trim();
+      const match = s.match(/(?:T|\s|^)(\d{1,2})[:.](\d{2})/);
+      return match ? `${match[1].padStart(2, '0')}:${match[2]}` : s;
+    }
+
+    function formatMinutesToHM(totalMinutes) {
+      const rounded = Math.round(Number(totalMinutes) || 0);
+      const h = Math.floor(Math.abs(rounded) / 60);
+      const m = Math.abs(rounded) % 60;
+      return `${rounded < 0 ? '-' : ''}${h}h ${String(m).padStart(2, '0')}m`;
+    }
+
+    function getBadgeStyle(code, rag) {
+      if (String(rag || '').trim().toUpperCase() === 'A') {
+        return 'bg-white text-red-600 border-red-300';
+      }
+      const c = String(code || '').trim().toUpperCase();
+      if (['R', 'RIP', 'SM', 'S'].includes(c)) return 'bg-amber-50 text-amber-800 border-amber-300';
+      if (['F', 'FER', 'FE'].includes(c)) return 'bg-emerald-50 text-emerald-800 border-emerald-300';
+      if (['M', '1'].includes(c)) return 'bg-sky-50 text-sky-800 border-sky-300';
+      if (['P', '2'].includes(c)) return 'bg-indigo-50 text-indigo-800 border-indigo-300';
+      if (['N', '3'].includes(c)) return 'bg-purple-50 text-purple-800 border-purple-300';
+      return 'bg-brand-50 text-brand-800 border-brand-300';
+    }
+
+    function populatePeriodSelect() {
+      const now = new Date();
+      const currentYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const options = [];
+      for (const year of [2025, 2026, 2027]) {
+        for (let m = 1; m <= 12; m++) {
+          const ym = `${year}-${String(m).padStart(2, '0')}`;
+          options.push({ value: ym, label: `${MONTH_NAMES_IT[m - 1]} ${year}` });
+        }
+      }
+      const defaultYm = options.some(o => o.value === currentYm) ? currentYm : '2026-12';
+      state.selectedPeriod = defaultYm;
+      els.periodSelect.innerHTML = options.map(o =>
+        `<option value="${o.value}"${o.value === defaultYm ? ' selected' : ''}>${o.label}</option>`
+      ).join('');
+    }
+
+    async function loadDepartments() {
+      const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
+      setConnectionStatus('loading', 'Caricamento reparti...');
+      try {
+        const url = `${baseUrl}/rest/v1/CICC_Vw_Turnistica_Griglia?select=IDReparto,Reparto,Descrizione&IDReparto=not.is.null&limit=2000`;
+        const res = await fetch(url, {
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Accept': 'application/json'
+          }
+        });
+        if (!res.ok) throw new Error(`Errore HTTP ${res.status}`);
+        const rows = await res.json();
+
+        const deptMap = new Map();
+        for (const r of (Array.isArray(rows) ? rows : [])) {
+          const id = String(r.IDReparto || '').trim();
+          if (!id) continue;
+          const name = (r.Reparto || r.Descrizione || `Reparto #${id}`).trim();
+          if (!deptMap.has(id)) deptMap.set(id, { id, name });
+        }
+
+        const list = Array.from(deptMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+        state.departments = list;
+
+        const params = new URLSearchParams(window.location.search);
+        const paramDept = params.get('reparto') || localStorage.getItem('cicc_selected_reparto_v1') || '';
+
+        els.departmentSelect.innerHTML = '<option value="">Seleziona un reparto assegnato...</option>' +
+          list.map(d => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)} (ID ${escapeHtml(d.id)})</option>`).join('');
+
+        if (paramDept && list.some(d => d.id === paramDept)) {
+          els.departmentSelect.value = paramDept;
+          state.selectedDeptId = paramDept;
+        } else if (list.length > 0) {
+          els.departmentSelect.value = list[0].id;
+          state.selectedDeptId = list[0].id;
+        }
+
+        setConnectionStatus('ok', 'Connesso');
+        if (state.selectedDeptId) {
+          await loadAndRenderGrid();
+        }
+      } catch (err) {
+        setConnectionStatus('error', 'Errore');
+        els.departmentSelect.innerHTML = '<option value="">Errore caricamento reparti</option>';
+        showStatus('Errore caricamento reparti', err.message || 'Impossibile leggere i reparti da Supabase.');
       }
     }
 
-    function hideError() {
-      els.errorBox.classList.add('hidden');
-      els.sqlHintContainer.classList.add('hidden');
+    function showStatus(title, subtitle, showSpinner = false) {
+      els.gridCard.classList.add('hidden');
+      els.statusBox.classList.remove('hidden');
+      els.statusSpinner.classList.toggle('hidden', !showSpinner);
+      els.statusTitle.textContent = title;
+      els.statusSubtitle.textContent = subtitle;
     }
 
-    function setLoading(isLoading, message = 'Interrogazione tabelle Supabase in corso...') {
-      if (isLoading) {
-        els.loadingText.textContent = message;
-        els.loadingState.classList.remove('hidden');
-        els.emptyState.classList.add('hidden');
-        els.tableWrapper.classList.add('hidden');
-        els.departmentIdNameSummary.classList.add('hidden');
-      } else {
-        els.loadingState.classList.add('hidden');
+    function isAssignedInPeriod(row, firstIso, lastIso, todayIso) {
+      const daIso = toIsoDate(row.DA);
+      const rawAlIso = toIsoDate(row.AL);
+      const alIso = rawAlIso || todayIso;
+      if (daIso && daIso > lastIso) return false;
+      if (alIso < firstIso) return false;
+      return true;
+    }
+
+    async function loadAndRenderGrid() {
+      const deptId = els.departmentSelect.value;
+      const ym = els.periodSelect.value;
+
+      if (!deptId) {
+        showStatus('Seleziona un reparto', 'Scegli un reparto assegnato dal menu a tendina e premi Filtra.');
+        return;
       }
-    }
 
-    // =========================================================================
-    // PAGINAZIONE COMPLETA SENZA LIMITI SU SUPABASE (POSTGREST RANGE)
-    // =========================================================================
+      state.selectedDeptId = deptId;
+      state.selectedPeriod = ym;
 
-    async function fetchAllRowsPaginated(baseUrl, apiKey, tableName, selectParam, orderParam, onProgress) {
-      const pageSize = 1000;
-      let from = 0;
-      let allRows = [];
-      let keepFetching = true;
+      const t0 = performance.now();
+      const { year, monthIndex, daysInMonth, firstIso, lastIso } = getMonthRange(ym);
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const periodLabel = formatPeriodLabel(ym);
+      const deptObj = state.departments.find(d => d.id === deptId);
+      const deptName = deptObj ? deptObj.name : `Reparto #${deptId}`;
 
-      while (keepFetching) {
-        const to = from + pageSize - 1;
-        const orderQuery = orderParam ? `&order=${orderParam}` : '';
-        const url = `${baseUrl}/rest/v1/${tableName}?select=${selectParam}${orderQuery}`;
+      setConnectionStatus('loading', 'Caricamento griglia...');
+      showStatus('Caricamento griglia in corso...', `${deptName} • ${periodLabel}`, true);
+
+      try {
+        const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
+        const cols = encodeURIComponent(
+          'IDDipendente,IDReparto,DA,AL,Reparto,Descrizione,Cognome,Nome,Matricola,' +
+          'IDTurnistica,IDTurno,DataTurno,Sede,SedeNome,RepartoTurno,Ruolo,Ruolo1,Note,' +
+          'Turno,Abb,Raggruppamento,OraInizio,OraFine,Minuti'
+        );
+
+        const url = `${baseUrl}/rest/v1/CICC_Vw_Turnistica_Griglia?select=${cols}` +
+          `&IDReparto=eq.${encodeURIComponent(deptId)}` +
+          `&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}` +
+          `&order=Cognome.asc,Nome.asc,DataTurno.asc&limit=5000`;
 
         const res = await fetch(url, {
           headers: {
-            'apikey': apiKey,
-            'Authorization': `Bearer ${apiKey}`,
-            'Accept': 'application/json',
-            'Range-Unit': 'items',
-            'Range': `${from}-${to}`
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Accept': 'application/json'
           }
         });
 
-        if (res.status === 416) {
-          break;
-        }
-
         if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          throw { status: res.status, body: errBody, table: tableName };
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || `Errore HTTP ${res.status}`);
         }
 
-        const chunk = await res.json();
-        if (!Array.isArray(chunk) || chunk.length === 0) {
-          break;
-        }
-
-        allRows = allRows.concat(chunk);
-        if (typeof onProgress === 'function') {
-          onProgress(allRows.length);
-        }
-
-        if (chunk.length < pageSize) {
-          keepFetching = false;
-        } else {
-          from += pageSize;
-        }
-      }
-
-      return allRows;
-    }
-
-    /**
-     * Carica le tabelle dei filtri e, solo se richiesto (`loadEmployees: true`),
-     * scarica anche l'elenco dei dipendenti.
-     */
-    async function fetchFromSupabase({ onlyLookupTables = false, loadEmployees = false, forceRefresh = false } = {}) {
-      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
-      const apiKey = SUPABASE_ANON_KEY.trim();
-
-      hideError();
-
-      const needLookups = forceRefresh || state.platforms.length === 0 || state.professions.length === 0 || state.departments.length === 0;
-      const needEmployees = loadEmployees && (forceRefresh || state.employees.length === 0);
-
-      if (needLookups || needEmployees) {
-        setLoading(true, needEmployees
-          ? 'Caricamento dipendenti in corso...'
-          : 'Caricamento opzioni filtri in corso...');
-      }
-      state.isDemo = false;
-
-      try {
-        let platforms = state.platforms;
-        let professions = state.professions;
-        let departments = state.departments;
-
-        if (needLookups) {
-          [platforms, professions, departments] = await Promise.all([
-            fetchAllRowsPaginated(baseUrl, apiKey, 'Tbl_Impostazioni_Piattaforme', '*', 'IDPiattaforma.asc'),
-            fetchAllRowsPaginated(baseUrl, apiKey, 'Tbl_Impostazioni_Professione', '*', 'Professione.asc'),
-            fetchAllRowsPaginated(baseUrl, apiKey, 'CICC_Tbl_Impostazioni_Reparto', '*', 'ID.asc')
-          ]);
-        }
-
-        let employees = state.employees;
-        if (needEmployees) {
-          const t0 = performance.now();
-          const selectedDept = els.departmentSelect ? els.departmentSelect.value : 'ALL';
-          const deptFilterQuery = (selectedDept && selectedDept !== 'ALL' && selectedDept !== 'NONE')
-            ? `&IDReparto=eq.${encodeURIComponent(selectedDept)}`
-            : '';
-          const empSelect = encodeURIComponent('*,CICC_Tbl_Dati_Archivio_anagrafico(*),CICC_Tbl_Impostazioni_Reparto(*)') + deptFilterQuery;
-          employees = await fetchAllRowsPaginated(
-            baseUrl,
-            apiKey,
-            'CICC_Tbl_Dati_Dipendente',
-            empSelect,
-            'IDDipendente.asc',
-            (loadedCount) => {
-              setLoading(true, `Caricamento dipendenti in corso... (${loadedCount} record scaricati)`);
-            }
-          );
-          console.debug(`[CICC] Caricati ${employees.length} dipendenti in ${(performance.now() - t0).toFixed(0)} ms`);
-        }
-
-        state.platforms = platforms;
-        state.professions = professions;
-        state.departments = departments;
-        state.registry = [];
-        state.employees = employees;
-
-        populateYearDropdown();
-        populatePlatformDropdown();
-        populateDepartmentDropdown();
-        populateActivityDropdown();
-        populateContractDropdown();
-        renderDashboard();
-
-        const statusLabel = loadEmployees
-          ? `Connesso • ${state.employees.length} record`
-          : 'Connesso • Filtri pronti';
-        setConnectionStatus('connected', statusLabel);
-
-        if (!state.currentUser && onlyLookupTables) {
-          openLoginModal();
-        } else if (loadEmployees) {
-          showToast(`Caricati ${state.employees.length} dipendenti`);
-        }
-
-      } catch (err) {
-        setLoading(false);
-        setConnectionStatus('error', 'Errore connessione');
-
-        const code = err?.body?.code || '';
-        const msg = err?.body?.message || err?.message || 'Errore sconosciuto durante la chiamata REST.';
-        const isPermissionError = err?.status === 401 || err?.status === 403 || code === '42501' || msg.toLowerCase().includes('permission denied');
-
-        showError(
-          `Errore Supabase (${err?.status || 'Rete'}) su ${err?.table || 'REST API'}`,
-          `${msg}${code ? ` [Codice: ${code}]` : ''}`,
-          isPermissionError
+        const rawRows = await res.json();
+        const rows = (Array.isArray(rawRows) ? rawRows : []).filter(r =>
+          isAssignedInPeriod(r, firstIso, lastIso, todayIso)
         );
+        state.rows = rows;
 
-        renderDashboard();
-      }
-    }
+        const elapsed = Math.round(performance.now() - t0);
+        setConnectionStatus('ok', 'Connesso');
+        els.loadInfoText.textContent = `Caricato in ${elapsed} ms • ${rows.length} righe`;
+        els.filterSummary.textContent = `Filtro attivo: ${deptName} (ID ${deptId}) • ${periodLabel}`;
 
-    // =========================================================================
-    // MODALITÀ DATI DEMO (PER TEST IMMEDIATO INTERFACCIA)
-    // =========================================================================
+        els.kpiDeptName.textContent = deptName;
+        els.kpiDeptMeta.textContent = `IDReparto: ${deptId} • DA ≤ ${lastIso}, AL ≥ ${firstIso}`;
+        els.kpiPeriodLabel.textContent = periodLabel;
+        els.kpiPeriodDays.textContent = `${daysInMonth} giorni`;
 
-    function loadDemoData() {
-      hideError();
-      state.isDemo = true;
-      try {
-        localStorage.setItem(SHARED_DEMO_KEY, '1');
-      } catch (e) {}
+        // Raggruppa per dipendente
+        const empMap = new Map();
+        const seenShift = new Set();
+        let totalShifts = 0;
+        let totalMinutes = 0;
+        let presentToday = 0;
 
-      state.platforms = [
-        { IDPiattaforma: 1, Piattaforma: 'Area Nord / Produzione', Sigla: 'PRD', Anno: 2026 },
-        { IDPiattaforma: 2, Piattaforma: 'Area Sud / Logistica & QA', Sigla: 'LOGQA', Anno: 2026 },
-        { IDPiattaforma: 3, Piattaforma: 'Area Nord / Produzione 2025', Sigla: 'PRD25', Anno: 2025 }
-      ];
-
-      state.professions = [
-        { IDProfessione: 1, Professione: 'Operaio Specializzato' },
-        { IDProfessione: 2, Professione: 'Addetto Produzione' },
-        { IDProfessione: 3, Professione: 'Magazziniere / Carrellista' },
-        { IDProfessione: 4, Professione: 'Tecnico Controllo Qualità' }
-      ];
-
-      state.departments = [
-        { ID: 1, NomeReparto: 'Produzione Linea A', Reparto: 'Produzione Linea A', Contatore: 'PRD-A', IDPiattaforma: 1, Abilitato: -1 },
-        { ID: 2, NomeReparto: 'Logistica e Magazzino', Reparto: 'Logistica e Magazzino', Contatore: 'LOG-01', IDPiattaforma: 2, Abilitato: -1 },
-        { ID: 3, NomeReparto: 'Controllo Qualità', Reparto: 'Controllo Qualità', Contatore: 'QA-02', IDPiattaforma: 2, Abilitato: -1 },
-        { ID: 4, NomeReparto: 'Manutenzione Impianti', Reparto: 'Manutenzione Impianti', Contatore: 'MNT-01', IDPiattaforma: null, Abilitato: -1 },
-        { ID: 5, NomeReparto: 'Produzione Linea B (2025)', Reparto: 'Produzione Linea B (2025)', Contatore: 'PRD-B25', IDPiattaforma: 3, Abilitato: -1 }
-      ];
-
-      state.registry = [
-        { IDARCHIVIO: 50101, Cognome: 'Rossi', Nome: 'Marco', Matricola: 'MAT-104', 'Attività Lavorativa': 1, Contratto: 'Tempo Indeterminato', password: 'password123' },
-        { IDARCHIVIO: 50102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: 'MAT-118', 'Attività Lavorativa': 2, Contratto: 'Tempo Determinato', password: 'password123' },
-        { IDARCHIVIO: 50108, Cognome: 'Furlan', Nome: 'Luca', Matricola: 'MAT-209', 'Attività Lavorativa': 3, Contratto: 'Somministrazione', password: 'password123' },
-        { IDARCHIVIO: 50115, Cognome: 'Zanetti', Nome: 'Chiara', Matricola: 'MAT-087', 'Attività Lavorativa': 4, Contratto: 'Tempo Determinato', password: 'password123' },
-        { IDARCHIVIO: 50122, Cognome: 'De Luca', Nome: 'Andrea', Matricola: 'MAT-052', 'Attività Lavorativa': null, Contratto: null, password: 'password123' },
-        { IDARCHIVIO: 50130, Cognome: 'Conti', Nome: 'Davide', Matricola: 'MAT-095', 'Attività Lavorativa': 1, Contratto: 'Tempo Indeterminato', password: 'password123' }
-      ];
-
-      state.employees = [
-        {
-          IDDipendente: 101,
-          IDReparto: 1,
-          IDArchivio: 50101,
-          Turnazione: 1,
-          DA: '2026-01-10T00:00:00',
-          AL: '2027-12-31T00:00:00',
-          Note: 'Capoturno Linea A - Abilitato carrello elevatore e conduzione presse.',
-          Visibile: 1,
-          CICC_Tbl_Dati_Archivio_anagrafico: state.registry[0],
-          CICC_Tbl_Impostazioni_Reparto: { ID: 1, NomeReparto: 'Produzione Linea A', Reparto: 'Produzione Linea A', IDPiattaforma: 1 }
-        },
-        {
-          IDDipendente: 102,
-          IDReparto: 1,
-          IDArchivio: 50102,
-          Turnazione: 2,
-          DA: '2026-03-01T00:00:00',
-          AL: null,
-          Note: 'Assegnazione permanente secondo turno.',
-          Visibile: 1,
-          CICC_Tbl_Dati_Archivio_anagrafico: state.registry[1],
-          CICC_Tbl_Impostazioni_Reparto: { ID: 1, NomeReparto: 'Produzione Linea A', Reparto: 'Produzione Linea A', IDPiattaforma: 1 }
-        },
-        {
-          IDDipendente: 103,
-          IDReparto: 2,
-          IDArchivio: 50108,
-          Turnazione: 1,
-          DA: '2026-02-15T00:00:00',
-          AL: '2026-11-30T00:00:00',
-          Note: 'Gestione spedizioni e ricevimento merci.',
-          Visibile: 1,
-          CICC_Tbl_Dati_Archivio_anagrafico: state.registry[2],
-          CICC_Tbl_Impostazioni_Reparto: { ID: 2, NomeReparto: 'Logistica e Magazzino', Reparto: 'Logistica e Magazzino', IDPiattaforma: 2 }
-        },
-        {
-          IDDipendente: 104,
-          IDReparto: 3,
-          IDArchivio: 50115,
-          Turnazione: 3,
-          DA: '2024-09-01T00:00:00',
-          AL: '2025-06-30T00:00:00',
-          Note: 'Contratto a termine concluso, archiviato.',
-          Visibile: 0,
-          CICC_Tbl_Dati_Archivio_anagrafico: state.registry[3],
-          CICC_Tbl_Impostazioni_Reparto: { ID: 3, NomeReparto: 'Controllo Qualità', Reparto: 'Controllo Qualità', IDPiattaforma: 2 }
-        },
-        {
-          IDDipendente: 105,
-          IDReparto: 4,
-          IDArchivio: 50122,
-          Turnazione: 1,
-          DA: '2025-01-01T00:00:00',
-          AL: null,
-          Note: 'Reperibilità fine settimana su impianti elettrici e pneumatici.',
-          Visibile: 1,
-          CICC_Tbl_Dati_Archivio_anagrafico: state.registry[4],
-          CICC_Tbl_Impostazioni_Reparto: { ID: 4, NomeReparto: 'Manutenzione Impianti', Reparto: 'Manutenzione Impianti', IDPiattaforma: null }
-        },
-        {
-          IDDipendente: 106,
-          IDReparto: 5,
-          IDArchivio: 50130,
-          Turnazione: 1,
-          DA: '2025-01-15T00:00:00',
-          AL: '2025-12-31T00:00:00',
-          Note: 'Piano turni annuale esercizio 2025.',
-          Visibile: 1,
-          CICC_Tbl_Dati_Archivio_anagrafico: state.registry[5],
-          CICC_Tbl_Impostazioni_Reparto: { ID: 5, NomeReparto: 'Produzione Linea B (2025)', Reparto: 'Produzione Linea B (2025)', IDPiattaforma: 3 }
-        }
-      ];
-
-      populateYearDropdown();
-      populatePlatformDropdown();
-      populateDepartmentDropdown();
-      populateActivityDropdown();
-      populateContractDropdown();
-      setConnectionStatus('demo', 'Modalità Demo attiva');
-
-      state.hasAppliedFilter = false;
-      if (!state.currentUser) {
-        openLoginModal();
-        showToast('Filtri demo pronti • Effettua il login (es. m.rossi / password123)');
-      } else {
-        renderDashboard();
-        showToast('Filtri demo pronti • Premi Filtra per caricare i dati');
-      }
-    }
-
-    // =========================================================================
-    // POPOLAMENTO FILTRI A CASCATA & RENDERING TABELLA
-    // =========================================================================
-
-    function matchesSelectedYear(platId, selectedYear) {
-      if (!selectedYear || selectedYear === 'ALL') return true;
-      const platYear = getPlatformYearById(platId);
-      if (selectedYear === 'NONE') return platYear === null;
-      return platYear === selectedYear;
-    }
-
-    function populateYearDropdown() {
-      const currentVal = els.yearFilter.value;
-      els.yearFilter.innerHTML = '<option value="ALL">Tutti gli anni</option>';
-
-      const yearCounts = new Map();
-      let withoutYearCount = 0;
-
-      for (const p of state.platforms) {
-        const yr = getPlatformYearValue(p);
-        if (yr === null) {
-          withoutYearCount++;
-        } else {
-          yearCounts.set(yr, (yearCounts.get(yr) || 0) + 1);
-        }
-      }
-
-      const sortedYears = [...yearCounts.entries()].sort((a, b) =>
-        b[0].localeCompare(a[0], 'it', { numeric: true })
-      );
-
-      for (const [yr, count] of sortedYears) {
-        const opt = document.createElement('option');
-        opt.value = yr;
-        opt.textContent = `${yr} (${count} ${count === 1 ? 'piattaforma' : 'piattaforme'})`;
-        els.yearFilter.appendChild(opt);
-      }
-
-      if (withoutYearCount > 0) {
-        const optNone = document.createElement('option');
-        optNone.value = 'NONE';
-        optNone.textContent = `Senza anno (${withoutYearCount})`;
-        els.yearFilter.appendChild(optNone);
-      }
-
-      if (currentVal && currentVal !== 'ALL' && [...els.yearFilter.options].some(o => o.value === currentVal)) {
-        els.yearFilter.value = currentVal;
-      } else if ([...els.yearFilter.options].some(o => o.value === '2024')) {
-        els.yearFilter.value = '2024';
-      } else {
-        els.yearFilter.value = [...els.yearFilter.options].some(o => o.value === '2024') ? '2024' : 'ALL';
-      }
-    }
-
-    function populatePlatformDropdown() {
-      const currentVal = els.platformFilter.value;
-      const selectedYear = els.yearFilter ? els.yearFilter.value : 'ALL';
-
-      els.platformFilter.innerHTML = '<option value="ALL">Tutte le piattaforme</option>';
-
-      const deptCountsByPlatform = new Map();
-      let deptsWithoutPlatform = 0;
-
-      for (const dept of state.departments) {
-        const enabledVal = dept?.Abilitato ?? dept?.abilitato ?? dept?.ABILITATO;
-        if (Number(enabledVal) !== -1) continue;
-
-        const plat = getDepartmentPlatformValue(dept);
-        if (plat === null) {
-          if (selectedYear === 'ALL' || selectedYear === 'NONE') {
-            deptsWithoutPlatform++;
+        for (const r of rows) {
+          const empKey = String(r.IDDipendente ?? r.Matricola ?? `${r.Cognome}_${r.Nome}`);
+          if (!empMap.has(empKey)) {
+            empMap.set(empKey, {
+              key: empKey,
+              cognome: r.Cognome || '',
+              nome: r.Nome || '',
+              matricola: r.Matricola || '',
+              fullName: `${r.Cognome || ''} ${r.Nome || ''}`.trim() || `Matricola ${r.Matricola || empKey}`,
+              byDate: new Map()
+            });
           }
-        } else if (matchesSelectedYear(plat, selectedYear)) {
-          deptCountsByPlatform.set(plat, (deptCountsByPlatform.get(plat) || 0) + 1);
-        }
-      }
-
-      const platformKeys = new Set([...deptCountsByPlatform.keys()]);
-      for (const p of state.platforms) {
-        const pid = p.IDPiattaforma ?? p.idpiattaforma ?? p.IDPIATTAFORMA ?? p.ID ?? null;
-        if (pid !== null && pid !== undefined && String(pid).trim() !== '') {
-          const key = String(pid).trim();
-          const pYear = getPlatformYearValue(p);
-          const matchesYear = selectedYear === 'ALL'
-            ? true
-            : (selectedYear === 'NONE' ? pYear === null : pYear === selectedYear);
-
-          if (matchesYear) {
-            platformKeys.add(key);
-          }
-        }
-      }
-
-      const sortedPlatforms = [...platformKeys]
-        .map(platVal => ({
-          id: platVal,
-          name: getPlatformDisplayName(platVal),
-          year: getPlatformYearById(platVal),
-          deptCount: deptCountsByPlatform.get(platVal) || 0
-        }))
-        .sort((a, b) => a.name.localeCompare(b.name, 'it', { numeric: true }));
-
-      for (const plat of sortedPlatforms) {
-        const opt = document.createElement('option');
-        opt.value = plat.id;
-        const yearSuffix = (selectedYear === 'ALL' && plat.year) ? ` • ${plat.year}` : '';
-        opt.textContent = `${plat.name}${yearSuffix} (${plat.deptCount} ${plat.deptCount === 1 ? 'reparto' : 'reparti'})`;
-        els.platformFilter.appendChild(opt);
-      }
-
-      if (deptsWithoutPlatform > 0 && (selectedYear === 'ALL' || selectedYear === 'NONE')) {
-        const optNone = document.createElement('option');
-        optNone.value = 'NONE';
-        optNone.textContent = `Senza piattaforma (${deptsWithoutPlatform})`;
-        els.platformFilter.appendChild(optNone);
-      }
-
-      if ([...els.platformFilter.options].some(o => o.value === currentVal)) {
-        els.platformFilter.value = currentVal;
-      } else {
-        els.platformFilter.value = 'ALL';
-      }
-    }
-
-    function populateDepartmentDropdown() {
-      const currentVal = els.departmentSelect.value;
-      const selectedYear = els.yearFilter ? els.yearFilter.value : 'ALL';
-      const selectedPlatform = els.platformFilter ? els.platformFilter.value : 'ALL';
-
-      const visibleDepartments = state.departments.filter(dept => {
-        const enabledVal = dept?.Abilitato ?? dept?.abilitato ?? dept?.ABILITATO;
-        if (Number(enabledVal) !== -1) return false;
-
-        const deptPlat = getDepartmentPlatformValue(dept);
-
-        if (selectedPlatform === 'NONE') {
-          if (deptPlat !== null) return false;
-        } else if (selectedPlatform !== 'ALL') {
-          if (deptPlat !== selectedPlatform) return false;
-        }
-
-        if (selectedYear !== 'ALL') {
-          if (!matchesSelectedYear(deptPlat, selectedYear)) return false;
-        }
-
-        return true;
-      });
-
-      els.departmentSelect.innerHTML = '<option value="ALL">Tutti i reparti (' + visibleDepartments.length + ')</option>';
-
-      const countsByDept = {};
-      for (const emp of state.employees) {
-        if (emp.IDReparto !== null && emp.IDReparto !== undefined) {
-          countsByDept[emp.IDReparto] = (countsByDept[emp.IDReparto] || 0) + 1;
-        }
-      }
-
-      const sortedDepts = [...visibleDepartments].sort((a, b) =>
-        getDepartmentLabel(a, a.ID).localeCompare(getDepartmentLabel(b, b.ID), 'it')
-      );
-
-      for (const dept of sortedDepts) {
-        const opt = document.createElement('option');
-        opt.value = String(dept.ID);
-        const count = countsByDept[dept.ID] || 0;
-        opt.textContent = `${getDepartmentLabel(dept, dept.ID)} (${count})`;
-        els.departmentSelect.appendChild(opt);
-      }
-
-      const unassignedCount = state.employees.filter(e => e.IDReparto === null || e.IDReparto === undefined).length;
-      if (unassignedCount > 0 && selectedPlatform === 'ALL' && selectedYear === 'ALL') {
-        const optNone = document.createElement('option');
-        optNone.value = 'NONE';
-        optNone.textContent = `Senza reparto assegnato (${unassignedCount})`;
-        els.departmentSelect.appendChild(optNone);
-      }
-
-      if ([...els.departmentSelect.options].some(o => o.value === currentVal)) {
-        els.departmentSelect.value = currentVal;
-      } else {
-        els.departmentSelect.value = 'ALL';
-      }
-    }
-
-    function getScopedEmployeesForCascade({ includeActivity = false } = {}) {
-      const selectedYear = els.yearFilter ? els.yearFilter.value : 'ALL';
-      const selectedPlatform = els.platformFilter ? els.platformFilter.value : 'ALL';
-      const selectedDept = els.departmentSelect ? els.departmentSelect.value : 'ALL';
-      const selectedActivity = els.activityFilter ? els.activityFilter.value : 'ALL';
-
-      return state.employees.filter(row => {
-        const deptObj = resolveDepartmentObj(row);
-        const deptPlatform = getDepartmentPlatformValue(deptObj);
-
-        if (selectedYear !== 'ALL') {
-          if (!matchesSelectedYear(deptPlatform, selectedYear)) return false;
-        }
-
-        if (selectedPlatform === 'NONE') {
-          if (deptPlatform !== null) return false;
-        } else if (selectedPlatform !== 'ALL') {
-          if (deptPlatform !== selectedPlatform) return false;
-        }
-
-        if (selectedDept === 'NONE') {
-          if (row.IDReparto !== null && row.IDReparto !== undefined) return false;
-        } else if (selectedDept !== 'ALL') {
-          if (String(row.IDReparto) !== selectedDept) return false;
-        }
-
-        if (includeActivity) {
-          const empActivity = getEmployeeActivityValue(row);
-          if (selectedActivity === 'NONE') {
-            if (empActivity !== null) return false;
-          } else if (selectedActivity !== 'ALL') {
-            if (empActivity !== selectedActivity) return false;
+          const emp = empMap.get(empKey);
+          if (r.DataTurno) {
+            const sKey = `${empKey}_${r.DataTurno}_${r.IDTurnistica ?? r.IDTurno ?? r.Turno ?? ''}`;
+            if (!seenShift.has(sKey)) {
+              seenShift.add(sKey);
+              if (!emp.byDate.has(r.DataTurno)) emp.byDate.set(r.DataTurno, []);
+              emp.byDate.get(r.DataTurno).push(r);
+              const abb = (r.Abb || r.Turno || '').trim();
+              if (abb) totalShifts++;
+              totalMinutes += Number(r.Minuti) || 0;
+              if (r.DataTurno === todayIso && abb && !['R', 'RIP', 'SM', 'F', 'FER', 'FE'].includes(abb.toUpperCase())) {
+                presentToday++;
+              }
+            }
           }
         }
 
-        return true;
-      });
-    }
-
-    function populateActivityDropdown() {
-      const currentVal = els.activityFilter.value;
-      const scopedEmployees = getScopedEmployeesForCascade({ includeActivity: false });
-
-      const countsByProfession = new Map();
-      let withoutProfessionCount = 0;
-
-      for (const emp of scopedEmployees) {
-        const profName = getEmployeeActivityValue(emp);
-        if (profName === null) {
-          withoutProfessionCount++;
-        } else {
-          countsByProfession.set(profName, (countsByProfession.get(profName) || 0) + 1);
-        }
-      }
-
-      const sortedProfessions = [...countsByProfession.entries()].sort((a, b) =>
-        a[0].localeCompare(b[0], 'it', { numeric: true })
-      );
-
-      els.activityFilter.innerHTML = `<option value="ALL">Tutte le professioni (${sortedProfessions.length})</option>`;
-
-      for (const [profLabel, count] of sortedProfessions) {
-        const opt = document.createElement('option');
-        opt.value = profLabel;
-        opt.textContent = `${profLabel} (${count})`;
-        els.activityFilter.appendChild(opt);
-      }
-
-      if (withoutProfessionCount > 0) {
-        const optNone = document.createElement('option');
-        optNone.value = 'NONE';
-        optNone.textContent = `Non specificata (${withoutProfessionCount})`;
-        els.activityFilter.appendChild(optNone);
-      }
-
-      if ([...els.activityFilter.options].some(o => o.value === currentVal)) {
-        els.activityFilter.value = currentVal;
-      } else {
-        els.activityFilter.value = 'ALL';
-      }
-    }
-
-    function populateContractDropdown() {
-      const currentVal = els.contractFilter.value;
-      const scopedEmployees = getScopedEmployeesForCascade({ includeActivity: true });
-
-      const countsByContract = new Map();
-      let withoutContractCount = 0;
-
-      for (const emp of scopedEmployees) {
-        const contract = getEmployeeContractValue(emp);
-        if (contract === null) {
-          withoutContractCount++;
-        } else {
-          countsByContract.set(contract, (countsByContract.get(contract) || 0) + 1);
-        }
-      }
-
-      const sortedContracts = [...countsByContract.entries()].sort((a, b) =>
-        a[0].localeCompare(b[0], 'it', { numeric: true })
-      );
-
-      els.contractFilter.innerHTML = `<option value="ALL">Tutti i contratti (${sortedContracts.length})</option>`;
-
-      for (const [contractLabel, count] of sortedContracts) {
-        const opt = document.createElement('option');
-        opt.value = contractLabel;
-        opt.textContent = `${contractLabel} (${count})`;
-        els.contractFilter.appendChild(opt);
-      }
-
-      if (withoutContractCount > 0) {
-        const optNone = document.createElement('option');
-        optNone.value = 'NONE';
-        optNone.textContent = `Non specificato (${withoutContractCount})`;
-        els.contractFilter.appendChild(optNone);
-      }
-
-      if ([...els.contractFilter.options].some(o => o.value === currentVal)) {
-        els.contractFilter.value = currentVal;
-      } else {
-        els.contractFilter.value = 'ALL';
-      }
-    }
-
-    function getFilteredEmployees() {
-      const selectedYear = els.yearFilter.value;
-      const selectedPlatform = els.platformFilter.value;
-      const selectedDept = els.departmentSelect.value;
-      const selectedActivity = els.activityFilter.value;
-      const selectedContract = els.contractFilter.value;
-      const query = els.searchInput.value.trim().toLowerCase();
-      const visibility = els.visibilityFilter.value;
-      const activeStatus = els.activeStatusFilter.value;
-      const selectedMonthYear = els.monthYearFilter.value;
-
-      const filtered = state.employees.filter(row => {
-        const deptObj = resolveDepartmentObj(row);
-        const deptPlatform = getDepartmentPlatformValue(deptObj);
-        const platYear = getPlatformYearById(deptPlatform);
-
-        if (selectedYear !== 'ALL') {
-          if (!matchesSelectedYear(deptPlatform, selectedYear)) return false;
-        }
-
-        if (selectedPlatform === 'NONE') {
-          if (deptPlatform !== null) return false;
-        } else if (selectedPlatform !== 'ALL') {
-          if (deptPlatform !== selectedPlatform) return false;
-        }
-
-        if (selectedDept === 'NONE') {
-          if (row.IDReparto !== null && row.IDReparto !== undefined) return false;
-        } else if (selectedDept !== 'ALL') {
-          if (String(row.IDReparto) !== selectedDept) return false;
-        }
-
-        const empActivity = getEmployeeActivityValue(row);
-        if (selectedActivity === 'NONE') {
-          if (empActivity !== null) return false;
-        } else if (selectedActivity !== 'ALL') {
-          if (empActivity !== selectedActivity) return false;
-        }
-
-        const empContract = getEmployeeContractValue(row);
-        if (selectedContract === 'NONE') {
-          if (empContract !== null) return false;
-        } else if (selectedContract !== 'ALL') {
-          if (empContract !== selectedContract) return false;
-        }
-
-        const isVis = row.Visibile === 1 || row.Visibile === true || row.Visibile === -1;
-        if (visibility === 'VISIBLE' && !isVis) return false;
-        if (visibility === 'HIDDEN' && isVis) return false;
-
-        const isActive = isRecordActiveToday(row);
-        if (activeStatus === 'ACTIVE' && !isActive) return false;
-        if (activeStatus === 'INACTIVE' && isActive) return false;
-
-        if (selectedMonthYear && !isRecordActiveInMonth(row, selectedMonthYear)) {
-          return false;
-        }
-
-        if (query) {
-          const empInfo = getEmployeeDisplayInfo(row);
-          const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
-          const nomeReparto = getDepartmentNomeReparto(deptObj, row.IDReparto);
-          const platName = deptPlatform !== null ? getPlatformDisplayName(deptPlatform) : '';
-
-          const haystack = [
-            empInfo.fullName,
-            empInfo.subtitle,
-            deptLabel,
-            nomeReparto,
-            String(row.IDReparto ?? ''),
-            deptPlatform || '',
-            platName,
-            platYear || '',
-            empActivity || '',
-            empContract || '',
-            row.Note || '',
-            String(row.IDDipendente || ''),
-            String(row.IDArchivio || '')
-          ].join(' ').toLowerCase();
-
-          if (!haystack.includes(query)) return false;
-        }
-
-        return true;
-      });
-
-      return sortEmployeesList(filtered);
-    }
-
-    function renderDepartmentIdNameSummary(filteredEmployees) {
-      if (!filteredEmployees || filteredEmployees.length === 0) {
-        els.departmentIdNameSummary.classList.add('hidden');
-        els.departmentIdNameList.innerHTML = '';
-        return;
-      }
-
-      const uniqueDeptsMap = new Map();
-
-      for (const row of filteredEmployees) {
-        const deptObj = resolveDepartmentObj(row);
-        const idReparto = row.IDReparto ?? deptObj?.ID ?? null;
-        const key = idReparto !== null && idReparto !== undefined ? String(idReparto) : 'NONE';
-
-        if (!uniqueDeptsMap.has(key)) {
-          uniqueDeptsMap.set(key, {
-            idReparto: idReparto !== null && idReparto !== undefined ? String(idReparto) : '—',
-            nomeReparto: getDepartmentNomeReparto(deptObj, idReparto),
-            count: 1
-          });
-        } else {
-          uniqueDeptsMap.get(key).count += 1;
-        }
-      }
-
-      const items = [...uniqueDeptsMap.values()].sort((a, b) =>
-        a.nomeReparto.localeCompare(b.nomeReparto, 'it', { numeric: true })
-      );
-
-      els.departmentSummaryCount.textContent = `${items.length} ${items.length === 1 ? 'reparto' : 'reparti'}`;
-      els.departmentIdNameList.innerHTML = items.map(item => `
-        <div class="flex items-center justify-between gap-3 rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="shrink-0 font-mono font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
-              IDReparto: ${escapeHtml(item.idReparto)}
-            </span>
-            <span class="font-semibold text-indigo-700 truncate" title="${escapeHtml(item.nomeReparto)}">
-              NomeReparto: ${escapeHtml(item.nomeReparto)}
-            </span>
-          </div>
-          <span class="shrink-0 text-[11px] font-medium text-slate-500">
-            ${item.count} ${item.count === 1 ? 'dip.' : 'dip.'}
-          </span>
-        </div>
-      `).join('');
-
-      els.departmentIdNameSummary.classList.remove('hidden');
-    }
-
-    function renderDashboard() {
-      setLoading(false);
-
-      if (!state.currentUser) {
-        els.dashboardContent.classList.add('hidden');
-        els.loginGateCard.classList.remove('hidden');
-        return;
-      }
-
-      els.loginGateCard.classList.add('hidden');
-      els.dashboardContent.classList.remove('hidden');
-
-      const filtered = getFilteredEmployees();
-      const activeTodayCount = filtered.filter(isRecordActiveToday).length;
-
-      els.kpiFiltered.textContent = filtered.length;
-      els.kpiFilteredSub.textContent = `Su ${state.employees.length} totali caricati`;
-      els.kpiActiveToday.textContent = activeTodayCount;
-      els.kpiDepartments.textContent = state.departments.length;
-
-      const selectedOptionText = els.departmentSelect.options[els.departmentSelect.selectedIndex]?.text || 'Tutti i reparti';
-      els.kpiSelectedDept.textContent = selectedOptionText;
-
-      const activeFilters = [];
-      if (els.yearFilter.value !== 'ALL') {
-        const yearOptionText = els.yearFilter.options[els.yearFilter.selectedIndex]?.text || els.yearFilter.value;
-        activeFilters.push(`Anno: ${yearOptionText}`);
-      }
-      if (els.platformFilter.value !== 'ALL') {
-        const platOptionText = els.platformFilter.options[els.platformFilter.selectedIndex]?.text || els.platformFilter.value;
-        activeFilters.push(`Piattaforma: ${platOptionText}`);
-      }
-      if (els.departmentSelect.value !== 'ALL') activeFilters.push(`Reparto: ${selectedOptionText}`);
-      if (els.activityFilter.value !== 'ALL') {
-        const actOptionText = els.activityFilter.options[els.activityFilter.selectedIndex]?.text || els.activityFilter.value;
-        activeFilters.push(`Professione: ${actOptionText}`);
-      }
-      if (els.contractFilter.value !== 'ALL') {
-        const contractOptionText = els.contractFilter.options[els.contractFilter.selectedIndex]?.text || els.contractFilter.value;
-        activeFilters.push(`Contratto: ${contractOptionText}`);
-      }
-      if (els.visibilityFilter.value === 'VISIBLE') activeFilters.push('Solo visibili');
-      if (els.visibilityFilter.value === 'HIDDEN') activeFilters.push('Solo nascosti');
-      if (els.activeStatusFilter.value === 'ACTIVE') activeFilters.push('Stato: Attivo');
-      if (els.activeStatusFilter.value === 'INACTIVE') activeFilters.push('Stato: Non attivo');
-      if (els.monthYearFilter.value) activeFilters.push(`Periodo: ${formatMonthYearIT(els.monthYearFilter.value)}`);
-      if (els.searchInput.value.trim()) activeFilters.push(`Ricerca: "${els.searchInput.value.trim()}"`);
-
-      const sortLabelMap = {
-        employee: 'Dipendente',
-        department: 'Reparto',
-        shift: 'Turnazione',
-        period: 'Periodo (DA - AL)',
-        status: 'Stato',
-        notes: 'Note'
-      };
-      const sortSummary = state.sortCol
-        ? ` • Ordinamento: ${sortLabelMap[state.sortCol] || state.sortCol} (${state.sortDir === 'asc' ? 'Crescente' : 'Decrescente'})`
-        : '';
-
-      els.activeFilterSummary.textContent = (activeFilters.length > 0
-        ? `Filtri attivi: ${activeFilters.join(' • ')}`
-        : 'Mostra tutti i record caricati') + sortSummary;
-
-      if (!state.hasAppliedFilter) {
-        els.tableWrapper.classList.add('hidden');
-        els.departmentIdNameSummary.classList.add('hidden');
-        els.emptyState.classList.remove('hidden');
-        els.emptyTitle.textContent = 'Filtri pronti';
-        els.emptySubtitle.innerHTML = 'Seleziona i filtri desiderati e clicca su <strong>Filtra</strong> per avviare il caricamento dei dati.';
-        return;
-      }
-
-      if (state.employees.length === 0) {
-        els.tableWrapper.classList.add('hidden');
-        els.departmentIdNameSummary.classList.add('hidden');
-        els.emptyState.classList.remove('hidden');
-        els.emptyTitle.textContent = 'Nessun dato caricato';
-        els.emptySubtitle.innerHTML = 'Premi <strong>Filtra</strong> per caricare i dati dal database.';
-        return;
-      }
-
-      if (filtered.length === 0) {
-        els.tableWrapper.classList.add('hidden');
-        els.departmentIdNameSummary.classList.add('hidden');
-        els.emptyState.classList.remove('hidden');
-        els.emptyTitle.textContent = 'Nessun dipendente corrisponde ai filtri';
-        els.emptySubtitle.textContent = 'Prova a cambiare Anno, Piattaforma, reparto, attività lavorativa, contratto, stato periodo, mese/anno, attivare anche i record nascosti o svuotare la ricerca testuale.';
-        return;
-      }
-
-      els.emptyState.classList.add('hidden');
-      els.tableWrapper.classList.remove('hidden');
-
-      els.employeesTableBody.innerHTML = filtered.map(row => {
-        const empInfo = getEmployeeDisplayInfo(row);
-        const empActivity = getEmployeeActivityValue(row);
-        const deptObj = resolveDepartmentObj(row);
-        const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
-        const deptPlatform = getDepartmentPlatformValue(deptObj);
-        const platLabel = deptPlatform !== null ? getPlatformDisplayName(deptPlatform) : null;
-
-        const isVis = row.Visibile === 1 || row.Visibile === true || row.Visibile === -1;
-        const activeToday = isRecordActiveToday(row);
-        const expired = isRecordExpired(row);
-
-        const activityPill = empActivity
-          ? `<span class="mt-1 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(empActivity)}</span>`
-          : '';
-
-        const turnazioneBadge = (row.Turnazione !== null && row.Turnazione !== undefined)
-          ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200">Turno ${escapeHtml(row.Turnazione)}</span>`
-          : `<span class="text-xs text-slate-400">—</span>`;
-
-        const platformBadge = platLabel !== null
-          ? `<span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(platLabel)}</span>`
-          : '';
-
-        const statusBadge = isVis
-          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Visibile</span>`
-          : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Nascosto</span>`;
-
-        let periodBadge = '';
-        if (activeToday && (row.DA || row.AL)) {
-          periodBadge = `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-600">Attivo</span>`;
-        } else if (!activeToday) {
-          periodBadge = `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-600">${expired ? 'Scaduto' : 'Non attivo'}</span>`;
-        }
-
-        const noteText = row.Note ? String(row.Note).trim() : '';
-        const noteCell = noteText
-          ? `<div class="max-w-xs truncate text-slate-600" title="${escapeHtml(noteText)}">${escapeHtml(noteText)}</div>`
-          : `<span class="text-slate-400 text-xs italic">Nessuna nota</span>`;
-
-        return `
-          <tr class="hover:bg-slate-50/90 transition cursor-pointer" data-id="${escapeHtml(row.IDDipendente)}">
-            <td class="px-5 py-3.5 whitespace-nowrap">
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0">
-                  ${escapeHtml(empInfo.initials)}
-                </div>
-                <div>
-                  <div class="font-semibold text-slate-900">${escapeHtml(empInfo.fullName)}</div>
-                  <div class="text-xs text-slate-500">${escapeHtml(empInfo.subtitle)}</div>
-                  ${activityPill}
-                </div>
-              </div>
-            </td>
-            <td class="px-5 py-3.5 whitespace-nowrap">
-              <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
-                ${escapeHtml(deptLabel)}
-              </span>
-            </td>
-            <td class="px-5 py-3.5 whitespace-nowrap">
-              ${turnazioneBadge}
-              ${platformBadge}
-            </td>
-            <td class="px-5 py-3.5 whitespace-nowrap text-xs text-slate-700">
-              <span>${formatDateIT(row.DA)}</span>
-              <span class="text-slate-400 mx-1">→</span>
-              <span>${formatDateIT(row.AL)}</span>
-              ${periodBadge}
-            </td>
-            <td class="px-5 py-3.5 whitespace-nowrap">
-              ${statusBadge}
-            </td>
-            <td class="px-5 py-3.5 text-xs">
-              ${noteCell}
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      renderDepartmentIdNameSummary(filtered);
-    }
-
-    // =========================================================================
-    // MODALE DETTAGLIO RIGA
-    // =========================================================================
-
-    function openDetailModal(idDipendente) {
-      const row = state.employees.find(e => String(e.IDDipendente) === String(idDipendente));
-      if (!row) return;
-
-      const empInfo = getEmployeeDisplayInfo(row);
-      const empActivity = getEmployeeActivityValue(row);
-      const empContract = getEmployeeContractValue(row);
-      const deptObj = resolveDepartmentObj(row);
-      const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
-      const nomeReparto = getDepartmentNomeReparto(deptObj, row.IDReparto);
-      const deptPlatform = getDepartmentPlatformValue(deptObj);
-      const platLabel = deptPlatform !== null ? getPlatformDisplayName(deptPlatform) : null;
-      const platYear = deptPlatform !== null ? getPlatformYearById(deptPlatform) : null;
-      const isVis = row.Visibile === 1 || row.Visibile === true || row.Visibile === -1;
-
-      document.getElementById('modalDeptBadge').textContent = `${deptLabel} • NomeReparto: ${nomeReparto}`;
-      document.getElementById('modalEmployeeName').textContent = empInfo.fullName;
-      document.getElementById('modalEmployeeIds').textContent = `ID Dipendente: ${row.IDDipendente} • IDReparto: ${row.IDReparto ?? '—'} • ${empInfo.subtitle}${deptPlatform !== null ? ` • Piattaforma: ${platLabel} (ID ${deptPlatform}${platYear ? `, Anno ${platYear}` : ''})` : ''}`;
-      document.getElementById('modalDateFrom').textContent = formatDateIT(row.DA);
-      document.getElementById('modalDateTo').textContent = formatDateIT(row.AL);
-      document.getElementById('modalShift').textContent = row.Turnazione !== null && row.Turnazione !== undefined ? `Turno ${row.Turnazione}` : 'Non specificata';
-      document.getElementById('modalVisibility').textContent = isVis ? 'Visibile' : 'Nascosto';
-      document.getElementById('modalActivity').textContent = empActivity || 'Non specificata';
-      document.getElementById('modalContract').textContent = empContract || 'Non specificato';
-      document.getElementById('modalNotes').textContent = row.Note && String(row.Note).trim() ? String(row.Note).trim() : 'Nessuna nota inserita.';
-
-      els.detailModal.classList.remove('hidden');
-    }
-
-    function closeDetailModal() {
-      els.detailModal.classList.add('hidden');
-    }
-
-    // =========================================================================
-    // EVENT LISTENERS & INIZIALIZZAZIONE AUTOMATICA
-    // =========================================================================
-
-    els.openLoginBtn.addEventListener('click', openLoginModal);
-    els.gateLoginBtn.addEventListener('click', openLoginModal);
-    els.gateDemoBtn.addEventListener('click', loadDemoData);
-    els.closeLoginModalBtn.addEventListener('click', closeLoginModal);
-    els.cancelLoginBtn.addEventListener('click', closeLoginModal);
-    els.loginModal.addEventListener('click', (e) => {
-      if (e.target === els.loginModal) closeLoginModal();
-    });
-
-    els.loginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const accountVal = els.loginAccountInput.value;
-      const passwordVal = els.loginPasswordInput.value;
-
-      els.submitLoginBtn.disabled = true;
-      els.submitLoginBtn.textContent = 'Verifica...';
-      els.loginErrorBox.classList.add('hidden');
-
-      try {
-        const authenticated = await verifyLoginViaRpc(accountVal, passwordVal);
-        if (!authenticated) {
-          els.loginErrorBox.textContent = 'Credenziali non valide. Verifica account e password nell\'anagrafico.';
-          els.loginErrorBox.classList.remove('hidden');
+        const employees = Array.from(empMap.values()).sort((a, b) =>
+          a.fullName.localeCompare(b.fullName, 'it')
+        );
+        state.employeesMatrix = employees;
+
+        els.kpiEmployeesCount.textContent = String(employees.length);
+        els.kpiTodayCount.textContent = ym === todayIso.slice(0, 7)
+          ? `Presenti oggi (${todayIso}): ${presentToday}`
+          : 'Oggi fuori dal mese selezionato';
+        els.kpiShiftsTotal.textContent = String(totalShifts);
+        els.kpiHoursTotal.textContent = `${formatMinutesToHM(totalMinutes)} totali`;
+
+        if (employees.length === 0) {
+          showStatus(
+            'Nessun dipendente trovato',
+            `Nessun dipendente assegnato a "${deptName}" con turni in ${periodLabel}.`
+          );
           return;
         }
 
-        els.loginErrorBox.classList.add('hidden');
-        closeLoginModal();
-        setLoggedUser(authenticated);
-        showToast(`Accesso effettuato come ${authenticated.fullName}`);
-
-        if (!state.isDemo && state.platforms.length === 0) {
-          await fetchFromSupabase({ onlyLookupTables: false, loadEmployees: state.hasAppliedFilter });
+        // Intestazione griglia
+        let headHtml = '<tr><th class="sticky-col bg-slate-100 border-b border-r border-slate-200 px-3 py-2.5 min-w-[190px] text-slate-700">Dipendente</th>';
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dt = new Date(year, monthIndex, d);
+          const dow = dt.getDay();
+          const iso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const isToday = iso === todayIso;
+          const isSun = dow === 0;
+          const cls = isToday
+            ? 'bg-brand-600 text-white'
+            : (isSun ? 'bg-rose-50 text-rose-700' : 'bg-slate-50 text-slate-700');
+          headHtml += `<th class="border-b border-r border-slate-200 px-1.5 py-2 text-center min-w-[44px] ${cls}">
+            <div class="font-bold text-[11px]">${d}</div>
+            <div class="text-[9px] opacity-80">${WEEKDAY_SHORT_IT[dow]}</div>
+          </th>`;
         }
+        headHtml += '</tr>';
+        els.gridHead.innerHTML = headHtml;
+
+        // Corpo griglia
+        const bodyHtml = employees.map((emp, empIdx) => {
+          let rowHtml = `<tr>
+            <td class="sticky-col bg-white border-r border-slate-200 px-3 py-2 font-medium text-slate-900 whitespace-nowrap">
+              <div>${escapeHtml(emp.fullName)}</div>
+              <div class="text-[10px] text-slate-400 font-mono">Mat. ${escapeHtml(emp.matricola || '—')}</div>
+            </td>`;
+
+          for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            const dt = new Date(year, monthIndex, d);
+            const isSun = dt.getDay() === 0;
+            const dayShifts = emp.byDate.get(iso) || [];
+            const cellBg = iso === todayIso ? 'bg-brand-50/70' : (isSun ? 'bg-rose-50/40' : '');
+
+            if (dayShifts.length === 0) {
+              rowHtml += `<td class="border-r border-slate-100 px-1 py-1.5 text-center text-slate-300 ${cellBg}">·</td>`;
+            } else {
+              const first = dayShifts[0];
+              const code = (first.Abb || first.Turno || '').trim();
+              const badgeCls = getBadgeStyle(code, first.Raggruppamento);
+              rowHtml += `<td class="border-r border-slate-100 px-1 py-1 text-center ${cellBg}">
+                <button type="button" data-emp-idx="${empIdx}" data-iso="${iso}"
+                  class="w-full px-1 py-0.5 rounded border text-[10px] font-bold ${badgeCls} hover:opacity-80 cursor-pointer">
+                  ${escapeHtml(code || '•')}
+                </button>
+              </td>`;
+            }
+          }
+          rowHtml += '</tr>';
+          return rowHtml;
+        }).join('');
+
+        els.gridBody.innerHTML = bodyHtml;
+        els.gridTitle.textContent = `${deptName} • ${periodLabel}`;
+        els.gridSubtitle.textContent = `Reparto assegnato (DA ≤ ${lastIso}, AL ≥ ${firstIso}) • Clicca una sigla per dettagli`;
+        els.gridCountBadge.textContent = `${employees.length} dipendenti`;
+        els.statusBox.classList.add('hidden');
+        els.gridCard.classList.remove('hidden');
       } catch (err) {
-        els.loginErrorBox.textContent = err?.message || 'Errore durante la verifica del login.';
-        els.loginErrorBox.classList.remove('hidden');
-      } finally {
-        els.submitLoginBtn.disabled = false;
-        els.submitLoginBtn.textContent = 'Accedi';
+        setConnectionStatus('error', 'Errore');
+        showStatus('Errore di caricamento', err.message || 'Impossibile leggere i dati da Supabase.');
       }
-    });
+    }
 
-    els.logoutBtn.addEventListener('click', () => {
-      state.employees = [];
-      setLoggedUser(null);
-      showToast('Sessione utente chiusa');
-    });
+    function openCellModal(empIdx, iso) {
+      const emp = state.employeesMatrix[Number(empIdx)];
+      if (!emp) return;
+      const dayShifts = emp.byDate.get(iso) || [];
+      const deptObj = state.departments.find(d => d.id === state.selectedDeptId);
+      const deptName = deptObj ? deptObj.name : `Reparto #${state.selectedDeptId}`;
 
-    document.querySelectorAll('th[data-sort-col]').forEach(th => {
-      th.addEventListener('click', () => {
-        const col = th.getAttribute('data-sort-col');
-        if (col) handleColumnSort(col);
+      els.modalEmpName.textContent = `${emp.fullName} (Mat. ${emp.matricola || '—'})`;
+      els.modalDateDept.textContent = `${iso} • ${deptName}`;
+
+      els.modalShiftsList.innerHTML = dayShifts.map(s => {
+        const oraI = formatTime(s.OraInizio);
+        const oraF = formatTime(s.OraFine);
+        const orario = (oraI || oraF) ? `${oraI || '—'} - ${oraF || '—'}` : '—';
+        const mins = Number(s.Minuti) || 0;
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
+            <div class="font-bold text-slate-900">${escapeHtml((s.Abb || s.Turno || '—').trim())} ${s.Turno && s.Turno !== s.Abb ? `(${escapeHtml(s.Turno)})` : ''}</div>
+            <div class="text-slate-600">Orario: <span class="font-mono">${escapeHtml(orario)}</span> • Durata: ${mins > 0 ? formatMinutesToHM(mins) : '—'}</div>
+            <div class="text-slate-600">Sede: ${escapeHtml(s.SedeNome || s.RepartoTurno || s.Reparto || '—')}</div>
+            ${s.Note ? `<div class="text-slate-500">Note: ${escapeHtml(s.Note)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      els.cellModal.classList.remove('hidden');
+    }
+
+    function exportPdf() {
+      const jspdfNs = window.jspdf;
+      if (!jspdfNs || state.employeesMatrix.length === 0) {
+        window.print();
+        return;
+      }
+      const { jsPDF } = jspdfNs;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const { year, monthIndex, daysInMonth } = getMonthRange(state.selectedPeriod);
+      const deptObj = state.departments.find(d => d.id === state.selectedDeptId);
+      const deptName = deptObj ? deptObj.name : `Reparto #${state.selectedDeptId}`;
+      const periodLabel = formatPeriodLabel(state.selectedPeriod);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text(`ChiCeOggi • ${deptName} • ${periodLabel}`, 10, 12);
+
+      const head = [['Dipendente']];
+      for (let d = 1; d <= daysInMonth; d++) head[0].push(String(d));
+
+      const body = state.employeesMatrix.map(emp => {
+        const r = [emp.fullName];
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const ds = emp.byDate.get(iso) || [];
+          r.push(ds.length ? (ds[0].Abb || ds[0].Turno || '•').trim() : '');
+        }
+        return r;
       });
+
+      doc.autoTable({
+        startY: 16,
+        head,
+        body,
+        theme: 'grid',
+        styles: { fontSize: 6.5, cellPadding: 1 },
+        headStyles: { fillColor: [37, 99, 235], textColor: 255 }
+      });
+
+      doc.save(`ChiCeOggi_${state.selectedDeptId}_${state.selectedPeriod}.pdf`);
+    }
+
+    els.filterBtn.addEventListener('click', loadAndRenderGrid);
+    els.departmentSelect.addEventListener('change', loadAndRenderGrid);
+    els.periodSelect.addEventListener('change', loadAndRenderGrid);
+    els.refreshBtn.addEventListener('click', loadDepartments);
+    els.exportPdfBtn.addEventListener('click', exportPdf);
+
+    els.gridBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-emp-idx]');
+      if (btn) openCellModal(btn.dataset.empIdx, btn.dataset.iso);
     });
 
-    els.resetSortBtn.addEventListener('click', () => {
-      state.sortCol = null;
-      state.sortDir = 'asc';
-      updateSortIndicators();
-      renderDashboard();
-    });
-
-    els.yearFilter.addEventListener('change', () => {
-      populatePlatformDropdown();
-      populateDepartmentDropdown();
-      populateActivityDropdown();
-      populateContractDropdown();
-      if (state.hasAppliedFilter) renderDashboard();
-    });
-    els.platformFilter.addEventListener('change', () => {
-      populateDepartmentDropdown();
-      populateActivityDropdown();
-      populateContractDropdown();
-      if (state.hasAppliedFilter) renderDashboard();
-    });
-    els.departmentSelect.addEventListener('change', () => {
-      populateActivityDropdown();
-      populateContractDropdown();
-      if (state.hasAppliedFilter) renderDashboard();
-    });
-    els.activityFilter.addEventListener('change', () => {
-      populateContractDropdown();
-      if (state.hasAppliedFilter) renderDashboard();
-    });
-    els.contractFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
-    els.searchInput.addEventListener('input', () => { if (state.hasAppliedFilter) renderDashboard(); });
-    els.visibilityFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
-    els.activeStatusFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
-    els.monthYearFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
-
-    els.applyFiltersBtn.addEventListener('click', async () => {
-      state.hasAppliedFilter = true;
-      if (state.isDemo) {
-        renderDashboard();
-        showToast('Filtri applicati in modalità demo');
-      } else {
-        const selectedDept = els.departmentSelect.value;
-        const shouldForce = (selectedDept && selectedDept !== 'ALL' && selectedDept !== 'NONE') || state.employees.length === 0;
-        await fetchFromSupabase({ onlyLookupTables: false, loadEmployees: true, forceRefresh: shouldForce });
-      }
-    });
-
-    els.resetFiltersBtn.addEventListener('click', () => {
-      els.yearFilter.value = 'ALL';
-      populatePlatformDropdown();
-      els.platformFilter.value = 'ALL';
-      populateDepartmentDropdown();
-      els.departmentSelect.value = 'ALL';
-      populateActivityDropdown();
-      els.activityFilter.value = 'ALL';
-      populateContractDropdown();
-      els.contractFilter.value = 'ALL';
-      els.searchInput.value = '';
-      els.visibilityFilter.value = 'VISIBLE';
-      els.activeStatusFilter.value = 'ALL';
-      els.monthYearFilter.value = '';
-      if (state.hasAppliedFilter) renderDashboard();
-    });
-
-    els.refreshDataBtn.addEventListener('click', () => {
-      if (state.isDemo) {
-        loadDemoData();
-      } else {
-        fetchFromSupabase({ onlyLookupTables: false, loadEmployees: state.hasAppliedFilter, forceRefresh: true });
-      }
-    });
-
-    // Apertura pagina Turno.html in una nuova scheda con trasmissione del reparto, mese, autenticazione e modalità demo
-    els.fullShiftBtn.addEventListener('click', () => {
-      const selectedDept = els.departmentSelect.value; // IDReparto oppure 'ALL' / 'NONE'
-      const selectedMonth = els.monthYearFilter.value || new Date().toISOString().slice(0, 7);
-
-      // 1. Salva nello storage condiviso letto automaticamente da Turno.html
-      try {
-        sessionStorage.setItem(SHARED_DEPT_KEY, selectedDept);
-        localStorage.setItem(SHARED_DEPT_KEY, selectedDept);
-        sessionStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
-        localStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
-        localStorage.setItem(SHARED_DEMO_KEY, state.isDemo ? '1' : '0');
-        if (state.currentUser) {
-          const serializedUser = JSON.stringify(state.currentUser);
-          sessionStorage.setItem(SESSION_USER_KEY, serializedUser);
-          localStorage.setItem(SESSION_USER_KEY, serializedUser);
-          localStorage.setItem(SHARED_AUTH_KEY, serializedUser);
-        }
-      } catch (e) {
-        // Ignora eventuali restrizioni sullo storage
-      }
-
-      // 2. Costruisce l'URL con i parametri querystring per Turno.html
-      const params = new URLSearchParams();
-      if (selectedDept && selectedDept !== 'ALL' && selectedDept !== 'NONE') {
-        params.set('reparto', selectedDept);
-      }
-      if (selectedMonth) {
-        params.set('mese', selectedMonth);
-      }
-      if (state.isDemo) {
-        params.set('demo', '1');
-      }
-      if (state.currentUser) {
-        params.set('auth', btoa(unescape(encodeURIComponent(JSON.stringify(state.currentUser)))));
-      }
-
-      const queryString = params.toString();
-      const targetUrl = queryString ? `Turno.html?${queryString}` : 'Turno.html';
-
-      // 3. Apre Turno.html in una nuova scheda
-      const newTab = window.open(targetUrl, '_blank', 'noopener,noreferrer');
-      if (!newTab) {
-        showToast('Il browser ha bloccato la nuova scheda: abilita i popup per questo sito');
-      }
-    });
-
-    els.whoIsHereTodayBtn.addEventListener('click', () => {
-      showToast('Chi ce oggi: funzione in arrivo');
-    });
-
-    els.searchByEmployeeBtn.addEventListener('click', (e) => {
-      const targetUrl = 'https://governance-nu-one.vercel.app/RicercaDipendente.html';
-      const newTab = window.open(targetUrl, '_blank', 'noopener,noreferrer');
-      if (newTab) {
-        e.preventDefault();
-      } else {
-        showToast('Il browser ha bloccato la nuova finestra: abilita i popup per questo sito');
-      }
-    });
-
-    // Apertura pagina CruscottoFerie.html con trasmissione del filtro Piattaforma (e opzionalmente reparto/anno/auth/demo)
-    els.cruscottoFerieBtn.addEventListener('click', () => {
-      const selectedPlatform = els.platformFilter.value; // IDPiattaforma oppure 'ALL' / 'NONE'
-      const selectedDept = els.departmentSelect.value;
-      const selectedYear = els.yearFilter.value;
-
-      try {
-        sessionStorage.setItem(SHARED_PLATFORM_KEY, selectedPlatform);
-        localStorage.setItem(SHARED_PLATFORM_KEY, selectedPlatform);
-        sessionStorage.setItem(SHARED_DEPT_KEY, selectedDept);
-        localStorage.setItem(SHARED_DEPT_KEY, selectedDept);
-        localStorage.setItem(SHARED_DEMO_KEY, state.isDemo ? '1' : '0');
-        if (state.currentUser) {
-          const serializedUser = JSON.stringify(state.currentUser);
-          sessionStorage.setItem(SESSION_USER_KEY, serializedUser);
-          localStorage.setItem(SESSION_USER_KEY, serializedUser);
-          localStorage.setItem(SHARED_AUTH_KEY, serializedUser);
-        }
-      } catch (e) {
-        // Ignora eventuali restrizioni sullo storage
-      }
-
-      const params = new URLSearchParams();
-      if (selectedPlatform && selectedPlatform !== 'ALL' && selectedPlatform !== 'NONE') {
-        params.set('piattaforma', selectedPlatform);
-      }
-      if (selectedDept && selectedDept !== 'ALL' && selectedDept !== 'NONE') {
-        params.set('reparto', selectedDept);
-      }
-      if (selectedYear && selectedYear !== 'ALL' && selectedYear !== 'NONE') {
-        params.set('anno', selectedYear);
-      }
-      if (state.isDemo) {
-        params.set('demo', '1');
-      }
-      if (state.currentUser) {
-        params.set('auth', btoa(unescape(encodeURIComponent(JSON.stringify(state.currentUser)))));
-      }
-
-      const queryString = params.toString();
-      const targetUrl = queryString ? `CruscottoFerie.html?${queryString}` : 'CruscottoFerie.html';
-
-      const newTab = window.open(targetUrl, '_blank', 'noopener,noreferrer');
-      if (!newTab) {
-        showToast('Il browser ha bloccato la nuova scheda: abilita i popup per questo sito');
-      }
-    });
-
-    els.employeesTableBody.addEventListener('click', (e) => {
-      const tr = e.target.closest('tr[data-id]');
-      if (tr) {
-        openDetailModal(tr.dataset.id);
-      }
-    });
-
-    els.closeModalBtn.addEventListener('click', closeDetailModal);
-    els.closeModalFooterBtn.addEventListener('click', closeDetailModal);
-    els.detailModal.addEventListener('click', (e) => {
-      if (e.target === els.detailModal) closeDetailModal();
-    });
-
-    els.copySqlBtn.addEventListener('click', () => {
-      const textArea = document.createElement('textarea');
-      textArea.value = els.sqlHintCode.textContent;
-      document.body.appendChild(textArea);
-      textArea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textArea);
-      showToast('Comando SQL copiato negli appunti');
+    els.closeModalBtn.addEventListener('click', () => els.cellModal.classList.add('hidden'));
+    els.closeModalFooterBtn.addEventListener('click', () => els.cellModal.classList.add('hidden'));
+    els.cellModal.addEventListener('click', (e) => {
+      if (e.target === els.cellModal) els.cellModal.classList.add('hidden');
     });
 
     window.addEventListener('DOMContentLoaded', () => {
-      try {
-        const savedSession = sessionStorage.getItem(SESSION_USER_KEY);
-        if (savedSession) {
-          const parsedUser = JSON.parse(savedSession);
-          if (parsedUser && parsedUser.account) {
-            state.currentUser = parsedUser;
-          }
-        }
-      } catch (e) {
-        // Ignora eventuali restrizioni sessionStorage
-      }
-
-      setLoggedUser(state.currentUser);
-      fetchFromSupabase({ onlyLookupTables: !state.currentUser, loadEmployees: false });
+      populatePeriodSelect();
+      loadDepartments();
     });
   </script>
 </body>
