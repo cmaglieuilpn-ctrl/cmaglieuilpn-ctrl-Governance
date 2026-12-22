@@ -232,10 +232,10 @@
                 <th class="px-4 py-3">Data</th>
                 <th class="px-4 py-3">Giorno</th>
                 <th class="px-4 py-3">Turno / Sigla</th>
+                <th class="px-4 py-3">Ruolo / Note</th>
                 <th class="px-4 py-3">Orario</th>
                 <th class="px-4 py-3">Durata</th>
                 <th class="px-4 py-3">Sede</th>
-                <th class="px-4 py-3">Ruolo / Note</th>
               </tr>
             </thead>
             <tbody id="shiftsTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
@@ -594,10 +594,10 @@
                   </span>
                   <span class="text-xs text-slate-600 ml-1">${escapeHtml(desc)}</span>
                 </td>
+                <td class="px-4 py-2.5 text-xs">${roleNoteHtml}</td>
                 <td class="px-4 py-2.5 text-xs text-slate-700 whitespace-nowrap font-mono">${escapeHtml(orarioStr)}</td>
                 <td class="px-4 py-2.5 text-xs text-slate-700 whitespace-nowrap font-medium">${mins > 0 ? formatMinutesToHM(mins) : '—'}</td>
                 <td class="px-4 py-2.5 text-xs text-slate-700 whitespace-nowrap">${escapeHtml(s.SedeNome || s.RepartoTurno || s.Reparto || '—')}</td>
-                <td class="px-4 py-2.5 text-xs">${roleNoteHtml}</td>
               </tr>
             `);
           }
@@ -672,14 +672,14 @@
             const orario = (oraI || oraF) ? `${oraI || '—'}-${oraF || '—'}` : '—';
             const sede = s.SedeNome || s.RepartoTurno || s.Reparto || '—';
             const note = [s.Ruolo, s.Ruolo1, s.Note].filter(Boolean).join(' • ') || '—';
-            body.push([dateStr, WEEKDAY_NAMES_IT[dt.getDay()], abb, orario, sede, note]);
+            body.push([dateStr, WEEKDAY_NAMES_IT[dt.getDay()], abb, note, orario, sede]);
           }
         }
       }
 
       doc.autoTable({
         startY: 34,
-        head: [['Data', 'Giorno', 'Turno', 'Orario', 'Sede', 'Ruolo / Note']],
+        head: [['Data', 'Giorno', 'Turno', 'Ruolo / Note', 'Orario', 'Sede']],
         body,
         theme: 'grid',
         styles: { fontSize: 8, cellPadding: 1.8 },
