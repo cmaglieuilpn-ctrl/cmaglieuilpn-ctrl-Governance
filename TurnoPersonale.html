@@ -396,15 +396,16 @@
       const { firstIso, lastIso } = getMonthRange(ym);
 
       const cols = encodeURIComponent(
-        'IDDipendente,IDReparto,IDArchivio,DA,AL,Visibile,Turnazione,Reparto,Descrizione,' +
+        'IDDipendente,IDReparto,IDArchivio,DA,AL,Visibile,Turnazione,Reparto,Descrizione,Abilitato,' +
         'Cognome,Nome,Matricola,"Attività Lavorativa",Professione,Contratto,"Giorni Settimanali",' +
         'IDTurnistica,IDTurno,DataTurno,Sede,SedeNome,RepartoTurno,Ruolo,Ruolo1,Note,' +
         'Turno,Abb,Raggruppamento,OraInizio,OraFine,Minuti'
       );
 
-      // Query principale filtrata per Matricola e periodo (DataTurno nel mese)
+      // Query principale filtrata per Matricola, periodo (DataTurno nel mese) e Abilitato = -1
       const url = `${baseUrl}/rest/v1/CICC_Vw_Turnistica_Griglia?select=${cols}` +
         `&Matricola=eq.${encodeURIComponent(matricola)}` +
+        `&Abilitato=eq.-1` +
         `&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}` +
         `&order=DataTurno.asc`;
 
@@ -423,10 +424,11 @@
 
       const rows = await res.json();
 
-      // Se non ci sono turni in quel mese, proviamo comunque a verificare se la Matricola esiste e il reparto assegnato nel periodo (DA/AL)
+      // Se non ci sono turni in quel mese, proviamo comunque a verificare se la Matricola esiste e il reparto assegnato abilitato (Abilitato = -1) nel periodo (DA/AL)
       if (!Array.isArray(rows) || rows.length === 0) {
         const fallbackUrl = `${baseUrl}/rest/v1/CICC_Vw_Turnistica_Griglia?select=${cols}` +
           `&Matricola=eq.${encodeURIComponent(matricola)}` +
+          `&Abilitato=eq.-1` +
           `&DA=lte.${lastIso}&or=(AL.is.null,AL.gte.${firstIso})&limit=50`;
 
         const fbRes = await fetch(fallbackUrl, {
@@ -475,7 +477,7 @@
         els.kpiMissionInfo.textContent = '—';
         showStatus(
           'Nessun dato trovato per questa Matricola',
-          `Non risultano assegnazioni di reparto o turni per la matricola "${matricola}" in ${periodLabel}.`
+          `Non risultano assegnazioni di reparto o turni abilitati (Abilitato = -1) per la matricola "${matricola}" in ${periodLabel}.`
         );
         return;
       }
@@ -493,9 +495,10 @@
       els.kpiEmployeeName.textContent = fullName;
       els.kpiEmployeeMeta.textContent = metaParts.join(' • ');
 
-      // Reparti assegnati nel periodo (unici per IDReparto / Reparto)
+      // Reparti assegnati nel periodo (unici per IDReparto / Reparto, solo Abilitato = -1)
       const deptMap = new Map();
       for (const r of assignmentRows) {
+        if (Number(r.Abilitato) !== -1) continue;
         const repId = r.IDReparto ?? '';
         const repName = r.Reparto || r.Descrizione || (repId ? `Reparto #${repId}` : '');
         if (repName) {
