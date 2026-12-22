@@ -306,16 +306,18 @@
             Turno Completo
           </button>
 
-          <button
+          <a
             id="whoIsHereTodayBtn"
-            type="button"
+            href="https://governance-nu-one.vercel.app/ChiCeOggi.html"
+            target="_blank"
+            rel="noopener noreferrer"
             class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-300 hover:border-emerald-200 transition cursor-pointer"
           >
             <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             Chi ce oggi
-          </button>
+          </a>
 
           <a
             id="searchByEmployeeBtn"
@@ -2430,8 +2432,60 @@
       }
     });
 
-    els.whoIsHereTodayBtn.addEventListener('click', () => {
-      showToast('Chi ce oggi: funzione in arrivo');
+    els.whoIsHereTodayBtn.addEventListener('click', (e) => {
+      const selectedPlatform = els.platformFilter.value;
+      const selectedDept = els.departmentSelect.value;
+      const selectedYear = els.yearFilter.value;
+      const selectedMonth = els.monthYearFilter.value || new Date().toISOString().slice(0, 7);
+
+      try {
+        sessionStorage.setItem(SHARED_PLATFORM_KEY, selectedPlatform);
+        localStorage.setItem(SHARED_PLATFORM_KEY, selectedPlatform);
+        sessionStorage.setItem(SHARED_DEPT_KEY, selectedDept);
+        localStorage.setItem(SHARED_DEPT_KEY, selectedDept);
+        sessionStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
+        localStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
+        localStorage.setItem(SHARED_DEMO_KEY, state.isDemo ? '1' : '0');
+        if (state.currentUser) {
+          const serializedUser = JSON.stringify(state.currentUser);
+          sessionStorage.setItem(SESSION_USER_KEY, serializedUser);
+          localStorage.setItem(SESSION_USER_KEY, serializedUser);
+          localStorage.setItem(SHARED_AUTH_KEY, serializedUser);
+        }
+      } catch (err) {
+        // Ignora eventuali restrizioni sullo storage
+      }
+
+      const params = new URLSearchParams();
+      if (selectedPlatform && selectedPlatform !== 'ALL' && selectedPlatform !== 'NONE') {
+        params.set('piattaforma', selectedPlatform);
+      }
+      if (selectedDept && selectedDept !== 'ALL' && selectedDept !== 'NONE') {
+        params.set('reparto', selectedDept);
+      }
+      if (selectedYear && selectedYear !== 'ALL' && selectedYear !== 'NONE') {
+        params.set('anno', selectedYear);
+      }
+      if (selectedMonth) {
+        params.set('mese', selectedMonth);
+      }
+      if (state.isDemo) {
+        params.set('demo', '1');
+      }
+      if (state.currentUser) {
+        params.set('auth', btoa(unescape(encodeURIComponent(JSON.stringify(state.currentUser)))));
+      }
+
+      const baseUrl = 'https://governance-nu-one.vercel.app/ChiCeOggi.html';
+      const queryString = params.toString();
+      const targetUrl = queryString ? `${baseUrl}?${queryString}` : baseUrl;
+
+      const newTab = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      if (newTab) {
+        e.preventDefault();
+      } else {
+        showToast('Il browser ha bloccato la nuova finestra: abilita i popup per questo sito');
+      }
     });
 
     els.searchByEmployeeBtn.addEventListener('click', (e) => {
