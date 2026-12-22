@@ -433,28 +433,90 @@
           'Accept': 'application/json'
         };
 
-        let deptUrl = `${baseUrl}/rest/v1/CICC_Tbl_Impostazioni_Reparto?select=ID,NomeReparto,Reparto,Descrizione,IDPiattaforma,Abilitato&Abilitato=eq.-1&order=NomeReparto.asc&limit=2000`;
-        if (normalizedPlatform) {
-          deptUrl += `&IDPiattaforma=eq.${encodeURIComponent(normalizedPlatform)}`;
+        function normalizeBoolMinusOne(val) {
+          if (val === true) return true;
+          if (val === false || val === null || val === undefined) return false;
+          const s = String(val).trim().toLowerCase();
+          if (s === '-1' || s === 'true' || s === 't' || s === '1' || s === 'si' || s === 'sì') return true;
+          const n = Number(s);
+          return n === -1;
         }
 
-        const res = await fetch(deptUrl, { headers });
-        if (!res.ok) throw new Error(`Errore HTTP ${res.status}`);
-        const rows = await res.json();
-
-        const deptMap = new Map();
-        for (const r of (Array.isArray(rows) ? rows : [])) {
-          const abil = Number(r.Abilitato ?? r.abilitato ?? r.ABILITATO);
-          if (abil !== -1) continue;
-          const plat = String(r.IDPiattaforma ?? r.idpiattaforma ?? '').trim();
-          if (normalizedPlatform && plat !== normalizedPlatform) continue;
-          const id = String(r.ID ?? '').trim();
-          if (!id) continue;
-          const name = (r.NomeReparto || r.Reparto || r.Descrizione || `Reparto #${id}`).trim();
-          if (!deptMap.has(id)) deptMap.set(id, { id, name, platformId: plat });
+        function pickId(r) {
+          return String(
+            r.IDReparto ?? r.idreparto ?? r.ID ?? r.id ?? r.CodiceReparto ?? ''
+          ).trim();
         }
 
-        const list = Array.from(deptMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+        function pickName(r, id) {
+          return String(
+            r.NomeReparto ?? r.Reparto ?? r.Descrizione ?? r.Nome ?? r.Denominazione ?? `Reparto #${id}`
+          ).trim();
+        }
+
+        function pickPlatform(r) {
+          return String(
+            r.IDPiattaforma ?? r.idpiattaforma ?? r.Piattaforma ?? r.piattaforma ?? r.ID_Piattaforma ?? ''
+          ).trim();
+        }
+
+        function pickEnabled(r) {
+          return r.Abilitato ?? r.abilitato ?? r.ABILITATO ?? r.Abilita ?? r.abilita ?? r.Attivo ?? r.attivo;
+        }
+
+        async function fetchTable(endpoint) {
+          const r = await fetch(`${baseUrl}/rest/v1/${endpoint}`, { headers });
+          if (!r.ok) {
+            const errTxt = await r.text().catch(() => '');
+            return { ok: false, status: r.status, errTxt, rows: [] };
+          }
+          const data = await r.json().catch(() => []);
+          return { ok: true, status: r.status, errTxt: '', rows: Array.isArray(data) ? data : [] };
+        }
+
+        // 1) Tentativo su CICC_Tbl_Impostazioni_Reparto
+        const tblRes = await fetchTable('CICC_Tbl_Impostazioni_Reparto?select=*&limit=2000');
+        let list = [];
+        let lastError = '';
+
+        if (tblRes.ok && tblRes.rows.length > 0) {
+          const deptMap = new Map();
+          for (const r of tblRes.rows) {
+            if (!normalizeBoolMinusOne(pickEnabled(r))) continue;
+            const plat = pickPlatform(r);
+            if (normalizedPlatform && plat !== normalizedPlatform) continue;
+            const id = pickId(r);
+            if (!id) continue;
+            const name = pickName(r, id);
+            if (!deptMap.has(id)) deptMap.set(id, { id, name, platformId: plat });
+          }
+          list = Array.from(deptMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+        } else if (!tblRes.ok) {
+          lastError = `CICC_Tbl_Impostazioni_Reparto HTTP ${tblRes.status}`;
+        }
+
+        // 2) Fallback su CICC_Vw_Turnistica_Griglia se la tabella non ha righe o ha nomi campo diversi
+        if (list.length === 0) {
+          const viewRes = await fetchTable('CICC_Vw_Turnistica_Griglia?select=*&limit=3000');
+          if (viewRes.ok && viewRes.rows.length > 0) {
+            const deptMap = new Map();
+            const hasEnabledCol = viewRes.rows.some(r => pickEnabled(r) !== undefined);
+            const hasPlatCol = viewRes.rows.some(r => pickPlatform(r) !== '');
+
+            for (const r of viewRes.rows) {
+              if (hasEnabledCol && !normalizeBoolMinusOne(pickEnabled(r))) continue;
+              const plat = pickPlatform(r);
+              if (normalizedPlatform && hasPlatCol && plat !== normalizedPlatform) continue;
+              const id = pickId(r);
+              if (!id) continue;
+              const name = pickName(r, id);
+              if (!deptMap.has(id)) deptMap.set(id, { id, name, platformId: plat });
+            }
+            list = Array.from(deptMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+          } else if (!viewRes.ok) {
+            throw new Error(lastError || `Errore HTTP ${viewRes.status}`);
+          }
+        }
         state.departments = list;
 
         const paramDept = (
