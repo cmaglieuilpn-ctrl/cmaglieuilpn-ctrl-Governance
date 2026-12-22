@@ -513,24 +513,52 @@
       els.kpiEmployeeName.textContent = fullName;
       els.kpiEmployeeMeta.textContent = metaParts.join(' • ');
 
-      // Reparti assegnati nel periodo (unici per IDReparto / Reparto)
+      // Reparti assegnati nel periodo secondo regola DA/AL:
+      // - Campo DA >= inizio mese selezionato (firstIso)
+      // - Campo AL (se nullo -> data odierna) >= inizio mese selezionato (firstIso)
+      const { firstIso } = getMonthRange(ym);
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const toIsoDate = (val) => {
+        if (!val) return null;
+        const s = String(val).trim();
+        const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+        const itMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+        if (itMatch) return `${itMatch[3]}-${itMatch[2]}-${itMatch[1]}`;
+        return null;
+      };
+
       const deptMap = new Map();
       for (const r of assignmentRows) {
+        const daIso = toIsoDate(r.DA);
+        const alIso = toIsoDate(r.AL) || todayIso;
+
+        const isValidDa = daIso !== null && daIso >= firstIso;
+        const isValidAl = alIso >= firstIso;
+
+        if (!isValidDa || !isValidAl) continue;
+
         const repId = r.IDReparto ?? '';
         const repName = r.Reparto || r.Descrizione || (repId ? `Reparto #${repId}` : '');
         if (repName) {
-          deptMap.set(String(repId || repName), { id: repId, name: repName, desc: r.Descrizione || '' });
+          deptMap.set(String(repId || repName), {
+            id: repId,
+            name: repName,
+            desc: r.Descrizione || '',
+            da: daIso,
+            al: toIsoDate(r.AL) ? alIso : `${todayIso} (oggi)`
+          });
         }
       }
       state.assignedDepts = Array.from(deptMap.values());
       if (state.assignedDepts.length > 0) {
         els.kpiDeptName.textContent = state.assignedDepts.map(d => d.name).join(', ');
         els.kpiDeptMeta.textContent = state.assignedDepts.length === 1
-          ? `IDReparto: ${state.assignedDepts[0].id || '—'}`
+          ? `IDReparto: ${state.assignedDepts[0].id || '—'} • ${state.assignedDepts[0].da} → ${state.assignedDepts[0].al}`
           : `${state.assignedDepts.length} reparti nel periodo`;
       } else {
         els.kpiDeptName.textContent = 'Non assegnato';
-        els.kpiDeptMeta.textContent = 'IDReparto non presente';
+        els.kpiDeptMeta.textContent = `Nessun reparto con DA ≥ ${firstIso} e AL ≥ ${firstIso}`;
       }
 
       // Deduplica turni per DataTurno + IDTurnistica
