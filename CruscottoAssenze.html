@@ -375,7 +375,7 @@
       transmittedMonth: new Date().toISOString().slice(0, 7),
       contrattoFilter: 'ALL',
       visibileFilter: 'ALL',
-      turnoFilter: 'ALL',
+      turnoFilter: 'Mal',
       departmentsList: [],
       departmentObj: null,
       employees: [],
@@ -811,32 +811,37 @@
 
     function populateTurnoSelect(shifts) {
       if (!els.turnoFilterSelect) return;
-      const values = new Set();
+      const values = new Set(['Mal']);
       for (const s of (shifts || [])) {
         if (!isRaggruppamentoA(s)) continue;
         const t = String(s?.Turno ?? s?.turno ?? '').trim();
         if (t) values.add(t);
       }
-      const sorted = Array.from(values).sort((a, b) => a.localeCompare(b, 'it', { numeric: true, sensitivity: 'base' }));
+      const sorted = Array.from(values).sort((a, b) => {
+        if (a.toLowerCase() === 'mal') return -1;
+        if (b.toLowerCase() === 'mal') return 1;
+        return a.localeCompare(b, 'it', { numeric: true, sensitivity: 'base' });
+      });
       const opts = ['<option value="ALL">Tutti</option>'];
       for (const v of sorted) {
         opts.push(`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`);
       }
-      const current = String(state.turnoFilter || 'ALL');
+      const current = String(state.turnoFilter || 'Mal');
       els.turnoFilterSelect.innerHTML = opts.join('');
       if (current === 'ALL' || values.has(current)) {
         els.turnoFilterSelect.value = current;
       } else {
-        state.turnoFilter = 'ALL';
-        els.turnoFilterSelect.value = 'ALL';
+        state.turnoFilter = 'Mal';
+        els.turnoFilterSelect.value = 'Mal';
       }
     }
 
     function getActiveShiftsForMatrix() {
-      const mode = String(state.turnoFilter || 'ALL');
+      const mode = String(state.turnoFilter || 'ALL').trim();
       if (mode === 'ALL') return state.shifts || [];
+      const modeLower = mode.toLowerCase();
       return (state.shifts || []).filter(s =>
-        isRaggruppamentoA(s) && String(s?.Turno ?? s?.turno ?? '').trim() === mode
+        String(s?.Turno ?? s?.turno ?? '').trim().toLowerCase() === modeLower
       );
     }
 
@@ -919,7 +924,7 @@
       const year = getSelectedYear();
       const firstIso = `${year}-01-01`;
       const lastIso = `${year}-12-31`;
-      const cacheKey = `v9_mal_raggr|${deptFilter}|${year}`;
+      const cacheKey = `v10_mal_raggr|${deptFilter}|${year}`;
 
       if (!state.departmentsList.length) {
         loadAllDepartments(baseUrl, apiKey);
@@ -1093,8 +1098,14 @@
         });
       }
 
+      const selectedTurnoMode = String(state.turnoFilter || 'Mal').trim().toLowerCase();
       for (const s of shifts) {
-        if (!isMalattiaShift(s)) continue;
+        const shiftTurno = String(s?.Turno ?? s?.turno ?? '').trim().toLowerCase();
+        if (selectedTurnoMode === 'all') {
+          if (!isMalattiaShift(s)) continue;
+        } else if (shiftTurno !== selectedTurnoMode) {
+          continue;
+        }
         const iso = getShiftDateIso(s);
         if (!iso || !iso.startsWith(`${year}-`)) continue;
         const monthIdx = Number(iso.slice(5, 7)) - 1;
@@ -1162,7 +1173,11 @@
 
       els.kpiEmployeesCount.textContent = rows.length;
       els.kpiFerieCount.textContent = grandTotal;
-      els.transmittedSummary.textContent = `Perimetro: ${deptLabel} • Anno: ${year} • Conteggio campo Turno: Mal (malattia)`;
+      const turnoLabel = String(state.turnoFilter || 'Mal').trim();
+      const kpiCountEl = document.getElementById('kpiFerieCount');
+      const kpiLabelEl = kpiCountEl?.previousElementSibling;
+      if (kpiLabelEl) kpiLabelEl.textContent = turnoLabel === 'ALL' ? 'Totale Turni (Raggr. A)' : `Totale (${turnoLabel})`;
+      els.transmittedSummary.textContent = `Perimetro: ${deptLabel} • Anno: ${year} • Filtro Turno: ${turnoLabel}`;
 
       if (rows.length === 0) {
         els.matrixWrapper.classList.add('hidden');
