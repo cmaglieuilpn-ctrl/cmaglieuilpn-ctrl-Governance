@@ -809,13 +809,22 @@
       return raggr === 'A';
     }
 
+    function isExcludedTurnoOption(turnoStr) {
+      const norm = String(turnoStr || '')
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, ' ');
+      return norm === 'ferie' || norm === 'r ferie';
+    }
+
     function populateTurnoSelect(shifts) {
       if (!els.turnoFilterSelect) return;
       const values = new Set(['Mal']);
       for (const s of (shifts || [])) {
         if (!isRaggruppamentoA(s)) continue;
         const t = String(s?.Turno ?? s?.turno ?? '').trim();
-        if (t) values.add(t);
+        if (!t || isExcludedTurnoOption(t)) continue;
+        values.add(t);
       }
       const sorted = Array.from(values).sort((a, b) => {
         if (a.toLowerCase() === 'mal') return -1;
@@ -828,7 +837,7 @@
       }
       const current = String(state.turnoFilter || 'Mal');
       els.turnoFilterSelect.innerHTML = opts.join('');
-      if (current === 'ALL' || values.has(current)) {
+      if (current === 'ALL' || (values.has(current) && !isExcludedTurnoOption(current))) {
         els.turnoFilterSelect.value = current;
       } else {
         state.turnoFilter = 'Mal';
@@ -924,7 +933,7 @@
       const year = getSelectedYear();
       const firstIso = `${year}-01-01`;
       const lastIso = `${year}-12-31`;
-      const cacheKey = `v10_mal_raggr|${deptFilter}|${year}`;
+      const cacheKey = `v11_mal_raggr|${deptFilter}|${year}`;
 
       if (!state.departmentsList.length) {
         loadAllDepartments(baseUrl, apiKey);
