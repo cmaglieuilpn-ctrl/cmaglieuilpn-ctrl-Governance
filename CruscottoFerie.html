@@ -755,9 +755,9 @@
       const normTurno = normalizeTurnoForFerieCheck(shiftRow?.Turno ?? shiftRow?.turno ?? '');
       if (!normTurno) return false;
       return (
-        normTurno === 'ferie' ||
-        normTurno === 'r ferie' ||
-        normTurno === 'feried' ||
+        normTurno === 'Ferie' ||
+        normTurno === 'R Ferie' ||
+        normTurno === 'Feried' ||
         normTurno.includes('Ferie')
       );
     }
@@ -922,8 +922,8 @@
             shifts.push({
               IDArchivio: e.IDArchivio,
               DataTurno: `${year}-${mm}-${dd}`,
-              Turno: d % 2 === 0 ? 'R_ Ferie' : 'ferie',
-              Abb: d % 2 === 0 ? 'R_ Ferie' : 'ferie'
+              Turno: d % 2 === 0 ? 'R_Ferie' : 'R_Ferie',
+              Abb: d % 2 === 0 ? 'R_Ferie' : 'F'
             });
           }
         }
