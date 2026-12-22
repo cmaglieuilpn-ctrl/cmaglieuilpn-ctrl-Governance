@@ -836,7 +836,7 @@
           }
 
           const iso = getShiftDateIso(r);
-          if (iso && (archId !== null && archId !== undefined || mat)) {
+          if (iso && ((archId !== null && archId !== undefined) || mat)) {
             const rawTurno = String(r.Turno ?? r.turno ?? '').trim();
             const canonEmp = mat ? `mat_${mat}` : `arch_${archId}`;
             const dedupKey = `${canonEmp}|${iso}|${normalizeTurnoToken(rawTurno)}`;
@@ -986,7 +986,6 @@
         });
         const total = monthly.reduce((acc, v) => acc + v, 0);
         grandTotal += total;
-        const mat = emp?.CICC_Tbl_Dati_Archivio_anagrafico?.Matricola;
         return {
           emp,
           name: getEmployeeName(emp),
