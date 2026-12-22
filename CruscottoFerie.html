@@ -500,6 +500,15 @@
       return `Reparto #${deptObj.ID ?? fallbackId ?? '?'}`;
     }
 
+    function isDepartmentEnabled(deptObj) {
+      if (!deptObj) return false;
+      const raw = deptObj.Abilitato ?? deptObj.abilitato ?? deptObj.ABILITATO;
+      if (raw === undefined || raw === null) return false;
+      if (typeof raw === 'number') return raw === -1;
+      const s = String(raw).trim().replace(',', '.');
+      return s === '-1' || Number(s) === -1;
+    }
+
     function populateDepartmentSelect(departmentsList, selectedDept) {
       if (!els.kpiDeptSelect) return;
       const seen = new Set(['ALL', 'NONE']);
@@ -507,7 +516,8 @@
         `<option value="ALL">Tutti i reparti</option>`,
         `<option value="NONE">Senza reparto assegnato</option>`
       ];
-      const sorted = [...(departmentsList || [])].sort((a, b) =>
+      const enabledOnly = (departmentsList || []).filter(isDepartmentEnabled);
+      const sorted = [...enabledOnly].sort((a, b) =>
         getDepartmentLabel(a, a?.ID).localeCompare(getDepartmentLabel(b, b?.ID), 'it', { numeric: true, sensitivity: 'base' })
       );
       for (const d of sorted) {
@@ -519,11 +529,12 @@
         opts.push(`<option value="${escapeHtml(idStr)}">${escapeHtml(getDepartmentLabel(d, idStr))}</option>`);
       }
       const selStr = String(selectedDept ?? 'ALL').trim();
-      if (selStr && !seen.has(selStr)) {
-        opts.push(`<option value="${escapeHtml(selStr)}">${escapeHtml(`Reparto #${selStr}`)}</option>`);
-      }
       els.kpiDeptSelect.innerHTML = opts.join('');
-      els.kpiDeptSelect.value = selStr || 'ALL';
+      if (selStr && seen.has(selStr)) {
+        els.kpiDeptSelect.value = selStr;
+      } else {
+        els.kpiDeptSelect.value = 'ALL';
+      }
     }
 
     function persistSelectedFilters(dept, month) {
@@ -593,7 +604,7 @@
     }
 
     function normalizeAccountPart(str) {
-      return String(str || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      return String(str || '').trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     }
 
     async function verifyLoginViaRpc(accountInput, passwordInput) {
@@ -695,10 +706,13 @@
 
     async function loadAllDepartments(baseUrl, apiKey) {
       try {
-        const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Impostazioni_Reparto', 'select=*&order=ID.asc');
+        const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Impostazioni_Reparto', 'select=*&Abilitato=eq.-1&order=ID.asc');
         if (rows.length > 0) {
           state.departmentsList = rows;
           populateDepartmentSelect(rows, state.transmittedDept);
+        } else {
+          state.departmentsList = [];
+          populateDepartmentSelect([], state.transmittedDept);
         }
       } catch (e) {}
     }
@@ -881,8 +895,8 @@
       const year = getSelectedYear();
       const deptFilter = state.transmittedDept;
       const depts = [
-        { ID: 1, NomeReparto: 'Produzione Linea A' },
-        { ID: 2, NomeReparto: 'Logistica e Magazzino' }
+        { ID: 1, NomeReparto: 'Produzione Linea A', Abilitato: -1 },
+        { ID: 2, NomeReparto: 'Logistica e Magazzino', Abilitato: -1 }
       ];
       state.departmentsList = depts;
       populateDepartmentSelect(depts, deptFilter);
