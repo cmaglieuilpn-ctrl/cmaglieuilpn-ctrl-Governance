@@ -754,7 +754,12 @@
 
     function isFerieShift(shiftRow) {
       const rawTurno = String(shiftRow?.Turno ?? shiftRow?.turno ?? '').trim().toLowerCase();
-      return rawTurno === 'ferie' || rawTurno === 'r ferie' || rawTurno === 'feried';
+      const matchTurno = rawTurno === 'ferie' || rawTurno === 'r ferie' || rawTurno === 'feried';
+
+      const rawIdTurno = String(shiftRow?.IDTurno ?? shiftRow?.idturno ?? '').trim().toLowerCase();
+      const matchIdTurno = rawIdTurno === '1828' || rawIdTurno === 'a836';
+
+      return matchTurno || matchIdTurno;
     }
 
     function isVisibileMinusOne(val) {
@@ -818,7 +823,7 @@
       state.isDemo = false;
 
       try {
-        const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,DataTurno,IDTurnistica,Turno,Abb');
+        const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,DataTurno,IDTurnistica,IDTurno,Turno,Abb');
         // Margine di ±1 giorno sul filtro UTC/ISO per evitare che fusi orari o timestamp escludano Gennaio/Dicembre
         const queryFirstIso = `${year - 1}-12-31`;
         const queryLastIso = `${year + 1}-01-02`;
@@ -864,6 +869,7 @@
               shiftsList.push({
                 IDArchivio: empShiftId,
                 DataTurno: iso,
+                IDTurno: r.IDTurno ?? r.idturno ?? '',
                 Turno: r.Turno ?? r.turno ?? ''
               });
             }
@@ -999,7 +1005,7 @@
 
       els.kpiEmployeesCount.textContent = rows.length;
       els.kpiFerieCount.textContent = grandTotal;
-      els.transmittedSummary.textContent = `Perimetro: ${deptLabel} • Anno: ${year} • Conteggio esclusivo Turno: Ferie, R Ferie, FerieD`;
+      els.transmittedSummary.textContent = `Perimetro: ${deptLabel} • Anno: ${year} • Conteggio Turno (Ferie, R Ferie, FerieD) o IDTurno (1828, a836)`;
 
       if (rows.length === 0) {
         els.matrixWrapper.classList.add('hidden');
