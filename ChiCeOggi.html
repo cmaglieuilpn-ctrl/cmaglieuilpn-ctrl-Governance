@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ChiCeOggi • Turni per Reparto e Mese</title>
+  <title>ChiCeOggi • Turni per Reparto e Data</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -80,7 +80,7 @@
         </div>
         <div>
           <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">ChiCeOggi</h1>
-          <p class="text-xs sm:text-sm text-slate-500">Griglia presenze e turni da <span class="font-mono text-slate-600">CICC_Vw_Turnistica_Griglia</span></p>
+          <p class="text-xs sm:text-sm text-slate-500">Presenze e turni del giorno da <span class="font-mono text-slate-600">CICC_Vw_Turnistica_Griglia</span></p>
         </div>
       </div>
 
@@ -110,7 +110,7 @@
   <!-- Main -->
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5 flex-1">
 
-    <!-- Barra Filtri Principali: Reparto Assegnato + Mese e Anno -->
+    <!-- Barra Filtri Principali: Reparto Assegnato + Data -->
     <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4 no-print">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
         <div class="md:col-span-6">
@@ -126,13 +126,38 @@
         </div>
 
         <div class="md:col-span-4">
-          <label for="periodSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-            Mese / Anno
+          <label for="dateInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            Data
           </label>
-          <select
-            id="periodSelect"
-            class="w-full rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
-          ></select>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              id="prevDayBtn"
+              title="Giorno precedente"
+              aria-label="Giorno precedente"
+              class="inline-flex items-center justify-center w-10 h-[42px] rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <input
+              type="date"
+              id="dateInput"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+            <button
+              type="button"
+              id="nextDayBtn"
+              title="Giorno successivo"
+              aria-label="Giorno successivo"
+              class="inline-flex items-center justify-center w-10 h-[42px] rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div class="md:col-span-2">
@@ -150,7 +175,7 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
-        <div id="filterSummary">Seleziona reparto assegnato e mese/anno per filtrare la griglia.</div>
+        <div id="filterSummary">Seleziona reparto assegnato e data per filtrare la griglia.</div>
         <div id="loadInfoText" class="font-mono"></div>
       </div>
     </section>
@@ -164,7 +189,7 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Periodo</p>
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Data Selezionata</p>
         <p id="kpiPeriodLabel" class="text-base font-bold text-slate-900 mt-1">—</p>
         <p id="kpiPeriodDays" class="text-xs text-slate-500 mt-0.5">—</p>
       </div>
@@ -172,7 +197,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
         <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Dipendenti in Griglia</p>
         <p id="kpiEmployeesCount" class="text-base font-bold text-slate-900 mt-1">0</p>
-        <p id="kpiTodayCount" class="text-xs text-emerald-700 mt-0.5">Presenti oggi: —</p>
+        <p id="kpiTodayCount" class="text-xs text-emerald-700 mt-0.5">In servizio: —</p>
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
@@ -187,16 +212,16 @@
       <div id="statusSpinner" class="hidden inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin"></div>
       <h3 id="statusTitle" class="text-base font-semibold text-slate-900">Seleziona i filtri</h3>
       <p id="statusSubtitle" class="text-sm text-slate-500 max-w-md mx-auto">
-        Scegli un <strong>Reparto Assegnato</strong> e un <strong>Mese / Anno</strong> per visualizzare la griglia dei turni.
+        Scegli un <strong>Reparto Assegnato</strong> e una <strong>Data</strong> per visualizzare i turni del giorno.
       </p>
     </section>
 
-    <!-- Griglia Mensile Dipendenti x Giorni -->
+    <!-- Griglia Giornaliera Dipendenti -->
     <section id="gridCard" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
       <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h2 id="gridTitle" class="text-sm font-bold text-slate-900">Griglia Turni Mensile</h2>
-          <p id="gridSubtitle" class="text-xs text-slate-500">Clicca su una cella per vedere orario, sede e note del turno.</p>
+          <h2 id="gridTitle" class="text-sm font-bold text-slate-900">Griglia Turni Giornaliera</h2>
+          <p id="gridSubtitle" class="text-xs text-slate-500">Clicca su una riga per vedere orario, sede e note del turno.</p>
         </div>
         <span id="gridCountBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">
           0 dipendenti
@@ -237,18 +262,13 @@
   <script>
     const SUPABASE_URL = 'https://iruibthbogiktggdzrjh.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_ZDcIzD4liZx6m3rMrSQdMw_RdKEE4Zy';
-
-    const MONTH_NAMES_IT = [
-      'Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
-      'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'
-    ];
     const WEEKDAY_SHORT_IT = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
 
     const state = {
       departments: [],
       platformId: '',
       selectedDeptId: '',
-      selectedPeriod: '2026-12',
+      selectedDate: '',
       rows: [],
       employeesMatrix: []
     };
@@ -260,7 +280,9 @@
       refreshBtn: document.getElementById('refreshBtn'),
       exportPdfBtn: document.getElementById('exportPdfBtn'),
       departmentSelect: document.getElementById('departmentSelect'),
-      periodSelect: document.getElementById('periodSelect'),
+      dateInput: document.getElementById('dateInput'),
+      prevDayBtn: document.getElementById('prevDayBtn'),
+      nextDayBtn: document.getElementById('nextDayBtn'),
       filterBtn: document.getElementById('filterBtn'),
       filterSummary: document.getElementById('filterSummary'),
       loadInfoText: document.getElementById('loadInfoText'),
@@ -319,20 +341,12 @@
       }
     }
 
-    function getMonthRange(ym) {
-      const [yStr, mStr] = ym.split('-');
-      const year = Number(yStr);
-      const monthIndex = Number(mStr) - 1;
-      const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-      const firstIso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-01`;
-      const lastIso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
-      return { year, monthIndex, daysInMonth, firstIso, lastIso };
-    }
-
-    function formatPeriodLabel(ym) {
-      const [yStr, mStr] = ym.split('-');
-      const mIdx = Number(mStr) - 1;
-      return `${MONTH_NAMES_IT[mIdx] || mStr} ${yStr}`;
+    function getLocalTodayIso() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
     }
 
     function toIsoDate(val) {
@@ -343,6 +357,22 @@
       const itMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
       if (itMatch) return `${itMatch[3]}-${itMatch[2]}-${itMatch[1]}`;
       return null;
+    }
+
+    function shiftIsoDate(iso, deltaDays) {
+      const base = toIsoDate(iso) || getLocalTodayIso();
+      const [y, m, d] = base.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + deltaDays);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDateIt(iso) {
+      const clean = toIsoDate(iso);
+      if (!clean) return iso || '—';
+      const [y, m, d] = clean.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const dow = WEEKDAY_SHORT_IT[dt.getDay()];
+      return `${dow} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
     }
 
     function formatTime(val) {
@@ -372,21 +402,12 @@
       return 'bg-brand-50 text-brand-800 border-brand-300';
     }
 
-    function populatePeriodSelect() {
-      const now = new Date();
-      const currentYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      const options = [];
-      for (const year of [2025, 2026, 2027]) {
-        for (let m = 1; m <= 12; m++) {
-          const ym = `${year}-${String(m).padStart(2, '0')}`;
-          options.push({ value: ym, label: `${MONTH_NAMES_IT[m - 1]} ${year}` });
-        }
-      }
-      const defaultYm = options.some(o => o.value === currentYm) ? currentYm : '2026-12';
-      state.selectedPeriod = defaultYm;
-      els.periodSelect.innerHTML = options.map(o =>
-        `<option value="${o.value}"${o.value === defaultYm ? ' selected' : ''}>${o.label}</option>`
-      ).join('');
+    function initDateInput() {
+      const params = new URLSearchParams(window.location.search);
+      const paramDate = toIsoDate(params.get('data'));
+      const initialDate = paramDate || getLocalTodayIso();
+      state.selectedDate = initialDate;
+      els.dateInput.value = initialDate;
     }
 
     async function loadDepartments() {
@@ -405,12 +426,6 @@
         : '';
       state.platformId = normalizedPlatform;
 
-      const paramMonth = (params.get('mese') || '').trim();
-      if (paramMonth && [...els.periodSelect.options].some(o => o.value === paramMonth)) {
-        els.periodSelect.value = paramMonth;
-        state.selectedPeriod = paramMonth;
-      }
-
       try {
         const headers = {
           'apikey': SUPABASE_ANON_KEY,
@@ -423,39 +438,23 @@
           deptUrl += `&IDPiattaforma=eq.${encodeURIComponent(normalizedPlatform)}`;
         }
 
-        let res = await fetch(deptUrl, { headers });
-        let list = [];
+        const res = await fetch(deptUrl, { headers });
+        if (!res.ok) throw new Error(`Errore HTTP ${res.status}`);
+        const rows = await res.json();
 
-        if (res.ok) {
-          const rows = await res.json();
-          const deptMap = new Map();
-          for (const r of (Array.isArray(rows) ? rows : [])) {
-            const abil = Number(r.Abilitato ?? r.abilitato ?? r.ABILITATO);
-            if (abil !== -1) continue;
-            const plat = String(r.IDPiattaforma ?? r.idpiattaforma ?? '').trim();
-            if (normalizedPlatform && plat !== normalizedPlatform) continue;
-            const id = String(r.ID ?? '').trim();
-            if (!id) continue;
-            const name = (r.NomeReparto || r.Reparto || r.Descrizione || `Reparto #${id}`).trim();
-            if (!deptMap.has(id)) deptMap.set(id, { id, name, platformId: plat });
-          }
-          list = Array.from(deptMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
-        } else {
-          // Fallback sulla vista se la tabella non è accessibile direttamente
-          const viewUrl = `${baseUrl}/rest/v1/CICC_Vw_Turnistica_Griglia?select=IDReparto,Reparto,Descrizione&IDReparto=not.is.null&limit=2000`;
-          const vRes = await fetch(viewUrl, { headers });
-          if (!vRes.ok) throw new Error(`Errore HTTP ${res.status}`);
-          const rows = await vRes.json();
-          const deptMap = new Map();
-          for (const r of (Array.isArray(rows) ? rows : [])) {
-            const id = String(r.IDReparto || '').trim();
-            if (!id) continue;
-            const name = (r.Reparto || r.Descrizione || `Reparto #${id}`).trim();
-            if (!deptMap.has(id)) deptMap.set(id, { id, name, platformId: normalizedPlatform });
-          }
-          list = Array.from(deptMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+        const deptMap = new Map();
+        for (const r of (Array.isArray(rows) ? rows : [])) {
+          const abil = Number(r.Abilitato ?? r.abilitato ?? r.ABILITATO);
+          if (abil !== -1) continue;
+          const plat = String(r.IDPiattaforma ?? r.idpiattaforma ?? '').trim();
+          if (normalizedPlatform && plat !== normalizedPlatform) continue;
+          const id = String(r.ID ?? '').trim();
+          if (!id) continue;
+          const name = (r.NomeReparto || r.Reparto || r.Descrizione || `Reparto #${id}`).trim();
+          if (!deptMap.has(id)) deptMap.set(id, { id, name, platformId: plat });
         }
 
+        const list = Array.from(deptMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
         state.departments = list;
 
         const paramDept = (
@@ -475,6 +474,9 @@
         if (paramDept && list.some(d => d.id === paramDept)) {
           els.departmentSelect.value = paramDept;
           state.selectedDeptId = paramDept;
+        } else if (list.length === 1) {
+          els.departmentSelect.value = list[0].id;
+          state.selectedDeptId = list[0].id;
         } else {
           els.departmentSelect.value = '';
           state.selectedDeptId = '';
@@ -516,18 +518,19 @@
       els.statusSubtitle.textContent = subtitle;
     }
 
-    function isAssignedInPeriod(row, firstIso, lastIso, todayIso) {
+    function isAssignedOnDate(row, targetIso) {
       const daIso = toIsoDate(row.DA);
       const rawAlIso = toIsoDate(row.AL);
-      const alIso = rawAlIso || todayIso;
-      if (daIso && daIso > lastIso) return false;
-      if (alIso < firstIso) return false;
+      const alIso = rawAlIso || '9999-12-31';
+      if (daIso && daIso > targetIso) return false;
+      if (alIso < targetIso) return false;
       return true;
     }
 
     async function loadAndRenderGrid() {
       const deptId = els.departmentSelect.value;
-      const ym = els.periodSelect.value;
+      const targetIso = toIsoDate(els.dateInput.value) || getLocalTodayIso();
+      els.dateInput.value = targetIso;
 
       if (!deptId) {
         showStatus('Seleziona un reparto', 'Scegli un reparto assegnato dal menu a tendina e premi Filtra.');
@@ -535,17 +538,15 @@
       }
 
       state.selectedDeptId = deptId;
-      state.selectedPeriod = ym;
+      state.selectedDate = targetIso;
 
       const t0 = performance.now();
-      const { year, monthIndex, daysInMonth, firstIso, lastIso } = getMonthRange(ym);
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const periodLabel = formatPeriodLabel(ym);
+      const dateLabel = formatDateIt(targetIso);
       const deptObj = state.departments.find(d => d.id === deptId);
       const deptName = deptObj ? deptObj.name : `Reparto #${deptId}`;
 
-      setConnectionStatus('loading', 'Caricamento griglia...');
-      showStatus('Caricamento griglia in corso...', `${deptName} • ${periodLabel}`, true);
+      setConnectionStatus('loading', 'Caricamento turni...');
+      showStatus('Caricamento turni in corso...', `${deptName} • ${dateLabel}`, true);
 
       try {
         const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
@@ -557,8 +558,8 @@
 
         const url = `${baseUrl}/rest/v1/CICC_Vw_Turnistica_Griglia?select=${cols}` +
           `&IDReparto=eq.${encodeURIComponent(deptId)}` +
-          `&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}` +
-          `&order=Cognome.asc,Nome.asc,DataTurno.asc&limit=5000`;
+          `&DataTurno=eq.${encodeURIComponent(targetIso)}` +
+          `&order=Cognome.asc,Nome.asc&limit=5000`;
 
         const res = await fetch(url, {
           headers: {
@@ -575,26 +576,27 @@
 
         const rawRows = await res.json();
         const rows = (Array.isArray(rawRows) ? rawRows : []).filter(r =>
-          isAssignedInPeriod(r, firstIso, lastIso, todayIso)
+          isAssignedOnDate(r, targetIso)
         );
         state.rows = rows;
 
         const elapsed = Math.round(performance.now() - t0);
         setConnectionStatus('ok', 'Connesso');
         els.loadInfoText.textContent = `Caricato in ${elapsed} ms • ${rows.length} righe`;
-        els.filterSummary.textContent = `Filtro attivo: ${deptName} (ID ${deptId}) • ${periodLabel}`;
+        els.filterSummary.textContent = `Filtro attivo: ${deptName} (ID ${deptId}) • ${dateLabel}`;
 
         els.kpiDeptName.textContent = deptName;
-        els.kpiDeptMeta.textContent = `IDReparto: ${deptId} • DA ≤ ${lastIso}, AL ≥ ${firstIso}`;
-        els.kpiPeriodLabel.textContent = periodLabel;
-        els.kpiPeriodDays.textContent = `${daysInMonth} giorni`;
+        els.kpiDeptMeta.textContent = state.platformId
+          ? `Piattaforma ${state.platformId} • Abilitato = -1`
+          : `IDReparto: ${deptId} • DA ≤ ${targetIso} ≤ AL`;
+        els.kpiPeriodLabel.textContent = dateLabel;
+        els.kpiPeriodDays.textContent = targetIso === getLocalTodayIso() ? 'Oggi' : targetIso;
 
-        // Raggruppa per dipendente
         const empMap = new Map();
         const seenShift = new Set();
         let totalShifts = 0;
         let totalMinutes = 0;
-        let presentToday = 0;
+        let presentCount = 0;
 
         for (const r of rows) {
           const empKey = String(r.IDDipendente ?? r.Matricola ?? `${r.Cognome}_${r.Nome}`);
@@ -604,23 +606,21 @@
               cognome: r.Cognome || '',
               nome: r.Nome || '',
               matricola: r.Matricola || '',
+              ruolo: r.Ruolo || r.Ruolo1 || '',
               fullName: `${r.Cognome || ''} ${r.Nome || ''}`.trim() || `Matricola ${r.Matricola || empKey}`,
-              byDate: new Map()
+              shifts: []
             });
           }
           const emp = empMap.get(empKey);
-          if (r.DataTurno) {
-            const sKey = `${empKey}_${r.DataTurno}_${r.IDTurnistica ?? r.IDTurno ?? r.Turno ?? ''}`;
-            if (!seenShift.has(sKey)) {
-              seenShift.add(sKey);
-              if (!emp.byDate.has(r.DataTurno)) emp.byDate.set(r.DataTurno, []);
-              emp.byDate.get(r.DataTurno).push(r);
-              const abb = (r.Abb || r.Turno || '').trim();
-              if (abb) totalShifts++;
-              totalMinutes += Number(r.Minuti) || 0;
-              if (r.DataTurno === todayIso && abb && !['R', 'RIP', 'SM', 'F', 'FER', 'FE'].includes(abb.toUpperCase())) {
-                presentToday++;
-              }
+          const sKey = `${empKey}_${r.DataTurno}_${r.IDTurnistica ?? r.IDTurno ?? r.Turno ?? ''}`;
+          if (!seenShift.has(sKey)) {
+            seenShift.add(sKey);
+            emp.shifts.push(r);
+            const abb = (r.Abb || r.Turno || '').trim();
+            if (abb) totalShifts++;
+            totalMinutes += Number(r.Minuti) || 0;
+            if (abb && !['R', 'RIP', 'SM', 'F', 'FER', 'FE'].includes(abb.toUpperCase())) {
+              presentCount++;
             }
           }
         }
@@ -631,75 +631,57 @@
         state.employeesMatrix = employees;
 
         els.kpiEmployeesCount.textContent = String(employees.length);
-        els.kpiTodayCount.textContent = ym === todayIso.slice(0, 7)
-          ? `Presenti oggi (${todayIso}): ${presentToday}`
-          : 'Oggi fuori dal mese selezionato';
+        els.kpiTodayCount.textContent = `In servizio: ${presentCount}`;
         els.kpiShiftsTotal.textContent = String(totalShifts);
         els.kpiHoursTotal.textContent = `${formatMinutesToHM(totalMinutes)} totali`;
 
         if (employees.length === 0) {
           showStatus(
             'Nessun dipendente trovato',
-            `Nessun dipendente assegnato a "${deptName}" con turni in ${periodLabel}.`
+            `Nessun dipendente assegnato a "${deptName}" con turni in data ${dateLabel}.`
           );
           return;
         }
 
-        // Intestazione griglia
-        let headHtml = '<tr><th class="sticky-col bg-slate-100 border-b border-r border-slate-200 px-3 py-2.5 min-w-[190px] text-slate-700">Dipendente</th>';
-        for (let d = 1; d <= daysInMonth; d++) {
-          const dt = new Date(year, monthIndex, d);
-          const dow = dt.getDay();
-          const iso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-          const isToday = iso === todayIso;
-          const isSun = dow === 0;
-          const cls = isToday
-            ? 'bg-brand-600 text-white'
-            : (isSun ? 'bg-rose-50 text-rose-700' : 'bg-slate-50 text-slate-700');
-          headHtml += `<th class="border-b border-r border-slate-200 px-1.5 py-2 text-center min-w-[44px] ${cls}">
-            <div class="font-bold text-[11px]">${d}</div>
-            <div class="text-[9px] opacity-80">${WEEKDAY_SHORT_IT[dow]}</div>
-          </th>`;
-        }
-        headHtml += '</tr>';
-        els.gridHead.innerHTML = headHtml;
+        els.gridHead.innerHTML = `<tr>
+          <th class="sticky-col bg-slate-100 border-b border-r border-slate-200 px-4 py-2.5 text-slate-700">Dipendente</th>
+          <th class="border-b border-r border-slate-200 px-3 py-2.5 text-slate-700">Ruolo</th>
+          <th class="border-b border-r border-slate-200 px-3 py-2.5 text-slate-700">Turno</th>
+          <th class="border-b border-r border-slate-200 px-3 py-2.5 text-slate-700">Orario</th>
+          <th class="border-b border-r border-slate-200 px-3 py-2.5 text-slate-700">Sede</th>
+          <th class="border-b border-slate-200 px-3 py-2.5 text-slate-700">Note</th>
+        </tr>`;
 
-        // Corpo griglia
         const bodyHtml = employees.map((emp, empIdx) => {
-          let rowHtml = `<tr>
-            <td class="sticky-col bg-white border-r border-slate-200 px-3 py-2 font-medium text-slate-900 whitespace-nowrap">
+          const first = emp.shifts[0] || {};
+          const code = (first.Abb || first.Turno || '—').trim();
+          const badgeCls = getBadgeStyle(code, first.Raggruppamento);
+          const oraI = formatTime(first.OraInizio);
+          const oraF = formatTime(first.OraFine);
+          const orario = (oraI || oraF) ? `${oraI || '—'} - ${oraF || '—'}` : '—';
+          const sede = first.SedeNome || first.RepartoTurno || first.Reparto || '—';
+          const notes = emp.shifts.map(s => s.Note).filter(Boolean).join(' • ') || '—';
+
+          return `<tr class="hover:bg-slate-50 cursor-pointer" data-emp-idx="${empIdx}">
+            <td class="sticky-col bg-white border-r border-slate-200 px-4 py-2.5 font-medium text-slate-900 whitespace-nowrap">
               <div>${escapeHtml(emp.fullName)}</div>
               <div class="text-[10px] text-slate-400 font-mono">Mat. ${escapeHtml(emp.matricola || '—')}</div>
-            </td>`;
-
-          for (let d = 1; d <= daysInMonth; d++) {
-            const iso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-            const dt = new Date(year, monthIndex, d);
-            const isSun = dt.getDay() === 0;
-            const dayShifts = emp.byDate.get(iso) || [];
-            const cellBg = iso === todayIso ? 'bg-brand-50/70' : (isSun ? 'bg-rose-50/40' : '');
-
-            if (dayShifts.length === 0) {
-              rowHtml += `<td class="border-r border-slate-100 px-1 py-1.5 text-center text-slate-300 ${cellBg}">·</td>`;
-            } else {
-              const first = dayShifts[0];
-              const code = (first.Abb || first.Turno || '').trim();
-              const badgeCls = getBadgeStyle(code, first.Raggruppamento);
-              rowHtml += `<td class="border-r border-slate-100 px-1 py-1 text-center ${cellBg}">
-                <button type="button" data-emp-idx="${empIdx}" data-iso="${iso}"
-                  class="w-full px-1 py-0.5 rounded border text-[10px] font-bold ${badgeCls} hover:opacity-80 cursor-pointer">
-                  ${escapeHtml(code || '•')}
-                </button>
-              </td>`;
-            }
-          }
-          rowHtml += '</tr>';
-          return rowHtml;
+            </td>
+            <td class="border-r border-slate-100 px-3 py-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(emp.ruolo || '—')}</td>
+            <td class="border-r border-slate-100 px-3 py-2.5 whitespace-nowrap">
+              <span class="inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-bold ${badgeCls}">
+                ${escapeHtml(code)}
+              </span>
+            </td>
+            <td class="border-r border-slate-100 px-3 py-2.5 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(orario)}</td>
+            <td class="border-r border-slate-100 px-3 py-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(sede)}</td>
+            <td class="px-3 py-2.5 text-slate-500">${escapeHtml(notes)}</td>
+          </tr>`;
         }).join('');
 
         els.gridBody.innerHTML = bodyHtml;
-        els.gridTitle.textContent = `${deptName} • ${periodLabel}`;
-        els.gridSubtitle.textContent = `Reparto assegnato (DA ≤ ${lastIso}, AL ≥ ${firstIso}) • Clicca una sigla per dettagli`;
+        els.gridTitle.textContent = `${deptName} • ${dateLabel}`;
+        els.gridSubtitle.textContent = `Data ${targetIso} • Clicca una riga per vedere tutti i dettagli`;
         els.gridCountBadge.textContent = `${employees.length} dipendenti`;
         els.statusBox.classList.add('hidden');
         els.gridCard.classList.remove('hidden');
@@ -709,17 +691,16 @@
       }
     }
 
-    function openCellModal(empIdx, iso) {
+    function openCellModal(empIdx) {
       const emp = state.employeesMatrix[Number(empIdx)];
       if (!emp) return;
-      const dayShifts = emp.byDate.get(iso) || [];
       const deptObj = state.departments.find(d => d.id === state.selectedDeptId);
       const deptName = deptObj ? deptObj.name : `Reparto #${state.selectedDeptId}`;
 
       els.modalEmpName.textContent = `${emp.fullName} (Mat. ${emp.matricola || '—'})`;
-      els.modalDateDept.textContent = `${iso} • ${deptName}`;
+      els.modalDateDept.textContent = `${formatDateIt(state.selectedDate)} • ${deptName}`;
 
-      els.modalShiftsList.innerHTML = dayShifts.map(s => {
+      els.modalShiftsList.innerHTML = emp.shifts.map(s => {
         const oraI = formatTime(s.OraInizio);
         const oraF = formatTime(s.OraFine);
         const orario = (oraI || oraF) ? `${oraI || '—'} - ${oraF || '—'}` : '—';
@@ -745,26 +726,24 @@
       }
       const { jsPDF } = jspdfNs;
       const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-      const { year, monthIndex, daysInMonth } = getMonthRange(state.selectedPeriod);
       const deptObj = state.departments.find(d => d.id === state.selectedDeptId);
       const deptName = deptObj ? deptObj.name : `Reparto #${state.selectedDeptId}`;
-      const periodLabel = formatPeriodLabel(state.selectedPeriod);
+      const dateLabel = formatDateIt(state.selectedDate);
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(13);
-      doc.text(`ChiCeOggi • ${deptName} • ${periodLabel}`, 10, 12);
+      doc.text(`ChiCeOggi • ${deptName} • ${dateLabel}`, 10, 12);
 
-      const head = [['Dipendente']];
-      for (let d = 1; d <= daysInMonth; d++) head[0].push(String(d));
-
+      const head = [['Dipendente', 'Matricola', 'Ruolo', 'Turno', 'Orario', 'Sede', 'Note']];
       const body = state.employeesMatrix.map(emp => {
-        const r = [emp.fullName];
-        for (let d = 1; d <= daysInMonth; d++) {
-          const iso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-          const ds = emp.byDate.get(iso) || [];
-          r.push(ds.length ? (ds[0].Abb || ds[0].Turno || '•').trim() : '');
-        }
-        return r;
+        const first = emp.shifts[0] || {};
+        const code = (first.Abb || first.Turno || '—').trim();
+        const oraI = formatTime(first.OraInizio);
+        const oraF = formatTime(first.OraFine);
+        const orario = (oraI || oraF) ? `${oraI || '—'} - ${oraF || '—'}` : '—';
+        const sede = first.SedeNome || first.RepartoTurno || first.Reparto || '—';
+        const notes = emp.shifts.map(s => s.Note).filter(Boolean).join(' • ') || '—';
+        return [emp.fullName, emp.matricola || '—', emp.ruolo || '—', code, orario, sede, notes];
       });
 
       doc.autoTable({
@@ -772,22 +751,29 @@
         head,
         body,
         theme: 'grid',
-        styles: { fontSize: 6.5, cellPadding: 1 },
+        styles: { fontSize: 7.5, cellPadding: 1.5 },
         headStyles: { fillColor: [37, 99, 235], textColor: 255 }
       });
 
-      doc.save(`ChiCeOggi_${state.selectedDeptId}_${state.selectedPeriod}.pdf`);
+      doc.save(`ChiCeOggi_${state.selectedDeptId}_${state.selectedDate}.pdf`);
+    }
+
+    function stepDay(delta) {
+      els.dateInput.value = shiftIsoDate(els.dateInput.value, delta);
+      loadAndRenderGrid();
     }
 
     els.filterBtn.addEventListener('click', loadAndRenderGrid);
     els.departmentSelect.addEventListener('change', loadAndRenderGrid);
-    els.periodSelect.addEventListener('change', loadAndRenderGrid);
+    els.dateInput.addEventListener('change', loadAndRenderGrid);
+    els.prevDayBtn.addEventListener('click', () => stepDay(-1));
+    els.nextDayBtn.addEventListener('click', () => stepDay(1));
     els.refreshBtn.addEventListener('click', loadDepartments);
     els.exportPdfBtn.addEventListener('click', exportPdf);
 
     els.gridBody.addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-emp-idx]');
-      if (btn) openCellModal(btn.dataset.empIdx, btn.dataset.iso);
+      const tr = e.target.closest('tr[data-emp-idx]');
+      if (tr) openCellModal(tr.dataset.empIdx);
     });
 
     els.closeModalBtn.addEventListener('click', () => els.cellModal.classList.add('hidden'));
@@ -797,7 +783,7 @@
     });
 
     window.addEventListener('DOMContentLoaded', () => {
-      populatePeriodSelect();
+      initDateInput();
       loadDepartments();
     });
   </script>
