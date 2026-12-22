@@ -246,6 +246,7 @@
 
     const state = {
       departments: [],
+      platformId: '',
       selectedDeptId: '',
       selectedPeriod: '2026-12',
       rows: [],
@@ -391,46 +392,114 @@
     async function loadDepartments() {
       const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
       setConnectionStatus('loading', 'Caricamento reparti...');
-      try {
-        const url = `${baseUrl}/rest/v1/CICC_Vw_Turnistica_Griglia?select=IDReparto,Reparto,Descrizione&IDReparto=not.is.null&limit=2000`;
-        const res = await fetch(url, {
-          headers: {
-            'apikey': SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-            'Accept': 'application/json'
-          }
-        });
-        if (!res.ok) throw new Error(`Errore HTTP ${res.status}`);
-        const rows = await res.json();
 
-        const deptMap = new Map();
-        for (const r of (Array.isArray(rows) ? rows : [])) {
-          const id = String(r.IDReparto || '').trim();
-          if (!id) continue;
-          const name = (r.Reparto || r.Descrizione || `Reparto #${id}`).trim();
-          if (!deptMap.has(id)) deptMap.set(id, { id, name });
+      const params = new URLSearchParams(window.location.search);
+      const paramPlatform = (
+        params.get('piattaforma') ||
+        sessionStorage.getItem('cicc_selected_piattaforma_v1') ||
+        localStorage.getItem('cicc_selected_piattaforma_v1') ||
+        ''
+      ).trim();
+      const normalizedPlatform = (paramPlatform && paramPlatform !== 'ALL' && paramPlatform !== 'NONE')
+        ? paramPlatform
+        : '';
+      state.platformId = normalizedPlatform;
+
+      const paramMonth = (params.get('mese') || '').trim();
+      if (paramMonth && [...els.periodSelect.options].some(o => o.value === paramMonth)) {
+        els.periodSelect.value = paramMonth;
+        state.selectedPeriod = paramMonth;
+      }
+
+      try {
+        const headers = {
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          'Accept': 'application/json'
+        };
+
+        let deptUrl = `${baseUrl}/rest/v1/CICC_Tbl_Impostazioni_Reparto?select=ID,NomeReparto,Reparto,Descrizione,IDPiattaforma,Abilitato&Abilitato=eq.-1&order=NomeReparto.asc&limit=2000`;
+        if (normalizedPlatform) {
+          deptUrl += `&IDPiattaforma=eq.${encodeURIComponent(normalizedPlatform)}`;
         }
 
-        const list = Array.from(deptMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+        let res = await fetch(deptUrl, { headers });
+        let list = [];
+
+        if (res.ok) {
+          const rows = await res.json();
+          const deptMap = new Map();
+          for (const r of (Array.isArray(rows) ? rows : [])) {
+            const abil = Number(r.Abilitato ?? r.abilitato ?? r.ABILITATO);
+            if (abil !== -1) continue;
+            const plat = String(r.IDPiattaforma ?? r.idpiattaforma ?? '').trim();
+            if (normalizedPlatform && plat !== normalizedPlatform) continue;
+            const id = String(r.ID ?? '').trim();
+            if (!id) continue;
+            const name = (r.NomeReparto || r.Reparto || r.Descrizione || `Reparto #${id}`).trim();
+            if (!deptMap.has(id)) deptMap.set(id, { id, name, platformId: plat });
+          }
+          list = Array.from(deptMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+        } else {
+          // Fallback sulla vista se la tabella non è accessibile direttamente
+          const viewUrl = `${baseUrl}/rest/v1/CICC_Vw_Turnistica_Griglia?select=IDReparto,Reparto,Descrizione&IDReparto=not.is.null&limit=2000`;
+          const vRes = await fetch(viewUrl, { headers });
+          if (!vRes.ok) throw new Error(`Errore HTTP ${res.status}`);
+          const rows = await vRes.json();
+          const deptMap = new Map();
+          for (const r of (Array.isArray(rows) ? rows : [])) {
+            const id = String(r.IDReparto || '').trim();
+            if (!id) continue;
+            const name = (r.Reparto || r.Descrizione || `Reparto #${id}`).trim();
+            if (!deptMap.has(id)) deptMap.set(id, { id, name, platformId: normalizedPlatform });
+          }
+          list = Array.from(deptMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+        }
+
         state.departments = list;
 
-        const params = new URLSearchParams(window.location.search);
-        const paramDept = params.get('reparto') || localStorage.getItem('cicc_selected_reparto_v1') || '';
+        const paramDept = (
+          params.get('reparto') ||
+          sessionStorage.getItem('cicc_selected_reparto_v1') ||
+          localStorage.getItem('cicc_selected_reparto_v1') ||
+          ''
+        ).trim();
 
-        els.departmentSelect.innerHTML = '<option value="">Seleziona un reparto assegnato...</option>' +
+        const deptPlaceholder = normalizedPlatform
+          ? `Seleziona un reparto (Piattaforma ${normalizedPlatform})...`
+          : 'Seleziona un reparto assegnato...';
+
+        els.departmentSelect.innerHTML = `<option value="">${escapeHtml(deptPlaceholder)}</option>` +
           list.map(d => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)} (ID ${escapeHtml(d.id)})</option>`).join('');
 
         if (paramDept && list.some(d => d.id === paramDept)) {
           els.departmentSelect.value = paramDept;
           state.selectedDeptId = paramDept;
-        } else if (list.length > 0) {
-          els.departmentSelect.value = list[0].id;
-          state.selectedDeptId = list[0].id;
+        } else {
+          els.departmentSelect.value = '';
+          state.selectedDeptId = '';
         }
 
         setConnectionStatus('ok', 'Connesso');
+
+        if (list.length === 0) {
+          showStatus(
+            'Nessun reparto abilitato trovato',
+            normalizedPlatform
+              ? `Nessun reparto con Abilitato = -1 per la piattaforma ${normalizedPlatform}.`
+              : 'Nessun reparto con Abilitato = -1 trovato.'
+          );
+          return;
+        }
+
         if (state.selectedDeptId) {
           await loadAndRenderGrid();
+        } else {
+          const platInfo = normalizedPlatform ? ` per la piattaforma ${normalizedPlatform}` : '';
+          showStatus(
+            'Seleziona un reparto',
+            `Scegli un reparto abilitato${platInfo} dal menu a tendina per filtrare subito la griglia.`
+          );
         }
       } catch (err) {
         setConnectionStatus('error', 'Errore');
