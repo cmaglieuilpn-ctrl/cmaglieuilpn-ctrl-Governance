@@ -334,6 +334,7 @@
     const SESSION_USER_KEY = 'cicc_logged_user_v1';
     const SHARED_AUTH_KEY = 'cicc_shared_auth_v1';
     const SHARED_DEMO_KEY = 'cicc_shared_demo_v1';
+    const SHARED_PLATFORM_KEY = 'cicc_selected_piattaforma_v1';
     const SHARED_DEPT_KEY = 'cicc_selected_reparto_v1';
     const SHARED_MONTH_KEY = 'cicc_selected_mese_v1';
 
@@ -343,6 +344,7 @@
       currentUser: null,
       isDemo: false,
       inheritedFromUrlOrStorage: false,
+      transmittedPlatform: 'ALL',
       transmittedDept: 'ALL',
       transmittedMonth: new Date().toISOString().slice(0, 7),
       visibileFilter: 'ALL',
@@ -500,14 +502,42 @@
       return `Reparto #${deptObj.ID ?? fallbackId ?? '?'}`;
     }
 
+    function isDepartmentEnabled(deptObj) {
+      if (!deptObj) return false;
+      const val = deptObj.Abilitato ?? deptObj.abilitato ?? deptObj.ABILITATO;
+      if (val === undefined || val === null || String(val).trim() === '') return false;
+      return Number(String(val).trim().replace(',', '.')) === -1;
+    }
+
+    function getDepartmentPlatformValue(deptObj) {
+      if (!deptObj) return null;
+      const val = deptObj.IDPiattaforma ?? deptObj.idpiattaforma ?? deptObj.IDPIATTAFORMA ?? null;
+      if (val === null || val === undefined || String(val).trim() === '') return null;
+      return String(val).trim();
+    }
+
     function populateDepartmentSelect(departmentsList, selectedDept) {
       if (!els.kpiDeptSelect) return;
+      const selectedPlatform = String(state.transmittedPlatform || 'ALL').trim();
+
+      const filtered = (departmentsList || []).filter(d => {
+        if (!isDepartmentEnabled(d)) return false;
+        const deptPlat = getDepartmentPlatformValue(d);
+        if (selectedPlatform === 'NONE') {
+          return deptPlat === null;
+        }
+        if (selectedPlatform && selectedPlatform !== 'ALL') {
+          return deptPlat === selectedPlatform;
+        }
+        return true;
+      });
+
       const seen = new Set(['ALL', 'NONE']);
       const opts = [
-        `<option value="ALL">Tutti i reparti</option>`,
+        `<option value="ALL">Tutti i reparti (${filtered.length})</option>`,
         `<option value="NONE">Senza reparto assegnato</option>`
       ];
-      const sorted = [...(departmentsList || [])].sort((a, b) =>
+      const sorted = [...filtered].sort((a, b) =>
         getDepartmentLabel(a, a?.ID).localeCompare(getDepartmentLabel(b, b?.ID), 'it', { numeric: true, sensitivity: 'base' })
       );
       for (const d of sorted) {
@@ -519,11 +549,12 @@
         opts.push(`<option value="${escapeHtml(idStr)}">${escapeHtml(getDepartmentLabel(d, idStr))}</option>`);
       }
       const selStr = String(selectedDept ?? 'ALL').trim();
-      if (selStr && !seen.has(selStr)) {
-        opts.push(`<option value="${escapeHtml(selStr)}">${escapeHtml(`Reparto #${selStr}`)}</option>`);
-      }
       els.kpiDeptSelect.innerHTML = opts.join('');
-      els.kpiDeptSelect.value = selStr || 'ALL';
+      if (selStr && seen.has(selStr)) {
+        els.kpiDeptSelect.value = selStr;
+      } else {
+        els.kpiDeptSelect.value = 'ALL';
+      }
     }
 
     function persistSelectedFilters(dept, month) {
@@ -571,6 +602,15 @@
         } catch (e) {}
       }
 
+      let inheritedPlatform = (params.get('piattaforma') || '').trim();
+      if (!inheritedPlatform) {
+        try {
+          inheritedPlatform = (sessionStorage.getItem(SHARED_PLATFORM_KEY) || localStorage.getItem(SHARED_PLATFORM_KEY) || 'ALL').trim();
+        } catch (e) {
+          inheritedPlatform = 'ALL';
+        }
+      }
+
       let inheritedDept = (params.get('reparto') || '').trim();
       if (!inheritedDept) {
         try {
@@ -589,7 +629,7 @@
           inheritedMonth = new Date().toISOString().slice(0, 7);
         }
       }
-      return { inheritedUser, inheritedDemo, inheritedDept, inheritedMonth };
+      return { inheritedUser, inheritedDemo, inheritedPlatform, inheritedDept, inheritedMonth };
     }
 
     function normalizeAccountPart(str) {
@@ -878,8 +918,8 @@
       const year = getSelectedYear();
       const deptFilter = state.transmittedDept;
       const depts = [
-        { ID: 1, NomeReparto: 'Produzione Linea A' },
-        { ID: 2, NomeReparto: 'Logistica e Magazzino' }
+        { ID: 1, NomeReparto: 'Produzione Linea A', IDPiattaforma: 1, Abilitato: -1 },
+        { ID: 2, NomeReparto: 'Logistica e Magazzino', IDPiattaforma: 2, Abilitato: -1 }
       ];
       state.departmentsList = depts;
       populateDepartmentSelect(depts, deptFilter);
@@ -1192,8 +1232,9 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       bindUiEvents();
-      const { inheritedUser, inheritedDemo, inheritedDept, inheritedMonth } = readInheritedContext();
+      const { inheritedUser, inheritedDemo, inheritedPlatform, inheritedDept, inheritedMonth } = readInheritedContext();
       state.isDemo = inheritedDemo;
+      state.transmittedPlatform = inheritedPlatform || 'ALL';
       state.transmittedDept = inheritedDept;
       state.transmittedMonth = inheritedMonth;
       populateMonthSelect(inheritedMonth);
