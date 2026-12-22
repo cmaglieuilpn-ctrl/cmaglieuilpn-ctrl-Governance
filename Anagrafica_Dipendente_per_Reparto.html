@@ -342,6 +342,19 @@
             </svg>
             Cruscotto Ferie
           </button>
+
+          <a
+            id="cruscottoAssenzeBtn"
+            href="https://governance-nu-one.vercel.app/CruscottoAssenze.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-200 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            Cruscotto Assenze
+          </a>
         </div>
       </section>
 
@@ -659,6 +672,7 @@
       whoIsHereTodayBtn: document.getElementById('whoIsHereTodayBtn'),
       searchByEmployeeBtn: document.getElementById('searchByEmployeeBtn'),
       cruscottoFerieBtn: document.getElementById('cruscottoFerieBtn'),
+      cruscottoAssenzeBtn: document.getElementById('cruscottoAssenzeBtn'),
       loadingState: document.getElementById('loadingState'),
       loadingText: document.getElementById('loadingText'),
       emptyState: document.getElementById('emptyState'),
@@ -2490,6 +2504,16 @@
 
     els.searchByEmployeeBtn.addEventListener('click', (e) => {
       const targetUrl = 'https://governance-nu-one.vercel.app/RicercaDipendente.html';
+      const newTab = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      if (newTab) {
+        e.preventDefault();
+      } else {
+        showToast('Il browser ha bloccato la nuova finestra: abilita i popup per questo sito');
+      }
+    });
+
+    els.cruscottoAssenzeBtn.addEventListener('click', (e) => {
+      const targetUrl = 'https://governance-nu-one.vercel.app/CruscottoAssenze.html';
       const newTab = window.open(targetUrl, '_blank', 'noopener,noreferrer');
       if (newTab) {
         e.preventDefault();
