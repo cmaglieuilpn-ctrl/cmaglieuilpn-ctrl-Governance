@@ -103,7 +103,7 @@
               Dati trasmessi
             </span>
           </div>
-          <p class="text-xs sm:text-sm text-slate-500">Conteggio mensile da <span class="font-mono text-slate-600">CICC_Tbl_Dati_Turnistica</span> • Valori: <span class="font-mono">ferie</span>, <span class="font-mono">R_ Ferie</span></p>
+          <p class="text-xs sm:text-sm text-slate-500">Conteggio mensile da <span class="font-mono text-slate-600">CICC_Tbl_Dati_Turnistica</span> • Valori: <span class="font-mono">ferie</span>, <span class="font-mono">R_Ferie</span>, <span class="font-mono">ferieD</span></p>
         </div>
       </div>
 
@@ -734,17 +734,10 @@
         .replace(/[\s_-]+/g, '_');
     }
 
-    function isFerieOrRFerieShift(shiftRow) {
-      const candidates = [
-        shiftRow?.Turno,
-        shiftRow?.turno,
-        shiftRow?.Abb,
-        shiftRow?.abb
-      ];
-      return candidates.some(v => {
-        const norm = normalizeTurnoToken(v);
-        return norm === 'ferie' || norm === 'r_ferie';
-      });
+    function isFerieShift(shiftRow) {
+      const rawTurno = shiftRow?.Turno ?? shiftRow?.turno ?? '';
+      const norm = normalizeTurnoToken(rawTurno);
+      return norm === 'ferie' || norm === 'r_ferie' || norm === 'feried';
     }
 
     function isVisibileMinusOne(val) {
@@ -842,15 +835,17 @@
           }
 
           const iso = getShiftDateIso(r);
-          if (iso && archId !== null && archId !== undefined) {
+          const empShiftId = r.IDArchivio ?? r.IDARCHIVIO ?? r.IDDipendente;
+          if (iso && empShiftId !== null && empShiftId !== undefined) {
+            const rawTurno = String(r.Turno ?? r.turno ?? '').trim();
             const pk = r.IDTurnistica ?? r.ID ?? '';
-            const key = `${archId}_${iso}_${pk}`;
+            const key = pk !== '' ? `pk_${pk}` : `row_${empShiftId}_${iso}_${rawTurno}_${shiftsList.length}`;
             if (!seen.has(key)) {
               seen.add(key);
               shiftsList.push({
-                IDArchivio: archId,
+                IDArchivio: empShiftId,
                 DataTurno: iso,
-                Turno: r.Turno ?? r.turno ?? '',
+                Turno: rawTurno,
                 Abb: r.Abb ?? r.abb ?? ''
               });
             }
@@ -919,27 +914,39 @@
 
     function computeFerieMatrix(employees, shifts, year) {
       const countsByEmpMonth = new Map();
-      const totalByEmp = new Map();
       let grandTotal = 0;
 
       for (const s of shifts) {
-        if (!isFerieOrRFerieShift(s)) continue;
+        if (!isFerieShift(s)) continue;
         const iso = getShiftDateIso(s);
         if (!iso || !iso.startsWith(`${year}-`)) continue;
         const monthIdx = Number(iso.slice(5, 7)) - 1;
         if (monthIdx < 0 || monthIdx > 11) continue;
-        const empId = String(getShiftEmployeeId(s) ?? '');
+        const empId = String(getShiftEmployeeId(s) ?? '').trim();
         if (!empId) continue;
 
         const key = `${empId}_${monthIdx}`;
         countsByEmpMonth.set(key, (countsByEmpMonth.get(key) || 0) + 1);
-        totalByEmp.set(empId, (totalByEmp.get(empId) || 0) + 1);
       }
 
       const sortedEmployees = [...employees].sort(compareByTurnazioneAsc);
       const rows = sortedEmployees.map(emp => {
-        const keyId = String(getEmployeeShiftKey(emp) ?? emp.IDDipendente);
-        const monthly = Array.from({ length: 12 }, (_, mIdx) => countsByEmpMonth.get(`${keyId}_${mIdx}`) || 0);
+        const archId = emp?.CICC_Tbl_Dati_Archivio_anagrafico?.IDARCHIVIO ?? emp?.IDArchivio ?? null;
+        const dipId = emp?.IDDipendente ?? null;
+        const candidateKeys = [archId, dipId].filter(v => v !== null && v !== undefined && String(v).trim() !== '').map(v => String(v).trim());
+        const primaryKey = candidateKeys[0] ?? '';
+
+        const monthly = Array.from({ length: 12 }, (_, mIdx) => {
+          // Somma eventuali conteggi mappati su IDArchivio o IDDipendente evitando doppi conteggi se coincidono
+          const uniqueKeys = Array.from(new Set(candidateKeys));
+          if (uniqueKeys.length <= 1) {
+            return countsByEmpMonth.get(`${primaryKey}_${mIdx}`) || 0;
+          }
+          const cArch = archId !== null ? (countsByEmpMonth.get(`${String(archId).trim()}_${mIdx}`) || 0) : 0;
+          const cDip = dipId !== null ? (countsByEmpMonth.get(`${String(dipId).trim()}_${mIdx}`) || 0) : 0;
+          return Math.max(cArch, cDip);
+        });
+
         const total = monthly.reduce((acc, v) => acc + v, 0);
         grandTotal += total;
         return {
@@ -973,7 +980,7 @@
 
       els.kpiEmployeesCount.textContent = rows.length;
       els.kpiFerieCount.textContent = grandTotal;
-      els.transmittedSummary.textContent = `Perimetro: ${deptLabel} • Anno: ${year} • Conteggio: ferie + R_ Ferie`;
+      els.transmittedSummary.textContent = `Perimetro: ${deptLabel} • Anno: ${year} • Conteggio campo Turno: ferie, R_Ferie, ferieD`;
 
       if (rows.length === 0) {
         els.matrixWrapper.classList.add('hidden');
