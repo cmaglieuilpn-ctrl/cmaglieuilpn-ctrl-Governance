@@ -618,8 +618,11 @@
           'Turno,Abb,Raggruppamento,OraInizio,OraFine,Minuti'
         );
 
+        const normalizeToken = (v) => String(v ?? '').trim().toLowerCase();
+        const deptNameNorm = normalizeToken(deptName);
+        const deptIdNorm = normalizeToken(deptId);
+
         const url = `${baseUrl}/rest/v1/CICC_Vw_Turnistica_Griglia?select=${cols}` +
-          `&IDReparto=eq.${encodeURIComponent(deptId)}` +
           `&DataTurno=eq.${encodeURIComponent(targetIso)}` +
           `&order=Cognome.asc,Nome.asc&limit=5000`;
 
@@ -637,20 +640,24 @@
         }
 
         const rawRows = await res.json();
-        const rows = (Array.isArray(rawRows) ? rawRows : []).filter(r =>
-          isAssignedOnDate(r, targetIso)
-        );
+        const rows = (Array.isArray(rawRows) ? rawRows : []).filter(r => {
+          if (!isAssignedOnDate(r, targetIso)) return false;
+          const sedeCandidates = [r.Sede, r.SedeNome]
+            .map(normalizeToken)
+            .filter(Boolean);
+          return sedeCandidates.some(s => s === deptNameNorm || s === deptIdNorm);
+        });
         state.rows = rows;
 
         const elapsed = Math.round(performance.now() - t0);
         setConnectionStatus('ok', 'Connesso');
         els.loadInfoText.textContent = `Caricato in ${elapsed} ms • ${rows.length} righe`;
-        els.filterSummary.textContent = `Filtro attivo: ${deptName} (ID ${deptId}) • ${dateLabel}`;
+        els.filterSummary.textContent = `Filtro attivo: Sede = ${deptName} (ID ${deptId}) • ${dateLabel}`;
 
         els.kpiDeptName.textContent = deptName;
         els.kpiDeptMeta.textContent = state.platformId
-          ? `Piattaforma ${state.platformId} • Abilitato = -1`
-          : `IDReparto: ${deptId} • DA ≤ ${targetIso} ≤ AL`;
+          ? `Sede = ${deptName} • Piattaforma ${state.platformId}`
+          : `Sede = ${deptName} • DA ≤ ${targetIso} ≤ AL`;
         els.kpiPeriodLabel.textContent = dateLabel;
         els.kpiPeriodDays.textContent = targetIso === getLocalTodayIso() ? 'Oggi' : targetIso;
 
