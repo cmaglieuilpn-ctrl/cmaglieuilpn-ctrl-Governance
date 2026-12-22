@@ -737,19 +737,8 @@
     function getShiftDateIso(shiftRow) {
       const raw = shiftRow.DataTurno ?? shiftRow.Data ?? shiftRow.data ?? null;
       if (!raw) return null;
-      const s = String(raw).trim();
-      const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})/);
-      if (isoMatch) return isoMatch[1];
-      const itMatch = s.match(/^(\d{2})[/-](\d{2})[/-](\d{4})/);
-      if (itMatch) return `${itMatch[3]}-${itMatch[2]}-${itMatch[1]}`;
-      const parsed = new Date(s);
-      if (!Number.isNaN(parsed.getTime())) {
-        const y = parsed.getFullYear();
-        const m = String(parsed.getMonth() + 1).padStart(2, '0');
-        const d = String(parsed.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-      }
-      return null;
+      const m = String(raw).trim().match(/^(\d{4}-\d{2}-\d{2})/);
+      return m ? m[1] : null;
     }
 
     // Normalizza il campo Turno per confrontare "Ferie", "R Ferie" e "FerieD"
@@ -835,10 +824,7 @@
 
       try {
         const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,DataTurno,IDTurnistica,Turno,Abb');
-        // Margine di ±1 giorno sul filtro UTC/ISO per evitare che fusi orari o timestamp escludano Gennaio/Dicembre
-        const queryFirstIso = `${year - 1}-12-31`;
-        const queryLastIso = `${year + 1}-01-02`;
-        let query = `select=${cols}&DataTurno=gte.${queryFirstIso}&DataTurno=lte.${queryLastIso}&order=IDDipendente.asc`;
+        let query = `select=${cols}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
         if (deptFilter === 'NONE') query += '&IDReparto=is.null';
         else if (deptFilter !== 'ALL') query += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
 
@@ -873,10 +859,8 @@
           const iso = getShiftDateIso(r);
           const empShiftId = r.IDArchivio ?? r.IDARCHIVIO ?? r.IDDipendente;
           if (iso && empShiftId !== null && empShiftId !== undefined) {
-            const pk = (r.IDTurnistica !== null && r.IDTurnistica !== undefined && r.IDTurnistica !== '')
-              ? r.IDTurnistica
-              : (r.ID ?? `idx_${shiftsList.length}`);
-            const key = `${empShiftId}_${iso}_${pk}_${r.Turno ?? ''}`;
+            const pk = r.IDTurnistica ?? r.ID ?? `${r.Turno ?? ''}_${shiftsList.length}`;
+            const key = `${empShiftId}_${iso}_${pk}`;
             if (!seen.has(key)) {
               seen.add(key);
               shiftsList.push({
@@ -961,12 +945,8 @@
       for (const s of shifts) {
         if (!isFerieShift(s)) continue;
         const iso = getShiftDateIso(s);
-        if (!iso) continue;
-        const parts = iso.split('-');
-        if (parts.length < 2) continue;
-        const rowYear = Number(parts[0]);
-        const monthIdx = Number(parts[1]) - 1;
-        if (rowYear !== year || monthIdx < 0 || monthIdx > 11) continue;
+        if (!iso || !iso.startsWith(`${year}-`)) continue;
+        const monthIdx = Number(iso.slice(5, 7)) - 1;
         if (monthIdx < 0 || monthIdx > 11) continue;
         const empId = String(getShiftEmployeeId(s) ?? '');
         if (!empId) continue;
