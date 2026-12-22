@@ -868,8 +868,8 @@
       const deptFilter = state.transmittedDept;
       const year = getSelectedYear();
       const firstIso = `${year}-01-01`;
-      const lastIso = `${year}-12-31`;
-      const cacheKey = `v7|${deptFilter}|${year}`;
+      const lastIso = `${year + 1}-01-31`;
+      const cacheKey = `v8_next_jan|${deptFilter}|${year}`;
 
       if (!state.departmentsList.length) {
         loadAllDepartments(baseUrl, apiKey);
@@ -1003,6 +1003,19 @@
           }
         }
       }
+      const nextMm = '01';
+      for (const e of state.employees) {
+        const nNext = (e.IDArchivio + 1) % 4;
+        for (let d = 1; d <= nNext; d++) {
+          const dd = String(d).padStart(2, '0');
+          shifts.push({
+            IDArchivio: e.IDArchivio,
+            DataTurno: `${year + 1}-${nextMm}-${dd}`,
+            Turno: d % 2 === 0 ? 'R_ Ferie' : 'ferie',
+            Abb: d % 2 === 0 ? 'R_ Ferie' : 'ferie'
+          });
+        }
+      }
       state.shifts = shifts;
       renderMatrix();
       setConnectionStatus('demo', 'Modalità Demo attiva');
@@ -1011,6 +1024,7 @@
     function computeFerieMatrix(employees, shifts, year) {
       // Mappa IDDipendente/IDArchivio -> set di record ferie unici (per data + turno/IDTurnistica)
       const recordsByEmpMonth = new Map();
+      const recordsByEmpNextJan = new Map();
       const empIdToCanonical = new Map();
 
       // Raggruppa eventuali righe duplicata-anagrafica per Matricola o IDArchivio
@@ -1047,14 +1061,26 @@
       for (const s of shifts) {
         if (!isFerieShift(s)) continue;
         const iso = getShiftDateIso(s);
-        if (!iso || !iso.startsWith(`${year}-`)) continue;
-        const monthIdx = Number(iso.slice(5, 7)) - 1;
-        if (monthIdx < 0 || monthIdx > 11) continue;
-
+        if (!iso) continue;
         const mat = String(s.Matricola ?? '').trim();
         const empId = String(getShiftEmployeeId(s) ?? '').trim();
         const groupKey = mat ? `mat_${mat}` : (empIdToCanonical.get(empId) || `raw_${empId}`);
         if (!groupKey || groupKey === 'raw_') continue;
+
+        const recKey = `${iso}_${normalizeTurnoToken(s.Turno)}`;
+        if (iso.startsWith(`${year + 1}-01-`)) {
+          let setNextJan = recordsByEmpNextJan.get(groupKey);
+          if (!setNextJan) {
+            setNextJan = new Set();
+            recordsByEmpNextJan.set(groupKey, setNextJan);
+          }
+          setNextJan.add(recKey);
+          continue;
+        }
+
+        if (!iso.startsWith(`${year}-`)) continue;
+        const monthIdx = Number(iso.slice(5, 7)) - 1;
+        if (monthIdx < 0 || monthIdx > 11) continue;
 
         const mapKey = `${groupKey}_${monthIdx}`;
         let setForMonth = recordsByEmpMonth.get(mapKey);
@@ -1062,12 +1088,13 @@
           setForMonth = new Set();
           recordsByEmpMonth.set(mapKey, setForMonth);
         }
-        const recKey = `${iso}_${normalizeTurnoToken(s.Turno)}`;
         setForMonth.add(recKey);
       }
 
       const sortedGroups = [...groupedEmployees].sort((a, b) => compareByTurnazioneAsc(a.emp, b.emp));
       let grandTotal = 0;
+      let grandNextJan = 0;
+      let grandFebToNextJan = 0;
 
       const rows = sortedGroups.map(({ emp, ids }) => {
         const arch = emp?.CICC_Tbl_Dati_Archivio_anagrafico || {};
@@ -1078,18 +1105,27 @@
           const setForMonth = recordsByEmpMonth.get(`${groupKey}_${mIdx}`);
           return setForMonth ? setForMonth.size : 0;
         });
+        const nextJanSet = recordsByEmpNextJan.get(groupKey);
+        const nextJan = nextJanSet ? nextJanSet.size : 0;
         const total = monthly.reduce((acc, v) => acc + v, 0);
+        const febToDec = monthly.slice(1).reduce((acc, v) => acc + v, 0);
+        const febToNextJan = febToDec + nextJan;
+
         grandTotal += total;
+        grandNextJan += nextJan;
+        grandFebToNextJan += febToNextJan;
         return {
           emp,
           name: getEmployeeName(emp),
           subtitle: mat ? `Mat: ${mat}` : `ID: ${emp.IDDipendente}`,
           monthly,
-          total
+          total,
+          nextJan,
+          febToNextJan
         };
       });
 
-      return { rows, grandTotal };
+      return { rows, grandTotal, grandNextJan, grandFebToNextJan };
     }
 
     function renderMatrix() {
@@ -1108,7 +1144,7 @@
 
       populateContrattoSelect(state.employees);
       const filteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter) && matchesContrattoFilter(e, state.contrattoFilter));
-      const { rows, grandTotal } = computeFerieMatrix(filteredEmployees, state.shifts, year);
+      const { rows, grandTotal, grandNextJan, grandFebToNextJan } = computeFerieMatrix(filteredEmployees, state.shifts, year);
 
       els.kpiEmployeesCount.textContent = rows.length;
       els.kpiFerieCount.textContent = grandTotal;
@@ -1128,6 +1164,8 @@
           <col style="width: 240px;" />
           ${MONTHS_SHORT.map(() => `<col style="width: 82px;" />`).join('')}
           <col style="width: 92px;" />
+          <col style="width: 96px;" />
+          <col style="width: 104px;" />
         </colgroup>
       `;
 
@@ -1141,8 +1179,14 @@
               ${escapeHtml(m)}
             </th>
           `).join('')}
-          <th scope="col" class="sticky top-0 z-20 px-3 py-3 text-center text-xs font-semibold text-emerald-800 uppercase tracking-wider bg-emerald-50 border-b border-slate-200">
+          <th scope="col" class="sticky top-0 z-20 px-3 py-3 text-center text-xs font-semibold text-emerald-800 uppercase tracking-wider bg-emerald-50 border-b border-r border-slate-200">
             Tot.
+          </th>
+          <th scope="col" class="sticky top-0 z-20 px-2 py-3 text-center text-xs font-semibold text-brand-800 uppercase tracking-wider bg-brand-50 border-b border-r border-slate-200">
+            Gen ${escapeHtml(String(year + 1).slice(-2))}
+          </th>
+          <th scope="col" class="sticky top-0 z-20 px-2 py-3 text-center text-xs font-semibold text-indigo-800 uppercase tracking-wider bg-indigo-50 border-b border-slate-200">
+            Feb–Gen
           </th>
         </tr>
       `;
@@ -1170,8 +1214,16 @@
               <div class="text-[11px] text-slate-500 truncate">${escapeHtml(r.subtitle)}</div>
             </td>
             ${cells}
-            <td class="px-3 py-2.5 text-center font-bold text-emerald-800 bg-emerald-50/60">
+            <td class="px-3 py-2.5 text-center font-bold text-emerald-800 bg-emerald-50/60 border-r border-slate-100">
               ${r.total}
+            </td>
+            <td class="p-2 text-center border-r border-slate-100 bg-brand-50/40">
+              <span class="inline-flex items-center justify-center min-w-[34px] h-7 px-2 rounded-lg border text-xs ${r.nextJan > 0 ? 'bg-brand-50 text-brand-800 font-bold border-brand-200' : 'text-slate-400 border-slate-100'}">
+                ${r.nextJan > 0 ? r.nextJan : '·'}
+              </span>
+            </td>
+            <td class="px-2 py-2.5 text-center font-bold text-indigo-800 bg-indigo-50/60">
+              ${r.febToNextJan}
             </td>
           </tr>
         `;
@@ -1183,7 +1235,9 @@
             Totale Mese
           </td>
           ${monthTotals.map(t => `<td class="px-2 py-2.5 text-center border-r border-slate-200 text-xs">${t}</td>`).join('')}
-          <td class="px-3 py-2.5 text-center bg-emerald-100 text-emerald-900 text-xs">${grandTotal}</td>
+          <td class="px-3 py-2.5 text-center bg-emerald-100 text-emerald-900 text-xs border-r border-slate-200">${grandTotal}</td>
+          <td class="px-2 py-2.5 text-center bg-brand-100 text-brand-900 text-xs border-r border-slate-200">${grandNextJan}</td>
+          <td class="px-2 py-2.5 text-center bg-indigo-100 text-indigo-900 text-xs">${grandFebToNextJan}</td>
         </tr>
       `;
 
@@ -1205,7 +1259,7 @@
         : (deptFilter === 'NONE' ? 'Senza reparto assegnato' : getDepartmentLabel(state.departmentObj, deptFilter));
 
       const filteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter) && matchesContrattoFilter(e, state.contrattoFilter));
-      const { rows, grandTotal } = computeFerieMatrix(filteredEmployees, state.shifts, year);
+      const { rows, grandTotal, grandNextJan, grandFebToNextJan } = computeFerieMatrix(filteredEmployees, state.shifts, year);
       if (!rows.length) return showToast('Nessun dato da esportare');
 
       const { jsPDF } = jspdfNs;
@@ -1214,11 +1268,12 @@
       doc.setFontSize(12);
       doc.text(`Riepilogo Ferie / R_ Ferie — ${deptLabel} (Anno ${year})`, 10, 14);
 
+      const nextJanLabel = `Gen ${String(year + 1).slice(-2)}`;
       doc.autoTable({
         startY: 20,
-        head: [['Dipendente', ...MONTHS_SHORT, 'Tot.']],
-        body: rows.map(r => [r.name, ...r.monthly.map(v => String(v)), String(r.total)]),
-        foot: [['Totale', ...MONTHS_SHORT.map((_, i) => String(rows.reduce((s, r) => s + r.monthly[i], 0))), String(grandTotal)]],
+        head: [['Dipendente', ...MONTHS_SHORT, 'Tot.', nextJanLabel, 'Feb–Gen']],
+        body: rows.map(r => [r.name, ...r.monthly.map(v => String(v)), String(r.total), String(r.nextJan), String(r.febToNextJan)]),
+        foot: [['Totale', ...MONTHS_SHORT.map((_, i) => String(rows.reduce((s, r) => s + r.monthly[i], 0))), String(grandTotal), String(grandNextJan), String(grandFebToNextJan)]],
         theme: 'grid',
         styles: { fontSize: 7.5, cellPadding: 1.5, halign: 'center' },
         columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } }
