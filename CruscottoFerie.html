@@ -98,12 +98,12 @@
         </div>
         <div>
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Riepilogo Ferie e R_ Ferie per Mese</h1>
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Riepilogo Ferie per Mese</h1>
             <span id="inheritedContextPill" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
               Dati trasmessi
             </span>
           </div>
-          <p class="text-xs sm:text-sm text-slate-500">Conteggio mensile da <span class="font-mono text-slate-600">CICC_Tbl_Dati_Turnistica</span> • Valori: <span class="font-mono">ferie</span>, <span class="font-mono">R_ Ferie</span></p>
+          <p class="text-xs sm:text-sm text-slate-500">Conteggio mensile da <span class="font-mono text-slate-600">CICC_Tbl_Dati_Turnistica</span> • Campo <span class="font-mono">Turno</span> contiene <span class="font-mono">"ferie"</span></p>
         </div>
       </div>
 
@@ -224,7 +224,7 @@
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between">
           <div>
-            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Totale Ferie / R_ Ferie</p>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Totale Ferie</p>
             <p id="kpiFerieCount" class="text-2xl font-bold text-emerald-700 mt-0.5">0</p>
             <p class="text-xs text-slate-500 mt-0.5">Nell'anno selezionato</p>
           </div>
@@ -741,24 +741,10 @@
       return m ? m[1] : null;
     }
 
-    function normalizeTurnoToken(val) {
-      return String(val || '')
-        .trim()
-        .toLowerCase()
-        .replace(/[\s_-]+/g, '_');
-    }
-
-    function isFerieOrRFerieShift(shiftRow) {
-      const candidates = [
-        shiftRow?.Turno,
-        shiftRow?.turno,
-        shiftRow?.Abb,
-        shiftRow?.abb
-      ];
-      return candidates.some(v => {
-        const norm = normalizeTurnoToken(v);
-        return norm === 'ferie' || norm === 'r_ferie';
-      });
+    // Verifica se il campo Turno contiene la parola "ferie" (case-insensitive)
+    function isFerieShift(shiftRow) {
+      const rawTurno = shiftRow?.Turno ?? shiftRow?.turno ?? '';
+      return String(rawTurno).toLowerCase().includes('ferie');
     }
 
     function isVisibileMinusOne(val) {
@@ -937,7 +923,7 @@
       let grandTotal = 0;
 
       for (const s of shifts) {
-        if (!isFerieOrRFerieShift(s)) continue;
+        if (!isFerieShift(s)) continue;
         const iso = getShiftDateIso(s);
         if (!iso || !iso.startsWith(`${year}-`)) continue;
         const monthIdx = Number(iso.slice(5, 7)) - 1;
@@ -987,7 +973,7 @@
 
       els.kpiEmployeesCount.textContent = rows.length;
       els.kpiFerieCount.textContent = grandTotal;
-      els.transmittedSummary.textContent = `Perimetro: ${deptLabel} • Anno: ${year} • Conteggio: ferie + R_ Ferie`;
+      els.transmittedSummary.textContent = `Perimetro: ${deptLabel} • Anno: ${year} • Conteggio: Turno contiene "ferie"`;
 
       if (rows.length === 0) {
         els.matrixWrapper.classList.add('hidden');
@@ -1087,7 +1073,7 @@
       const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
-      doc.text(`Riepilogo Ferie / R_ Ferie — ${deptLabel} (Anno ${year})`, 10, 14);
+      doc.text(`Riepilogo Ferie — ${deptLabel} (Anno ${year})`, 10, 14);
 
       doc.autoTable({
         startY: 20,
