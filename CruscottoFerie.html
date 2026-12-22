@@ -98,12 +98,12 @@
         </div>
         <div>
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Riepilogo Ferie per Mese</h1>
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Riepilogo Ferie e R_ Ferie per Mese</h1>
             <span id="inheritedContextPill" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
               Dati trasmessi
             </span>
           </div>
-          <p class="text-xs sm:text-sm text-slate-500">Conteggio mensile da <span class="font-mono text-slate-600">CICC_Tbl_Dati_Turnistica</span> • Campo <span class="font-mono">Turno</span>: <span class="font-mono">Ferie</span>, <span class="font-mono">R Ferie</span>, <span class="font-mono">FerieD</span></p>
+          <p class="text-xs sm:text-sm text-slate-500">Conteggio mensile da <span class="font-mono text-slate-600">CICC_Tbl_Dati_Turnistica</span> • Valori: <span class="font-mono">ferie</span>, <span class="font-mono">R_ Ferie</span></p>
         </div>
       </div>
 
@@ -224,7 +224,7 @@
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between">
           <div>
-            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Totale Ferie</p>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Totale Ferie / R_ Ferie</p>
             <p id="kpiFerieCount" class="text-2xl font-bold text-emerald-700 mt-0.5">0</p>
             <p class="text-xs text-slate-500 mt-0.5">Nell'anno selezionato</p>
           </div>
@@ -500,15 +500,6 @@
       return `Reparto #${deptObj.ID ?? fallbackId ?? '?'}`;
     }
 
-    function isDepartmentEnabled(deptObj) {
-      if (!deptObj) return false;
-      const raw = deptObj.Abilitato ?? deptObj.abilitato ?? deptObj.ABILITATO;
-      if (raw === undefined || raw === null) return false;
-      if (typeof raw === 'number') return raw === -1;
-      const s = String(raw).trim().replace(',', '.');
-      return s === '-1' || Number(s) === -1;
-    }
-
     function populateDepartmentSelect(departmentsList, selectedDept) {
       if (!els.kpiDeptSelect) return;
       const seen = new Set(['ALL', 'NONE']);
@@ -516,8 +507,7 @@
         `<option value="ALL">Tutti i reparti</option>`,
         `<option value="NONE">Senza reparto assegnato</option>`
       ];
-      const enabledOnly = (departmentsList || []).filter(isDepartmentEnabled);
-      const sorted = [...enabledOnly].sort((a, b) =>
+      const sorted = [...(departmentsList || [])].sort((a, b) =>
         getDepartmentLabel(a, a?.ID).localeCompare(getDepartmentLabel(b, b?.ID), 'it', { numeric: true, sensitivity: 'base' })
       );
       for (const d of sorted) {
@@ -529,12 +519,11 @@
         opts.push(`<option value="${escapeHtml(idStr)}">${escapeHtml(getDepartmentLabel(d, idStr))}</option>`);
       }
       const selStr = String(selectedDept ?? 'ALL').trim();
-      els.kpiDeptSelect.innerHTML = opts.join('');
-      if (selStr && seen.has(selStr)) {
-        els.kpiDeptSelect.value = selStr;
-      } else {
-        els.kpiDeptSelect.value = 'ALL';
+      if (selStr && !seen.has(selStr)) {
+        opts.push(`<option value="${escapeHtml(selStr)}">${escapeHtml(`Reparto #${selStr}`)}</option>`);
       }
+      els.kpiDeptSelect.innerHTML = opts.join('');
+      els.kpiDeptSelect.value = selStr || 'ALL';
     }
 
     function persistSelectedFilters(dept, month) {
@@ -604,7 +593,7 @@
     }
 
     function normalizeAccountPart(str) {
-      return String(str || '').trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      return String(str || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     }
 
     async function verifyLoginViaRpc(accountInput, passwordInput) {
@@ -706,13 +695,10 @@
 
     async function loadAllDepartments(baseUrl, apiKey) {
       try {
-        const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Impostazioni_Reparto', 'select=*&Abilitato=eq.-1&order=ID.asc');
+        const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Impostazioni_Reparto', 'select=*&order=ID.asc');
         if (rows.length > 0) {
           state.departmentsList = rows;
           populateDepartmentSelect(rows, state.transmittedDept);
-        } else {
-          state.departmentsList = [];
-          populateDepartmentSelect([], state.transmittedDept);
         }
       } catch (e) {}
     }
@@ -737,24 +723,28 @@
     function getShiftDateIso(shiftRow) {
       const raw = shiftRow.DataTurno ?? shiftRow.Data ?? shiftRow.data ?? null;
       if (!raw) return null;
-      const s = String(raw).trim();
-      const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})/);
-      if (isoMatch) return isoMatch[1];
-      const itMatch = s.match(/^(\d{2})[/-](\d{2})[/-](\d{4})/);
-      if (itMatch) return `${itMatch[3]}-${itMatch[2]}-${itMatch[1]}`;
-      const parsed = new Date(s);
-      if (!Number.isNaN(parsed.getTime())) {
-        const y = parsed.getFullYear();
-        const m = String(parsed.getMonth() + 1).padStart(2, '0');
-        const d = String(parsed.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-      }
-      return null;
+      const m = String(raw).trim().match(/^(\d{4}-\d{2}-\d{2})/);
+      return m ? m[1] : null;
     }
 
-    function isFerieShift(shiftRow) {
-      const rawTurno = String(shiftRow?.Turno ?? shiftRow?.turno ?? '').trim().toLowerCase();
-      return rawTurno === 'ferie' || rawTurno === 'r ferie' || rawTurno === 'feried';
+    function normalizeTurnoToken(val) {
+      return String(val || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[\s_-]+/g, '_');
+    }
+
+    function isFerieOrRFerieShift(shiftRow) {
+      const candidates = [
+        shiftRow?.Turno,
+        shiftRow?.turno,
+        shiftRow?.Abb,
+        shiftRow?.abb
+      ];
+      return candidates.some(v => {
+        const norm = normalizeTurnoToken(v);
+        return norm === 'ferie' || norm === 'r_ferie';
+      });
     }
 
     function isVisibileMinusOne(val) {
@@ -791,8 +781,9 @@
       const apiKey = SUPABASE_ANON_KEY.trim();
       const deptFilter = state.transmittedDept;
       const year = getSelectedYear();
-      // Conteggio ferie senza filtro per reparto: cache condivisa per anno
-      const cacheKey = `ALL_FERIE|${year}`;
+      const firstIso = `${year}-01-01`;
+      const lastIso = `${year}-12-31`;
+      const cacheKey = `${deptFilter}|${year}`;
 
       if (!state.departmentsList.length) {
         loadAllDepartments(baseUrl, apiKey);
@@ -803,9 +794,9 @@
 
       if (!forceRefresh && state.dataCache.has(cacheKey)) {
         const cached = state.dataCache.get(cacheKey);
+        state.departmentObj = cached.departmentObj;
         state.employees = cached.employees;
         state.shifts = cached.shifts;
-        state.departmentObj = state.departmentsList.find(d => String(d.ID) === String(deptFilter)) || null;
         renderMatrix();
         els.loadTimingText.textContent = `Cache: ${Math.round(performance.now() - t0)} ms`;
         setConnectionStatus('connected', `Connesso (Cache)`);
@@ -818,18 +809,20 @@
 
       try {
         const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,DataTurno,IDTurnistica,Turno,Abb');
-        // Margine di ±1 giorno sul filtro UTC/ISO per evitare che fusi orari o timestamp escludano Gennaio/Dicembre
-        const queryFirstIso = `${year - 1}-12-31`;
-        const queryLastIso = `${year + 1}-01-02`;
-        // Nessun filtro su IDReparto per il conteggio ferie
-        const query = `select=${cols}&DataTurno=gte.${queryFirstIso}&DataTurno=lte.${queryLastIso}&order=IDDipendente.asc`;
+        let query = `select=${cols}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
+        if (deptFilter === 'NONE') query += '&IDReparto=is.null';
+        else if (deptFilter !== 'ALL') query += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
 
         const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', query);
         const empMap = new Map();
         const shiftsList = [];
         const seen = new Set();
+        let deptObj = null;
 
         for (const r of rows) {
+          if (!deptObj && r.IDReparto !== null && r.IDReparto !== undefined) {
+            deptObj = { ID: r.IDReparto, Reparto: r.Reparto ?? r.Descrizione ?? null };
+          }
           const archId = r.IDArchivio ?? r.IDARCHIVIO;
           const empKey = String(r.IDDipendente ?? archId);
           if (!empMap.has(empKey)) {
@@ -849,25 +842,26 @@
           }
 
           const iso = getShiftDateIso(r);
-          const empShiftId = r.IDArchivio ?? r.IDARCHIVIO ?? r.IDDipendente;
-          if (iso && empShiftId !== null && empShiftId !== undefined) {
-            const pk = r.IDTurnistica ?? r.ID ?? `row_${shiftsList.length}`;
-            const key = `${empShiftId}_${iso}_${pk}`;
+          if (iso && archId !== null && archId !== undefined) {
+            const pk = r.IDTurnistica ?? r.ID ?? '';
+            const key = `${archId}_${iso}_${pk}`;
             if (!seen.has(key)) {
               seen.add(key);
               shiftsList.push({
-                IDArchivio: empShiftId,
+                IDArchivio: archId,
                 DataTurno: iso,
-                Turno: r.Turno ?? r.turno ?? ''
+                Turno: r.Turno ?? r.turno ?? '',
+                Abb: r.Abb ?? r.abb ?? ''
               });
             }
           }
         }
 
-        state.departmentObj = state.departmentsList.find(d => String(d.ID) === String(deptFilter)) || null;
+        state.departmentObj = deptObj || state.departmentsList.find(d => String(d.ID) === String(deptFilter)) || null;
         state.employees = Array.from(empMap.values());
         state.shifts = shiftsList;
         state.dataCache.set(cacheKey, {
+          departmentObj: state.departmentObj,
           employees: state.employees,
           shifts: state.shifts
         });
@@ -887,8 +881,8 @@
       const year = getSelectedYear();
       const deptFilter = state.transmittedDept;
       const depts = [
-        { ID: 1, NomeReparto: 'Produzione Linea A', Abilitato: -1 },
-        { ID: 2, NomeReparto: 'Logistica e Magazzino', Abilitato: -1 }
+        { ID: 1, NomeReparto: 'Produzione Linea A' },
+        { ID: 2, NomeReparto: 'Logistica e Magazzino' }
       ];
       state.departmentsList = depts;
       populateDepartmentSelect(depts, deptFilter);
@@ -899,8 +893,7 @@
         { IDDipendente: 2, IDReparto: 1, IDArchivio: 102, Visibile: -1, Turnazione: 2, CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: '102' } },
         { IDDipendente: 3, IDReparto: 2, IDArchivio: 103, Visibile: 0, Turnazione: 3, CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 103, Cognome: 'Furlan', Nome: 'Luca', Matricola: '103' } }
       ];
-      // Nessun filtro per reparto sul conteggio ferie
-      state.employees = emps;
+      state.employees = emps.filter(e => deptFilter === 'ALL' || (deptFilter === 'NONE' ? !e.IDReparto : String(e.IDReparto) === String(deptFilter)));
       state.departmentObj = depts.find(d => String(d.ID) === String(deptFilter)) || null;
 
       const shifts = [];
@@ -913,8 +906,8 @@
             shifts.push({
               IDArchivio: e.IDArchivio,
               DataTurno: `${year}-${mm}-${dd}`,
-              Turno: d % 2 === 0 ? 'R Ferie' : 'ferie',
-              Abb: d % 2 === 0 ? 'R Ferie' : 'ferie'
+              Turno: d % 2 === 0 ? 'R_ Ferie' : 'ferie',
+              Abb: d % 2 === 0 ? 'R_ Ferie' : 'ferie'
             });
           }
         }
@@ -925,47 +918,34 @@
     }
 
     function computeFerieMatrix(employees, shifts, year) {
-      const matrixMap = new Map();
-      const empKeyByRow = new Map();
+      const countsByEmpMonth = new Map();
+      const totalByEmp = new Map();
+      let grandTotal = 0;
+
+      for (const s of shifts) {
+        if (!isFerieOrRFerieShift(s)) continue;
+        const iso = getShiftDateIso(s);
+        if (!iso || !iso.startsWith(`${year}-`)) continue;
+        const monthIdx = Number(iso.slice(5, 7)) - 1;
+        if (monthIdx < 0 || monthIdx > 11) continue;
+        const empId = String(getShiftEmployeeId(s) ?? '');
+        if (!empId) continue;
+
+        const key = `${empId}_${monthIdx}`;
+        countsByEmpMonth.set(key, (countsByEmpMonth.get(key) || 0) + 1);
+        totalByEmp.set(empId, (totalByEmp.get(empId) || 0) + 1);
+      }
 
       const sortedEmployees = [...employees].sort(compareByTurnazioneAsc);
-      for (const emp of sortedEmployees) {
-        const key = String(getEmployeeShiftKey(emp) ?? emp.IDDipendente ?? '').trim();
-        if (!key) continue;
-        empKeyByRow.set(emp, key);
-        if (!matrixMap.has(key)) {
-          matrixMap.set(key, Array(12).fill(0));
-        }
-      }
-
-      // Conteggio esclusivo del campo Turno quando corrisponde a "Ferie", "R Ferie" o "FerieD" (senza filtro reparto)
-      for (const s of shifts) {
-        if (!isFerieShift(s)) continue;
-        const iso = getShiftDateIso(s);
-        if (!iso) continue;
-        const [yStr, mStr] = iso.split('-');
-        const rowYear = Number(yStr);
-        const monthIdx = Number(mStr) - 1;
-        if (rowYear !== year || monthIdx < 0 || monthIdx > 11) continue;
-
-        const empId = String(getShiftEmployeeId(s) ?? '').trim();
-        const monthly = matrixMap.get(empId);
-        if (!monthly) continue;
-        monthly[monthIdx] += 1;
-      }
-
-      let grandTotal = 0;
       const rows = sortedEmployees.map(emp => {
-        const key = empKeyByRow.get(emp) ?? String(getEmployeeShiftKey(emp) ?? emp.IDDipendente ?? '');
-        const monthly = matrixMap.get(key) || Array(12).fill(0);
-        const total = monthly.reduce((sum, v) => sum + v, 0);
+        const keyId = String(getEmployeeShiftKey(emp) ?? emp.IDDipendente);
+        const monthly = Array.from({ length: 12 }, (_, mIdx) => countsByEmpMonth.get(`${keyId}_${mIdx}`) || 0);
+        const total = monthly.reduce((acc, v) => acc + v, 0);
         grandTotal += total;
         return {
           emp,
           name: getEmployeeName(emp),
-          subtitle: emp?.CICC_Tbl_Dati_Archivio_anagrafico?.Matricola
-            ? `Mat: ${emp.CICC_Tbl_Dati_Archivio_anagrafico.Matricola}`
-            : `ID: ${emp.IDDipendente}`,
+          subtitle: emp?.CICC_Tbl_Dati_Archivio_anagrafico?.Matricola ? `Mat: ${emp.CICC_Tbl_Dati_Archivio_anagrafico.Matricola}` : `ID: ${emp.IDDipendente}`,
           monthly,
           total
         };
@@ -993,7 +973,7 @@
 
       els.kpiEmployeesCount.textContent = rows.length;
       els.kpiFerieCount.textContent = grandTotal;
-      els.transmittedSummary.textContent = `Conteggio ferie: Tutti i reparti • Anno: ${year} • Turno: Ferie, R Ferie, FerieD`;
+      els.transmittedSummary.textContent = `Perimetro: ${deptLabel} • Anno: ${year} • Conteggio: ferie + R_ Ferie`;
 
       if (rows.length === 0) {
         els.matrixWrapper.classList.add('hidden');
@@ -1093,7 +1073,7 @@
       const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
-      doc.text(`Riepilogo Ferie (Ferie, R Ferie, FerieD) — ${deptLabel} (Anno ${year})`, 10, 14);
+      doc.text(`Riepilogo Ferie / R_ Ferie — ${deptLabel} (Anno ${year})`, 10, 14);
 
       doc.autoTable({
         startY: 20,
