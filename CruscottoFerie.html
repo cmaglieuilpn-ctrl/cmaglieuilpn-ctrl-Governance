@@ -67,6 +67,8 @@
       }
       header button,
       header a,
+      #contrattoFilterSelect,
+      label[for="contrattoFilterSelect"],
       #visibileFilterSelect,
       label[for="visibileFilterSelect"],
       #kpiDeptSelect,
@@ -241,6 +243,17 @@
         <div id="transmittedSummary" class="font-medium text-slate-700">In attesa dei dati trasmessi...</div>
         <div class="flex items-center gap-3 flex-wrap">
           <div class="inline-flex items-center gap-2">
+            <label for="contrattoFilterSelect" class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+              Contratto
+            </label>
+            <select
+              id="contrattoFilterSelect"
+              class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
+            >
+              <option value="ALL">Tutti</option>
+            </select>
+          </div>
+          <div class="inline-flex items-center gap-2">
             <label for="visibileFilterSelect" class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
               Visibile
             </label>
@@ -347,6 +360,7 @@
       transmittedPlatform: 'ALL',
       transmittedDept: 'ALL',
       transmittedMonth: new Date().toISOString().slice(0, 7),
+      contrattoFilter: 'ALL',
       visibileFilter: 'ALL',
       departmentsList: [],
       departmentObj: null,
@@ -379,6 +393,7 @@
       kpiEmployeesCount: document.getElementById('kpiEmployeesCount'),
       kpiFerieCount: document.getElementById('kpiFerieCount'),
       transmittedSummary: document.getElementById('transmittedSummary'),
+      contrattoFilterSelect: document.getElementById('contrattoFilterSelect'),
       visibileFilterSelect: document.getElementById('visibileFilterSelect'),
       loadTimingText: document.getElementById('loadTimingText'),
       refreshDataBtn: document.getElementById('refreshDataBtn'),
@@ -796,6 +811,44 @@
       return true;
     }
 
+    function getEmployeeContrattoValue(empRow) {
+      const raw = empRow?.Contratto ?? empRow?.contratto ?? empRow?.CONTRATTO ?? '';
+      return String(raw ?? '').trim();
+    }
+
+    function populateContrattoSelect(employees) {
+      if (!els.contrattoFilterSelect) return;
+      const values = new Set();
+      let hasEmpty = false;
+      for (const e of (employees || [])) {
+        const val = getEmployeeContrattoValue(e);
+        if (val) values.add(val);
+        else hasEmpty = true;
+      }
+      const sorted = Array.from(values).sort((a, b) => a.localeCompare(b, 'it', { numeric: true, sensitivity: 'base' }));
+      const opts = ['<option value="ALL">Tutti</option>'];
+      if (hasEmpty) opts.push('<option value="NONE">Non specificato</option>');
+      for (const v of sorted) {
+        opts.push(`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`);
+      }
+      const current = String(state.contrattoFilter || 'ALL');
+      els.contrattoFilterSelect.innerHTML = opts.join('');
+      if (current === 'ALL' || (current === 'NONE' && hasEmpty) || values.has(current)) {
+        els.contrattoFilterSelect.value = current;
+      } else {
+        state.contrattoFilter = 'ALL';
+        els.contrattoFilterSelect.value = 'ALL';
+      }
+    }
+
+    function matchesContrattoFilter(empRow, filterMode = state.contrattoFilter) {
+      const mode = String(filterMode || 'ALL');
+      if (mode === 'ALL') return true;
+      const val = getEmployeeContrattoValue(empRow);
+      if (mode === 'NONE') return val === '';
+      return val === mode;
+    }
+
     function compareByTurnazioneAsc(a, b) {
       const tA = a?.Turnazione ?? null;
       const tB = b?.Turnazione ?? null;
@@ -816,7 +869,7 @@
       const year = getSelectedYear();
       const firstIso = `${year}-01-01`;
       const lastIso = `${year}-12-31`;
-      const cacheKey = `v6|${deptFilter}|${year}`;
+      const cacheKey = `v7|${deptFilter}|${year}`;
 
       if (!state.departmentsList.length) {
         loadAllDepartments(baseUrl, apiKey);
@@ -841,7 +894,7 @@
       state.isDemo = false;
 
       try {
-        const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,DataTurno,IDTurnistica,Turno,Abb');
+        const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Contratto,Cognome,Nome,Matricola,DataTurno,IDTurnistica,Turno,Abb');
         let query = `select=${cols}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc,DataTurno.asc,IDTurnistica.asc`;
         if (deptFilter === 'NONE') query += '&IDReparto=is.null';
         else if (deptFilter !== 'ALL') query += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
@@ -866,6 +919,7 @@
               IDArchivio: archId,
               Visibile: r.Visibile,
               Turnazione: r.Turnazione ?? null,
+              Contratto: r.Contratto ?? r.contratto ?? null,
               CICC_Tbl_Dati_Archivio_anagrafico: {
                 IDARCHIVIO: archId,
                 Cognome: r.Cognome ?? '',
@@ -926,9 +980,9 @@
       populateMonthSelect(`${year}-01`);
 
       const emps = [
-        { IDDipendente: 1, IDReparto: 1, IDArchivio: 101, Visibile: -1, Turnazione: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 101, Cognome: 'Rossi', Nome: 'Marco', Matricola: '101' } },
-        { IDDipendente: 2, IDReparto: 1, IDArchivio: 102, Visibile: -1, Turnazione: 2, CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: '102' } },
-        { IDDipendente: 3, IDReparto: 2, IDArchivio: 103, Visibile: 0, Turnazione: 3, CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 103, Cognome: 'Furlan', Nome: 'Luca', Matricola: '103' } }
+        { IDDipendente: 1, IDReparto: 1, IDArchivio: 101, Visibile: -1, Turnazione: 1, Contratto: 'Tempo indeterminato', CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 101, Cognome: 'Rossi', Nome: 'Marco', Matricola: '101' } },
+        { IDDipendente: 2, IDReparto: 1, IDArchivio: 102, Visibile: -1, Turnazione: 2, Contratto: 'Tempo determinato', CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: '102' } },
+        { IDDipendente: 3, IDReparto: 2, IDArchivio: 103, Visibile: 0, Turnazione: 3, Contratto: 'Tempo indeterminato', CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 103, Cognome: 'Furlan', Nome: 'Luca', Matricola: '103' } }
       ];
       state.employees = emps.filter(e => deptFilter === 'ALL' || (deptFilter === 'NONE' ? !e.IDReparto : String(e.IDReparto) === String(deptFilter)));
       state.departmentObj = depts.find(d => String(d.ID) === String(deptFilter)) || null;
@@ -1052,7 +1106,8 @@
       els.kpiDeptSub.textContent = `IDReparto: ${deptFilter === 'ALL' ? 'Tutti' : deptFilter}`;
       els.kpiMonthLabel.textContent = `Anno ${year}`;
 
-      const filteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter));
+      populateContrattoSelect(state.employees);
+      const filteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter) && matchesContrattoFilter(e, state.contrattoFilter));
       const { rows, grandTotal } = computeFerieMatrix(filteredEmployees, state.shifts, year);
 
       els.kpiEmployeesCount.textContent = rows.length;
@@ -1149,7 +1204,7 @@
         ? 'Tutti i reparti'
         : (deptFilter === 'NONE' ? 'Senza reparto assegnato' : getDepartmentLabel(state.departmentObj, deptFilter));
 
-      const filteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter));
+      const filteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter) && matchesContrattoFilter(e, state.contrattoFilter));
       const { rows, grandTotal } = computeFerieMatrix(filteredEmployees, state.shifts, year);
       if (!rows.length) return showToast('Nessun dato da esportare');
 
@@ -1220,6 +1275,11 @@
         if (!state.currentUser) return openLoginModal();
         state.isDemo ? loadDemoData() : await loadYearDataFromSupabase(true);
         showToast('Dati aggiornati');
+      });
+
+      els.contrattoFilterSelect?.addEventListener('change', (e) => {
+        state.contrattoFilter = e.target.value;
+        renderMatrix();
       });
 
       els.visibileFilterSelect?.addEventListener('change', (e) => {
