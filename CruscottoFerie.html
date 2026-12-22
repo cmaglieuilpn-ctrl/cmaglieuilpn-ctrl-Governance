@@ -776,7 +776,7 @@
       const year = getSelectedYear();
       const firstIso = `${year}-01-01`;
       const lastIso = `${year}-12-31`;
-      const cacheKey = `${deptFilter}|${year}`;
+      const cacheKey = `v6|${deptFilter}|${year}`;
 
       if (!state.departmentsList.length) {
         loadAllDepartments(baseUrl, apiKey);
@@ -802,7 +802,7 @@
 
       try {
         const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,DataTurno,IDTurnistica,Turno,Abb');
-        let query = `select=${cols}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
+        let query = `select=${cols}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc,DataTurno.asc,IDTurnistica.asc`;
         if (deptFilter === 'NONE') query += '&IDReparto=is.null';
         else if (deptFilter !== 'ALL') query += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
 
@@ -817,7 +817,8 @@
             deptObj = { ID: r.IDReparto, Reparto: r.Reparto ?? r.Descrizione ?? null };
           }
           const archId = r.IDArchivio ?? r.IDARCHIVIO;
-          const empKey = String(r.IDDipendente ?? archId);
+          const mat = String(r.Matricola ?? '').trim();
+          const empKey = mat ? `mat_${mat}` : String(archId ?? r.IDDipendente);
           if (!empMap.has(empKey)) {
             empMap.set(empKey, {
               IDDipendente: r.IDDipendente,
@@ -829,24 +830,25 @@
                 IDARCHIVIO: archId,
                 Cognome: r.Cognome ?? '',
                 Nome: r.Nome ?? '',
-                Matricola: r.Matricola ?? ''
+                Matricola: mat
               }
             });
           }
 
           const iso = getShiftDateIso(r);
-          const empShiftId = r.IDArchivio ?? r.IDARCHIVIO ?? r.IDDipendente;
-          if (iso && empShiftId !== null && empShiftId !== undefined) {
+          if (iso && (archId !== null && archId !== undefined || mat)) {
             const rawTurno = String(r.Turno ?? r.turno ?? '').trim();
-            const pk = r.IDTurnistica ?? r.ID ?? '';
-            const key = pk !== '' ? `pk_${pk}` : `row_${empShiftId}_${iso}_${rawTurno}_${shiftsList.length}`;
-            if (!seen.has(key)) {
-              seen.add(key);
+            const canonEmp = mat ? `mat_${mat}` : `arch_${archId}`;
+            const dedupKey = `${canonEmp}|${iso}|${normalizeTurnoToken(rawTurno)}`;
+            if (!seen.has(dedupKey)) {
+              seen.add(dedupKey);
               shiftsList.push({
-                IDArchivio: empShiftId,
+                IDArchivio: archId,
+                Matricola: mat,
                 DataTurno: iso,
                 Turno: rawTurno,
-                Abb: r.Abb ?? r.abb ?? ''
+                IDTurnistica: r.IDTurnistica ?? r.ID ?? null,
+                _idx: shiftsList.length
               });
             }
           }
@@ -913,8 +915,40 @@
     }
 
     function computeFerieMatrix(employees, shifts, year) {
-      const countsByEmpMonth = new Map();
-      let grandTotal = 0;
+      // Mappa IDDipendente/IDArchivio -> set di record ferie unici (per data + turno/IDTurnistica)
+      const recordsByEmpMonth = new Map();
+      const empIdToCanonical = new Map();
+
+      // Raggruppa eventuali righe duplicata-anagrafica per Matricola o IDArchivio
+      const groupedEmployees = [];
+      const groupByKey = new Map();
+
+      for (const emp of employees) {
+        const arch = emp?.CICC_Tbl_Dati_Archivio_anagrafico || {};
+        const mat = String(arch?.Matricola ?? emp?.Matricola ?? '').trim();
+        const archId = arch?.IDARCHIVIO ?? emp?.IDArchivio ?? null;
+        const dipId = emp?.IDDipendente ?? null;
+
+        const groupKey = mat
+          ? `mat_${mat}`
+          : (archId !== null && archId !== undefined ? `arch_${archId}` : `dip_${dipId}`);
+
+        let grp = groupByKey.get(groupKey);
+        if (!grp) {
+          grp = {
+            emp,
+            ids: new Set()
+          };
+          groupByKey.set(groupKey, grp);
+          groupedEmployees.push(grp);
+        }
+        [archId, dipId].forEach(v => {
+          if (v !== null && v !== undefined && String(v).trim() !== '') {
+            grp.ids.add(String(v).trim());
+            empIdToCanonical.set(String(v).trim(), groupKey);
+          }
+        });
+      }
 
       for (const s of shifts) {
         if (!isFerieShift(s)) continue;
@@ -922,37 +956,41 @@
         if (!iso || !iso.startsWith(`${year}-`)) continue;
         const monthIdx = Number(iso.slice(5, 7)) - 1;
         if (monthIdx < 0 || monthIdx > 11) continue;
-        const empId = String(getShiftEmployeeId(s) ?? '').trim();
-        if (!empId) continue;
 
-        const key = `${empId}_${monthIdx}`;
-        countsByEmpMonth.set(key, (countsByEmpMonth.get(key) || 0) + 1);
+        const mat = String(s.Matricola ?? '').trim();
+        const empId = String(getShiftEmployeeId(s) ?? '').trim();
+        const groupKey = mat ? `mat_${mat}` : (empIdToCanonical.get(empId) || `raw_${empId}`);
+        if (!groupKey || groupKey === 'raw_') continue;
+
+        const mapKey = `${groupKey}_${monthIdx}`;
+        let setForMonth = recordsByEmpMonth.get(mapKey);
+        if (!setForMonth) {
+          setForMonth = new Set();
+          recordsByEmpMonth.set(mapKey, setForMonth);
+        }
+        const recKey = `${iso}_${normalizeTurnoToken(s.Turno)}`;
+        setForMonth.add(recKey);
       }
 
-      const sortedEmployees = [...employees].sort(compareByTurnazioneAsc);
-      const rows = sortedEmployees.map(emp => {
-        const archId = emp?.CICC_Tbl_Dati_Archivio_anagrafico?.IDARCHIVIO ?? emp?.IDArchivio ?? null;
-        const dipId = emp?.IDDipendente ?? null;
-        const candidateKeys = [archId, dipId].filter(v => v !== null && v !== undefined && String(v).trim() !== '').map(v => String(v).trim());
-        const primaryKey = candidateKeys[0] ?? '';
+      const sortedGroups = [...groupedEmployees].sort((a, b) => compareByTurnazioneAsc(a.emp, b.emp));
+      let grandTotal = 0;
 
+      const rows = sortedGroups.map(({ emp, ids }) => {
+        const arch = emp?.CICC_Tbl_Dati_Archivio_anagrafico || {};
+        const mat = String(arch?.Matricola ?? emp?.Matricola ?? '').trim();
+        const firstId = ids.values().next().value;
+        const groupKey = mat ? `mat_${mat}` : (empIdToCanonical.get(firstId) || `raw_${firstId}`);
         const monthly = Array.from({ length: 12 }, (_, mIdx) => {
-          // Somma eventuali conteggi mappati su IDArchivio o IDDipendente evitando doppi conteggi se coincidono
-          const uniqueKeys = Array.from(new Set(candidateKeys));
-          if (uniqueKeys.length <= 1) {
-            return countsByEmpMonth.get(`${primaryKey}_${mIdx}`) || 0;
-          }
-          const cArch = archId !== null ? (countsByEmpMonth.get(`${String(archId).trim()}_${mIdx}`) || 0) : 0;
-          const cDip = dipId !== null ? (countsByEmpMonth.get(`${String(dipId).trim()}_${mIdx}`) || 0) : 0;
-          return Math.max(cArch, cDip);
+          const setForMonth = recordsByEmpMonth.get(`${groupKey}_${mIdx}`);
+          return setForMonth ? setForMonth.size : 0;
         });
-
         const total = monthly.reduce((acc, v) => acc + v, 0);
         grandTotal += total;
+        const mat = emp?.CICC_Tbl_Dati_Archivio_anagrafico?.Matricola;
         return {
           emp,
           name: getEmployeeName(emp),
-          subtitle: emp?.CICC_Tbl_Dati_Archivio_anagrafico?.Matricola ? `Mat: ${emp.CICC_Tbl_Dati_Archivio_anagrafico.Matricola}` : `ID: ${emp.IDDipendente}`,
+          subtitle: mat ? `Mat: ${mat}` : `ID: ${emp.IDDipendente}`,
           monthly,
           total
         };
