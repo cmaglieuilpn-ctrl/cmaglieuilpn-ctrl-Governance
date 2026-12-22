@@ -631,10 +631,23 @@
       return '';
     }
 
+    function isDepartmentEnabled(deptObj) {
+      if (!deptObj || typeof deptObj !== 'object') return false;
+      const rawVal = deptObj.Abilitato ?? deptObj.abilitato ?? deptObj.ABILITATO;
+      if (rawVal === undefined || rawVal === null) return false;
+      if (typeof rawVal === 'number') return rawVal === -1;
+      const s = String(rawVal).trim().replace(',', '.');
+      if (s === '' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return false;
+      if (s === '-1') return true;
+      const num = Number(s);
+      return Number.isFinite(num) && num === -1;
+    }
+
     function populateDepartmentSelect(departmentsList, selectedDept) {
       if (!els.kpiDeptSelect) return;
       const seen = new Set();
       const allDepts = Array.isArray(departmentsList) ? departmentsList : [];
+      const enabledDepts = allDepts.filter(d => isDepartmentEnabled(d));
 
       const selStr = (selectedDept !== undefined && selectedDept !== null) ? String(selectedDept).trim() : '';
       let targetPlatform = '';
@@ -645,8 +658,8 @@
       const normTargetPlatform = targetPlatform.toLowerCase();
 
       const filteredDepts = normTargetPlatform
-        ? allDepts.filter(d => getDepartmentPlatform(d).toLowerCase() === normTargetPlatform)
-        : allDepts;
+        ? enabledDepts.filter(d => getDepartmentPlatform(d).toLowerCase() === normTargetPlatform)
+        : enabledDepts;
 
       const opts = normTargetPlatform
         ? []
@@ -1979,8 +1992,8 @@
       const { monthStr, days } = getMonthDays(state.transmittedMonth);
 
       const allDemoDepts = [
-        { ID: 1, NomeReparto: 'Produzione Linea A', Piattaforma: 'Piattaforma Nord' },
-        { ID: 2, NomeReparto: 'Logistica e Magazzino', Piattaforma: 'Piattaforma Sud' }
+        { ID: 1, NomeReparto: 'Produzione Linea A', Piattaforma: 'Piattaforma Nord', Abilitato: -1 },
+        { ID: 2, NomeReparto: 'Logistica e Magazzino', Piattaforma: 'Piattaforma Sud', Abilitato: -1 }
       ];
 
       state.departmentsList = allDemoDepts;
