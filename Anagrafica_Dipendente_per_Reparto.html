@@ -2513,7 +2513,53 @@
     });
 
     els.cruscottoAssenzeBtn.addEventListener('click', (e) => {
-      const targetUrl = 'https://governance-nu-one.vercel.app/CruscottoAssenze.html';
+      const selectedPlatform = els.platformFilter.value;
+      const selectedDept = els.departmentSelect.value;
+      const selectedYear = els.yearFilter.value;
+      const selectedMonth = els.monthYearFilter.value || new Date().toISOString().slice(0, 7);
+
+      try {
+        sessionStorage.setItem(SHARED_PLATFORM_KEY, selectedPlatform);
+        localStorage.setItem(SHARED_PLATFORM_KEY, selectedPlatform);
+        sessionStorage.setItem(SHARED_DEPT_KEY, selectedDept);
+        localStorage.setItem(SHARED_DEPT_KEY, selectedDept);
+        sessionStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
+        localStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
+        localStorage.setItem(SHARED_DEMO_KEY, state.isDemo ? '1' : '0');
+        if (state.currentUser) {
+          const serializedUser = JSON.stringify(state.currentUser);
+          sessionStorage.setItem(SESSION_USER_KEY, serializedUser);
+          localStorage.setItem(SESSION_USER_KEY, serializedUser);
+          localStorage.setItem(SHARED_AUTH_KEY, serializedUser);
+        }
+      } catch (err) {
+        // Ignora eventuali restrizioni sullo storage
+      }
+
+      const params = new URLSearchParams();
+      if (selectedPlatform && selectedPlatform !== 'ALL' && selectedPlatform !== 'NONE') {
+        params.set('piattaforma', selectedPlatform);
+      }
+      if (selectedDept && selectedDept !== 'ALL' && selectedDept !== 'NONE') {
+        params.set('reparto', selectedDept);
+      }
+      if (selectedYear && selectedYear !== 'ALL' && selectedYear !== 'NONE') {
+        params.set('anno', selectedYear);
+      }
+      if (selectedMonth) {
+        params.set('mese', selectedMonth);
+      }
+      if (state.isDemo) {
+        params.set('demo', '1');
+      }
+      if (state.currentUser) {
+        params.set('auth', btoa(unescape(encodeURIComponent(JSON.stringify(state.currentUser)))));
+      }
+
+      const baseUrl = 'https://governance-nu-one.vercel.app/CruscottoAssenze.html';
+      const queryString = params.toString();
+      const targetUrl = queryString ? `${baseUrl}?${queryString}` : baseUrl;
+
       const newTab = window.open(targetUrl, '_blank', 'noopener,noreferrer');
       if (newTab) {
         e.preventDefault();
