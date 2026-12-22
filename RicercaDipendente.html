@@ -514,9 +514,9 @@
       els.kpiEmployeeMeta.textContent = metaParts.join(' • ');
 
       // Reparti assegnati nel periodo secondo regola DA/AL:
-      // - Campo DA >= inizio mese selezionato (firstIso)
-      // - Campo AL (se nullo -> data odierna) >= inizio mese selezionato (firstIso)
-      const { firstIso } = getMonthRange(ym);
+      // - Campo DA <= mese/anno selezionato (lastIso)
+      // - Campo AL (se nullo -> data odierna) >= mese/anno selezionato (firstIso)
+      const { firstIso, lastIso } = getMonthRange(ym);
       const todayIso = new Date().toISOString().slice(0, 10);
       const toIsoDate = (val) => {
         if (!val) return null;
@@ -531,9 +531,10 @@
       const deptMap = new Map();
       for (const r of assignmentRows) {
         const daIso = toIsoDate(r.DA);
-        const alIso = toIsoDate(r.AL) || todayIso;
+        const rawAlIso = toIsoDate(r.AL);
+        const alIso = rawAlIso || todayIso;
 
-        const isValidDa = daIso !== null && daIso >= firstIso;
+        const isValidDa = daIso !== null && daIso <= lastIso;
         const isValidAl = alIso >= firstIso;
 
         if (!isValidDa || !isValidAl) continue;
@@ -546,7 +547,7 @@
             name: repName,
             desc: r.Descrizione || '',
             da: daIso,
-            al: toIsoDate(r.AL) ? alIso : `${todayIso} (oggi)`
+            al: rawAlIso ? alIso : `${todayIso} (oggi)`
           });
         }
       }
@@ -558,7 +559,7 @@
           : `${state.assignedDepts.length} reparti nel periodo`;
       } else {
         els.kpiDeptName.textContent = 'Non assegnato';
-        els.kpiDeptMeta.textContent = `Nessun reparto con DA ≥ ${firstIso} e AL ≥ ${firstIso}`;
+        els.kpiDeptMeta.textContent = `Nessun reparto con DA ≤ ${lastIso} e AL ≥ ${firstIso}`;
       }
 
       // Deduplica turni per DataTurno + IDTurnistica
