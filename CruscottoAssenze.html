@@ -71,6 +71,8 @@
       label[for="contrattoFilterSelect"],
       #visibileFilterSelect,
       label[for="visibileFilterSelect"],
+      #turnoFilterSelect,
+      label[for="turnoFilterSelect"],
       #kpiDeptSelect,
       #kpiMonthSelect,
       #toast,
@@ -266,6 +268,17 @@
               <option value="NOT_-1">Non visibile (≠ -1)</option>
             </select>
           </div>
+          <div class="inline-flex items-center gap-2">
+            <label for="turnoFilterSelect" class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+              Turno (Raggr. A)
+            </label>
+            <select
+              id="turnoFilterSelect"
+              class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
+            >
+              <option value="ALL">Tutti</option>
+            </select>
+          </div>
           <div id="loadTimingText" class="text-slate-400 font-mono"></div>
         </div>
       </section>
@@ -362,6 +375,7 @@
       transmittedMonth: new Date().toISOString().slice(0, 7),
       contrattoFilter: 'ALL',
       visibileFilter: 'ALL',
+      turnoFilter: 'ALL',
       departmentsList: [],
       departmentObj: null,
       employees: [],
@@ -395,6 +409,7 @@
       transmittedSummary: document.getElementById('transmittedSummary'),
       contrattoFilterSelect: document.getElementById('contrattoFilterSelect'),
       visibileFilterSelect: document.getElementById('visibileFilterSelect'),
+      turnoFilterSelect: document.getElementById('turnoFilterSelect'),
       loadTimingText: document.getElementById('loadTimingText'),
       refreshDataBtn: document.getElementById('refreshDataBtn'),
       exportPdfBtn: document.getElementById('exportPdfBtn'),
@@ -789,6 +804,42 @@
         .replace(/[\s_-]+/g, '_');
     }
 
+    function isRaggruppamentoA(shiftRow) {
+      const raggr = String(shiftRow?.Raggruppamento ?? shiftRow?.raggruppamento ?? shiftRow?.RAGGRUPPAMENTO ?? '').trim().toUpperCase();
+      return raggr === 'A';
+    }
+
+    function populateTurnoSelect(shifts) {
+      if (!els.turnoFilterSelect) return;
+      const values = new Set();
+      for (const s of (shifts || [])) {
+        if (!isRaggruppamentoA(s)) continue;
+        const t = String(s?.Turno ?? s?.turno ?? '').trim();
+        if (t) values.add(t);
+      }
+      const sorted = Array.from(values).sort((a, b) => a.localeCompare(b, 'it', { numeric: true, sensitivity: 'base' }));
+      const opts = ['<option value="ALL">Tutti</option>'];
+      for (const v of sorted) {
+        opts.push(`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`);
+      }
+      const current = String(state.turnoFilter || 'ALL');
+      els.turnoFilterSelect.innerHTML = opts.join('');
+      if (current === 'ALL' || values.has(current)) {
+        els.turnoFilterSelect.value = current;
+      } else {
+        state.turnoFilter = 'ALL';
+        els.turnoFilterSelect.value = 'ALL';
+      }
+    }
+
+    function getActiveShiftsForMatrix() {
+      const mode = String(state.turnoFilter || 'ALL');
+      if (mode === 'ALL') return state.shifts || [];
+      return (state.shifts || []).filter(s =>
+        isRaggruppamentoA(s) && String(s?.Turno ?? s?.turno ?? '').trim() === mode
+      );
+    }
+
     function isMalattiaShift(shiftRow) {
       const rawTurno = String(shiftRow?.Turno ?? shiftRow?.turno ?? '').trim().toLowerCase();
       return rawTurno === 'mal';
@@ -868,7 +919,7 @@
       const year = getSelectedYear();
       const firstIso = `${year}-01-01`;
       const lastIso = `${year}-12-31`;
-      const cacheKey = `v8_mal|${deptFilter}|${year}`;
+      const cacheKey = `v9_mal_raggr|${deptFilter}|${year}`;
 
       if (!state.departmentsList.length) {
         loadAllDepartments(baseUrl, apiKey);
@@ -893,7 +944,7 @@
       state.isDemo = false;
 
       try {
-        const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Contratto,Cognome,Nome,Matricola,DataTurno,IDTurnistica,Turno,Abb');
+        const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Contratto,Cognome,Nome,Matricola,DataTurno,IDTurnistica,Turno,Abb,Raggruppamento');
         let query = `select=${cols}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc,DataTurno.asc,IDTurnistica.asc`;
         if (deptFilter === 'NONE') query += '&IDReparto=is.null';
         else if (deptFilter !== 'ALL') query += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
@@ -935,11 +986,13 @@
             const dedupKey = `${canonEmp}|${iso}|${normalizeTurnoToken(rawTurno)}`;
             if (!seen.has(dedupKey)) {
               seen.add(dedupKey);
+              const rawRaggr = String(r.Raggruppamento ?? r.raggruppamento ?? r.RAGGRUPPAMENTO ?? '').trim();
               shiftsList.push({
                 IDArchivio: archId,
                 Matricola: mat,
                 DataTurno: iso,
                 Turno: rawTurno,
+                Raggruppamento: rawRaggr,
                 IDTurnistica: r.IDTurnistica ?? r.ID ?? null,
                 _idx: shiftsList.length
               });
@@ -997,7 +1050,8 @@
               IDArchivio: e.IDArchivio,
               DataTurno: `${year}-${mm}-${dd}`,
               Turno: 'Mal',
-              Abb: 'Mal'
+              Abb: 'Mal',
+              Raggruppamento: 'A'
             });
           }
         }
@@ -1101,8 +1155,10 @@
       els.kpiMonthLabel.textContent = `Anno ${year}`;
 
       populateContrattoSelect(state.employees);
+      populateTurnoSelect(state.shifts);
       const filteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter) && matchesContrattoFilter(e, state.contrattoFilter));
-      const { rows, grandTotal } = computeMalattiaMatrix(filteredEmployees, state.shifts, year);
+      const activeShifts = getActiveShiftsForMatrix();
+      const { rows, grandTotal } = computeMalattiaMatrix(filteredEmployees, activeShifts, year);
 
       els.kpiEmployeesCount.textContent = rows.length;
       els.kpiFerieCount.textContent = grandTotal;
@@ -1199,7 +1255,8 @@
         : (deptFilter === 'NONE' ? 'Senza reparto assegnato' : getDepartmentLabel(state.departmentObj, deptFilter));
 
       const filteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter) && matchesContrattoFilter(e, state.contrattoFilter));
-      const { rows, grandTotal } = computeMalattiaMatrix(filteredEmployees, state.shifts, year);
+      const activeShifts = getActiveShiftsForMatrix();
+      const { rows, grandTotal } = computeMalattiaMatrix(filteredEmployees, activeShifts, year);
       if (!rows.length) return showToast('Nessun dato da esportare');
 
       const { jsPDF } = jspdfNs;
@@ -1278,6 +1335,11 @@
 
       els.visibileFilterSelect?.addEventListener('change', (e) => {
         state.visibileFilter = e.target.value;
+        renderMatrix();
+      });
+
+      els.turnoFilterSelect?.addEventListener('change', (e) => {
+        state.turnoFilter = e.target.value;
         renderMatrix();
       });
 
