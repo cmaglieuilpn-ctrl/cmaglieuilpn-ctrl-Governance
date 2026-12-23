@@ -362,6 +362,8 @@
       transmittedMonth: new Date().toISOString().slice(0, 7),
       contrattoFilter: 'ALL',
       visibileFilter: 'ALL',
+      sortKey: 'turnazione', // 'turnazione' | 'name' | 'month_0'...'month_11' | 'total' | 'nextJan' | 'febToNextJan'
+      sortDir: 'asc',        // 'asc' | 'desc'
       departmentsList: [],
       departmentObj: null,
       employees: [],
@@ -1128,6 +1130,63 @@
       return { rows, grandTotal, grandNextJan, grandFebToNextJan };
     }
 
+    function getSortIndicator(key) {
+      const isActive = state.sortKey === key;
+      let activeColor = 'text-brand-600';
+      if (key === 'total') activeColor = 'text-emerald-700';
+      else if (key === 'nextJan') activeColor = 'text-brand-700';
+      else if (key === 'febToNextJan') activeColor = 'text-indigo-700';
+
+      if (!isActive) {
+        return `
+          <svg class="ml-1 w-3 h-3 shrink-0 text-slate-400" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 2.5l3 3.5H5l3-3.5zm0 11L5 10h6l-3 3.5z" />
+          </svg>
+        `;
+      }
+      if (state.sortDir === 'asc') {
+        return `
+          <svg class="ml-1 w-3.5 h-3.5 shrink-0 ${activeColor}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 3.5l4.5 5.5h-9L8 3.5z" />
+          </svg>
+        `;
+      }
+      return `
+        <svg class="ml-1 w-3.5 h-3.5 shrink-0 ${activeColor}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 12.5L3.5 7h9L8 12.5z" />
+        </svg>
+      `;
+    }
+
+    function applyRowSort(rows) {
+      const dir = state.sortDir === 'asc' ? 1 : -1;
+      return [...rows].sort((a, b) => {
+        if (state.sortKey === 'name') {
+          return a.name.localeCompare(b.name, 'it', { sensitivity: 'base' }) * dir;
+        }
+        if (state.sortKey === 'total') {
+          if (a.total !== b.total) return (a.total - b.total) * dir;
+          return a.name.localeCompare(b.name, 'it', { sensitivity: 'base' });
+        }
+        if (state.sortKey === 'nextJan') {
+          if (a.nextJan !== b.nextJan) return (a.nextJan - b.nextJan) * dir;
+          return a.name.localeCompare(b.name, 'it', { sensitivity: 'base' });
+        }
+        if (state.sortKey === 'febToNextJan') {
+          if (a.febToNextJan !== b.febToNextJan) return (a.febToNextJan - b.febToNextJan) * dir;
+          return a.name.localeCompare(b.name, 'it', { sensitivity: 'base' });
+        }
+        if (state.sortKey.startsWith('month_')) {
+          const mIdx = Number(state.sortKey.split('_')[1]);
+          const diff = a.monthly[mIdx] - b.monthly[mIdx];
+          if (diff !== 0) return diff * dir;
+          return a.name.localeCompare(b.name, 'it', { sensitivity: 'base' });
+        }
+        // Default: turnazione
+        return compareByTurnazioneAsc(a.emp, b.emp);
+      });
+    }
+
     function renderMatrix() {
       setLoading(false);
       if (!state.currentUser) return;
@@ -1144,7 +1203,8 @@
 
       populateContrattoSelect(state.employees);
       const filteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter) && matchesContrattoFilter(e, state.contrattoFilter));
-      const { rows, grandTotal, grandNextJan, grandFebToNextJan } = computeFerieMatrix(filteredEmployees, state.shifts, year);
+      const { rows: rawRows, grandTotal, grandNextJan, grandFebToNextJan } = computeFerieMatrix(filteredEmployees, state.shifts, year);
+      const rows = applyRowSort(rawRows);
 
       els.kpiEmployeesCount.textContent = rows.length;
       els.kpiFerieCount.textContent = grandTotal;
@@ -1171,22 +1231,37 @@
 
       const theadHtml = `
         <tr>
-          <th scope="col" class="emp-col sticky top-0 left-0 z-30 bg-slate-100 px-4 py-3 text-xs font-semibold text-slate-700 uppercase tracking-wider border-b border-r border-slate-200 sticky-col-shadow">
-            Cognome e Nome
+          <th scope="col" data-sort-key="name" class="emp-col sticky top-0 left-0 z-30 bg-slate-100 hover:bg-slate-200/80 px-4 py-3 text-xs font-semibold text-slate-700 uppercase tracking-wider border-b border-r border-slate-200 sticky-col-shadow cursor-pointer transition" title="Clicca per ordinare per nome">
+            <div class="flex items-center justify-between">
+              <span>Cognome e Nome</span>
+              ${getSortIndicator('name')}
+            </div>
           </th>
-          ${MONTHS_SHORT.map(m => `
-            <th scope="col" class="sticky top-0 z-20 px-2 py-3 text-center text-xs font-semibold text-slate-700 uppercase tracking-wider bg-slate-50 border-b border-r border-slate-200/80">
-              ${escapeHtml(m)}
+          ${MONTHS_SHORT.map((m, idx) => `
+            <th scope="col" data-sort-key="month_${idx}" class="sticky top-0 z-20 px-2 py-3 text-center text-xs font-semibold text-slate-700 uppercase tracking-wider bg-slate-50 hover:bg-slate-100 border-b border-r border-slate-200/80 cursor-pointer transition" title="Clicca per ordinare per ${escapeHtml(m)}">
+              <div class="inline-flex items-center justify-center">
+                <span>${escapeHtml(m)}</span>
+                ${getSortIndicator('month_' + idx)}
+              </div>
             </th>
           `).join('')}
-          <th scope="col" class="sticky top-0 z-20 px-3 py-3 text-center text-xs font-semibold text-emerald-800 uppercase tracking-wider bg-emerald-50 border-b border-r border-slate-200">
-            Tot.
+          <th scope="col" data-sort-key="total" class="sticky top-0 z-20 px-3 py-3 text-center text-xs font-semibold text-emerald-800 uppercase tracking-wider bg-emerald-50 hover:bg-emerald-100 border-b border-r border-slate-200 cursor-pointer transition" title="Clicca per ordinare per totale">
+            <div class="inline-flex items-center justify-center">
+              <span>Tot.</span>
+              ${getSortIndicator('total')}
+            </div>
           </th>
-          <th scope="col" class="sticky top-0 z-20 px-2 py-3 text-center text-xs font-semibold text-brand-800 uppercase tracking-wider bg-brand-50 border-b border-r border-slate-200">
-            Gen ${escapeHtml(String(year + 1).slice(-2))}
+          <th scope="col" data-sort-key="nextJan" class="sticky top-0 z-20 px-2 py-3 text-center text-xs font-semibold text-brand-800 uppercase tracking-wider bg-brand-50 hover:bg-brand-100 border-b border-r border-slate-200 cursor-pointer transition" title="Clicca per ordinare per Gen ${escapeHtml(String(year + 1).slice(-2))}">
+            <div class="inline-flex items-center justify-center">
+              <span>Gen ${escapeHtml(String(year + 1).slice(-2))}</span>
+              ${getSortIndicator('nextJan')}
+            </div>
           </th>
-          <th scope="col" class="sticky top-0 z-20 px-2 py-3 text-center text-xs font-semibold text-indigo-800 uppercase tracking-wider bg-indigo-50 border-b border-slate-200">
-            Feb–Gen
+          <th scope="col" data-sort-key="febToNextJan" class="sticky top-0 z-20 px-2 py-3 text-center text-xs font-semibold text-indigo-800 uppercase tracking-wider bg-indigo-50 hover:bg-indigo-100 border-b border-slate-200 cursor-pointer transition" title="Clicca per ordinare per Feb–Gen">
+            <div class="inline-flex items-center justify-center">
+              <span>Feb–Gen</span>
+              ${getSortIndicator('febToNextJan')}
+            </div>
           </th>
         </tr>
       `;
@@ -1259,7 +1334,8 @@
         : (deptFilter === 'NONE' ? 'Senza reparto assegnato' : getDepartmentLabel(state.departmentObj, deptFilter));
 
       const filteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter) && matchesContrattoFilter(e, state.contrattoFilter));
-      const { rows, grandTotal, grandNextJan, grandFebToNextJan } = computeFerieMatrix(filteredEmployees, state.shifts, year);
+      const { rows: rawRows, grandTotal, grandNextJan, grandFebToNextJan } = computeFerieMatrix(filteredEmployees, state.shifts, year);
+      const rows = applyRowSort(rawRows);
       if (!rows.length) return showToast('Nessun dato da esportare');
 
       const { jsPDF } = jspdfNs;
@@ -1343,6 +1419,19 @@
       });
 
       els.exportPdfBtn?.addEventListener('click', exportMatrixToPdf);
+
+      els.matrixThead?.addEventListener('click', (e) => {
+        const th = e.target.closest('th[data-sort-key]');
+        if (!th) return;
+        const key = th.getAttribute('data-sort-key');
+        if (state.sortKey === key) {
+          state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.sortKey = key;
+          state.sortDir = key === 'name' ? 'asc' : 'desc';
+        }
+        renderMatrix();
+      });
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
