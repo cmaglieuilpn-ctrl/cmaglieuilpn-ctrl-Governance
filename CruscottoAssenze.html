@@ -1163,12 +1163,27 @@
     }
 
     function getSortIndicator(key) {
-      if (state.sortKey !== key) {
-        return '<span class="ml-1 text-slate-300 text-[10px]">↕</span>';
+      const isActive = state.sortKey === key;
+      const activeColor = key === 'total' ? 'text-emerald-700' : 'text-brand-600';
+      if (!isActive) {
+        return `
+          <svg class="ml-1 w-3 h-3 shrink-0 text-slate-400" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 2.5l3 3.5H5l3-3.5zm0 11L5 10h6l-3 3.5z" />
+          </svg>
+        `;
       }
-      return state.sortDir === 'asc'
-        ? '<span class="ml-1 text-brand-600 text-[10px]">▲</span>'
-        : '<span class="ml-1 text-brand-600 text-[10px]">▼</span>';
+      if (state.sortDir === 'asc') {
+        return `
+          <svg class="ml-1 w-3.5 h-3.5 shrink-0 ${activeColor}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 3.5l4.5 5.5h-9L8 3.5z" />
+          </svg>
+        `;
+      }
+      return `
+        <svg class="ml-1 w-3.5 h-3.5 shrink-0 ${activeColor}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 12.5L3.5 7h9L8 12.5z" />
+        </svg>
+      `;
     }
 
     function applyRowSort(rows) {
