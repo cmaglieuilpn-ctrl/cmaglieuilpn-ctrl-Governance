@@ -1335,6 +1335,11 @@
         ? 'Tutti i reparti'
         : (deptFilter === 'NONE' ? 'Senza reparto assegnato' : getDepartmentLabel(state.departmentObj, deptFilter));
 
+      const turnoFilterValue = String(state.turnoFilter || 'ALL').trim();
+      const turnoHeaderLabel = turnoFilterValue === 'ALL' ? 'Tutti (Raggr. A)' : turnoFilterValue;
+      const pdfTitle = `Riepilogo Assenze — ${turnoHeaderLabel} — ${deptLabel} (Anno ${year})`;
+      const safeFileTurno = turnoFilterValue.replace(/[^a-zA-Z0-9_-]+/g, '_');
+
       const filteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter) && matchesContrattoFilter(e, state.contrattoFilter));
       const activeShifts = getActiveShiftsForMatrix();
       const { rows: rawRows, grandTotal } = computeMalattiaMatrix(filteredEmployees, activeShifts, year);
@@ -1345,7 +1350,7 @@
       const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
-      doc.text(`Riepilogo Assenze per Malattia (Mal) — ${deptLabel} (Anno ${year})`, 10, 14);
+      doc.text(pdfTitle, 10, 14);
 
       doc.autoTable({
         startY: 20,
@@ -1357,7 +1362,7 @@
         columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } }
       });
 
-      doc.save(`Malattia_${deptLabel}_${year}.pdf`);
+      doc.save(`Assenze_${safeFileTurno}_${deptLabel}_${year}.pdf`);
       showToast('PDF scaricato');
     }
 
