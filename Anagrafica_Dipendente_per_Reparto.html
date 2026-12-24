@@ -1450,9 +1450,7 @@
           : 'Connesso • Filtri pronti';
         setConnectionStatus('connected', statusLabel);
 
-        if (!state.currentUser && onlyLookupTables) {
-          openLoginModal();
-        } else if (loadEmployees) {
+        if (loadEmployees) {
           showToast(`Caricati ${state.employees.length} dipendenti`);
         }
 
@@ -1599,8 +1597,7 @@
 
       state.hasAppliedFilter = false;
       if (!state.currentUser) {
-        openLoginModal();
-        showToast('Filtri demo pronti • Effettua il login (es. m.rossi / password123)');
+        showToast('Filtri demo pronti • Clicca "Accedi ora" per il login (es. m.rossi / password123)');
       } else {
         renderDashboard();
         showToast('Filtri demo pronti • Premi Filtra per caricare i dati');
