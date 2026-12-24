@@ -221,7 +221,7 @@
       <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2">
         <div>
           <h2 id="gridTitle" class="text-sm font-bold text-slate-900">Griglia Turni Giornaliera</h2>
-          <p id="gridSubtitle" class="text-xs text-slate-500">Clicca su una riga per vedere orario, sede e note del turno.</p>
+          <p id="gridSubtitle" class="text-xs text-slate-500">Clicca sulle intestazioni per ordinare, o su una riga per vedere orario, sede e note del turno.</p>
         </div>
         <span id="gridCountBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">
           0 dipendenti
@@ -264,13 +264,24 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_ZDcIzD4liZx6m3rMrSQdMw_RdKEE4Zy';
     const WEEKDAY_SHORT_IT = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
 
+    const GRID_COLUMNS = [
+      { key: 'fullName', label: 'Dipendente', sticky: true, px: 'px-4', borderRight: 'border-r border-slate-200' },
+      { key: 'ruolo', label: 'Ruolo', sticky: false, px: 'px-3', borderRight: 'border-r border-slate-200' },
+      { key: 'turno', label: 'Turno', sticky: false, px: 'px-3', borderRight: 'border-r border-slate-200' },
+      { key: 'orario', label: 'Orario', sticky: false, px: 'px-3', borderRight: 'border-r border-slate-200' },
+      { key: 'sede', label: 'Sede', sticky: false, px: 'px-3', borderRight: 'border-r border-slate-200' },
+      { key: 'note', label: 'Note', sticky: false, px: 'px-3', borderRight: '' }
+    ];
+
     const state = {
       departments: [],
       platformId: '',
       selectedDeptId: '',
       selectedDate: '',
       rows: [],
-      employeesMatrix: []
+      employeesMatrix: [],
+      sortBy: 'fullName',
+      sortDir: 'asc'
     };
 
     const els = {
@@ -400,6 +411,110 @@
       if (['P', '2'].includes(c)) return 'bg-indigo-50 text-indigo-800 border-indigo-300';
       if (['N', '3'].includes(c)) return 'bg-purple-50 text-purple-800 border-purple-300';
       return 'bg-brand-50 text-brand-800 border-brand-300';
+    }
+
+    function getEmployeeSortValue(emp, colKey) {
+      const first = emp.shifts[0] || {};
+      switch (colKey) {
+        case 'fullName':
+          return emp.fullName || '';
+        case 'ruolo':
+          return emp.ruolo || '';
+        case 'turno':
+          return (first.Abb || first.Turno || '').trim();
+        case 'orario': {
+          const oraI = formatTime(first.OraInizio);
+          const oraF = formatTime(first.OraFine);
+          return oraI || oraF ? `${oraI || '99:99'}-${oraF || '99:99'}` : '';
+        }
+        case 'sede':
+          return first.SedeNome || first.RepartoTurno || first.Reparto || '';
+        case 'note':
+          return emp.shifts.map(s => s.Note).filter(Boolean).join(' • ');
+        default:
+          return emp.fullName || '';
+      }
+    }
+
+    function getSortIconSvg(colKey) {
+      const isActive = state.sortBy === colKey;
+      const isAsc = isActive && state.sortDir === 'asc';
+      const isDesc = isActive && state.sortDir === 'desc';
+
+      const upColor = isAsc ? 'text-brand-600' : 'text-slate-300';
+      const downColor = isDesc ? 'text-brand-600' : 'text-slate-300';
+
+      return `
+        <span class="inline-flex flex-col leading-none shrink-0 ml-1.5" aria-hidden="true">
+          <svg class="w-2.5 h-2.5 -mb-0.5 ${upColor}" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M10 6l5 6H5l5-6z" />
+          </svg>
+          <svg class="w-2.5 h-2.5 -mt-0.5 ${downColor}" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M10 14l-5-6h10l-5 6z" />
+          </svg>
+        </span>
+      `;
+    }
+
+    function sortAndRenderGrid() {
+      const colKey = state.sortBy || 'fullName';
+      const dir = state.sortDir === 'desc' ? -1 : 1;
+
+      state.employeesMatrix.sort((a, b) => {
+        const va = String(getEmployeeSortValue(a, colKey)).trim();
+        const vb = String(getEmployeeSortValue(b, colKey)).trim();
+        if (!va && vb) return 1;
+        if (va && !vb) return -1;
+        const cmp = va.localeCompare(vb, 'it', { numeric: true, sensitivity: 'base' });
+        if (cmp !== 0) return cmp * dir;
+        return a.fullName.localeCompare(b.fullName, 'it');
+      });
+
+      els.gridHead.innerHTML = `<tr>` + GRID_COLUMNS.map(col => {
+        const isActive = state.sortBy === col.key;
+        const activeText = isActive ? 'text-brand-700' : 'text-slate-700 hover:text-slate-900';
+        const ariaSort = isActive ? (state.sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
+        return `<th scope="col" aria-sort="${ariaSort}" class="${col.sticky ? 'sticky-col ' : ''}bg-slate-100 border-b ${col.borderRight} ${col.px} py-2.5 whitespace-nowrap select-none">
+          <button
+            type="button"
+            data-sort-col="${escapeHtml(col.key)}"
+            title="Ordina per ${escapeHtml(col.label)}"
+            class="inline-flex items-center uppercase text-[10px] font-semibold tracking-wider cursor-pointer transition ${activeText} focus:outline-none"
+          >
+            <span>${escapeHtml(col.label)}</span>
+            ${getSortIconSvg(col.key)}
+          </button>
+        </th>`;
+      }).join('') + `</tr>`;
+
+      const bodyHtml = state.employeesMatrix.map((emp, empIdx) => {
+        const first = emp.shifts[0] || {};
+        const code = (first.Abb || first.Turno || '—').trim();
+        const badgeCls = getBadgeStyle(code, first.Raggruppamento);
+        const oraI = formatTime(first.OraInizio);
+        const oraF = formatTime(first.OraFine);
+        const orario = (oraI || oraF) ? `${oraI || '—'} - ${oraF || '—'}` : '—';
+        const sede = first.SedeNome || first.RepartoTurno || first.Reparto || '—';
+        const notes = emp.shifts.map(s => s.Note).filter(Boolean).join(' • ') || '—';
+
+        return `<tr class="hover:bg-slate-50 cursor-pointer" data-emp-idx="${empIdx}">
+          <td class="sticky-col bg-white border-r border-slate-200 px-4 py-2.5 font-medium text-slate-900 whitespace-nowrap">
+            <div>${escapeHtml(emp.fullName)}</div>
+            <div class="text-[10px] text-slate-400 font-mono">Mat. ${escapeHtml(emp.matricola || '—')}</div>
+          </td>
+          <td class="border-r border-slate-100 px-3 py-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(emp.ruolo || '—')}</td>
+          <td class="border-r border-slate-100 px-3 py-2.5 whitespace-nowrap">
+            <span class="inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-bold ${badgeCls}">
+              ${escapeHtml(code)}
+            </span>
+          </td>
+          <td class="border-r border-slate-100 px-3 py-2.5 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(orario)}</td>
+          <td class="border-r border-slate-100 px-3 py-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(sede)}</td>
+          <td class="px-3 py-2.5 text-slate-500">${escapeHtml(notes)}</td>
+        </tr>`;
+      }).join('');
+
+      els.gridBody.innerHTML = bodyHtml;
     }
 
     function initDateInput() {
@@ -694,9 +809,7 @@
           }
         }
 
-        const employees = Array.from(empMap.values()).sort((a, b) =>
-          a.fullName.localeCompare(b.fullName, 'it')
-        );
+        const employees = Array.from(empMap.values());
         state.employeesMatrix = employees;
 
         els.kpiEmployeesCount.textContent = String(employees.length);
@@ -712,45 +825,10 @@
           return;
         }
 
-        els.gridHead.innerHTML = `<tr>
-          <th class="sticky-col bg-slate-100 border-b border-r border-slate-200 px-4 py-2.5 text-slate-700">Dipendente</th>
-          <th class="border-b border-r border-slate-200 px-3 py-2.5 text-slate-700">Ruolo</th>
-          <th class="border-b border-r border-slate-200 px-3 py-2.5 text-slate-700">Turno</th>
-          <th class="border-b border-r border-slate-200 px-3 py-2.5 text-slate-700">Orario</th>
-          <th class="border-b border-r border-slate-200 px-3 py-2.5 text-slate-700">Sede</th>
-          <th class="border-b border-slate-200 px-3 py-2.5 text-slate-700">Note</th>
-        </tr>`;
+        sortAndRenderGrid();
 
-        const bodyHtml = employees.map((emp, empIdx) => {
-          const first = emp.shifts[0] || {};
-          const code = (first.Abb || first.Turno || '—').trim();
-          const badgeCls = getBadgeStyle(code, first.Raggruppamento);
-          const oraI = formatTime(first.OraInizio);
-          const oraF = formatTime(first.OraFine);
-          const orario = (oraI || oraF) ? `${oraI || '—'} - ${oraF || '—'}` : '—';
-          const sede = first.SedeNome || first.RepartoTurno || first.Reparto || '—';
-          const notes = emp.shifts.map(s => s.Note).filter(Boolean).join(' • ') || '—';
-
-          return `<tr class="hover:bg-slate-50 cursor-pointer" data-emp-idx="${empIdx}">
-            <td class="sticky-col bg-white border-r border-slate-200 px-4 py-2.5 font-medium text-slate-900 whitespace-nowrap">
-              <div>${escapeHtml(emp.fullName)}</div>
-              <div class="text-[10px] text-slate-400 font-mono">Mat. ${escapeHtml(emp.matricola || '—')}</div>
-            </td>
-            <td class="border-r border-slate-100 px-3 py-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(emp.ruolo || '—')}</td>
-            <td class="border-r border-slate-100 px-3 py-2.5 whitespace-nowrap">
-              <span class="inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-bold ${badgeCls}">
-                ${escapeHtml(code)}
-              </span>
-            </td>
-            <td class="border-r border-slate-100 px-3 py-2.5 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(orario)}</td>
-            <td class="border-r border-slate-100 px-3 py-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(sede)}</td>
-            <td class="px-3 py-2.5 text-slate-500">${escapeHtml(notes)}</td>
-          </tr>`;
-        }).join('');
-
-        els.gridBody.innerHTML = bodyHtml;
         els.gridTitle.textContent = `${deptName} • ${dateLabel}`;
-        els.gridSubtitle.textContent = `Data ${targetIso} • Clicca una riga per vedere tutti i dettagli`;
+        els.gridSubtitle.textContent = `Data ${targetIso} • Clicca sulle intestazioni per ordinare o su una riga per i dettagli`;
         els.gridCountBadge.textContent = `${employees.length} dipendenti`;
         els.statusBox.classList.add('hidden');
         els.gridCard.classList.remove('hidden');
@@ -839,6 +917,19 @@
     els.nextDayBtn.addEventListener('click', () => stepDay(1));
     els.refreshBtn.addEventListener('click', loadDepartments);
     els.exportPdfBtn.addEventListener('click', exportPdf);
+
+    els.gridHead.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-sort-col]');
+      if (!btn || state.employeesMatrix.length === 0) return;
+      const col = btn.dataset.sortCol;
+      if (state.sortBy === col) {
+        state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.sortBy = col;
+        state.sortDir = 'asc';
+      }
+      sortAndRenderGrid();
+    });
 
     els.gridBody.addEventListener('click', (e) => {
       const tr = e.target.closest('tr[data-emp-idx]');
