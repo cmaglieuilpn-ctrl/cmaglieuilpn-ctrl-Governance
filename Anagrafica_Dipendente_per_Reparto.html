@@ -615,7 +615,7 @@
       departments: [],     // Record da CICC_Tbl_Impostazioni_Reparto
       registry: [],        // Record demo o caricati solo dopo il login
       employees: [],       // Record da CICC_Tbl_Dati_Dipendente + relazioni
-      currentUser: null,   // Utente autenticato
+      currentUser: null,   // Utente autenticato ({ account, fullName, idArchivio })
       sortCol: null,       // 'employee' | 'department' | 'shift' | 'period' | 'status' | 'notes' | null
       sortDir: 'asc',      // 'asc' | 'desc'
       isDemo: false,
@@ -733,9 +733,11 @@
         if (expectedAccount && expectedAccount === normalizedAccount && storedPassword !== null && storedPassword === inputPassword) {
           const nome = String(archRow.Nome ?? archRow.NOME ?? archRow.nome ?? '').trim();
           const cognome = String(archRow.Cognome ?? archRow.COGNOME ?? archRow.cognome ?? '').trim();
+          const idArchivio = archRow.IDARCHIVIO ?? archRow.IDArchivio ?? archRow.id_archivio ?? null;
           return {
             account: expectedAccount,
-            fullName: `${cognome} ${nome}`.trim() || expectedAccount
+            fullName: `${cognome} ${nome}`.trim() || expectedAccount,
+            idArchivio: idArchivio !== null && idArchivio !== undefined ? idArchivio : null
           };
         }
       }
@@ -787,10 +789,34 @@
       const acc = String(row.account || normalizedAccount).trim();
       const cognome = String(row.cognome || '').trim();
       const nome = String(row.nome || '').trim();
+      let idArchivio = row.id_archivio ?? row.idarchivio ?? row.IDArchivio ?? row.IDARCHIVIO ?? null;
+
+      // Fallback REST: se la RPC non restituisce ancora id_archivio, prova a recuperarlo da CICC_Tbl_Dati_Archivio_anagrafico
+      if ((idArchivio === null || idArchivio === undefined) && cognome && nome) {
+        try {
+          const lookupUrl = `${baseUrl}/rest/v1/CICC_Tbl_Dati_Archivio_anagrafico?select=IDARCHIVIO&Cognome=eq.${encodeURIComponent(cognome)}&Nome=eq.${encodeURIComponent(nome)}&limit=1`;
+          const lookupRes = await fetch(lookupUrl, {
+            headers: {
+              'apikey': apiKey,
+              'Authorization': `Bearer ${apiKey}`,
+              'Accept': 'application/json'
+            }
+          });
+          if (lookupRes.ok) {
+            const lookupRows = await lookupRes.json();
+            if (Array.isArray(lookupRows) && lookupRows.length > 0) {
+              idArchivio = lookupRows[0].IDARCHIVIO ?? lookupRows[0].IDArchivio ?? lookupRows[0].idarchivio ?? null;
+            }
+          }
+        } catch (e) {
+          // Ignora errori di fallback se la tabella non è leggibile direttamente (RLS)
+        }
+      }
 
       return {
         account: acc,
-        fullName: `${cognome} ${nome}`.trim() || acc
+        fullName: `${cognome} ${nome}`.trim() || acc,
+        idArchivio: idArchivio !== null && idArchivio !== undefined ? idArchivio : null
       };
     }
 
@@ -807,7 +833,10 @@
         } catch (e) {
           // Ignora eventuali restrizioni storage
         }
-        els.userBadgeText.textContent = `${state.currentUser.fullName} (${state.currentUser.account})`;
+        const idSuffix = state.currentUser.idArchivio !== null && state.currentUser.idArchivio !== undefined
+          ? ` • ID: ${state.currentUser.idArchivio}`
+          : '';
+        els.userBadgeText.textContent = `${state.currentUser.fullName} (${state.currentUser.account}${idSuffix})`;
         els.userBadge.classList.remove('hidden');
         els.openLoginBtn.classList.add('hidden');
         els.logoutBtn.classList.remove('hidden');
