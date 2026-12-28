@@ -380,44 +380,44 @@
         </div>
 
         <!-- Contenitore Tabella Responsiva -->
-        <div id="tableWrapper" class="hidden overflow-x-auto">
-          <table class="min-w-full divide-y divide-slate-200 text-left">
+        <div id="tableWrapper" class="hidden w-full">
+          <table class="w-full table-fixed divide-y divide-slate-200 text-left">
             <thead class="bg-slate-50/80 select-none">
               <tr>
-                <th scope="col" data-sort-col="employee" title="Clicca per ordinare (Crescente / Decrescente)" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
-                  <div class="inline-flex items-center gap-1.5">
+                <th scope="col" data-sort-col="employee" title="Clicca per ordinare (Crescente / Decrescente)" class="w-[24%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
+                  <div class="inline-flex items-center gap-1">
                     <span>Dipendente</span>
                     <span data-sort-indicator="employee" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
                   </div>
                 </th>
-                <th scope="col" data-sort-col="department" title="Clicca per ordinare (Crescente / Decrescente)" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
-                  <div class="inline-flex items-center gap-1.5">
+                <th scope="col" data-sort-col="department" title="Clicca per ordinare (Crescente / Decrescente)" class="w-[17%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
+                  <div class="inline-flex items-center gap-1">
                     <span>Reparto</span>
                     <span data-sort-indicator="department" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
                   </div>
                 </th>
-                <th scope="col" data-sort-col="shift" title="Clicca per ordinare (Crescente / Decrescente)" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
-                  <div class="inline-flex items-center gap-1.5">
+                <th scope="col" data-sort-col="notes" title="Clicca per ordinare (Crescente / Decrescente)" class="w-[21%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
+                  <div class="inline-flex items-center gap-1">
+                    <span>Note</span>
+                    <span data-sort-indicator="notes" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
+                  </div>
+                </th>
+                <th scope="col" data-sort-col="shift" title="Clicca per ordinare (Crescente / Decrescente)" class="w-[15%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
+                  <div class="inline-flex items-center gap-1">
                     <span>Turnazione</span>
                     <span data-sort-indicator="shift" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
                   </div>
                 </th>
-                <th scope="col" data-sort-col="period" title="Clicca per ordinare (Crescente / Decrescente)" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
-                  <div class="inline-flex items-center gap-1.5">
+                <th scope="col" data-sort-col="period" title="Clicca per ordinare (Crescente / Decrescente)" class="w-[14%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
+                  <div class="inline-flex items-center gap-1">
                     <span>Periodo (DA - AL)</span>
                     <span data-sort-indicator="period" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
                   </div>
                 </th>
-                <th scope="col" data-sort-col="status" title="Clicca per ordinare (Crescente / Decrescente)" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
-                  <div class="inline-flex items-center gap-1.5">
+                <th scope="col" data-sort-col="status" title="Clicca per ordinare (Crescente / Decrescente)" class="w-[9%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
+                  <div class="inline-flex items-center gap-1">
                     <span>Stato</span>
                     <span data-sort-indicator="status" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
-                  </div>
-                </th>
-                <th scope="col" data-sort-col="notes" title="Clicca per ordinare (Crescente / Decrescente)" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
-                  <div class="inline-flex items-center gap-1.5">
-                    <span>Note</span>
-                    <span data-sort-indicator="notes" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
                   </div>
                 </th>
               </tr>
@@ -2320,43 +2320,47 @@
 
         const noteText = row.Note ? String(row.Note).trim() : '';
         const noteCell = noteText
-          ? `<div class="max-w-xs truncate text-slate-600" title="${escapeHtml(noteText)}">${escapeHtml(noteText)}</div>`
+          ? `<div class="line-clamp-2 break-words text-slate-600" title="${escapeHtml(noteText)}">${escapeHtml(noteText)}</div>`
           : `<span class="text-slate-400 text-xs italic">Nessuna nota</span>`;
 
         return `
           <tr class="hover:bg-slate-50/90 transition cursor-pointer" data-id="${escapeHtml(row.IDDipendente)}">
-            <td class="px-5 py-3.5 whitespace-nowrap">
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0">
+            <td class="px-3 py-3 align-top">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0">
                   ${escapeHtml(empInfo.initials)}
                 </div>
-                <div>
-                  <div class="font-semibold text-slate-900">${escapeHtml(empInfo.fullName)}</div>
-                  <div class="text-xs text-slate-500">${escapeHtml(empInfo.subtitle)}</div>
+                <div class="min-w-0">
+                  <div class="font-semibold text-slate-900 truncate" title="${escapeHtml(empInfo.fullName)}">${escapeHtml(empInfo.fullName)}</div>
+                  <div class="text-xs text-slate-500 truncate" title="${escapeHtml(empInfo.subtitle)}">${escapeHtml(empInfo.subtitle)}</div>
                   ${activityPill}
                 </div>
               </div>
             </td>
-            <td class="px-5 py-3.5 whitespace-nowrap">
-              <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
+            <td class="px-3 py-3 align-top">
+              <span class="inline-flex items-center max-w-full truncate px-2 py-1 rounded-xl text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100" title="${escapeHtml(deptLabel)}">
                 ${escapeHtml(deptLabel)}
               </span>
             </td>
-            <td class="px-5 py-3.5 whitespace-nowrap">
-              ${turnazioneBadge}
-              ${platformBadge}
-            </td>
-            <td class="px-5 py-3.5 whitespace-nowrap text-xs text-slate-700">
-              <span>${formatDateIT(row.DA)}</span>
-              <span class="text-slate-400 mx-1">→</span>
-              <span>${formatDateIT(row.AL)}</span>
-              ${periodBadge}
-            </td>
-            <td class="px-5 py-3.5 whitespace-nowrap">
-              ${statusBadge}
-            </td>
-            <td class="px-5 py-3.5 text-xs">
+            <td class="px-3 py-3 align-top text-xs">
               ${noteCell}
+            </td>
+            <td class="px-3 py-3 align-top">
+              <div class="flex flex-wrap items-center gap-1">
+                ${turnazioneBadge}
+                ${platformBadge}
+              </div>
+            </td>
+            <td class="px-3 py-3 align-top text-xs text-slate-700">
+              <div class="leading-snug">
+                <span>${formatDateIT(row.DA)}</span>
+                <span class="text-slate-400 mx-0.5">→</span>
+                <span>${formatDateIT(row.AL)}</span>
+              </div>
+              ${periodBadge ? `<div class="mt-1">${periodBadge}</div>` : ''}
+            </td>
+            <td class="px-3 py-3 align-top">
+              ${statusBadge}
             </td>
           </tr>
         `;
