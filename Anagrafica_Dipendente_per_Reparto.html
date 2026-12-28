@@ -611,6 +611,7 @@
 
     const state = {
       platforms: [],       // Record da Tbl_Impostazioni_Piattaforme
+      userPlatforms: [],   // Record da vw_CICC_Piattaforma_Archivio_distinti filtrati per IDArchivio
       professions: [],     // Record da Tbl_Impostazioni_Professione
       departments: [],     // Record da CICC_Tbl_Impostazioni_Reparto
       registry: [],        // Record demo o caricati solo dopo il login
@@ -842,7 +843,19 @@
         els.logoutBtn.classList.remove('hidden');
         els.loginGateCard.classList.add('hidden');
         els.dashboardContent.classList.remove('hidden');
-        renderDashboard();
+        populatePlatformDropdown();
+        fetchUserPlatformsFromView()
+          .then(() => {
+            populatePlatformDropdown();
+            populateDepartmentDropdown();
+            populateActivityDropdown();
+            populateContractDropdown();
+            renderDashboard();
+          })
+          .catch(err => {
+            console.warn('[CICC] Errore caricamento vw_CICC_Piattaforma_Archivio_distinti:', err);
+            renderDashboard();
+          });
       } else {
         try {
           sessionStorage.removeItem(SESSION_USER_KEY);
@@ -855,6 +868,8 @@
         els.userBadge.classList.add('hidden');
         els.openLoginBtn.classList.remove('hidden');
         els.logoutBtn.classList.add('hidden');
+        state.userPlatforms = [];
+        populatePlatformDropdown();
         els.dashboardContent.classList.add('hidden');
         els.loginGateCard.classList.remove('hidden');
       }
@@ -1467,6 +1482,12 @@
         state.registry = [];
         state.employees = employees;
 
+        if (state.currentUser) {
+          await fetchUserPlatformsFromView().catch(err => {
+            console.warn('[CICC] Errore aggiornamento vw_CICC_Piattaforma_Archivio_distinti:', err);
+          });
+        }
+
         populateYearDropdown();
         populatePlatformDropdown();
         populateDepartmentDropdown();
@@ -1617,6 +1638,16 @@
         }
       ];
 
+      if (state.currentUser) {
+        fetchUserPlatformsFromView().then(() => {
+          populatePlatformDropdown();
+          populateDepartmentDropdown();
+          populateActivityDropdown();
+          populateContractDropdown();
+          if (state.hasAppliedFilter) renderDashboard();
+        });
+      }
+
       populateYearDropdown();
       populatePlatformDropdown();
       populateDepartmentDropdown();
@@ -1687,53 +1718,138 @@
       }
     }
 
+    function getUserIdArchivio() {
+      const raw = state.currentUser?.idArchivio ?? state.currentUser?.IDArchivio ?? state.currentUser?.id_archivio ?? null;
+      if (raw === null || raw === undefined || String(raw).trim() === '') return null;
+      const num = Number(raw);
+      return Number.isNaN(num) ? String(raw).trim() : num;
+    }
+
+    async function fetchUserPlatformsFromView() {
+      const idArchivio = getUserIdArchivio();
+      if (idArchivio === null) {
+        state.userPlatforms = [];
+        return [];
+      }
+
+      if (state.isDemo) {
+        const deptMap = new Map(state.departments.map(d => [String(d.ID), d]));
+        const platMap = new Map(state.platforms.map(p => [String(p.IDPiattaforma), p]));
+        const seen = new Set();
+        const rows = [];
+
+        for (const emp of state.employees) {
+          const empArch = emp.IDArchivio ?? emp.CICC_Tbl_Dati_Archivio_anagrafico?.IDARCHIVIO ?? null;
+          if (empArch === null || String(empArch) !== String(idArchivio)) continue;
+
+          const dept = emp.CICC_Tbl_Impostazioni_Reparto || deptMap.get(String(emp.IDReparto));
+          const platId = dept?.IDPiattaforma ?? null;
+          if (platId === null || platId === undefined) continue;
+
+          const key = String(platId);
+          if (seen.has(key)) continue;
+          seen.add(key);
+
+          const platObj = platMap.get(key);
+          rows.push({
+            IDPiattaforma: platId,
+            piattaforma: platObj?.Piattaforma || `IDPiattaforma ${key}`,
+            IDArchivio: idArchivio
+          });
+        }
+
+        state.userPlatforms = rows;
+        return rows;
+      }
+
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const filterExpr = typeof idArchivio === 'number'
+        ? `IDArchivio=eq.${idArchivio}`
+        : `IDArchivio=eq.${encodeURIComponent(idArchivio)}`;
+      const url = `${baseUrl}/rest/v1/vw_CICC_Piattaforma_Archivio_distinti?select=*&${filterExpr}`;
+
+      const res = await fetch(url, {
+        headers: {
+          'apikey': apiKey,
+          'Authorization': `Bearer ${apiKey}`,
+          'Accept': 'application/json'
+        }
+      });
+
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw { status: res.status, body: errBody, table: 'vw_CICC_Piattaforma_Archivio_distinti' };
+      }
+
+      const rows = await res.json();
+      state.userPlatforms = Array.isArray(rows) ? rows : [];
+      return state.userPlatforms;
+    }
+
     function populatePlatformDropdown() {
       const currentVal = els.platformFilter.value;
       const selectedYear = els.yearFilter ? els.yearFilter.value : 'ALL';
+      const idArchivio = getUserIdArchivio();
 
       els.platformFilter.innerHTML = '<option value="ALL">Tutte le piattaforme</option>';
 
-      const deptCountsByPlatform = new Map();
-      let deptsWithoutPlatform = 0;
+      if (!state.currentUser || idArchivio === null) {
+        els.platformFilter.value = 'ALL';
+        return;
+      }
 
+      const deptCountsByPlatform = new Map();
       for (const dept of state.departments) {
         const enabledVal = dept?.Abilitato ?? dept?.abilitato ?? dept?.ABILITATO;
         if (Number(enabledVal) !== -1) continue;
-
         const plat = getDepartmentPlatformValue(dept);
-        if (plat === null) {
-          if (selectedYear === 'ALL' || selectedYear === 'NONE') {
-            deptsWithoutPlatform++;
-          }
-        } else if (matchesSelectedYear(plat, selectedYear)) {
+        if (plat !== null) {
           deptCountsByPlatform.set(plat, (deptCountsByPlatform.get(plat) || 0) + 1);
         }
       }
 
-      const platformKeys = new Set([...deptCountsByPlatform.keys()]);
-      for (const p of state.platforms) {
-        const pid = p.IDPiattaforma ?? p.idpiattaforma ?? p.IDPIATTAFORMA ?? p.ID ?? null;
-        if (pid !== null && pid !== undefined && String(pid).trim() !== '') {
-          const key = String(pid).trim();
-          const pYear = getPlatformYearValue(p);
-          const matchesYear = selectedYear === 'ALL'
-            ? true
-            : (selectedYear === 'NONE' ? pYear === null : pYear === selectedYear);
+      const uniquePlatforms = new Map();
+      for (const row of state.userPlatforms) {
+        const rowArch = row.IDArchivio ?? row.idarchivio ?? row.IDARCHIVIO ?? null;
+        if (rowArch !== null && String(rowArch) !== String(idArchivio)) continue;
 
-          if (matchesYear) {
-            platformKeys.add(key);
-          }
+        const pid = row.IDPiattaforma ?? row.idpiattaforma ?? row.IDPIATTAFORMA ?? null;
+        const nomeVista = row.piattaforma ?? row.Piattaforma ?? row.PIATTAFORMA ?? null;
+        const key = pid !== null && pid !== undefined && String(pid).trim() !== ''
+          ? String(pid).trim()
+          : (nomeVista ? String(nomeVista).trim() : null);
+
+        if (!key) continue;
+
+        const resolvedId = pid !== null && pid !== undefined && String(pid).trim() !== ''
+          ? String(pid).trim()
+          : (state.platforms.find(p => String(p.Piattaforma || '').trim() === String(nomeVista || '').trim())?.IDPiattaforma ?? key);
+
+        const pYear = getPlatformYearById(resolvedId);
+        const matchesYear = selectedYear === 'ALL'
+          ? true
+          : (selectedYear === 'NONE' ? pYear === null : pYear === selectedYear);
+
+        if (!matchesYear) continue;
+
+        const displayName = (nomeVista && String(nomeVista).trim() !== '')
+          ? String(nomeVista).trim()
+          : getPlatformDisplayName(resolvedId);
+
+        if (!uniquePlatforms.has(String(resolvedId))) {
+          uniquePlatforms.set(String(resolvedId), {
+            id: String(resolvedId),
+            name: displayName,
+            year: pYear,
+            deptCount: deptCountsByPlatform.get(String(resolvedId)) || 0
+          });
         }
       }
 
-      const sortedPlatforms = [...platformKeys]
-        .map(platVal => ({
-          id: platVal,
-          name: getPlatformDisplayName(platVal),
-          year: getPlatformYearById(platVal),
-          deptCount: deptCountsByPlatform.get(platVal) || 0
-        }))
-        .sort((a, b) => a.name.localeCompare(b.name, 'it', { numeric: true }));
+      const sortedPlatforms = [...uniquePlatforms.values()].sort((a, b) =>
+        a.name.localeCompare(b.name, 'it', { numeric: true })
+      );
 
       for (const plat of sortedPlatforms) {
         const opt = document.createElement('option');
@@ -1741,13 +1857,6 @@
         const yearSuffix = (selectedYear === 'ALL' && plat.year) ? ` • ${plat.year}` : '';
         opt.textContent = `${plat.name}${yearSuffix} (${plat.deptCount} ${plat.deptCount === 1 ? 'reparto' : 'reparti'})`;
         els.platformFilter.appendChild(opt);
-      }
-
-      if (deptsWithoutPlatform > 0 && (selectedYear === 'ALL' || selectedYear === 'NONE')) {
-        const optNone = document.createElement('option');
-        optNone.value = 'NONE';
-        optNone.textContent = `Senza piattaforma (${deptsWithoutPlatform})`;
-        els.platformFilter.appendChild(optNone);
       }
 
       if ([...els.platformFilter.options].some(o => o.value === currentVal)) {
