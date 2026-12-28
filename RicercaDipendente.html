@@ -116,7 +116,7 @@
   <!-- Main -->
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5 flex-1">
 
-    <!-- Box Accesso tramite Matricola -->
+    <!-- Box Ricerca tramite Cognome e Nome -->
     <section id="loginSection" class="max-w-md mx-auto my-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
       <div class="text-center space-y-2">
         <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 mx-auto flex items-center justify-center">
@@ -271,6 +271,7 @@
     const state = {
       cognome: '',
       nome: '',
+      matricola: '',
       selectedPeriod: '2026-01', // es. YYYY-MM
       employeeInfo: null,
       assignedDepts: [],
@@ -405,7 +406,37 @@
       return 'bg-brand-50 text-brand-800 border-brand-300';
     }
 
-    async function fetchFromView(cognome, nome, ym) {
+    // Risolve la Matricola a partire da Cognome e/o Nome per poter usare la stessa identica query di TurnoPersonale
+    async function resolveMatricolaByName(cognome, nome) {
+      const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
+      const filters = [];
+      if (cognome) filters.push(`Cognome=ilike.${encodeURIComponent('*' + cognome + '*')}`);
+      if (nome) filters.push(`Nome=ilike.${encodeURIComponent('*' + nome + '*')}`);
+      if (!filters.length) return '';
+
+      const lookupUrl = `${baseUrl}/rest/v1/CICC_Vw_Turnistica_Griglia?select=Matricola,Cognome,Nome&${filters.join('&')}&limit=1`;
+      const res = await fetch(lookupUrl, {
+        headers: {
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          'Accept': 'application/json'
+        }
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `Errore HTTP ${res.status} interrogando CICC_Vw_Turnistica_Griglia`);
+      }
+
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows.length > 0 && rows[0].Matricola) {
+        return String(rows[0].Matricola).trim();
+      }
+      return '';
+    }
+
+    // Stessa identica query di filtraggio dati di TurnoPersonale
+    async function fetchFromView(matricola, ym) {
       const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
       const { firstIso, lastIso } = getMonthRange(ym);
 
@@ -416,14 +447,9 @@
         'Turno,Abb,Raggruppamento,OraInizio,OraFine,Minuti'
       );
 
-      const filters = [];
-      if (cognome) filters.push(`Cognome=ilike.${encodeURIComponent('*' + cognome + '*')}`);
-      if (nome) filters.push(`Nome=ilike.${encodeURIComponent('*' + nome + '*')}`);
-      const filterStr = filters.length ? '&' + filters.join('&') : '';
-
-      // Query principale filtrata per Cognome / Nome e periodo (DataTurno nel mese)
+      // Query principale filtrata per Matricola e periodo (DataTurno nel mese)
       const url = `${baseUrl}/rest/v1/CICC_Vw_Turnistica_Griglia?select=${cols}` +
-        `${filterStr}` +
+        `&Matricola=eq.${encodeURIComponent(matricola)}` +
         `&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}` +
         `&order=DataTurno.asc`;
 
@@ -442,10 +468,10 @@
 
       const rows = await res.json();
 
-      // Se non ci sono turni in quel mese, proviamo comunque a verificare se il dipendente esiste e il reparto assegnato nel periodo (DA/AL)
+      // Se non ci sono turni in quel mese, proviamo comunque a verificare se la Matricola esiste e il reparto assegnato nel periodo (DA/AL)
       if (!Array.isArray(rows) || rows.length === 0) {
         const fallbackUrl = `${baseUrl}/rest/v1/CICC_Vw_Turnistica_Griglia?select=${cols}` +
-          `${filterStr}` +
+          `&Matricola=eq.${encodeURIComponent(matricola)}` +
           `&DA=lte.${lastIso}&or=(AL.is.null,AL.gte.${firstIso})&limit=50`;
 
         const fbRes = await fetch(fallbackUrl, {
@@ -475,7 +501,7 @@
       els.statusSubtitle.textContent = subtitle;
     }
 
-    function renderData(searchLabel, ym, shiftRows, assignmentRows, elapsedMs) {
+    function renderData(matricola, ym, shiftRows, assignmentRows, elapsedMs) {
       const { year, monthIndex, daysInMonth } = getMonthRange(ym);
       const periodLabel = formatPeriodLabel(ym);
 
@@ -486,6 +512,7 @@
       const refRow = shiftRows[0] || assignmentRows[0] || null;
 
       if (!refRow) {
+        const searchLabel = [state.cognome, state.nome].filter(Boolean).join(' ').trim() || matricola;
         els.kpiEmployeeName.textContent = 'Non trovato';
         els.kpiEmployeeMeta.textContent = `Ricerca: ${searchLabel}`;
         els.kpiDeptName.textContent = 'Nessun reparto';
@@ -500,16 +527,15 @@
       }
 
       // Informazioni dipendente
-      const fullName = `${refRow.Cognome || ''} ${refRow.Nome || ''}`.trim() || searchLabel;
-      const mat = refRow.Matricola || '—';
+      const fullName = `${refRow.Cognome || ''} ${refRow.Nome || ''}`.trim() || `Matricola ${matricola}`;
       const prof = refRow.Professione || refRow['Attività Lavorativa'] || '';
       const contratto = refRow.Contratto || '';
-      const metaParts = [`Matricola: ${mat}`];
+      const metaParts = [`Matricola: ${refRow.Matricola || matricola}`];
       if (prof) metaParts.push(prof);
       if (contratto) metaParts.push(contratto);
 
-      state.employeeInfo = { fullName, matricola: mat, prof, contratto };
-      els.userBadgeText.textContent = mat !== '—' ? `${fullName} (${mat})` : fullName;
+      state.employeeInfo = { fullName, matricola: refRow.Matricola || matricola, prof, contratto };
+      els.userBadgeText.textContent = `${fullName} (${refRow.Matricola || matricola})`;
       els.kpiEmployeeName.textContent = fullName;
       els.kpiEmployeeMeta.textContent = metaParts.join(' • ');
 
@@ -668,10 +694,19 @@
       showStatus('Caricamento turni in corso...', `Ricerca "${searchLabel}" per ${formatPeriodLabel(state.selectedPeriod)}`, true);
 
       try {
-        const { shiftRows, assignmentRows } = await fetchFromView(state.cognome, state.nome, state.selectedPeriod);
+        if (!state.matricola) {
+          state.matricola = await resolveMatricolaByName(state.cognome, state.nome);
+        }
+        if (!state.matricola) {
+          const elapsed = Math.round(performance.now() - t0);
+          setConnectionStatus('ok', 'Connesso');
+          renderData('', state.selectedPeriod, [], [], elapsed);
+          return;
+        }
+        const { shiftRows, assignmentRows } = await fetchFromView(state.matricola, state.selectedPeriod);
         const elapsed = Math.round(performance.now() - t0);
         setConnectionStatus('ok', 'Connesso');
-        renderData(searchLabel, state.selectedPeriod, shiftRows, assignmentRows, elapsed);
+        renderData(state.matricola, state.selectedPeriod, shiftRows, assignmentRows, elapsed);
       } catch (err) {
         setConnectionStatus('error', 'Errore');
         showStatus('Errore di connessione', err.message || 'Impossibile leggere i dati da Supabase.');
@@ -742,6 +777,7 @@
     function enterDashboard(cognome, nome, periodYm) {
       state.cognome = cognome.trim();
       state.nome = nome.trim();
+      state.matricola = '';
       state.selectedPeriod = periodYm;
       els.periodFilterSelect.value = periodYm;
 
@@ -760,6 +796,7 @@
     function exitDashboard() {
       state.cognome = '';
       state.nome = '';
+      state.matricola = '';
       state.employeeInfo = null;
       state.assignedDepts = [];
       state.shifts = [];
