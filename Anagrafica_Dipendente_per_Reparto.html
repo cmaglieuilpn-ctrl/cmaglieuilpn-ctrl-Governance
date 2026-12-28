@@ -396,10 +396,10 @@
                     <span data-sort-indicator="department" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
                   </div>
                 </th>
-                <th scope="col" data-sort-col="notes" title="Clicca per ordinare (Crescente / Decrescente)" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
+                <th scope="col" data-sort-col="shift" title="Clicca per ordinare (Crescente / Decrescente)" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
                   <div class="inline-flex items-center gap-1.5">
-                    <span>Note</span>
-                    <span data-sort-indicator="notes" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
+                    <span>Turnazione</span>
+                    <span data-sort-indicator="shift" class="text-slate-400 group-hover:text-slate-700 font-bold">⇅</span>
                   </div>
                 </th>
                 <th scope="col" data-sort-col="period" title="Clicca per ordinare (Crescente / Decrescente)" class="px-5 py-3.5 text-xs font-semibold text-slate-600 uppercase tracking-wider cursor-pointer hover:bg-slate-100/80 transition group">
@@ -2342,8 +2342,9 @@
                 ${escapeHtml(deptLabel)}
               </span>
             </td>
-            <td class="px-5 py-3.5 text-xs">
-              ${noteCell}
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              ${turnazioneBadge}
+              ${platformBadge}
             </td>
             <td class="px-5 py-3.5 whitespace-nowrap text-xs text-slate-700">
               <span>${formatDateIT(row.DA)}</span>
