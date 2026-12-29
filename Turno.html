@@ -549,12 +549,13 @@
       </div>
 
       <!-- Colonna Centrale: Casella di Riepilogo (CICC_Vw_Impostazioni_Conf_Turni_Sede) -->
-      <div class="flex-1 min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[300px] lg:max-h-none">
+      <div id="turniConfPanel" class="flex-1 min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[300px] lg:max-h-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
-          <div>
-            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Turni (CICC_Vw_Impostazioni_Conf_Turni_Sede)</h4>
-            <p class="text-[11px] text-slate-500">Clicca una riga per compilare IDTurno, Abb e Turno</p>
+          <div class="min-w-0">
+            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Turni (CICC_Vw_Impostazioni_Conf_Turni_Sede)</h4>
+            <p id="turniConfMeta" class="text-[11px] text-slate-500 truncate">Clicca una riga per compilare IDTurno, Sede, Turno e Abb</p>
           </div>
+          <span id="turniConfCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
         </div>
         <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
           <table class="w-full text-left border-collapse text-xs">
@@ -708,6 +709,8 @@
       cellShiftRuoloInput: document.getElementById('cellShiftRuoloInput'),
       cellShiftRuolo1Input: document.getElementById('cellShiftRuolo1Input'),
       cellShiftNoteInput: document.getElementById('cellShiftNoteInput'),
+      turniConfMeta: document.getElementById('turniConfMeta'),
+      turniConfCountBadge: document.getElementById('turniConfCountBadge'),
       turniConfListTbody: document.getElementById('turniConfListTbody'),
       repartiModalListTbody: document.getElementById('repartiModalListTbody'),
       clearCellShiftBtn: document.getElementById('clearCellShiftBtn'),
@@ -1516,91 +1519,67 @@
       return '';
     }
 
+    function normalizeTurniConfRow(r) {
+      if (!r || typeof r !== 'object') return null;
+      const rawIdTurno = r.IDTurno ?? r.idturno ?? r.IDTURNO ?? '';
+      const rawSede = r.Sede ?? r.sede ?? r.SEDE ?? '';
+      const rawTurno = r.Turno ?? r.turno ?? r.TURNO ?? '';
+      const rawAbb = r.Abb ?? r.abb ?? r.ABB ?? '';
+      const rawOraInizio = r.OraInizio ?? r.orainizio ?? r.ORAINIZIO ?? '';
+      const rawOraFine = r.OraFine ?? r.orafine ?? r.ORAFINE ?? '';
+      const mins = extractMinutesFromRow(r);
+
+      return {
+        idTurno: rawIdTurno === null || rawIdTurno === undefined ? '' : String(rawIdTurno).trim(),
+        sede: rawSede === null || rawSede === undefined ? '' : String(rawSede).trim(),
+        turno: rawTurno === null || rawTurno === undefined ? '' : String(rawTurno).trim(),
+        abb: rawAbb === null || rawAbb === undefined ? '' : String(rawAbb).trim(),
+        oraInizio: formatTimeValue(rawOraInizio),
+        oraFine: formatTimeValue(rawOraFine),
+        minuti: mins
+      };
+    }
+
+    async function fetchTurniConfSedeRows(baseUrl, apiKey) {
+      const selectCols = 'select=IDTurno,Sede,Turno,Abb,OraInizio,OraFine';
+      const attempts = [
+        `${selectCols}&order=IDTurno.asc,Sede.asc`,
+        selectCols,
+        'select=*'
+      ];
+      for (const q of attempts) {
+        try {
+          const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Impostazioni_Conf_Turni_Sede', q);
+          if (Array.isArray(rows)) {
+            return rows;
+          }
+        } catch (e) {}
+      }
+      return [];
+    }
+
     async function loadConTurniMinutesMap(baseUrl, apiKey) {
       const map = new Map();
       const legendByAbb = new Map();
-      const confById = new Map();
-      const tableCandidates = [
-        'CICC_Vw_Impostazioni_Conf_Turni_Sede'
-      ];
-      let rows = [];
+      const confList = [];
+      const seenConfKeys = new Set();
 
-      for (const tbl of tableCandidates) {
-        try {
-          const fetched = await fetchPaginated(baseUrl, apiKey, tbl, 'select=IDTurno,Sede,Turno,Abb,OraInizio,OraFine');
-          if (Array.isArray(fetched) && fetched.length > 0) {
-            rows = fetched;
-            break;
-          }
-        } catch (e) {
-          try {
-            const fetchedFallback = await fetchPaginated(baseUrl, apiKey, tbl, 'select=*');
-            if (Array.isArray(fetchedFallback) && fetchedFallback.length > 0) {
-              rows = fetchedFallback;
-              break;
-            }
-          } catch (e2) {}
-        }
-      }
+      const rows = await fetchTurniConfSedeRows(baseUrl, apiKey);
 
       for (const r of rows) {
+        const normItem = normalizeTurniConfRow(r);
+        if (normItem) {
+          const dedup = `${normItem.idTurno}|${normItem.sede}|${normItem.turno}|${normItem.abb}|${normItem.oraInizio}|${normItem.oraFine}`;
+          if (!seenConfKeys.has(dedup) && (normItem.idTurno || normItem.turno || normItem.abb || normItem.sede)) {
+            seenConfKeys.add(dedup);
+            confList.push(normItem);
+          }
+        }
+
         const mins = extractMinutesFromRow(r);
-        let rawIdTurno = r.IDTurno ?? r.idturno ?? r.IDTURNO ?? r.ID ?? r.id ?? null;
-        if (rawIdTurno === null || rawIdTurno === undefined || String(rawIdTurno).trim() === '') {
-          for (const [k, v] of Object.entries(r)) {
-            if (v !== null && v !== undefined && String(v).trim() !== '' && k.toLowerCase().replace(/[^a-z0-9]/g, '') === 'idturno') {
-              rawIdTurno = v;
-              break;
-            }
-          }
-        }
-        let rawTurnoName = r.Turno ?? r.turno ?? r.TURNO ?? extractLegendDescriptionFromRow(r) ?? '';
-        if (!rawTurnoName) {
-          for (const [k, v] of Object.entries(r)) {
-            if (v !== null && v !== undefined && String(v).trim() !== '' && k.toLowerCase().replace(/[^a-z0-9]/g, '') === 'turno') {
-              rawTurnoName = v;
-              break;
-            }
-          }
-        }
-        const rawAbbForConf = extractRawAbbFromRow(r) || String(rawTurnoName || '').trim();
         const abbVal = extractRawAbbFromRow(r);
         const descVal = extractLegendDescriptionFromRow(r);
         const { oraInizio, oraFine } = extractLegendTimesFromRow(r);
-        const rawSedeVal = r.Sede ?? r.sede ?? r.SEDE ?? null;
-        const sedeStr = (rawSedeVal !== null && rawSedeVal !== undefined && String(rawSedeVal).trim() !== '')
-          ? String(rawSedeVal).trim()
-          : '';
-        if (rawIdTurno !== null && rawIdTurno !== undefined && String(rawIdTurno).trim() !== '') {
-          const idStr = String(rawIdTurno).trim();
-          const compositeKey = `${idStr}|${sedeStr}`;
-          if (!confById.has(compositeKey)) {
-            confById.set(compositeKey, {
-              idTurno: idStr,
-              sede: sedeStr,
-              turno: String(rawTurnoName || '').trim() || rawAbbForConf || idStr,
-              abb: rawAbbForConf,
-              oraInizio,
-              oraFine,
-              minuti: mins
-            });
-          }
-        } else {
-          // Include even rows without an explicit IDTurno if they have a Turno/Abb label
-          const fallbackId = rawAbbForConf || String(rawTurnoName || '').trim();
-          const compositeFallbackKey = `${fallbackId}|${sedeStr}`;
-          if (fallbackId && !confById.has(compositeFallbackKey)) {
-            confById.set(compositeFallbackKey, {
-              idTurno: fallbackId,
-              sede: sedeStr,
-              turno: String(rawTurnoName || '').trim() || rawAbbForConf,
-              abb: rawAbbForConf,
-              oraInizio,
-              oraFine,
-              minuti: mins
-            });
-          }
-        }
 
         if (abbVal) {
           const normAbb = abbVal.toUpperCase();
@@ -1617,12 +1596,8 @@
             if ((!existing.descrizione || existing.descrizione === existing.abb) && descVal) {
               existing.descrizione = descVal;
             }
-            if (!existing.oraInizio && oraInizio) {
-              existing.oraInizio = oraInizio;
-            }
-            if (!existing.oraFine && oraFine) {
-              existing.oraFine = oraFine;
-            }
+            if (!existing.oraInizio && oraInizio) existing.oraInizio = oraInizio;
+            if (!existing.oraFine && oraFine) existing.oraFine = oraFine;
             if ((existing.minuti === null || existing.minuti === undefined) && mins !== null) {
               existing.minuti = mins;
             }
@@ -1630,7 +1605,6 @@
         }
 
         if (mins === null) continue;
-
         for (const [key, val] of Object.entries(r)) {
           if (val === null || val === undefined) continue;
           const k = key.toLowerCase().trim();
@@ -1644,15 +1618,18 @@
         }
       }
 
-      const legendList = Array.from(legendByAbb.values()).sort((a, b) =>
-        a.abb.localeCompare(b.abb, 'it', { numeric: true, sensitivity: 'base' })
-      );
-      const confList = Array.from(confById.values()).sort((a, b) => {
+      confList.sort((a, b) => {
         const nA = Number(a.idTurno);
         const nB = Number(b.idTurno);
         if (Number.isFinite(nA) && Number.isFinite(nB) && nA !== nB) return nA - nB;
-        return a.idTurno.localeCompare(b.idTurno, 'it', { numeric: true, sensitivity: 'base' });
+        const idCmp = a.idTurno.localeCompare(b.idTurno, 'it', { numeric: true, sensitivity: 'base' });
+        if (idCmp !== 0) return idCmp;
+        return a.sede.localeCompare(b.sede, 'it', { numeric: true, sensitivity: 'base' });
       });
+
+      const legendList = Array.from(legendByAbb.values()).sort((a, b) =>
+        a.abb.localeCompare(b.abb, 'it', { numeric: true, sensitivity: 'base' })
+      );
       return { map, legendList, confList, viewRows: rows };
     }
 
@@ -2953,27 +2930,50 @@
 
     function populateTurniConfList(selectedIdTurno = '', selectedSede = '') {
       if (!els.turniConfListTbody) return;
-      const list = Array.isArray(state.turniConfList) ? state.turniConfList : [];
-      const selectedStr = selectedIdTurno !== null && selectedIdTurno !== undefined ? String(selectedIdTurno).trim() : '';
+      const rawList = Array.isArray(state.turniConfList) && state.turniConfList.length > 0
+        ? state.turniConfList
+        : (Array.isArray(state.turniConfViewRows) ? state.turniConfViewRows.map(normalizeTurniConfRow).filter(Boolean) : []);
 
-      if (list.length === 0) {
-        els.turniConfListTbody.innerHTML = '<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">Nessun record trovato in CICC_Vw_Impostazioni_Conf_Turni_Sede</td></tr>';
+      const selectedIdStr = selectedIdTurno !== null && selectedIdTurno !== undefined ? String(selectedIdTurno).trim() : '';
+      const selectedSedeStr = selectedSede !== null && selectedSede !== undefined ? String(selectedSede).trim().toLowerCase() : '';
+
+      if (els.turniConfCountBadge) {
+        els.turniConfCountBadge.textContent = String(rawList.length);
+      }
+
+      if (rawList.length === 0) {
+        if (els.turniConfMeta) {
+          els.turniConfMeta.textContent = state.isDemo
+            ? 'Modalità demo: configurazione turni locale'
+            : 'Nessun record trovato in CICC_Vw_Impostazioni_Conf_Turni_Sede';
+        }
+        els.turniConfListTbody.innerHTML = '<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">Nessun record in CICC_Vw_Impostazioni_Conf_Turni_Sede</td></tr>';
         return;
       }
 
-      els.turniConfListTbody.innerHTML = list.map(item => {
+      if (els.turniConfMeta) {
+        els.turniConfMeta.textContent = `Origine: CICC_Vw_Impostazioni_Conf_Turni_Sede (${rawList.length} righe)`;
+      }
+
+      els.turniConfListTbody.innerHTML = rawList.map(item => {
         const idStr = String(item.idTurno ?? '').trim();
         const sedeStr = String(item.sede ?? '').trim();
         const turnoStr = String(item.turno ?? '').trim();
         const abbStr = String(item.abb ?? '').trim();
         const oraInizioStr = String(item.oraInizio ?? '').trim();
         const oraFineStr = String(item.oraFine ?? '').trim();
-        const isSel = selectedStr !== '' && idStr === selectedStr;
+
+        const matchesId = selectedIdStr !== '' && idStr === selectedIdStr;
+        const matchesSede = selectedSedeStr !== '' && sedeStr.toLowerCase() === selectedSedeStr;
+        const isSel = matchesId && (selectedSedeStr === '' || matchesSede);
+
         const rowCls = isSel
           ? 'bg-brand-50 text-brand-900 font-semibold cursor-pointer hover:bg-brand-100/70 transition'
-          : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition';
+          : (matchesSede
+              ? 'bg-indigo-50/40 text-slate-800 cursor-pointer hover:bg-brand-50/60 transition'
+              : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition');
 
-        return `<tr class="${rowCls}" data-id-turno="${escapeHtml(idStr)}" data-turno="${escapeHtml(turnoStr)}" data-abb="${escapeHtml(abbStr)}" data-sede="${escapeHtml(sedeStr)}">
+        return `<tr class="${rowCls}" data-id-turno="${escapeHtml(idStr)}" data-sede="${escapeHtml(sedeStr)}" data-turno="${escapeHtml(turnoStr)}" data-abb="${escapeHtml(abbStr)}">
           <td class="px-3 py-1.5 font-mono whitespace-nowrap">${escapeHtml(idStr || '—')}</td>
           <td class="px-3 py-1.5 whitespace-nowrap">${escapeHtml(sedeStr || '—')}</td>
           <td class="px-3 py-1.5 whitespace-nowrap">${escapeHtml(turnoStr || '—')}</td>
@@ -3941,12 +3941,14 @@
         const tr = e.target.closest('tr[data-id-turno]');
         if (!tr) return;
         const idTurno = tr.dataset.idTurno || '';
+        const sedeLabel = tr.dataset.sede || '';
         const turnoLabel = tr.dataset.turno || '';
         const abbLabel = tr.dataset.abb || '';
         if (els.cellShiftIdTurnoInput) els.cellShiftIdTurnoInput.value = idTurno;
+        if (els.cellShiftSedeInput) els.cellShiftSedeInput.value = sedeLabel;
         if (els.cellShiftAbbInput) els.cellShiftAbbInput.value = abbLabel;
         if (els.cellShiftCodeInput) els.cellShiftCodeInput.value = turnoLabel;
-        populateTurniConfList(idTurno);
+        populateTurniConfList(idTurno, sedeLabel);
       });
 
       els.repartiModalListTbody?.addEventListener('click', (e) => {
