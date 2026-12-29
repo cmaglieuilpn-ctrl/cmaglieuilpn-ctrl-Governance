@@ -3244,9 +3244,19 @@
       const selectedIdStr = selectedIdTurno !== null && selectedIdTurno !== undefined ? String(selectedIdTurno).trim() : '';
       const selectedSedeStr = selectedSede !== null && selectedSede !== undefined ? String(selectedSede).trim() : '';
 
-      const filteredList = selectedSedeStr !== ''
-        ? allRows.filter(item => String(item.sede ?? '').trim() === selectedSedeStr)
-        : allRows;
+      const enabledDeptIds = new Set(
+        (Array.isArray(state.departmentsList) ? state.departmentsList : [])
+          .filter(d => isDepartmentEnabled(d))
+          .map(d => String(d?.ID ?? d?.id ?? '').trim())
+          .filter(Boolean)
+      );
+
+      let filteredList = allRows;
+      if (selectedSedeStr !== '') {
+        filteredList = filteredList.filter(item => String(item.sede ?? '').trim() === selectedSedeStr);
+      } else if (enabledDeptIds.size > 0) {
+        filteredList = filteredList.filter(item => enabledDeptIds.has(String(item.sede ?? '').trim()));
+      }
 
       if (els.turniConfCountBadge) {
         els.turniConfCountBadge.textContent = String(filteredList.length);
