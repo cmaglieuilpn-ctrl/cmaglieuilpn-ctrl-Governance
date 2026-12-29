@@ -3309,7 +3309,7 @@
       state.editingCell = null;
     }
 
-    async function persistShiftCell(newCode, newRuolo, newRuolo1, newNote, newIdTurno = '') {
+    async function persistShiftCell(newCode, newRuolo, newRuolo1, newNote, newIdTurno = '', newSede = '') {
       if (!state.editingCell) return;
       const { idDipendente, archId, isoDate, existingRow, sourceTable } = state.editingCell;
       const targetArchId = archId ?? idDipendente;
@@ -3318,15 +3318,17 @@
       const cleanRuolo1 = String(newRuolo1 || '').trim();
       const cleanNote = String(newNote || '').trim();
       const cleanIdTurno = String(newIdTurno || '').trim();
+      const cleanSede = String(newSede || '').trim();
 
       if (state.isDemo) {
-        if (!cleanCode && !cleanRuolo && !cleanRuolo1 && !cleanNote) {
+        if (!cleanCode && !cleanIdTurno && !cleanSede && !cleanRuolo && !cleanRuolo1 && !cleanNote) {
           if (existingRow) {
             state.shifts = state.shifts.filter(s => s !== existingRow);
             state.missionShifts = state.missionShifts.filter(s => s !== existingRow);
           }
         } else if (existingRow) {
           existingRow.IDTurno = cleanIdTurno || null;
+          existingRow.Sede = cleanSede || null;
           existingRow.Turno = cleanCode;
           existingRow.Abb = cleanCode;
           existingRow.Ruolo = cleanRuolo;
@@ -3337,7 +3339,7 @@
             ID: Date.now(),
             IDArchivio: Number(targetArchId) || targetArchId,
             Data: isoDate,
-            Sede: sourceTable === 'missions' ? getDepartmentLabel(state.departmentObj, state.transmittedDept) : '',
+            Sede: cleanSede || (sourceTable === 'missions' ? getDepartmentLabel(state.departmentObj, state.transmittedDept) : ''),
             Turno: cleanCode,
             Abb: cleanCode,
             Ruolo: cleanRuolo,
@@ -3364,7 +3366,7 @@
         'Prefer': 'return=representation'
       };
 
-      const isEmptyCell = !cleanCode && !cleanIdTurno && !cleanRuolo && !cleanRuolo1 && !cleanNote;
+      const isEmptyCell = !cleanCode && !cleanIdTurno && !cleanSede && !cleanRuolo && !cleanRuolo1 && !cleanNote;
 
       if (isEmptyCell) {
         if (existingRow && pk !== null && pk !== undefined) {
@@ -3386,6 +3388,7 @@
           headers,
           body: JSON.stringify({
             IDTurno: cleanIdTurno ? (Number(cleanIdTurno) || cleanIdTurno) : null,
+            Sede: cleanSede ? (Number(cleanSede) || cleanSede) : null,
             Turno: cleanCode || null,
             Ruolo: cleanRuolo || null,
             Ruolo1: cleanRuolo1 || null,
@@ -3399,7 +3402,7 @@
         const updatedArr = await res.json();
         const updatedRow = Array.isArray(updatedArr) && updatedArr[0]
           ? { ...existingRow, ...updatedArr[0] }
-          : { ...existingRow, Turno: cleanCode, Abb: cleanCode, Ruolo: cleanRuolo, Ruolo1: cleanRuolo1, Note: cleanNote };
+          : { ...existingRow, IDTurno: cleanIdTurno || null, Sede: cleanSede || null, Turno: cleanCode, Abb: cleanCode, Ruolo: cleanRuolo, Ruolo1: cleanRuolo1, Note: cleanNote };
         state.shifts = state.shifts.map(s => (s === existingRow ? updatedRow : s));
         state.missionShifts = state.missionShifts.map(s => (s === existingRow ? updatedRow : s));
         showToast('Turno salvato');
@@ -3408,12 +3411,13 @@
           IDArchivio: Number(targetArchId) || targetArchId,
           Data: `${isoDate}T00:00:00Z`,
           IDTurno: cleanIdTurno ? (Number(cleanIdTurno) || cleanIdTurno) : null,
+          Sede: cleanSede ? (Number(cleanSede) || cleanSede) : null,
           Turno: cleanCode || null,
           Ruolo: cleanRuolo || null,
           Ruolo1: cleanRuolo1 || null,
           Note: cleanNote || null
         };
-        if (sourceTable === 'missions' && state.transmittedDept !== 'ALL' && state.transmittedDept !== 'NONE') {
+        if (!insertPayload.Sede && sourceTable === 'missions' && state.transmittedDept !== 'ALL' && state.transmittedDept !== 'NONE') {
           insertPayload.Sede = getDepartmentLabel(state.departmentObj, state.transmittedDept);
         }
 
@@ -4401,7 +4405,8 @@
             els.cellShiftRuoloInput.value,
             els.cellShiftRuolo1Input.value,
             els.cellShiftNoteInput.value,
-            els.cellShiftIdTurnoInput ? els.cellShiftIdTurnoInput.value : ''
+            els.cellShiftIdTurnoInput ? els.cellShiftIdTurnoInput.value : '',
+            els.cellShiftSedeInput ? els.cellShiftSedeInput.value : ''
           );
           closeShiftCellModal();
         } catch (err) {
