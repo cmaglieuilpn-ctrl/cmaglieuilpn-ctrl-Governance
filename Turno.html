@@ -579,7 +579,7 @@
         <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
           <div class="min-w-0">
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Reparti (Abilitati)</h4>
-            <p class="text-[11px] text-slate-500 truncate">Clicca per selezionare Sede</p>
+            <p class="text-[11px] text-slate-500 truncate">Clicca per filtrare Elenco Turni (Sede = ID)</p>
           </div>
           <button type="button" id="closeCellModalBtnDesktop" class="hidden lg:inline-flex p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0" title="Chiudi">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -2930,32 +2930,43 @@
 
     function populateTurniConfList(selectedIdTurno = '', selectedSede = '') {
       if (!els.turniConfListTbody) return;
-      const rawList = Array.isArray(state.turniConfList) && state.turniConfList.length > 0
+      const allRows = Array.isArray(state.turniConfList) && state.turniConfList.length > 0
         ? state.turniConfList
         : (Array.isArray(state.turniConfViewRows) ? state.turniConfViewRows.map(normalizeTurniConfRow).filter(Boolean) : []);
 
       const selectedIdStr = selectedIdTurno !== null && selectedIdTurno !== undefined ? String(selectedIdTurno).trim() : '';
-      const selectedSedeStr = selectedSede !== null && selectedSede !== undefined ? String(selectedSede).trim().toLowerCase() : '';
+      const selectedSedeStr = selectedSede !== null && selectedSede !== undefined ? String(selectedSede).trim() : '';
+
+      const filteredList = selectedSedeStr !== ''
+        ? allRows.filter(item => String(item.sede ?? '').trim() === selectedSedeStr)
+        : allRows;
 
       if (els.turniConfCountBadge) {
-        els.turniConfCountBadge.textContent = String(rawList.length);
+        els.turniConfCountBadge.textContent = String(filteredList.length);
       }
 
-      if (rawList.length === 0) {
+      if (filteredList.length === 0) {
         if (els.turniConfMeta) {
-          els.turniConfMeta.textContent = state.isDemo
-            ? 'Modalità demo: configurazione turni locale'
-            : 'Nessun record trovato in CICC_Vw_Impostazioni_Conf_Turni_Sede';
+          els.turniConfMeta.textContent = selectedSedeStr !== ''
+            ? `Filtro Sede = ${selectedSedeStr} • 0 righe`
+            : (state.isDemo
+              ? 'Modalità demo: configurazione turni locale'
+              : 'Nessun record trovato in CICC_Vw_Impostazioni_Conf_Turni_Sede');
         }
-        els.turniConfListTbody.innerHTML = '<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">Nessun record in CICC_Vw_Impostazioni_Conf_Turni_Sede</td></tr>';
+        const emptyMsg = selectedSedeStr !== ''
+          ? `Nessun turno configurato per Sede = ${escapeHtml(selectedSedeStr)}`
+          : 'Nessun record in CICC_Vw_Impostazioni_Conf_Turni_Sede';
+        els.turniConfListTbody.innerHTML = `<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">${emptyMsg}</td></tr>`;
         return;
       }
 
       if (els.turniConfMeta) {
-        els.turniConfMeta.textContent = `Origine: CICC_Vw_Impostazioni_Conf_Turni_Sede (${rawList.length} righe)`;
+        els.turniConfMeta.textContent = selectedSedeStr !== ''
+          ? `Sede = ${selectedSedeStr} (${filteredList.length} righe)`
+          : `Origine: CICC_Vw_Impostazioni_Conf_Turni_Sede (${filteredList.length} righe)`;
       }
 
-      els.turniConfListTbody.innerHTML = rawList.map(item => {
+      els.turniConfListTbody.innerHTML = filteredList.map(item => {
         const idStr = String(item.idTurno ?? '').trim();
         const sedeStr = String(item.sede ?? '').trim();
         const turnoStr = String(item.turno ?? '').trim();
@@ -2964,7 +2975,7 @@
         const oraFineStr = String(item.oraFine ?? '').trim();
 
         const matchesId = selectedIdStr !== '' && idStr === selectedIdStr;
-        const matchesSede = selectedSedeStr !== '' && sedeStr.toLowerCase() === selectedSedeStr;
+        const matchesSede = selectedSedeStr !== '' && sedeStr === selectedSedeStr;
         const isSel = matchesId && (selectedSedeStr === '' || matchesSede);
 
         const rowCls = isSel
