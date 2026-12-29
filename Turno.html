@@ -3109,7 +3109,12 @@
 
       const empName = state.editingCell?.employeeName || (fallbackEmp ? getEmployeeName(fallbackEmp) : `IDArchivio ${fallbackArchId}`);
       els.cellModalTitle.textContent = empName;
-      els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDArchivio: ${fallbackArchId}`;
+      const rawGiorniSettimanali = (record && (record['Giorni Settimanali'] ?? record['Giorni settimanali'] ?? record.giorni_settimanali))
+        ?? (fallbackEmp ? (fallbackEmp.CICC_Tbl_Dati_Archivio_anagrafico?.['Giorni Settimanali'] ?? fallbackEmp.CICC_Tbl_Dati_Archivio_anagrafico?.['Giorni settimanali'] ?? fallbackEmp.CICC_Tbl_Dati_Archivio_anagrafico?.giorni_settimanali ?? fallbackEmp['Giorni Settimanali'] ?? null) : null);
+      const giorniSettimanaliLabel = (rawGiorniSettimanali !== null && rawGiorniSettimanali !== undefined && String(rawGiorniSettimanali).trim() !== '')
+        ? String(rawGiorniSettimanali).trim()
+        : '—';
+      els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDArchivio: ${fallbackArchId} • Giorni Settimanali: ${giorniSettimanaliLabel}`;
 
       if (els.cellShiftId1Input) {
         els.cellShiftId1Input.value = id1Val !== null && id1Val !== undefined && String(id1Val).trim() !== '' ? String(id1Val) : '';
@@ -3244,7 +3249,7 @@
       try {
         const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
         const apiKey = SUPABASE_ANON_KEY.trim();
-        const cols = encodeURIComponent('ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Reparto,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
+        const cols = encodeURIComponent('ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Reparto,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,"Giorni Settimanali"');
         const archFilter = /^-?\d+$/.test(archStr) ? archStr : `"${archStr.replace(/"/g, '')}"`;
         const query = `select=${cols}&IDArchivio=eq.${encodeURIComponent(archFilter)}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=DataTurno.asc`;
         const remoteRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', query);
@@ -3426,7 +3431,12 @@
         id1: id1Val
       };
       els.cellModalTitle.textContent = employeeName;
-      els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDArchivio: ${resolvedArchId}`;
+      const rawGiorniSettimanali = (existingRow && (existingRow['Giorni Settimanali'] ?? existingRow['Giorni settimanali'] ?? existingRow.giorni_settimanali))
+        ?? (emp ? (emp.CICC_Tbl_Dati_Archivio_anagrafico?.['Giorni Settimanali'] ?? emp.CICC_Tbl_Dati_Archivio_anagrafico?.['Giorni settimanali'] ?? emp.CICC_Tbl_Dati_Archivio_anagrafico?.giorni_settimanali ?? emp['Giorni Settimanali'] ?? null) : null);
+      const giorniSettimanaliLabel = (rawGiorniSettimanali !== null && rawGiorniSettimanali !== undefined && String(rawGiorniSettimanali).trim() !== '')
+        ? String(rawGiorniSettimanali).trim()
+        : '—';
+      els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDArchivio: ${resolvedArchId} • Giorni Settimanali: ${giorniSettimanaliLabel}`;
       if (els.cellShiftId1Input) {
         els.cellShiftId1Input.value = id1Val !== null && id1Val !== undefined && String(id1Val).trim() !== '' ? String(id1Val) : '';
       }
