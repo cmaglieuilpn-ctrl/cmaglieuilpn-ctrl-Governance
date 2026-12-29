@@ -579,6 +579,22 @@
             </svg>
             Crea Mese
           </button>
+          <button
+            type="button"
+            id="addShiftWholeMonthBtn"
+            class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition cursor-pointer"
+            title="Aggiorna tutti i giorni del mese selezionato con IDTurno, Turno, Abb e Sede attuali"
+          >
+            Aggiungi Turno Tutto il mese
+          </button>
+          <button
+            type="button"
+            id="addShiftSelectedWeekBtn"
+            class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer"
+            title="Aggiorna solo la settimana (Lun-Dom) della data selezionata con IDTurno, Turno, Abb e Sede attuali"
+          >
+            Aggiungi Turno solo la settimana selezionata
+          </button>
         </div>
         <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
           <table class="w-full text-left border-collapse text-xs">
@@ -763,6 +779,8 @@
       calendarMonthMeta: document.getElementById('calendarMonthMeta'),
       calendarMonthSelect: document.getElementById('calendarMonthSelect'),
       createMonthBtn: document.getElementById('createMonthBtn'),
+      addShiftWholeMonthBtn: document.getElementById('addShiftWholeMonthBtn'),
+      addShiftSelectedWeekBtn: document.getElementById('addShiftSelectedWeekBtn'),
       calendarMonthCountBadge: document.getElementById('calendarMonthCountBadge'),
       calendarMonthListTbody: document.getElementById('calendarMonthListTbody'),
       turniConfListTbody: document.getElementById('turniConfListTbody'),
@@ -3309,7 +3327,7 @@
       state.editingCell = null;
     }
 
-    async function persistShiftCell(newCode, newRuolo, newRuolo1, newNote, newIdTurno = '', newSede = '') {
+    async function persistShiftCell(newCode, newRuolo, newRuolo1, newNote, newIdTurno = '') {
       if (!state.editingCell) return;
       const { idDipendente, archId, isoDate, existingRow, sourceTable } = state.editingCell;
       const targetArchId = archId ?? idDipendente;
@@ -3318,17 +3336,15 @@
       const cleanRuolo1 = String(newRuolo1 || '').trim();
       const cleanNote = String(newNote || '').trim();
       const cleanIdTurno = String(newIdTurno || '').trim();
-      const cleanSede = String(newSede || '').trim();
 
       if (state.isDemo) {
-        if (!cleanCode && !cleanIdTurno && !cleanSede && !cleanRuolo && !cleanRuolo1 && !cleanNote) {
+        if (!cleanCode && !cleanRuolo && !cleanRuolo1 && !cleanNote) {
           if (existingRow) {
             state.shifts = state.shifts.filter(s => s !== existingRow);
             state.missionShifts = state.missionShifts.filter(s => s !== existingRow);
           }
         } else if (existingRow) {
           existingRow.IDTurno = cleanIdTurno || null;
-          existingRow.Sede = cleanSede || null;
           existingRow.Turno = cleanCode;
           existingRow.Abb = cleanCode;
           existingRow.Ruolo = cleanRuolo;
@@ -3339,7 +3355,7 @@
             ID: Date.now(),
             IDArchivio: Number(targetArchId) || targetArchId,
             Data: isoDate,
-            Sede: cleanSede || (sourceTable === 'missions' ? getDepartmentLabel(state.departmentObj, state.transmittedDept) : ''),
+            Sede: sourceTable === 'missions' ? getDepartmentLabel(state.departmentObj, state.transmittedDept) : '',
             Turno: cleanCode,
             Abb: cleanCode,
             Ruolo: cleanRuolo,
@@ -3366,7 +3382,7 @@
         'Prefer': 'return=representation'
       };
 
-      const isEmptyCell = !cleanCode && !cleanIdTurno && !cleanSede && !cleanRuolo && !cleanRuolo1 && !cleanNote;
+      const isEmptyCell = !cleanCode && !cleanIdTurno && !cleanRuolo && !cleanRuolo1 && !cleanNote;
 
       if (isEmptyCell) {
         if (existingRow && pk !== null && pk !== undefined) {
@@ -3388,7 +3404,6 @@
           headers,
           body: JSON.stringify({
             IDTurno: cleanIdTurno ? (Number(cleanIdTurno) || cleanIdTurno) : null,
-            Sede: cleanSede ? (Number(cleanSede) || cleanSede) : null,
             Turno: cleanCode || null,
             Ruolo: cleanRuolo || null,
             Ruolo1: cleanRuolo1 || null,
@@ -3402,7 +3417,7 @@
         const updatedArr = await res.json();
         const updatedRow = Array.isArray(updatedArr) && updatedArr[0]
           ? { ...existingRow, ...updatedArr[0] }
-          : { ...existingRow, IDTurno: cleanIdTurno || null, Sede: cleanSede || null, Turno: cleanCode, Abb: cleanCode, Ruolo: cleanRuolo, Ruolo1: cleanRuolo1, Note: cleanNote };
+          : { ...existingRow, Turno: cleanCode, Abb: cleanCode, Ruolo: cleanRuolo, Ruolo1: cleanRuolo1, Note: cleanNote };
         state.shifts = state.shifts.map(s => (s === existingRow ? updatedRow : s));
         state.missionShifts = state.missionShifts.map(s => (s === existingRow ? updatedRow : s));
         showToast('Turno salvato');
@@ -3411,13 +3426,12 @@
           IDArchivio: Number(targetArchId) || targetArchId,
           Data: `${isoDate}T00:00:00Z`,
           IDTurno: cleanIdTurno ? (Number(cleanIdTurno) || cleanIdTurno) : null,
-          Sede: cleanSede ? (Number(cleanSede) || cleanSede) : null,
           Turno: cleanCode || null,
           Ruolo: cleanRuolo || null,
           Ruolo1: cleanRuolo1 || null,
           Note: cleanNote || null
         };
-        if (!insertPayload.Sede && sourceTable === 'missions' && state.transmittedDept !== 'ALL' && state.transmittedDept !== 'NONE') {
+        if (sourceTable === 'missions' && state.transmittedDept !== 'ALL' && state.transmittedDept !== 'NONE') {
           insertPayload.Sede = getDepartmentLabel(state.departmentObj, state.transmittedDept);
         }
 
@@ -4181,6 +4195,196 @@
       showToast(`Creati ${payloadRows.length} record per ${monthStr}`);
     }
 
+
+    function getIsoWeekBounds(isoDateStr) {
+      const m = String(isoDateStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return null;
+      const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+      if (Number.isNaN(dt.getTime())) return null;
+      const dow = dt.getUTCDay(); // 0=Dom, 1=Lun..6=Sab
+      const diffToMonday = dow === 0 ? -6 : 1 - dow;
+      const monday = new Date(dt.getTime() + diffToMonday * 86400000);
+      const sunday = new Date(monday.getTime() + 6 * 86400000);
+      return {
+        startIso: monday.toISOString().slice(0, 10),
+        endIso: sunday.toISOString().slice(0, 10)
+      };
+    }
+
+    async function applyCurrentShiftToRange(scope = 'month') {
+      if (!state.editingCell) return;
+      const archRaw = String(state.editingCell.archId ?? '').trim();
+      if (!archRaw) {
+        showToast('IDArchivio non disponibile');
+        return;
+      }
+      const idArchivio = /^-?\d+$/.test(archRaw) ? Number(archRaw) : archRaw;
+
+      const selectedIdTurno = (els.cellShiftIdTurnoInput?.value || '').trim();
+      const selectedTurno = (els.cellShiftCodeInput?.value || '').trim();
+      const selectedAbb = (els.cellShiftAbbInput?.value || '').trim();
+      const selectedSede = (els.cellShiftSedeInput?.value || '').trim();
+      const selectedRuolo = (els.cellShiftRuoloInput?.value || '').trim();
+      const selectedRuolo1 = (els.cellShiftRuolo1Input?.value || '').trim();
+      const selectedNote = (els.cellShiftNoteInput?.value || '').trim();
+
+      if (!selectedIdTurno && !selectedTurno && !selectedAbb && !selectedSede) {
+        showToast('Seleziona prima un turno o una sede');
+        return;
+      }
+
+      const targetMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
+        ? els.calendarMonthSelect.value
+        : (state.calendarMonthMonthStr || state.transmittedMonth);
+      const { monthStr, firstIso, lastIso, days } = getMonthDays(targetMonth);
+
+      let targetDates = days.map(d => d.iso);
+      let scopeLabel = `mese ${monthStr}`;
+
+      if (scope === 'week') {
+        const refDate = state.editingCell.isoDate || firstIso;
+        const bounds = getIsoWeekBounds(refDate);
+        if (!bounds) {
+          showToast('Data di riferimento non valida per la settimana');
+          return;
+        }
+        targetDates = days
+          .map(d => d.iso)
+          .filter(iso => iso >= bounds.startIso && iso <= bounds.endIso);
+        if (targetDates.length === 0) {
+          targetDates = [refDate];
+        }
+        scopeLabel = `settimana ${targetDates[0]} → ${targetDates[targetDates.length - 1]}`;
+      }
+
+      const idTurnoNumOrStr = selectedIdTurno ? (/^-?\d+$/.test(selectedIdTurno) ? Number(selectedIdTurno) : selectedIdTurno) : null;
+      const sedeNumOrStr = selectedSede ? (/^-?\d+$/.test(selectedSede) ? Number(selectedSede) : selectedSede) : null;
+
+      // Mappa record esistenti in memoria per data
+      const existingByDate = new Map();
+      for (const s of state.shifts) {
+        if (String(getShiftEmployeeId(s) ?? '').trim() !== archRaw) continue;
+        const iso = getShiftDateIso(s);
+        if (iso && targetDates.includes(iso)) {
+          existingByDate.set(iso, s);
+        }
+      }
+      for (const r of (state.calendarMonthRows || [])) {
+        const iso = getShiftDateIso(r);
+        if (iso && targetDates.includes(iso) && !existingByDate.has(iso)) {
+          existingByDate.set(iso, r);
+        }
+      }
+
+      const patchPayload = {
+        IDTurno: idTurnoNumOrStr,
+        Turno: selectedTurno || null,
+        Sede: sedeNumOrStr,
+        Ruolo: selectedRuolo || null,
+        Ruolo1: selectedRuolo1 || null,
+        Note: selectedNote || null
+      };
+
+      if (state.isDemo) {
+        for (const iso of targetDates) {
+          const prev = existingByDate.get(iso);
+          if (prev) {
+            prev.IDTurno = idTurnoNumOrStr;
+            prev.Turno = selectedTurno;
+            prev.Abb = selectedAbb || selectedTurno;
+            prev.Sede = sedeNumOrStr;
+            prev.Ruolo = selectedRuolo;
+            prev.Ruolo1 = selectedRuolo1;
+            prev.Note = selectedNote;
+          } else {
+            state.shifts.push({
+              ID: Date.now() + Math.random(),
+              IDArchivio: idArchivio,
+              Data: iso,
+              IDTurno: idTurnoNumOrStr,
+              Turno: selectedTurno,
+              Abb: selectedAbb || selectedTurno,
+              Sede: sedeNumOrStr,
+              Ruolo: selectedRuolo,
+              Ruolo1: selectedRuolo1,
+              Note: selectedNote
+            });
+          }
+        }
+        renderAllMatrices();
+        await loadCalendarMonthForModal(archRaw, state.editingCell.idTurnistica || '', state.editingCell.isoDate || '', monthStr);
+        showToast(`Aggiornati ${targetDates.length} giorni (${scopeLabel}, demo)`);
+        return;
+      }
+
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const headers = {
+        'apikey': apiKey,
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Prefer': 'return=representation'
+      };
+
+      const rowsToInsert = [];
+      for (const iso of targetDates) {
+        const prev = existingByDate.get(iso);
+        const pk = prev ? getShiftPrimaryKey(prev) : null;
+        if (pk !== null && pk !== undefined && String(pk).trim() !== '') {
+          const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID=eq.${encodeURIComponent(pk)}`, {
+            method: 'PATCH',
+            headers,
+            body: JSON.stringify(patchPayload)
+          });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody?.message || `Errore PATCH (${res.status}) su ${iso}`);
+          }
+          const updatedArr = await res.json().catch(() => []);
+          const updatedRow = Array.isArray(updatedArr) && updatedArr[0]
+            ? { ...prev, ...updatedArr[0], Data: iso }
+            : { ...prev, ...patchPayload, Abb: selectedAbb || selectedTurno, Data: iso };
+          state.shifts = state.shifts.map(s => (s === prev ? updatedRow : s));
+        } else {
+          rowsToInsert.push({
+            IDArchivio: idArchivio,
+            Data: `${iso}T00:00:00Z`,
+            ...patchPayload
+          });
+        }
+      }
+
+      if (rowsToInsert.length > 0) {
+        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(rowsToInsert)
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody?.message || `Errore POST (${res.status}) durante aggiornamento`);
+        }
+        const inserted = await res.json().catch(() => rowsToInsert);
+        const insertedList = Array.isArray(inserted) ? inserted : rowsToInsert;
+        for (const r of insertedList) {
+          const iso = getShiftDateIso(r) || String(r.Data || '').slice(0, 10);
+          state.shifts.push({
+            ...r,
+            ID: r.ID ?? r.IDTurnistica ?? null,
+            IDArchivio: r.IDArchivio ?? idArchivio,
+            Data: iso,
+            Abb: r.Abb ?? (selectedAbb || selectedTurno)
+          });
+        }
+      }
+
+      state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`);
+      renderAllMatrices();
+      await loadCalendarMonthForModal(archRaw, state.editingCell.idTurnistica || '', state.editingCell.isoDate || '', monthStr);
+      showToast(`Aggiornati ${targetDates.length} giorni (${scopeLabel})`);
+    }
+
     function bindUiEvents() {
       els.openLoginBtn?.addEventListener('click', openLoginModal);
       els.gateLoginBtn?.addEventListener('click', openLoginModal);
@@ -4336,6 +4540,36 @@
         }
       });
 
+      els.addShiftWholeMonthBtn?.addEventListener('click', async () => {
+        if (!state.editingCell || !els.addShiftWholeMonthBtn) return;
+        const origText = els.addShiftWholeMonthBtn.textContent;
+        els.addShiftWholeMonthBtn.disabled = true;
+        els.addShiftWholeMonthBtn.textContent = 'Aggiornamento mese...';
+        try {
+          await applyCurrentShiftToRange('month');
+        } catch (err) {
+          showError('Errore Aggiornamento Mese', err?.message || 'Impossibile aggiornare tutto il mese.');
+        } finally {
+          els.addShiftWholeMonthBtn.disabled = false;
+          els.addShiftWholeMonthBtn.textContent = origText;
+        }
+      });
+
+      els.addShiftSelectedWeekBtn?.addEventListener('click', async () => {
+        if (!state.editingCell || !els.addShiftSelectedWeekBtn) return;
+        const origText = els.addShiftSelectedWeekBtn.textContent;
+        els.addShiftSelectedWeekBtn.disabled = true;
+        els.addShiftSelectedWeekBtn.textContent = 'Aggiornamento settimana...';
+        try {
+          await applyCurrentShiftToRange('week');
+        } catch (err) {
+          showError('Errore Aggiornamento Settimana', err?.message || 'Impossibile aggiornare la settimana selezionata.');
+        } finally {
+          els.addShiftSelectedWeekBtn.disabled = false;
+          els.addShiftSelectedWeekBtn.textContent = origText;
+        }
+      });
+
       els.calendarMonthSelect?.addEventListener('change', async (e) => {
         if (!state.editingCell) return;
         const newMonthStr = e.target.value;
@@ -4405,10 +4639,19 @@
             els.cellShiftRuoloInput.value,
             els.cellShiftRuolo1Input.value,
             els.cellShiftNoteInput.value,
-            els.cellShiftIdTurnoInput ? els.cellShiftIdTurnoInput.value : '',
-            els.cellShiftSedeInput ? els.cellShiftSedeInput.value : ''
+            els.cellShiftIdTurnoInput ? els.cellShiftIdTurnoInput.value : ''
           );
-          closeShiftCellModal();
+          if (state.editingCell) {
+            const activeMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
+              ? els.calendarMonthSelect.value
+              : (state.calendarMonthMonthStr || state.transmittedMonth);
+            await loadCalendarMonthForModal(
+              state.editingCell.archId,
+              state.editingCell.idTurnistica || '',
+              state.editingCell.isoDate || '',
+              activeMonth
+            );
+          }
         } catch (err) {
           showError('Errore salvataggio turno', err?.message || 'Impossibile salvare la modifica.');
         } finally {
