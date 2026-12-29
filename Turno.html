@@ -5278,6 +5278,17 @@ els.shiftCellForm?.addEventListener('submit', async (e) => {
             els.cellShiftSedeInput ? els.cellShiftSedeInput.value : '',
             { clearOnly: false }
           );
+          if (state.editingCell) {
+            const activeCalMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
+              ? els.calendarMonthSelect.value
+              : (state.calendarMonthMonthStr || state.transmittedMonth);
+            await loadCalendarMonthForModal(
+              state.editingCell.archId,
+              els.cellShiftIdTurnisticaInput?.value || state.editingCell.idTurnistica || '',
+              state.editingCell.isoDate || '',
+              activeCalMonth
+            );
+          }
         } catch (err) {
           showError('Errore salvataggio turno', err?.message || 'Impossibile aggiornare il record.');
         } finally {
