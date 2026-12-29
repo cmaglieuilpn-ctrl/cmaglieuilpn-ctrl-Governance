@@ -55,6 +55,14 @@
     .matrix-scroll::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
+    @media (min-width: 1024px) {
+      .modal-4col-grid {
+        display: grid;
+        grid-template-columns: 380px minmax(0, 1fr) 360px 260px;
+        width: 96vw;
+        max-width: 112rem;
+      }
+    }
     @media print {
       @page {
         size: A4 landscape;
@@ -402,9 +410,9 @@
 
   <!-- Modale Modifica Cella Turno -->
   <div id="shiftCellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-[96rem] w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col lg:flex-row items-stretch max-h-[90vh]">
-      <!-- Colonna Sinistra: Form di modifica -->
-      <div class="w-full lg:w-[390px] shrink-0 p-5 flex flex-col justify-between space-y-4">
+    <div class="modal-4col-grid bg-white rounded-2xl w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col lg:grid items-stretch max-h-[90vh]">
+      <!-- Prima Colonna (Fissa): Form di modifica -->
+      <div class="w-full lg:w-[380px] shrink-0 p-5 flex flex-col justify-between space-y-4 overflow-y-auto matrix-scroll">
         <div class="flex items-start justify-between gap-3">
           <div>
             <h3 id="cellModalTitle" class="text-base font-bold text-slate-900">Modifica Turno</h3>
@@ -561,8 +569,8 @@
         </form>
       </div>
 
-      <!-- Seconda Colonna: Calendario mensile (CICC_Vw_Turnistica_Griglia) -->
-      <div id="calendarMonthPanel" class="w-full lg:w-[270px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[280px] lg:max-h-none">
+      <!-- Seconda Colonna (Variabile): Calendario mensile (CICC_Vw_Turnistica_Griglia) -->
+      <div id="calendarMonthPanel" class="w-full min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[280px] lg:max-h-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
           <div class="min-w-0">
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Calendario mensile</h4>
@@ -610,7 +618,7 @@
           </button>
         </div>
         <div class="flex-1 overflow-x-auto overflow-y-auto min-h-0 matrix-scroll">
-          <table class="min-w-[520px] w-full text-left border-collapse text-xs">
+          <table class="w-full text-left border-collapse text-xs">
             <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200">
               <tr>
                 <th class="px-3 py-2 font-semibold whitespace-nowrap">Data</th>
@@ -623,8 +631,8 @@
         </div>
       </div>
 
-      <!-- Colonna Centrale: Casella di Riepilogo (CICC_Vw_Impostazioni_Conf_Turni_Sede) -->
-      <div id="turniConfPanel" class="w-full lg:w-[340px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[300px] lg:max-h-none overflow-x-auto matrix-scroll">
+      <!-- Terza Colonna (Fissa): Casella di Riepilogo (CICC_Vw_Impostazioni_Conf_Turni_Sede) -->
+      <div id="turniConfPanel" class="w-full lg:w-[360px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[300px] lg:max-h-none overflow-x-auto matrix-scroll">
         <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
           <div class="min-w-0">
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Turni (CICC_Vw_Impostazioni_Conf_Turni_Sede)</h4>
@@ -649,8 +657,8 @@
         </div>
       </div>
 
-      <!-- Colonna Destra: Casella di Riepilogo Reparti / Sede (CICC_Tbl_Impostazioni_Reparto) -->
-      <div class="w-full lg:w-[270px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[260px] lg:max-h-none">
+      <!-- Quarta Colonna (Fissa): Casella di Riepilogo Reparti / Sede (CICC_Tbl_Impostazioni_Reparto) -->
+      <div class="w-full lg:w-[260px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[260px] lg:max-h-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
           <div class="min-w-0">
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Reparti (Abilitati)</h4>
@@ -3653,7 +3661,6 @@
         configuredMap.set(String(item.abb).trim().toUpperCase(), item);
       }
 
-      // Se presente la vista/elenco configurazione turni con Reparto, filtra rigorosamente per Reparto trasmesso
       const confRowsSource = Array.isArray(state.turniConfViewRows) && state.turniConfViewRows.length > 0
         ? state.turniConfViewRows
         : (state.turniConfList || []);
@@ -4787,14 +4794,9 @@
         const newMonthStr = e.target.value;
         state.calendarMonthMonthStr = newMonthStr;
         if (els.calendarMonthListTbody) {
-          els.calendarMonthListTbody.innerHTML = '<tr><td colspan="2" class="px-3 py-6 text-center text-slate-400">Caricamento...</td></tr>';
+          els.calendarMonthListTbody.innerHTML = '<tr><td colspan="2" class="px-3 py-6 text-center text-slate-400">Caricamento mese...</td></tr>';
         }
-        await loadCalendarMonthForModal(
-          state.editingCell.archId,
-          '',
-          '',
-          newMonthStr
-        );
+        await loadCalendarMonthForModal(state.editingCell.archId, '', '', newMonthStr);
       });
 
       els.calendarMonthListTbody?.addEventListener('click', (e) => {
@@ -4803,33 +4805,40 @@
         const idx = Number(tr.dataset.calIndex);
         const record = Array.isArray(state.calendarMonthRows) ? state.calendarMonthRows[idx] : null;
         if (!record) return;
-        const emp = state.employees.find(empRow => String(empRow.IDDipendente) === String(state.editingCell.idDipendente))
-          || state.missionEmployees.find(empRow => String(empRow.IDDipendente) === String(state.editingCell.idDipendente))
+        const emp = state.employees.find(em => String(getEmployeeShiftKey(em)) === String(state.editingCell.archId))
+          || state.missionEmployees.find(em => String(getEmployeeShiftKey(em)) === String(state.editingCell.archId))
           || null;
-        applyTurnisticaRecordToLeftModal(record, emp, state.editingCell.archId, tr.dataset.isoDate || state.editingCell.isoDate);
+        applyTurnisticaRecordToLeftModal(
+          record,
+          emp,
+          state.editingCell.archId,
+          tr.dataset.isoDate || state.editingCell.isoDate
+        );
       });
 
       els.turniConfListTbody?.addEventListener('click', (e) => {
         const tr = e.target.closest('tr[data-id-turno]');
         if (!tr) return;
-        const idTurno = tr.dataset.idTurno || '';
-        const sedeLabel = tr.dataset.sede || '';
-        const turnoLabel = tr.dataset.turno || '';
-        const abbLabel = tr.dataset.abb || '';
-        if (els.cellShiftIdTurnoInput) els.cellShiftIdTurnoInput.value = idTurno;
-        if (els.cellShiftSedeInput) els.cellShiftSedeInput.value = sedeLabel;
-        if (els.cellShiftAbbInput) els.cellShiftAbbInput.value = abbLabel;
-        if (els.cellShiftCodeInput) els.cellShiftCodeInput.value = turnoLabel;
-        populateTurniConfList(idTurno, sedeLabel);
+        const idTurnoVal = tr.dataset.idTurno || '';
+        const sedeVal = tr.dataset.sede || '';
+        const turnoVal = tr.dataset.turno || '';
+        const abbVal = tr.dataset.abb || '';
+
+        if (els.cellShiftIdTurnoInput) els.cellShiftIdTurnoInput.value = idTurnoVal;
+        if (els.cellShiftSedeInput) els.cellShiftSedeInput.value = sedeVal;
+        if (els.cellShiftAbbInput) els.cellShiftAbbInput.value = abbVal;
+        if (els.cellShiftCodeInput) els.cellShiftCodeInput.value = turnoVal;
+
+        populateTurniConfList(idTurnoVal, sedeVal);
+        populateRepartiModalList(sedeVal);
+        els.cellShiftCodeInput?.focus();
       });
 
       els.repartiModalListTbody?.addEventListener('click', (e) => {
         const tr = e.target.closest('tr[data-reparto-id]');
         if (!tr) return;
         const repId = tr.dataset.repartoId || '';
-        if (els.cellShiftSedeInput) {
-          els.cellShiftSedeInput.value = repId;
-        }
+        if (els.cellShiftSedeInput) els.cellShiftSedeInput.value = repId;
         populateRepartiModalList(repId);
         populateTurniConfList(els.cellShiftIdTurnoInput ? els.cellShiftIdTurnoInput.value : '', repId);
       });
@@ -4843,8 +4852,8 @@
 
       els.shiftCellForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (!state.editingCell) return;
         els.saveCellShiftBtn.disabled = true;
-        els.saveCellShiftBtn.textContent = 'Salvataggio...';
         try {
           await persistShiftCell(
             els.cellShiftCodeInput.value,
@@ -4852,34 +4861,25 @@
             els.cellShiftRuolo1Input.value,
             els.cellShiftNoteInput.value,
             els.cellShiftIdTurnoInput ? els.cellShiftIdTurnoInput.value : '',
-            els.cellShiftSedeInput ? els.cellShiftSedeInput.value : ''
+            els.cellShiftSedeInput ? els.cellShiftSedeInput.value : '',
+            { clearOnly: false }
           );
-          if (state.editingCell) {
-            const activeMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
-              ? els.calendarMonthSelect.value
-              : (state.calendarMonthMonthStr || state.transmittedMonth);
-            await loadCalendarMonthForModal(
-              state.editingCell.archId,
-              state.editingCell.idTurnistica || '',
-              state.editingCell.isoDate || '',
-              activeMonth
-            );
-          }
+          closeShiftCellModal();
         } catch (err) {
-          showError('Errore salvataggio turno', err?.message || 'Impossibile salvare la modifica.');
+          showError('Errore salvataggio turno', err?.message || 'Impossibile aggiornare il record.');
         } finally {
           els.saveCellShiftBtn.disabled = false;
-          els.saveCellShiftBtn.textContent = 'Salva';
         }
       });
 
       els.clearCellShiftBtn?.addEventListener('click', async () => {
+        if (!state.editingCell) return;
         els.clearCellShiftBtn.disabled = true;
         try {
           await persistShiftCell('', '', '', '', '', '', { clearOnly: true });
           closeShiftCellModal();
         } catch (err) {
-          showError('Errore rimozione turno', err?.message || 'Impossibile svuotare la cella.');
+          showError('Errore svuotamento turno', err?.message || 'Impossibile svuotare il record.');
         } finally {
           els.clearCellShiftBtn.disabled = false;
         }
@@ -4887,22 +4887,20 @@
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          if (!els.shiftCellModal.classList.contains('hidden')) closeShiftCellModal();
           if (!els.loginModal.classList.contains('hidden')) closeLoginModal();
+          if (!els.shiftCellModal.classList.contains('hidden')) closeShiftCellModal();
         }
       });
     }
 
-    window.addEventListener('DOMContentLoaded', async () => {
+    async function initApp() {
+      sanitizeSensitiveUrlParams();
       bindUiEvents();
 
       const { inheritedUser, inheritedDemo, inheritedDept, inheritedMonth } = readInheritedContext();
-      sanitizeSensitiveUrlParams();
-
       state.isDemo = inheritedDemo;
       state.transmittedDept = inheritedDept;
       state.transmittedMonth = inheritedMonth;
-
       populateMonthSelect(inheritedMonth);
       populateDepartmentSelect([], inheritedDept);
 
@@ -4912,17 +4910,21 @@
 
       if (!inheritedUser) {
         setLoggedUser(null);
-        setConnectionStatus('idle', 'In attesa di accesso');
+        setConnectionStatus('idle', 'Login richiesto');
         return;
       }
 
       setLoggedUser(inheritedUser);
+
       if (state.isDemo) {
         loadDemoTransmittedData();
-      } else {
-        await loadTransmittedDataFromSupabase();
+        return;
       }
-    });
+
+      await loadTransmittedDataFromSupabase();
+    }
+
+    initApp();
   </script>
 </body>
 </html>
