@@ -434,16 +434,45 @@
     <div class="modal-4col-grid bg-white rounded-2xl w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col lg:grid items-stretch max-h-[90vh]">
       <!-- Prima Colonna (Fissa): Form di modifica -->
       <div class="w-full lg:w-[380px] shrink-0 p-5 flex flex-col justify-between space-y-4 overflow-y-auto matrix-scroll">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <h3 id="cellModalTitle" class="text-base font-bold text-slate-900">Modifica Turno</h3>
-            <p id="cellModalSubtitle" class="text-xs text-slate-500 mt-0.5">—</p>
+        <div class="space-y-2">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h3 id="cellModalTitle" class="text-base font-bold text-slate-900 truncate">Modifica Turno</h3>
+              <p id="cellModalSubtitle" class="text-xs text-slate-500 mt-0.5 truncate">—</p>
+            </div>
+            <button type="button" id="closeCellModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer lg:hidden shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
           </div>
-          <button type="button" id="closeCellModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer lg:hidden">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              id="prevEmployeeBtn"
+              class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 transition cursor-pointer"
+              title="Dipendente precedente (lista filtrata)"
+              aria-label="Dipendente precedente"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+              Prec.
+            </button>
+            <span id="employeeNavCounter" class="px-2 text-[11px] font-mono font-semibold text-slate-500 shrink-0">— / —</span>
+            <button
+              type="button"
+              id="nextEmployeeBtn"
+              class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 transition cursor-pointer"
+              title="Dipendente successivo (lista filtrata)"
+              aria-label="Dipendente successivo"
+            >
+              Succ.
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         <form id="shiftCellForm" class="space-y-4 flex-1 flex flex-col justify-between">
@@ -871,6 +900,9 @@
       turniConfListTbody: document.getElementById('turniConfListTbody'),
       repartiModalListTbody: document.getElementById('repartiModalListTbody'),
       clearCellShiftBtn: document.getElementById('clearCellShiftBtn'),
+      prevEmployeeBtn: document.getElementById('prevEmployeeBtn'),
+      nextEmployeeBtn: document.getElementById('nextEmployeeBtn'),
+      employeeNavCounter: document.getElementById('employeeNavCounter'),
       closeCellModalBtn: document.getElementById('closeCellModalBtn'),
       closeCellModalBtnDesktop: document.getElementById('closeCellModalBtnDesktop'),
       cancelCellModalBtn: document.getElementById('cancelCellModalBtn'),
@@ -3214,6 +3246,90 @@
       } catch (e) {}
     }
 
+    function getFilteredMainEmployeesSorted() {
+      if (!Array.isArray(state.employees)) return [];
+      return state.employees
+        .filter(e => matchesVisibileFilter(e, state.visibileFilter))
+        .sort((a, b) => compareByTurnazioneAsc(a, b));
+    }
+
+    function updateEmployeeNavButtons() {
+      const btnPrev = els.prevEmployeeBtn;
+      const btnNext = els.nextEmployeeBtn;
+      const counter = els.employeeNavCounter;
+      if (!btnPrev || !btnNext || !counter) return;
+
+      if (!state.editingCell || state.editingCell.sourceTable === 'missions') {
+        const list = state.missionEmployees || [];
+        const idx = state.editingCell
+          ? list.findIndex(e => String(e.IDDipendente) === String(state.editingCell.idDipendente) || String(getEmployeeShiftKey(e)) === String(state.editingCell.archId))
+          : -1;
+        counter.textContent = idx >= 0 ? `${idx + 1} / ${list.length}` : '— / —';
+        btnPrev.disabled = idx <= 0;
+        btnNext.disabled = idx < 0 || idx >= list.length - 1;
+        return;
+      }
+
+      const list = getFilteredMainEmployeesSorted();
+      const idx = list.findIndex(e =>
+        String(e.IDDipendente) === String(state.editingCell.idDipendente) ||
+        String(getEmployeeShiftKey(e)) === String(state.editingCell.archId)
+      );
+      counter.textContent = idx >= 0 ? `${idx + 1} / ${list.length}` : '— / —';
+      btnPrev.disabled = idx <= 0;
+      btnNext.disabled = idx < 0 || idx >= list.length - 1;
+    }
+
+    async function stepEmployeeInModal(delta) {
+      if (!state.editingCell) return;
+      const isMission = state.editingCell.sourceTable === 'missions';
+      const list = isMission
+        ? [...(state.missionEmployees || [])].sort((a, b) => getEmployeeName(a).localeCompare(getEmployeeName(b), 'it'))
+        : getFilteredMainEmployeesSorted();
+
+      if (list.length === 0) return;
+
+      const curIdx = list.findIndex(e =>
+        String(e.IDDipendente) === String(state.editingCell.idDipendente) ||
+        String(getEmployeeShiftKey(e)) === String(state.editingCell.archId)
+      );
+      const targetIdx = curIdx >= 0 ? curIdx + delta : 0;
+      if (targetIdx < 0 || targetIdx >= list.length) return;
+
+      const nextEmp = list[targetIdx];
+      const nextIdDip = nextEmp.IDDipendente;
+      const nextArchId = getEmployeeShiftKey(nextEmp) ?? nextIdDip;
+      const isoDate = state.editingCell.isoDate;
+      const shiftPool = isMission ? state.missionShifts : state.shifts;
+
+      const existingRow = shiftPool.find(s =>
+        String(getShiftEmployeeId(s)) === String(nextArchId) && getShiftDateIso(s) === isoDate
+      ) || state.shifts.find(s =>
+        String(getShiftEmployeeId(s)) === String(nextArchId) && getShiftDateIso(s) === isoDate
+      ) || null;
+
+      const id1Val = existingRow ? (existingRow.ID1 ?? existingRow.id1 ?? '') : '';
+      const idTurnisticaVal = existingRow ? (existingRow.IDTurnistica ?? existingRow.idturnistica ?? existingRow.ID ?? existingRow.id ?? '') : '';
+
+      state.editingCell = {
+        ...state.editingCell,
+        idDipendente: nextIdDip,
+        archId: nextArchId,
+        existingRow,
+        employeeName: getEmployeeName(nextEmp),
+        idTurnistica: idTurnisticaVal,
+        id1: id1Val
+      };
+
+      applyTurnisticaRecordToLeftModal(existingRow, nextEmp, nextArchId, isoDate);
+      updateEmployeeNavButtons();
+
+      const activeMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
+        ? els.calendarMonthSelect.value
+        : (state.calendarMonthMonthStr || state.transmittedMonth);
+      await loadCalendarMonthForModal(nextArchId, idTurnisticaVal, isoDate, activeMonth);
+    }
+
     function openShiftCellModal(idDipendente, isoDate, archIdFromBtn = '', sourceTable = 'main') {
       const empPool = sourceTable === 'missions' ? state.missionEmployees : state.employees;
       const shiftPool = sourceTable === 'missions' ? state.missionShifts : state.shifts;
@@ -3308,6 +3424,7 @@
       state.selectedCalendarIdTurnistica = idTurnisticaVal ? String(idTurnisticaVal).trim() : '';
       state.calendarMonthRows = [];
       populateCalendarMonthList([], state.selectedCalendarIdTurnistica, isoDate);
+      updateEmployeeNavButtons();
       loadCalendarMonthForModal(resolvedArchId, idTurnisticaVal, isoDate, state.transmittedMonth);
       els.shiftCellModal.classList.remove('hidden');
       setTimeout(() => els.cellShiftCodeInput.focus(), 40);
@@ -5014,6 +5131,14 @@ async function deleteMonthRecordsForSelectedEmployee() {
           els.addShiftSelectedWeekBtn.disabled = false;
           els.addShiftSelectedWeekBtn.textContent = origText;
         }
+      });
+
+      els.prevEmployeeBtn?.addEventListener('click', async () => {
+        await stepEmployeeInModal(-1);
+      });
+
+      els.nextEmployeeBtn?.addEventListener('click', async () => {
+        await stepEmployeeInModal(1);
       });
 
       els.prevCalendarMonthBtn?.addEventListener('click', async () => {
