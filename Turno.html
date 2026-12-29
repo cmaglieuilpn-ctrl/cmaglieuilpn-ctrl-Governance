@@ -416,6 +416,33 @@
       </div>
 
       <form id="shiftCellForm" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cellShiftIdTurnisticaInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              IDTurnistica
+            </label>
+            <input
+              type="text"
+              id="cellShiftIdTurnisticaInput"
+              readonly
+              placeholder="—"
+              class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm font-mono text-slate-600 focus:outline-none cursor-default"
+              title="Chiave univoca presa dalla vista CICC_Vw_Turnistica_Griglia"
+            />
+          </div>
+          <div>
+            <label for="cellShiftIdTurnoSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              IDTurno / Turno
+            </label>
+            <select
+              id="cellShiftIdTurnoSelect"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
+              title="Origine dati: Tbl_Impostazioni_Conf_Turni (visualizza IDTurno e Turno)"
+            >
+              <option value="">— Nessun turno —</option>
+            </select>
+          </div>
+        </div>
         <div>
           <label for="cellShiftCodeInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
             Codice / Valore Turno
@@ -505,6 +532,7 @@
       missionShifts: [],
       turniMinutesMap: new Map(),
       turniLegendList: [],
+      turniConfList: [],
       dataCache: new Map(),
       editingCell: null
     };
@@ -571,6 +599,8 @@
       cellModalTitle: document.getElementById('cellModalTitle'),
       cellModalSubtitle: document.getElementById('cellModalSubtitle'),
       shiftCellForm: document.getElementById('shiftCellForm'),
+      cellShiftIdTurnisticaInput: document.getElementById('cellShiftIdTurnisticaInput'),
+      cellShiftIdTurnoSelect: document.getElementById('cellShiftIdTurnoSelect'),
       cellShiftCodeInput: document.getElementById('cellShiftCodeInput'),
       cellShiftRuoloInput: document.getElementById('cellShiftRuoloInput'),
       cellShiftRuolo1Input: document.getElementById('cellShiftRuolo1Input'),
@@ -1383,6 +1413,7 @@
     async function loadConTurniMinutesMap(baseUrl, apiKey) {
       const map = new Map();
       const legendByAbb = new Map();
+      const confById = new Map();
       const tableCandidates = [
         'Tbl_Impostazioni_Conf_Turni',
         'tbl_impostazioni_conf_turni',
@@ -1404,6 +1435,20 @@
 
       for (const r of rows) {
         const mins = extractMinutesFromRow(r);
+        const rawIdTurno = r.IDTurno ?? r.idturno ?? r.IDTURNO ?? r.ID ?? r.id ?? null;
+        const rawTurnoName = r.Turno ?? r.turno ?? r.TURNO ?? extractLegendDescriptionFromRow(r) ?? '';
+        const rawAbbForConf = extractRawAbbFromRow(r) || String(rawTurnoName || '').trim();
+        if (rawIdTurno !== null && rawIdTurno !== undefined && String(rawIdTurno).trim() !== '') {
+          const idStr = String(rawIdTurno).trim();
+          if (!confById.has(idStr)) {
+            confById.set(idStr, {
+              idTurno: idStr,
+              turno: String(rawTurnoName || '').trim() || rawAbbForConf || idStr,
+              abb: rawAbbForConf,
+              minuti: mins
+            });
+          }
+        }
         const abbVal = extractRawAbbFromRow(r);
         const descVal = extractLegendDescriptionFromRow(r);
         const { oraInizio, oraFine } = extractLegendTimesFromRow(r);
@@ -1453,7 +1498,13 @@
       const legendList = Array.from(legendByAbb.values()).sort((a, b) =>
         a.abb.localeCompare(b.abb, 'it', { numeric: true, sensitivity: 'base' })
       );
-      return { map, legendList };
+      const confList = Array.from(confById.values()).sort((a, b) => {
+        const nA = Number(a.idTurno);
+        const nB = Number(b.idTurno);
+        if (Number.isFinite(nA) && Number.isFinite(nB) && nA !== nB) return nA - nB;
+        return a.idTurno.localeCompare(b.idTurno, 'it', { numeric: true, sensitivity: 'base' });
+      });
+      return { map, legendList, confList };
     }
 
     async function loadDepartmentInfo(baseUrl, apiKey, deptFilter) {
@@ -1791,6 +1842,7 @@
         state.missionShifts = cached.missionShifts;
         state.turniMinutesMap = cached.turniMinutesMap;
         state.turniLegendList = cached.turniLegendList || [];
+        state.turniConfList = cached.turniConfList || [];
         renderAllMatrices();
         const elapsedMs = Math.round(performance.now() - t0);
         els.loadTimingText.textContent = `Cache: ${elapsedMs} ms`;
@@ -1846,6 +1898,7 @@
           state.missionShifts = [];
           state.turniMinutesMap = confTurniRes.map;
           state.turniLegendList = confTurniRes.legendList || [];
+          state.turniConfList = confTurniRes.confList || [];
 
           renderAllMatrices();
           const mainElapsedMs = Math.round(performance.now() - t0);
@@ -1871,7 +1924,8 @@
             missionEmployees: missions.missionEmployees,
             missionShifts: missions.missionShifts,
             turniMinutesMap: confTurniRes.map,
-            turniLegendList: confTurniRes.legendList || []
+            turniLegendList: confTurniRes.legendList || [],
+            turniConfList: confTurniRes.confList || []
           });
 
           renderAllMatrices();
@@ -1942,6 +1996,7 @@
         state.missionShifts = [];
         state.turniMinutesMap = confTurniResFallback.map;
         state.turniLegendList = confTurniResFallback.legendList || [];
+        state.turniConfList = confTurniResFallback.confList || [];
 
         renderAllMatrices();
         const mainElapsedMs = Math.round(performance.now() - t0);
@@ -1967,7 +2022,8 @@
           missionEmployees: missions.missionEmployees,
           missionShifts: missions.missionShifts,
           turniMinutesMap: confTurniResFallback.map,
-          turniLegendList: confTurniResFallback.legendList || []
+          turniLegendList: confTurniResFallback.legendList || [],
+          turniConfList: confTurniResFallback.confList || []
         });
 
         renderAllMatrices();
@@ -2089,6 +2145,13 @@
         { abb: 'N', descrizione: 'Notte', oraInizio: '21:00', oraFine: '07:00', minuti: 600 },
         { abb: 'R', descrizione: 'Riposo settimanale', oraInizio: '', oraFine: '', minuti: 0 },
         { abb: 'F', descrizione: 'Ferie', oraInizio: '', oraFine: '', minuti: 360 }
+      ];
+      state.turniConfList = [
+        { idTurno: '1', turno: 'Mattina', abb: 'M', minuti: 420 },
+        { idTurno: '2', turno: 'Pomeriggio', abb: 'P', minuti: 420 },
+        { idTurno: '3', turno: 'Notte', abb: 'N', minuti: 600 },
+        { idTurno: '4', turno: 'Riposo settimanale', abb: 'R', minuti: 0 },
+        { idTurno: '5', turno: 'Ferie', abb: 'F', minuti: 360 }
       ];
 
       if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
@@ -2633,15 +2696,52 @@
         String(getShiftEmployeeId(s)) === String(resolvedArchId) && getShiftDateIso(s) === isoDate
       ) || null;
 
-      state.editingCell = { idDipendente, archId: resolvedArchId, isoDate, existingRow, employeeName, sourceTable };
+      const idTurnisticaVal = existingRow ? (existingRow.IDTurnistica ?? existingRow.idturnistica ?? existingRow.ID ?? existingRow.id ?? '') : '';
+      const idTurnoVal = existingRow ? (getShiftIdTurno(existingRow) ?? '') : '';
+      const turnoCodeVal = existingRow ? getShiftCode(existingRow) : '';
+
+      populateIdTurnoSelect(idTurnoVal, turnoCodeVal);
+
+      state.editingCell = { idDipendente, archId: resolvedArchId, isoDate, existingRow, employeeName, sourceTable, idTurnistica: idTurnisticaVal };
       els.cellModalTitle.textContent = employeeName;
       els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDArchivio: ${resolvedArchId}`;
-      els.cellShiftCodeInput.value = existingRow ? getShiftCode(existingRow) : '';
+      if (els.cellShiftIdTurnisticaInput) {
+        els.cellShiftIdTurnisticaInput.value = idTurnisticaVal !== null && idTurnisticaVal !== undefined && String(idTurnisticaVal).trim() !== '' ? String(idTurnisticaVal) : '';
+      }
+      els.cellShiftCodeInput.value = turnoCodeVal;
       els.cellShiftRuoloInput.value = existingRow ? getShiftRuolo(existingRow) : '';
       els.cellShiftRuolo1Input.value = existingRow ? getShiftRuolo1(existingRow) : '';
       els.cellShiftNoteInput.value = existingRow ? getShiftNote(existingRow) : '';
       els.shiftCellModal.classList.remove('hidden');
-      setTimeout(() => els.cellShiftCodeInput.focus(), 40);
+      setTimeout(() => (els.cellShiftIdTurnoSelect || els.cellShiftCodeInput).focus(), 40);
+    }
+
+    function populateIdTurnoSelect(selectedIdTurno = '', fallbackTurnoLabel = '') {
+      if (!els.cellShiftIdTurnoSelect) return;
+      const list = Array.isArray(state.turniConfList) ? state.turniConfList : [];
+      const selectedStr = selectedIdTurno !== null && selectedIdTurno !== undefined ? String(selectedIdTurno).trim() : '';
+      const opts = ['<option value="">— Nessun turno —</option>'];
+      let foundSelected = false;
+
+      for (const item of list) {
+        const idStr = String(item.idTurno ?? '').trim();
+        const turnoStr = String(item.turno ?? '').trim();
+        if (!idStr) continue;
+        const label = turnoStr ? `${idStr} - ${turnoStr}` : idStr;
+        const isSel = selectedStr !== '' && idStr === selectedStr;
+        if (isSel) foundSelected = true;
+        opts.push(
+          `<option value="${escapeHtml(idStr)}" data-turno="${escapeHtml(turnoStr)}" data-abb="${escapeHtml(item.abb || '')}"${isSel ? ' selected' : ''}>${escapeHtml(label)}</option>`
+        );
+      }
+
+      if (selectedStr !== '' && !foundSelected) {
+        const extraLabel = fallbackTurnoLabel ? `${selectedStr} - ${fallbackTurnoLabel}` : selectedStr;
+        opts.push(`<option value="${escapeHtml(selectedStr)}" data-turno="${escapeHtml(fallbackTurnoLabel || '')}" selected>${escapeHtml(extraLabel)}</option>`);
+      }
+
+      els.cellShiftIdTurnoSelect.innerHTML = opts.join('');
+      els.cellShiftIdTurnoSelect.value = selectedStr;
     }
 
     function closeShiftCellModal() {
@@ -2649,7 +2749,7 @@
       state.editingCell = null;
     }
 
-    async function persistShiftCell(newCode, newRuolo, newRuolo1, newNote) {
+    async function persistShiftCell(newCode, newRuolo, newRuolo1, newNote, newIdTurno = '') {
       if (!state.editingCell) return;
       const { idDipendente, archId, isoDate, existingRow, sourceTable } = state.editingCell;
       const targetArchId = archId ?? idDipendente;
@@ -2657,6 +2757,7 @@
       const cleanRuolo = String(newRuolo || '').trim();
       const cleanRuolo1 = String(newRuolo1 || '').trim();
       const cleanNote = String(newNote || '').trim();
+      const cleanIdTurno = String(newIdTurno || '').trim();
 
       if (state.isDemo) {
         if (!cleanCode && !cleanRuolo && !cleanRuolo1 && !cleanNote) {
@@ -2665,6 +2766,7 @@
             state.missionShifts = state.missionShifts.filter(s => s !== existingRow);
           }
         } else if (existingRow) {
+          existingRow.IDTurno = cleanIdTurno || null;
           existingRow.Turno = cleanCode;
           existingRow.Abb = cleanCode;
           existingRow.Ruolo = cleanRuolo;
@@ -2702,7 +2804,7 @@
         'Prefer': 'return=representation'
       };
 
-      const isEmptyCell = !cleanCode && !cleanRuolo && !cleanRuolo1 && !cleanNote;
+      const isEmptyCell = !cleanCode && !cleanIdTurno && !cleanRuolo && !cleanRuolo1 && !cleanNote;
 
       if (isEmptyCell) {
         if (existingRow && pk !== null && pk !== undefined) {
@@ -2723,6 +2825,7 @@
           method: 'PATCH',
           headers,
           body: JSON.stringify({
+            IDTurno: cleanIdTurno ? (Number(cleanIdTurno) || cleanIdTurno) : null,
             Turno: cleanCode || null,
             Ruolo: cleanRuolo || null,
             Ruolo1: cleanRuolo1 || null,
@@ -2744,6 +2847,7 @@
         const insertPayload = {
           IDArchivio: Number(targetArchId) || targetArchId,
           Data: `${isoDate}T00:00:00Z`,
+          IDTurno: cleanIdTurno ? (Number(cleanIdTurno) || cleanIdTurno) : null,
           Turno: cleanCode || null,
           Ruolo: cleanRuolo || null,
           Ruolo1: cleanRuolo1 || null,
@@ -3549,6 +3653,18 @@
         );
       });
 
+      els.cellShiftIdTurnoSelect?.addEventListener('change', (e) => {
+        const opt = e.target.selectedOptions?.[0];
+        if (!opt) return;
+        const turnoLabel = opt.dataset.turno || '';
+        const abbLabel = opt.dataset.abb || '';
+        if (e.target.value === '') {
+          els.cellShiftCodeInput.value = '';
+        } else if (turnoLabel || abbLabel) {
+          els.cellShiftCodeInput.value = turnoLabel || abbLabel;
+        }
+      });
+
       els.closeCellModalBtn?.addEventListener('click', closeShiftCellModal);
       els.cancelCellModalBtn?.addEventListener('click', closeShiftCellModal);
       els.shiftCellModal?.addEventListener('click', (e) => {
@@ -3564,7 +3680,8 @@
             els.cellShiftCodeInput.value,
             els.cellShiftRuoloInput.value,
             els.cellShiftRuolo1Input.value,
-            els.cellShiftNoteInput.value
+            els.cellShiftNoteInput.value,
+            els.cellShiftIdTurnoSelect ? els.cellShiftIdTurnoSelect.value : ''
           );
           closeShiftCellModal();
         } catch (err) {
@@ -3578,7 +3695,7 @@
       els.clearCellShiftBtn?.addEventListener('click', async () => {
         els.clearCellShiftBtn.disabled = true;
         try {
-          await persistShiftCell('', '', '', '');
+          await persistShiftCell('', '', '', '', '');
           closeShiftCellModal();
         } catch (err) {
           showError('Errore rimozione turno', err?.message || 'Impossibile svuotare la cella.');
