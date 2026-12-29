@@ -402,15 +402,15 @@
 
   <!-- Modale Modifica Cella Turno -->
   <div id="shiftCellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-5xl w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col md:flex-row items-stretch max-h-[90vh]">
+    <div class="bg-white rounded-2xl max-w-7xl w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col lg:flex-row items-stretch max-h-[90vh]">
       <!-- Colonna Sinistra: Form di modifica -->
-      <div class="w-full md:w-[440px] shrink-0 p-6 flex flex-col justify-between space-y-4">
+      <div class="w-full lg:w-[420px] shrink-0 p-6 flex flex-col justify-between space-y-4">
         <div class="flex items-start justify-between gap-3">
           <div>
             <h3 id="cellModalTitle" class="text-base font-bold text-slate-900">Modifica Turno</h3>
             <p id="cellModalSubtitle" class="text-xs text-slate-500 mt-0.5">—</p>
           </div>
-          <button type="button" id="closeCellModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer md:hidden">
+          <button type="button" id="closeCellModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer lg:hidden">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -419,9 +419,9 @@
 
         <form id="shiftCellForm" class="space-y-4 flex-1 flex flex-col justify-between">
           <div class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div>
-                <label for="cellShiftIdTurnisticaInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label for="cellShiftIdTurnisticaInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                   IDTurnistica
                 </label>
                 <input
@@ -429,12 +429,12 @@
                   id="cellShiftIdTurnisticaInput"
                   readonly
                   placeholder="—"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm font-mono text-slate-600 focus:outline-none cursor-default"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600 focus:outline-none cursor-default"
                   title="Chiave univoca presa dalla vista CICC_Vw_Turnistica_Griglia"
                 />
               </div>
               <div>
-                <label for="cellShiftIdTurnoInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label for="cellShiftIdTurnoInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                   IDTurno
                 </label>
                 <input
@@ -442,8 +442,34 @@
                   id="cellShiftIdTurnoInput"
                   readonly
                   placeholder="—"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm font-mono text-slate-600 focus:outline-none cursor-default"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600 focus:outline-none cursor-default"
                   title="Valore IDTurno dalla vista CICC_Vw_Turnistica_Griglia"
+                />
+              </div>
+              <div>
+                <label for="cellShiftRepartoInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Reparto
+                </label>
+                <input
+                  type="text"
+                  id="cellShiftRepartoInput"
+                  readonly
+                  placeholder="—"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-medium text-slate-700 focus:outline-none cursor-default"
+                  title="Valore Reparto del turno/dipendente"
+                />
+              </div>
+              <div>
+                <label for="cellShiftSedeInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Sede
+                </label>
+                <input
+                  type="text"
+                  id="cellShiftSedeInput"
+                  readonly
+                  placeholder="—"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-medium text-slate-700 focus:outline-none cursor-default"
+                  title="Valore Sede del turno"
                 />
               </div>
             </div>
@@ -522,18 +548,13 @@
         </form>
       </div>
 
-      <!-- Colonna Destra: Casella di Riepilogo (Tbl_Impostazioni_Conf_Turni) -->
-      <div class="flex-1 min-w-0 border-t md:border-t-0 md:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[340px] md:max-h-none">
+      <!-- Colonna Centrale: Casella di Riepilogo (Tbl_Impostazioni_Conf_Turni) -->
+      <div class="flex-1 min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[300px] lg:max-h-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
           <div>
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Turni (Tbl_Impostazioni_Conf_Turni)</h4>
             <p class="text-[11px] text-slate-500">Clicca una riga per compilare IDTurno, Abb e Turno</p>
           </div>
-          <button type="button" id="closeCellModalBtnDesktop" class="hidden md:inline-flex p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer" title="Chiudi">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
         </div>
         <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
           <table class="w-full text-left border-collapse text-xs">
@@ -547,6 +568,32 @@
               </tr>
             </thead>
             <tbody id="turniConfListTbody" class="divide-y divide-slate-200/80 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Colonna Destra: Casella di Riepilogo Reparti / Sede (CICC_Tbl_Impostazioni_Reparto) -->
+      <div class="w-full lg:w-[300px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[260px] lg:max-h-none">
+        <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
+          <div class="min-w-0">
+            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Reparti (Abilitati)</h4>
+            <p class="text-[11px] text-slate-500 truncate">Clicca per selezionare Sede</p>
+          </div>
+          <button type="button" id="closeCellModalBtnDesktop" class="hidden lg:inline-flex p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0" title="Chiudi">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-2 font-semibold whitespace-nowrap w-[68px]">ID</th>
+                <th class="px-3 py-2 font-semibold whitespace-nowrap">Reparto</th>
+              </tr>
+            </thead>
+            <tbody id="repartiModalListTbody" class="divide-y divide-slate-200/80 bg-white"></tbody>
           </table>
         </div>
       </div>
@@ -652,12 +699,15 @@
       shiftCellForm: document.getElementById('shiftCellForm'),
       cellShiftIdTurnisticaInput: document.getElementById('cellShiftIdTurnisticaInput'),
       cellShiftIdTurnoInput: document.getElementById('cellShiftIdTurnoInput'),
+      cellShiftRepartoInput: document.getElementById('cellShiftRepartoInput'),
+      cellShiftSedeInput: document.getElementById('cellShiftSedeInput'),
       cellShiftAbbInput: document.getElementById('cellShiftAbbInput'),
       cellShiftCodeInput: document.getElementById('cellShiftCodeInput'),
       cellShiftRuoloInput: document.getElementById('cellShiftRuoloInput'),
       cellShiftRuolo1Input: document.getElementById('cellShiftRuolo1Input'),
       cellShiftNoteInput: document.getElementById('cellShiftNoteInput'),
       turniConfListTbody: document.getElementById('turniConfListTbody'),
+      repartiModalListTbody: document.getElementById('repartiModalListTbody'),
       clearCellShiftBtn: document.getElementById('clearCellShiftBtn'),
       closeCellModalBtn: document.getElementById('closeCellModalBtn'),
       closeCellModalBtnDesktop: document.getElementById('closeCellModalBtnDesktop'),
@@ -2809,11 +2859,27 @@
       const turnoCodeVal = existingRow ? getShiftCode(existingRow) : '';
       const abbVal = existingRow ? extractRawAbbFromRow(existingRow) : '';
 
+      const repartoRawVal = (existingRow && (existingRow.Reparto ?? existingRow.reparto))
+        || (emp && (emp.Reparto ?? emp.reparto))
+        || (state.departmentObj ? getDepartmentLabel(state.departmentObj, emp?.IDReparto ?? state.transmittedDept) : '')
+        || (emp?.IDReparto !== undefined && emp?.IDReparto !== null ? String(emp.IDReparto) : '');
+      const sedeVal = existingRow ? getShiftSede(existingRow) : '';
+
       populateTurniConfList(idTurnoVal);
+      populateRepartiModalList(sedeVal);
       if (!state.isDemo && (!Array.isArray(state.turniConfList) || state.turniConfList.length === 0)) {
         ensureTurniConfLoaded().then(() => {
           if (state.editingCell && !els.shiftCellModal.classList.contains('hidden')) {
             populateTurniConfList(els.cellShiftIdTurnoInput ? els.cellShiftIdTurnoInput.value : idTurnoVal);
+          }
+        });
+      }
+      if (!state.isDemo && (!Array.isArray(state.departmentsList) || state.departmentsList.length === 0)) {
+        const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+        const apiKey = SUPABASE_ANON_KEY.trim();
+        loadAllDepartments(baseUrl, apiKey).then(() => {
+          if (state.editingCell && !els.shiftCellModal.classList.contains('hidden')) {
+            populateRepartiModalList(els.cellShiftSedeInput ? els.cellShiftSedeInput.value : sedeVal);
           }
         });
       }
@@ -2826,6 +2892,12 @@
       }
       if (els.cellShiftIdTurnoInput) {
         els.cellShiftIdTurnoInput.value = idTurnoVal !== null && idTurnoVal !== undefined && String(idTurnoVal).trim() !== '' ? String(idTurnoVal) : '';
+      }
+      if (els.cellShiftRepartoInput) {
+        els.cellShiftRepartoInput.value = repartoRawVal ? String(repartoRawVal).trim() : '';
+      }
+      if (els.cellShiftSedeInput) {
+        els.cellShiftSedeInput.value = sedeVal ? String(sedeVal).trim() : '';
       }
       if (els.cellShiftAbbInput) {
         els.cellShiftAbbInput.value = abbVal || '';
@@ -2865,6 +2937,50 @@
           <td class="px-3 py-1.5 font-mono font-semibold whitespace-nowrap">${escapeHtml(abbStr || '—')}</td>
           <td class="px-3 py-1.5 text-center font-mono whitespace-nowrap">${escapeHtml(oraInizioStr || '—')}</td>
           <td class="px-3 py-1.5 text-center font-mono whitespace-nowrap">${escapeHtml(oraFineStr || '—')}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function populateRepartiModalList(selectedSede = '') {
+      if (!els.repartiModalListTbody) return;
+      const allDepts = Array.isArray(state.departmentsList) ? state.departmentsList : [];
+      const enabledDepts = allDepts.filter(d => isDepartmentEnabled(d));
+
+      const selDeptStr = (state.transmittedDept !== undefined && state.transmittedDept !== null) ? String(state.transmittedDept).trim() : '';
+      let targetPlatform = '';
+      if (selDeptStr && selDeptStr !== 'ALL' && selDeptStr !== 'NONE') {
+        const matchedDept = allDepts.find(d => String(d?.ID ?? d?.id ?? '').trim() === selDeptStr) || state.departmentObj;
+        targetPlatform = getDepartmentPlatform(matchedDept);
+      }
+      const normTargetPlatform = targetPlatform.toLowerCase();
+
+      const filteredDepts = normTargetPlatform
+        ? enabledDepts.filter(d => getDepartmentPlatform(d).toLowerCase() === normTargetPlatform)
+        : enabledDepts;
+
+      const sorted = [...filteredDepts].sort((a, b) =>
+        getDepartmentLabel(a, a?.ID).localeCompare(getDepartmentLabel(b, b?.ID), 'it', { numeric: true, sensitivity: 'base' })
+      );
+
+      if (sorted.length === 0) {
+        els.repartiModalListTbody.innerHTML = '<tr><td colspan="2" class="px-3 py-6 text-center text-slate-400">Nessun reparto abilitato trovato</td></tr>';
+        return;
+      }
+
+      const selectedStr = selectedSede !== null && selectedSede !== undefined ? String(selectedSede).trim().toLowerCase() : '';
+
+      els.repartiModalListTbody.innerHTML = sorted.map(d => {
+        const idVal = d.ID ?? d.id ?? '';
+        const idStr = String(idVal).trim();
+        const repLabel = String(d.Reparto ?? d.reparto ?? d.NomeReparto ?? d.Descrizione ?? `Reparto #${idStr}`).trim();
+        const isSel = selectedStr !== '' && (idStr.toLowerCase() === selectedStr || repLabel.toLowerCase() === selectedStr);
+        const rowCls = isSel
+          ? 'bg-indigo-50 text-indigo-900 font-semibold cursor-pointer hover:bg-indigo-100/70 transition'
+          : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition';
+
+        return `<tr class="${rowCls}" data-reparto-id="${escapeHtml(idStr)}" data-reparto-name="${escapeHtml(repLabel)}">
+          <td class="px-3 py-1.5 font-mono whitespace-nowrap">${escapeHtml(idStr || '—')}</td>
+          <td class="px-3 py-1.5 whitespace-nowrap">${escapeHtml(repLabel || '—')}</td>
         </tr>`;
       }).join('');
     }
@@ -3788,6 +3904,16 @@
         if (els.cellShiftAbbInput) els.cellShiftAbbInput.value = abbLabel;
         if (els.cellShiftCodeInput) els.cellShiftCodeInput.value = turnoLabel;
         populateTurniConfList(idTurno);
+      });
+
+      els.repartiModalListTbody?.addEventListener('click', (e) => {
+        const tr = e.target.closest('tr[data-reparto-id]');
+        if (!tr) return;
+        const repId = tr.dataset.repartoId || '';
+        if (els.cellShiftSedeInput) {
+          els.cellShiftSedeInput.value = repId;
+        }
+        populateRepartiModalList(repId);
       });
 
       els.closeCellModalBtn?.addEventListener('click', closeShiftCellModal);
