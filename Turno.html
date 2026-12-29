@@ -609,8 +609,8 @@
             Aggiungi Turno solo la settimana selezionata
           </button>
         </div>
-        <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
-          <table class="w-full text-left border-collapse text-xs">
+        <div class="flex-1 overflow-x-auto overflow-y-auto min-h-0 matrix-scroll">
+          <table class="min-w-[520px] w-full text-left border-collapse text-xs">
             <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200">
               <tr>
                 <th class="px-3 py-2 font-semibold whitespace-nowrap">Data</th>
@@ -624,7 +624,7 @@
       </div>
 
       <!-- Colonna Centrale: Casella di Riepilogo (CICC_Vw_Impostazioni_Conf_Turni_Sede) -->
-      <div id="turniConfPanel" class="flex-1 min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[300px] lg:max-h-none">
+      <div id="turniConfPanel" class="w-full lg:w-[340px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[300px] lg:max-h-none overflow-x-auto matrix-scroll">
         <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
           <div class="min-w-0">
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Turni (CICC_Vw_Impostazioni_Conf_Turni_Sede)</h4>
@@ -4323,6 +4323,17 @@
       };
     }
 
+    const SKIP_ID_TURNO_SET = new Set([
+      '1828', '1829', '1830', '1831', '1832', '1835', '1836', '1837', '1838', '1839', '1840', '1827', '1826'
+    ]);
+
+    function shouldSkipExistingShiftIdTurno(record) {
+      if (!record) return false;
+      const idTurnoVal = getShiftIdTurno(record);
+      if (idTurnoVal === null || idTurnoVal === undefined) return false;
+      return SKIP_ID_TURNO_SET.has(String(idTurnoVal).trim());
+    }
+
     async function applyCurrentShiftToRange(scope = 'month') {
       if (!state.editingCell) return;
       const archRaw = String(state.editingCell.archId ?? '').trim();
@@ -4393,8 +4404,14 @@
       }
 
       if (state.isDemo) {
+        let updatedCount = 0;
+        let skippedCount = 0;
         for (const iso of targetDates) {
           const prev = existingByDate.get(iso);
+          if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+            skippedCount++;
+            continue;
+          }
           if (prev) {
             prev.IDTurno = patchPayload.IDTurno;
             prev.Sede = patchPayload.Sede;
@@ -4413,10 +4430,11 @@
               ...patchPayload
             });
           }
+          updatedCount++;
         }
         renderAllMatrices();
         await loadCalendarMonthForModal(archRaw, state.editingCell.idTurnistica || '', state.editingCell.isoDate || '', monthStr);
-        showToast(`Aggiornati ${targetDates.length} giorni (${scopeLabel}, demo)`);
+        showToast(`Aggiornati ${updatedCount} giorni (${scopeLabel}, saltati ${skippedCount}, demo)`);
         return;
       }
 
@@ -4431,8 +4449,14 @@
       };
 
       const rowsToInsert = [];
+      let patchedCount = 0;
+      let skippedCount = 0;
       for (const iso of targetDates) {
         const prev = existingByDate.get(iso);
+        if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+          skippedCount++;
+          continue;
+        }
         const rowId1 = prev ? getShiftId1(prev) : null;
         if (rowId1) {
           const id1Filter = /^-?\d+$/.test(rowId1) ? rowId1 : `"${rowId1.replace(/"/g, '')}"`;
@@ -4450,6 +4474,7 @@
             ? { ...prev, ...updatedArr[0], Data: iso }
             : { ...prev, ...patchPayload, Abb: selectedAbb || selectedTurno, Data: iso };
           state.shifts = state.shifts.map(s => (s === prev ? updatedRow : s));
+          patchedCount++;
         } else {
           rowsToInsert.push({
             IDArchivio: idArchivio,
@@ -4486,7 +4511,7 @@
       state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`);
       renderAllMatrices();
       await loadCalendarMonthForModal(archRaw, state.editingCell.idTurnistica || '', state.editingCell.isoDate || '', monthStr);
-      showToast(`Aggiornati ${targetDates.length} giorni (${scopeLabel})`);
+      showToast(`Aggiornati ${patchedCount + rowsToInsert.length} giorni (${scopeLabel}, saltati ${skippedCount})`);
     }
 
     function bindUiEvents() {
