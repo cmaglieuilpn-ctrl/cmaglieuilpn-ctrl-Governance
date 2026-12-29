@@ -818,7 +818,7 @@
         <div id="col3RuoloView" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
           <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
-              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Ruolo</h4>
+              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Ruolo (Tbl_Impostazione_Ruolo)</h4>
               <p id="ruoloListMeta" class="text-[11px] text-slate-500 truncate">Clicca una riga per compilare il campo Ruolo</p>
             </div>
             <span id="ruoloListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
@@ -827,7 +827,8 @@
             <table class="w-full text-left border-collapse text-xs">
               <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200">
                 <tr>
-                  <th class="px-3 py-2 font-semibold whitespace-nowrap">Ruolo</th>
+                  <th class="px-3 py-2 font-semibold whitespace-nowrap">Abbreviazione</th>
+                  <th class="px-3 py-2 font-semibold whitespace-nowrap">Descrizione</th>
                 </tr>
               </thead>
               <tbody id="ruoloListTbody" class="divide-y divide-slate-200/80 bg-white"></tbody>
@@ -839,7 +840,7 @@
         <div id="col3Ruolo1View" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
           <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
-              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Ruolo1</h4>
+              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Ruolo1 (Tbl_Impostazione_Ruolo)</h4>
               <p id="ruolo1ListMeta" class="text-[11px] text-slate-500 truncate">Clicca una riga per compilare il campo Ruolo 1</p>
             </div>
             <span id="ruolo1ListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
@@ -848,7 +849,8 @@
             <table class="w-full text-left border-collapse text-xs">
               <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200">
                 <tr>
-                  <th class="px-3 py-2 font-semibold whitespace-nowrap">Ruolo1</th>
+                  <th class="px-3 py-2 font-semibold whitespace-nowrap">Abbreviazione</th>
+                  <th class="px-3 py-2 font-semibold whitespace-nowrap">Descrizione</th>
                 </tr>
               </thead>
               <tbody id="ruolo1ListTbody" class="divide-y divide-slate-200/80 bg-white"></tbody>
@@ -917,6 +919,7 @@
       turniLegendList: [],
       turniConfList: [],
       turniConfViewRows: [],
+      ruoliImpostazioniList: [],
       calendarMonthRows: [],
       calendarMonthMonthStr: '',
       selectedCalendarIdTurnistica: '',
@@ -3240,8 +3243,17 @@
       populateCalendarMonthList(state.calendarMonthRows, state.selectedCalendarIdTurnistica, isoDate);
       populateTurniConfList(idTurnoVal, sedeVal);
       populateRepartiModalList(sedeVal);
-      populateRuoloList(els.cellShiftRuoloInput ? els.cellShiftRuoloInput.value : '');
-      populateRuolo1List(els.cellShiftRuolo1Input ? els.cellShiftRuolo1Input.value : '');
+      populateRuoloList(els.cellShiftRuoloInput ? els.cellShiftRuoloInput.value : '', sedeVal);
+      populateRuolo1List(els.cellShiftRuolo1Input ? els.cellShiftRuolo1Input.value : '', sedeVal);
+      if (!state.isDemo && (!Array.isArray(state.ruoliImpostazioniList) || state.ruoliImpostazioniList.length === 0)) {
+        ensureRuoliImpostazioniLoaded().then(() => {
+          if (state.editingCell && !els.shiftCellModal.classList.contains('hidden')) {
+            const curSede = els.cellShiftSedeInput ? els.cellShiftSedeInput.value : sedeVal;
+            populateRuoloList(els.cellShiftRuoloInput ? els.cellShiftRuoloInput.value : '', curSede);
+            populateRuolo1List(els.cellShiftRuolo1Input ? els.cellShiftRuolo1Input.value : '', curSede);
+          }
+        });
+      }
     }
 
     function populateCalendarMonthList(rows, selectedIdTurnistica = '', selectedIsoDate = '') {
@@ -3744,59 +3756,111 @@
       }
     }
 
-    function collectUniqueRoleValues(fieldName) {
-      const valuesSet = new Set();
-      const sources = [
-        ...(Array.isArray(state.shifts) ? state.shifts : []),
-        ...(Array.isArray(state.missionShifts) ? state.missionShifts : []),
-        ...(Array.isArray(state.calendarMonthRows) ? state.calendarMonthRows : [])
-      ];
-      for (const r of sources) {
-        if (!r || typeof r !== 'object') continue;
-        const val = fieldName === 'Ruolo1' ? getShiftRuolo1(r) : getShiftRuolo(r);
-        if (val && val.trim() !== '') {
-          valuesSet.add(val.trim());
-        }
+    async function ensureRuoliImpostazioniLoaded() {
+      if (state.isDemo) return state.ruoliImpostazioniList;
+      if (Array.isArray(state.ruoliImpostazioniList) && state.ruoliImpostazioniList.length > 0) {
+        return state.ruoliImpostazioniList;
       }
-      return Array.from(valuesSet).sort((a, b) => a.localeCompare(b, 'it', { numeric: true, sensitivity: 'base' }));
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const queries = ['select=*', 'select=Abbreviazione,Descrizione,Reparto'];
+      for (const q of queries) {
+        try {
+          const rows = await fetchPaginated(baseUrl, apiKey, 'Tbl_Impostazione_Ruolo', q);
+          if (Array.isArray(rows) && rows.length > 0) {
+            state.ruoliImpostazioniList = rows;
+            return rows;
+          }
+        } catch (e) {}
+      }
+      return [];
     }
 
-    function populateRuoloList(selectedRuolo = '') {
+    function getFilteredRuoliImpostazioni(selectedSede = '') {
+      const allRows = Array.isArray(state.ruoliImpostazioniList) ? state.ruoliImpostazioniList : [];
+      const activeRep = resolveActiveRepartoIdForTurniConf(selectedSede || (els.cellShiftSedeInput ? els.cellShiftSedeInput.value : ''));
+      const activeRepId = String(activeRep.id || '').trim();
+
+      const filtered = activeRepId !== ''
+        ? allRows.filter(r => {
+            const repVal = r.Reparto ?? r.reparto ?? r.REPARTO ?? r.IDReparto ?? r.idreparto ?? r.Sede ?? r.sede ?? '';
+            return String(repVal).trim() === activeRepId;
+          })
+        : [];
+
+      const seen = new Set();
+      const normalized = [];
+      for (const r of filtered) {
+        if (!r || typeof r !== 'object') continue;
+        const abb = String(r.Abbreviazione ?? r.abbreviazione ?? r.ABBREVIAZIONE ?? r.Abb ?? r.abb ?? '').trim();
+        const desc = String(r.Descrizione ?? r.descrizione ?? r.DESCRIZIONE ?? '').trim();
+        if (!abb && !desc) continue;
+        const dedupKey = `${abb}|${desc}`;
+        if (seen.has(dedupKey)) continue;
+        seen.add(dedupKey);
+        normalized.push({ abbreviazione: abb, descrizione: desc });
+      }
+
+      normalized.sort((a, b) =>
+        a.abbreviazione.localeCompare(b.abbreviazione, 'it', { numeric: true, sensitivity: 'base' })
+      );
+      return { activeRepId, list: normalized };
+    }
+
+    function populateRuoloList(selectedRuolo = '', selectedSede = '') {
       if (!els.ruoloListTbody) return;
-      const list = collectUniqueRoleValues('Ruolo');
+      const { activeRepId, list } = getFilteredRuoliImpostazioni(selectedSede);
       if (els.ruoloListCountBadge) els.ruoloListCountBadge.textContent = String(list.length);
+      if (els.ruoloListMeta) {
+        els.ruoloListMeta.textContent = activeRepId !== ''
+          ? `Filtro Reparto ID = ${activeRepId} (${list.length} righe)`
+          : 'Nessun reparto abilitato selezionato';
+      }
       if (list.length === 0) {
-        els.ruoloListTbody.innerHTML = '<tr><td class="px-3 py-6 text-center text-slate-400">Nessun Ruolo trovato</td></tr>';
+        const msg = activeRepId !== ''
+          ? `Nessun ruolo per Reparto ID = ${escapeHtml(activeRepId)}`
+          : 'Seleziona un reparto abilitato';
+        els.ruoloListTbody.innerHTML = `<tr><td colspan="2" class="px-3 py-6 text-center text-slate-400">${msg}</td></tr>`;
         return;
       }
       const sel = String(selectedRuolo || '').trim().toLowerCase();
-      els.ruoloListTbody.innerHTML = list.map(val => {
-        const isSel = sel !== '' && val.toLowerCase() === sel;
+      els.ruoloListTbody.innerHTML = list.map(item => {
+        const isSel = sel !== '' && (item.abbreviazione.toLowerCase() === sel || item.descrizione.toLowerCase() === sel);
         const rowCls = isSel
           ? 'bg-brand-50 text-brand-900 font-semibold cursor-pointer hover:bg-brand-100/70 transition'
           : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition';
-        return `<tr class="${rowCls}" data-ruolo-val="${escapeHtml(val)}">
-          <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(val)}</td>
+        return `<tr class="${rowCls}" data-ruolo-val="${escapeHtml(item.abbreviazione)}">
+          <td class="px-3 py-2 font-mono font-semibold whitespace-nowrap">${escapeHtml(item.abbreviazione || '—')}</td>
+          <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(item.descrizione || '—')}</td>
         </tr>`;
       }).join('');
     }
 
-    function populateRuolo1List(selectedRuolo1 = '') {
+    function populateRuolo1List(selectedRuolo1 = '', selectedSede = '') {
       if (!els.ruolo1ListTbody) return;
-      const list = collectUniqueRoleValues('Ruolo1');
+      const { activeRepId, list } = getFilteredRuoliImpostazioni(selectedSede);
       if (els.ruolo1ListCountBadge) els.ruolo1ListCountBadge.textContent = String(list.length);
+      if (els.ruolo1ListMeta) {
+        els.ruolo1ListMeta.textContent = activeRepId !== ''
+          ? `Filtro Reparto ID = ${activeRepId} (${list.length} righe)`
+          : 'Nessun reparto abilitato selezionato';
+      }
       if (list.length === 0) {
-        els.ruolo1ListTbody.innerHTML = '<tr><td class="px-3 py-6 text-center text-slate-400">Nessun Ruolo1 trovato</td></tr>';
+        const msg = activeRepId !== ''
+          ? `Nessun ruolo per Reparto ID = ${escapeHtml(activeRepId)}`
+          : 'Seleziona un reparto abilitato';
+        els.ruolo1ListTbody.innerHTML = `<tr><td colspan="2" class="px-3 py-6 text-center text-slate-400">${msg}</td></tr>`;
         return;
       }
       const sel = String(selectedRuolo1 || '').trim().toLowerCase();
-      els.ruolo1ListTbody.innerHTML = list.map(val => {
-        const isSel = sel !== '' && val.toLowerCase() === sel;
+      els.ruolo1ListTbody.innerHTML = list.map(item => {
+        const isSel = sel !== '' && (item.abbreviazione.toLowerCase() === sel || item.descrizione.toLowerCase() === sel);
         const rowCls = isSel
           ? 'bg-indigo-50 text-indigo-900 font-semibold cursor-pointer hover:bg-indigo-100/70 transition'
           : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition';
-        return `<tr class="${rowCls}" data-ruolo1-val="${escapeHtml(val)}">
-          <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(val)}</td>
+        return `<tr class="${rowCls}" data-ruolo1-val="${escapeHtml(item.abbreviazione)}">
+          <td class="px-3 py-2 font-mono font-semibold whitespace-nowrap">${escapeHtml(item.abbreviazione || '—')}</td>
+          <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(item.descrizione || '—')}</td>
         </tr>`;
       }).join('');
     }
@@ -5493,6 +5557,8 @@ async function deleteMonthRecordsForSelectedEmployee() {
         if (els.cellShiftSedeInput) els.cellShiftSedeInput.value = repId;
         populateRepartiModalList(repId);
         populateTurniConfList(els.cellShiftIdTurnoInput ? els.cellShiftIdTurnoInput.value : '', repId);
+        populateRuoloList(els.cellShiftRuoloInput ? els.cellShiftRuoloInput.value : '', repId);
+        populateRuolo1List(els.cellShiftRuolo1Input ? els.cellShiftRuolo1Input.value : '', repId);
       });
 
       els.closeCellModalBtn?.addEventListener('click', closeShiftCellModal);
