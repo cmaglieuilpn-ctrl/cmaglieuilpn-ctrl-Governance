@@ -3235,6 +3235,65 @@
       setTimeout(() => els.cellShiftCodeInput.focus(), 40);
     }
 
+    function getFilteredRepartiAbilitati() {
+      const allDepts = Array.isArray(state.departmentsList) ? state.departmentsList : [];
+      const enabledDepts = allDepts.filter(d => isDepartmentEnabled(d));
+
+      const selDeptStr = (state.transmittedDept !== undefined && state.transmittedDept !== null)
+        ? String(state.transmittedDept).trim()
+        : '';
+      let targetPlatform = '';
+      if (selDeptStr && selDeptStr !== 'ALL' && selDeptStr !== 'NONE') {
+        const matchedDept = allDepts.find(d => String(d?.ID ?? d?.id ?? '').trim() === selDeptStr) || state.departmentObj;
+        targetPlatform = getDepartmentPlatform(matchedDept);
+      }
+      const normTargetPlatform = targetPlatform.toLowerCase();
+
+      const filteredDepts = normTargetPlatform
+        ? enabledDepts.filter(d => getDepartmentPlatform(d).toLowerCase() === normTargetPlatform)
+        : enabledDepts;
+
+      return [...filteredDepts].sort((a, b) =>
+        getDepartmentLabel(a, a?.ID).localeCompare(getDepartmentLabel(b, b?.ID), 'it', { numeric: true, sensitivity: 'base' })
+      );
+    }
+
+    function resolveActiveRepartoIdForTurniConf(selectedSede = '') {
+      const filteredDepts = getFilteredRepartiAbilitati();
+      const enabledIds = new Set(
+        filteredDepts
+          .map(d => String(d?.ID ?? d?.id ?? '').trim())
+          .filter(Boolean)
+      );
+
+      const sedeStr = selectedSede !== null && selectedSede !== undefined ? String(selectedSede).trim() : '';
+      if (sedeStr !== '') {
+        if (enabledIds.size === 0 || enabledIds.has(sedeStr)) {
+          return { id: sedeStr, source: 'sede' };
+        }
+        const matchedByName = filteredDepts.find(d => {
+          const repLabel = String(d.Reparto ?? d.reparto ?? d.NomeReparto ?? d.Descrizione ?? '').trim().toLowerCase();
+          return repLabel !== '' && repLabel === sedeStr.toLowerCase();
+        });
+        if (matchedByName) {
+          return { id: String(matchedByName.ID ?? matchedByName.id ?? '').trim(), source: 'sede' };
+        }
+      }
+
+      const selDeptStr = (state.transmittedDept !== undefined && state.transmittedDept !== null)
+        ? String(state.transmittedDept).trim()
+        : '';
+      if (selDeptStr && selDeptStr !== 'ALL' && selDeptStr !== 'NONE' && enabledIds.has(selDeptStr)) {
+        return { id: selDeptStr, source: 'reparto' };
+      }
+
+      if (filteredDepts.length > 0) {
+        return { id: String(filteredDepts[0].ID ?? filteredDepts[0].id ?? '').trim(), source: 'primo_abilitato' };
+      }
+
+      return { id: '', source: 'nessuno' };
+    }
+
     function populateTurniConfList(selectedIdTurno = '', selectedSede = '') {
       if (!els.turniConfListTbody) return;
       const allRows = Array.isArray(state.turniConfList) && state.turniConfList.length > 0
@@ -3242,20 +3301,14 @@
         : (Array.isArray(state.turniConfViewRows) ? state.turniConfViewRows.map(normalizeTurniConfRow).filter(Boolean) : []);
 
       const selectedIdStr = selectedIdTurno !== null && selectedIdTurno !== undefined ? String(selectedIdTurno).trim() : '';
-      const selectedSedeStr = selectedSede !== null && selectedSede !== undefined ? String(selectedSede).trim() : '';
-
-      const enabledDeptIds = new Set(
-        (Array.isArray(state.departmentsList) ? state.departmentsList : [])
-          .filter(d => isDepartmentEnabled(d))
-          .map(d => String(d?.ID ?? d?.id ?? '').trim())
-          .filter(Boolean)
-      );
+      const activeRep = resolveActiveRepartoIdForTurniConf(selectedSede);
+      const activeRepId = activeRep.id;
 
       let filteredList = allRows;
-      if (selectedSedeStr !== '') {
-        filteredList = filteredList.filter(item => String(item.sede ?? '').trim() === selectedSedeStr);
-      } else if (enabledDeptIds.size > 0) {
-        filteredList = filteredList.filter(item => enabledDeptIds.has(String(item.sede ?? '').trim()));
+      if (activeRepId !== '') {
+        filteredList = allRows.filter(item => String(item.sede ?? '').trim() === activeRepId);
+      } else {
+        filteredList = [];
       }
 
       if (els.turniConfCountBadge) {
@@ -3264,23 +3317,19 @@
 
       if (filteredList.length === 0) {
         if (els.turniConfMeta) {
-          els.turniConfMeta.textContent = selectedSedeStr !== ''
-            ? `Filtro Sede = ${selectedSedeStr} • 0 righe`
-            : (state.isDemo
-              ? 'Modalità demo: configurazione turni locale'
-              : 'Nessun record trovato in CICC_Vw_Impostazioni_Conf_Turni_Sede');
+          els.turniConfMeta.textContent = activeRepId !== ''
+            ? `Filtrato per Reparti (Abilitati) = ${activeRepId} • 0 righe`
+            : 'Nessun reparto abilitato selezionato';
         }
-        const emptyMsg = selectedSedeStr !== ''
-          ? `Nessun turno configurato per Sede = ${escapeHtml(selectedSedeStr)}`
-          : 'Nessun record in CICC_Vw_Impostazioni_Conf_Turni_Sede';
+        const emptyMsg = activeRepId !== ''
+          ? `Nessun turno per Reparto ID = ${escapeHtml(activeRepId)}`
+          : 'Seleziona un reparto abilitato';
         els.turniConfListTbody.innerHTML = `<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">${emptyMsg}</td></tr>`;
         return;
       }
 
       if (els.turniConfMeta) {
-        els.turniConfMeta.textContent = selectedSedeStr !== ''
-          ? `Sede = ${selectedSedeStr} (${filteredList.length} righe)`
-          : `Origine: CICC_Vw_Impostazioni_Conf_Turni_Sede (${filteredList.length} righe)`;
+        els.turniConfMeta.textContent = `Filtro Reparto ID = ${activeRepId} (${filteredList.length} righe)`;
       }
 
       els.turniConfListTbody.innerHTML = filteredList.map(item => {
@@ -3314,37 +3363,21 @@
 
     function populateRepartiModalList(selectedSede = '') {
       if (!els.repartiModalListTbody) return;
-      const allDepts = Array.isArray(state.departmentsList) ? state.departmentsList : [];
-      const enabledDepts = allDepts.filter(d => isDepartmentEnabled(d));
-
-      const selDeptStr = (state.transmittedDept !== undefined && state.transmittedDept !== null) ? String(state.transmittedDept).trim() : '';
-      let targetPlatform = '';
-      if (selDeptStr && selDeptStr !== 'ALL' && selDeptStr !== 'NONE') {
-        const matchedDept = allDepts.find(d => String(d?.ID ?? d?.id ?? '').trim() === selDeptStr) || state.departmentObj;
-        targetPlatform = getDepartmentPlatform(matchedDept);
-      }
-      const normTargetPlatform = targetPlatform.toLowerCase();
-
-      const filteredDepts = normTargetPlatform
-        ? enabledDepts.filter(d => getDepartmentPlatform(d).toLowerCase() === normTargetPlatform)
-        : enabledDepts;
-
-      const sorted = [...filteredDepts].sort((a, b) =>
-        getDepartmentLabel(a, a?.ID).localeCompare(getDepartmentLabel(b, b?.ID), 'it', { numeric: true, sensitivity: 'base' })
-      );
+      const sorted = getFilteredRepartiAbilitati();
 
       if (sorted.length === 0) {
         els.repartiModalListTbody.innerHTML = '<tr><td colspan="2" class="px-3 py-6 text-center text-slate-400">Nessun reparto abilitato trovato</td></tr>';
         return;
       }
 
-      const selectedStr = selectedSede !== null && selectedSede !== undefined ? String(selectedSede).trim().toLowerCase() : '';
+      const activeRep = resolveActiveRepartoIdForTurniConf(selectedSede);
+      const selectedStr = activeRep.id.toLowerCase();
 
       els.repartiModalListTbody.innerHTML = sorted.map(d => {
         const idVal = d.ID ?? d.id ?? '';
         const idStr = String(idVal).trim();
         const repLabel = String(d.Reparto ?? d.reparto ?? d.NomeReparto ?? d.Descrizione ?? `Reparto #${idStr}`).trim();
-        const isSel = selectedStr !== '' && (idStr.toLowerCase() === selectedStr || repLabel.toLowerCase() === selectedStr);
+        const isSel = selectedStr !== '' && idStr.toLowerCase() === selectedStr;
         const rowCls = isSel
           ? 'bg-indigo-50 text-indigo-900 font-semibold cursor-pointer hover:bg-indigo-100/70 transition'
           : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition';
