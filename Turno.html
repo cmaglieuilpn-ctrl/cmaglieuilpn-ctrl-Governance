@@ -1464,6 +1464,17 @@
               minuti: mins
             });
           }
+        } else {
+          // Include even rows without an explicit IDTurno if they have a Turno/Abb label
+          const fallbackId = rawAbbForConf || String(rawTurnoName || '').trim();
+          if (fallbackId && !confById.has(fallbackId)) {
+            confById.set(fallbackId, {
+              idTurno: fallbackId,
+              turno: String(rawTurnoName || '').trim() || rawAbbForConf,
+              abb: rawAbbForConf,
+              minuti: mins
+            });
+          }
         }
         const abbVal = extractRawAbbFromRow(r);
         const descVal = extractLegendDescriptionFromRow(r);
@@ -2728,7 +2739,15 @@
       ) || null;
 
       const idTurnisticaVal = existingRow ? (existingRow.IDTurnistica ?? existingRow.idturnistica ?? existingRow.ID ?? existingRow.id ?? '') : '';
-      const idTurnoVal = existingRow ? (getShiftIdTurno(existingRow) ?? '') : '';
+      let idTurnoVal = existingRow ? (getShiftIdTurno(existingRow) ?? '') : '';
+      if (!idTurnoVal && existingRow && typeof existingRow === 'object') {
+        for (const [k, v] of Object.entries(existingRow)) {
+          if (v !== null && v !== undefined && String(v).trim() !== '' && k.toLowerCase().replace(/[^a-z0-9]/g, '') === 'idturno') {
+            idTurnoVal = String(v).trim();
+            break;
+          }
+        }
+      }
       const turnoCodeVal = existingRow ? getShiftCode(existingRow) : '';
 
       populateIdTurnoSelect(idTurnoVal, turnoCodeVal);
