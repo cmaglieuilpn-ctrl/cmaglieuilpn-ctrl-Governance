@@ -80,7 +80,9 @@
       .modal-4col-grid {
         display: grid;
         grid-template-columns: 380px minmax(0, 1fr) 360px 260px;
+        grid-template-rows: minmax(0, 1fr);
         width: 96vw;
+        height: 97vh;
         max-width: 112rem;
       }
     }
@@ -459,7 +461,7 @@
   <div id="shiftCellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="modal-4col-grid bg-white rounded-2xl w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col lg:grid items-stretch max-h-[97vh]">
       <!-- Prima Colonna (Fissa): Form di modifica -->
-      <div class="w-full lg:w-[380px] shrink-0 p-5 flex flex-col justify-between space-y-4 overflow-y-auto matrix-scroll">
+      <div class="w-full lg:w-[380px] min-h-0 shrink-0 p-5 flex flex-col gap-4 overflow-y-auto matrix-scroll">
         <div class="space-y-2">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
@@ -501,7 +503,7 @@
           </div>
         </div>
 
-        <form id="shiftCellForm" class="space-y-4 flex-1 flex flex-col justify-between">
+        <form id="shiftCellForm" class="space-y-4 flex-1 min-h-0 flex flex-col justify-between">
           <div class="space-y-4">
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
               <div>
@@ -675,7 +677,7 @@
               Aggiungi Turno solo la settimana selezionata
             </button>
             </div>
-            <div class="flex items-center justify-between pt-2">
+            <div class="flex items-center justify-between pt-2 pb-1 shrink-0 sticky bottom-0 bg-white border-t border-slate-100 z-10">
               <button type="button" id="clearCellShiftBtn" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer">
             Svuota cella
               </button>
