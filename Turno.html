@@ -55,6 +55,27 @@
     .matrix-scroll::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
+    .calendar-scroll {
+      overflow-y: scroll;
+      overflow-x: auto;
+      scrollbar-gutter: stable;
+    }
+    .calendar-scroll::-webkit-scrollbar {
+      width: 11px;
+      height: 10px;
+    }
+    .calendar-scroll::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 9999px;
+    }
+    .calendar-scroll::-webkit-scrollbar-thumb {
+      background: #64748b;
+      border-radius: 9999px;
+      border: 2px solid #e2e8f0;
+    }
+    .calendar-scroll::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
     @media (min-width: 1024px) {
       .modal-4col-grid {
         display: grid;
@@ -589,17 +610,30 @@
               title="Seleziona mese e anno per aggiornare il calendario mensile"
             ></select>
           </div>
-          <button
-            type="button"
-            id="createMonthBtn"
-            class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
-            title="Crea i record del mese in CICC_Tbl_Dati_Turnistica (IDTurno 1841 feriali, 1839 sab/dom)"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            Crea Mese
-          </button>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              id="createMonthBtn"
+              class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
+              title="Crea i record del mese in CICC_Tbl_Dati_Turnistica (IDTurno 1841 feriali, 1839 sab/dom)"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Crea Mese
+            </button>
+            <button
+              type="button"
+              id="deleteMonthBtn"
+              class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition cursor-pointer"
+              title="Elimina i record del mese selezionato per l'IDArchivio selezionato in CICC_Tbl_Dati_Turnistica"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              Elimina Mese
+            </button>
+          </div>
           <button
             type="button"
             id="addShiftWholeMonthBtn"
@@ -617,12 +651,14 @@
             Aggiungi Turno solo la settimana selezionata
           </button>
         </div>
-        <div class="flex-1 overflow-x-auto overflow-y-auto min-h-0 matrix-scroll">
+        <div class="flex-1 overflow-y-scroll overflow-x-auto min-h-0 max-h-[420px] lg:max-h-[calc(90vh-280px)] calendar-scroll">
           <table class="w-full text-left border-collapse text-xs">
             <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200">
               <tr>
-                <th class="px-3 py-2 font-semibold whitespace-nowrap">Data</th>
-                <th class="px-3 py-2 font-semibold whitespace-nowrap">Turno</th>
+                <th class="px-2.5 py-2 font-semibold whitespace-nowrap">Data</th>
+                <th class="px-2.5 py-2 font-semibold whitespace-nowrap">Turno</th>
+                <th class="px-2.5 py-2 font-semibold whitespace-nowrap">Ruolo</th>
+                <th class="px-2.5 py-2 font-semibold whitespace-nowrap">Ruolo1</th>
                 <th class="hidden" aria-hidden="true">IDTurnistica</th>
               </tr>
             </thead>
@@ -801,6 +837,7 @@
       calendarMonthMeta: document.getElementById('calendarMonthMeta'),
       calendarMonthSelect: document.getElementById('calendarMonthSelect'),
       createMonthBtn: document.getElementById('createMonthBtn'),
+      deleteMonthBtn: document.getElementById('deleteMonthBtn'),
       addShiftWholeMonthBtn: document.getElementById('addShiftWholeMonthBtn'),
       addShiftSelectedWeekBtn: document.getElementById('addShiftSelectedWeekBtn'),
       calendarMonthCountBadge: document.getElementById('calendarMonthCountBadge'),
@@ -3025,7 +3062,7 @@
       }
 
       if (list.length === 0) {
-        els.calendarMonthListTbody.innerHTML = '<tr><td colspan="2" class="px-3 py-6 text-center text-slate-400">Nessun record nel mese</td></tr>';
+        els.calendarMonthListTbody.innerHTML = '<tr><td colspan="4" class="px-3 py-6 text-center text-slate-400">Nessun record nel mese</td></tr>';
         return;
       }
 
@@ -3037,6 +3074,8 @@
         const isoDate = getShiftDateIso(r) || '';
         const labelDate = formatDateDddDd(r.DataTurno ?? r.Data ?? isoDate);
         const turnoVal = getShiftCode(r) || getShiftAbb(r) || '—';
+        const ruoloVal = getShiftRuolo(r) || '—';
+        const ruolo1Val = getShiftRuolo1(r) || '—';
 
         const isSel = (selId !== '' && idTurn !== '' && idTurn === selId)
           || (selId === '' && selDate !== '' && isoDate === selDate);
@@ -3046,8 +3085,10 @@
           : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition';
 
         return `<tr class="${rowCls}" data-cal-index="${idx}" data-id-turnistica="${escapeHtml(idTurn)}" data-iso-date="${escapeHtml(isoDate)}">
-          <td class="px-3 py-1.5 font-mono whitespace-nowrap">${escapeHtml(labelDate)}</td>
-          <td class="px-3 py-1.5 font-semibold whitespace-nowrap">${escapeHtml(turnoVal)}</td>
+          <td class="px-2.5 py-1.5 font-mono whitespace-nowrap">${escapeHtml(labelDate)}</td>
+          <td class="px-2.5 py-1.5 font-semibold whitespace-nowrap">${escapeHtml(turnoVal)}</td>
+          <td class="px-2.5 py-1.5 whitespace-nowrap">${escapeHtml(ruoloVal)}</td>
+          <td class="px-2.5 py-1.5 whitespace-nowrap">${escapeHtml(ruolo1Val)}</td>
           <td class="hidden" data-col="IDTurnistica">${escapeHtml(idTurn)}</td>
         </tr>`;
       }).join('');
@@ -4398,6 +4439,75 @@
       showToast(`Creati ${payloadRows.length} record per ${monthStr}`);
     }
 
+    async function deleteMonthRecordsForSelectedEmployee() {
+      if (!state.editingCell) return;
+      const archRaw = String(state.editingCell.archId ?? '').trim();
+      if (!archRaw) {
+        showToast('IDArchivio non disponibile');
+        return;
+      }
+      const targetMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
+        ? els.calendarMonthSelect.value
+        : (state.calendarMonthMonthStr || state.transmittedMonth);
+      const { monthStr, firstIso, lastIso } = getMonthDays(targetMonth);
+
+      const confirmed = window.confirm(
+        `Eliminare tutti i record del mese ${monthStr} per IDArchivio ${archRaw} in CICC_Tbl_Dati_Turnistica?`
+      );
+      if (!confirmed) return;
+
+      const isInRange = (s) => {
+        const k = String(getShiftEmployeeId(s) ?? '').trim();
+        const iso = getShiftDateIso(s);
+        return k === archRaw && iso && iso >= firstIso && iso <= lastIso;
+      };
+
+      if (state.isDemo) {
+        const beforeCount = state.shifts.filter(isInRange).length;
+        state.shifts = state.shifts.filter(s => !isInRange(s));
+        state.missionShifts = state.missionShifts.filter(s => !isInRange(s));
+        renderAllMatrices();
+        await loadCalendarMonthForModal(archRaw, '', '', monthStr);
+        showToast(`Eliminati ${beforeCount} record per ${monthStr} (demo)`);
+        return;
+      }
+
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const archFilter = /^-?\d+$/.test(archRaw) ? archRaw : `"${archRaw.replace(/"/g, '')}"`;
+
+      const nextMonthDate = new Date(`${lastIso}T00:00:00Z`);
+      nextMonthDate.setUTCDate(nextMonthDate.getUTCDate() + 1);
+      const nextIso = nextMonthDate.toISOString().slice(0, 10);
+
+      const deleteUrl = `${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?IDArchivio=eq.${encodeURIComponent(archFilter)}&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
+      const res = await fetch(deleteUrl, {
+        method: 'DELETE',
+        headers: {
+          'apikey': apiKey,
+          'Authorization': `Bearer ${apiKey}`,
+          'Accept': 'application/json',
+          'Prefer': 'return=representation'
+        }
+      });
+
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody?.message || `Errore DELETE (${res.status}) durante Elimina Mese`);
+      }
+
+      const deletedRows = await res.json().catch(() => []);
+      const deletedCount = Array.isArray(deletedRows) ? deletedRows.length : 0;
+
+      state.shifts = state.shifts.filter(s => !isInRange(s));
+      state.missionShifts = state.missionShifts.filter(s => !isInRange(s));
+      state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`);
+
+      renderAllMatrices();
+      await loadCalendarMonthForModal(archRaw, '', '', monthStr);
+      showToast(`Eliminati ${deletedCount} record per ${monthStr}`);
+    }
+
     function getIsoWeekBounds(isoDateStr) {
       const m = String(isoDateStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
       if (!m) return null;
@@ -4759,6 +4869,21 @@
         }
       });
 
+      els.deleteMonthBtn?.addEventListener('click', async () => {
+        if (!state.editingCell || !els.deleteMonthBtn) return;
+        const origHtml = els.deleteMonthBtn.innerHTML;
+        els.deleteMonthBtn.disabled = true;
+        els.deleteMonthBtn.textContent = 'Eliminazione...';
+        try {
+          await deleteMonthRecordsForSelectedEmployee();
+        } catch (err) {
+          showError('Errore Elimina Mese', err?.message || 'Impossibile eliminare i record del mese.');
+        } finally {
+          els.deleteMonthBtn.disabled = false;
+          els.deleteMonthBtn.innerHTML = origHtml;
+        }
+      });
+
       els.addShiftWholeMonthBtn?.addEventListener('click', async () => {
         if (!state.editingCell || !els.addShiftWholeMonthBtn) return;
         const origText = els.addShiftWholeMonthBtn.textContent;
@@ -4794,7 +4919,7 @@
         const newMonthStr = e.target.value;
         state.calendarMonthMonthStr = newMonthStr;
         if (els.calendarMonthListTbody) {
-          els.calendarMonthListTbody.innerHTML = '<tr><td colspan="2" class="px-3 py-6 text-center text-slate-400">Caricamento mese...</td></tr>';
+          els.calendarMonthListTbody.innerHTML = '<tr><td colspan="4" class="px-3 py-6 text-center text-slate-400">Caricamento mese...</td></tr>';
         }
         await loadCalendarMonthForModal(state.editingCell.archId, '', '', newMonthStr);
       });
