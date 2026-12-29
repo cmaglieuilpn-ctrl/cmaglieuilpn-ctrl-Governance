@@ -814,12 +814,12 @@
           </div>
         </div>
 
-        <!-- Pannello 2: Elenco Ruolo -->
+        <!-- Pannello 2: Elenco Ruolo (ricreato: Tbl_Impostazione_Ruolo, abilitato = -1, Reparto = ID Reparti (Abilitati)) -->
         <div id="col3RuoloView" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
           <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
               <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Ruolo (Tbl_Impostazione_Ruolo)</h4>
-              <p id="ruoloListMeta" class="text-[11px] text-slate-500 truncate">Clicca una riga per compilare il campo Ruolo</p>
+              <p id="ruoloListMeta" class="text-[11px] text-slate-500 truncate">Abilitato = -1 • Reparto = ID Reparti (Abilitati)</p>
             </div>
             <span id="ruoloListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
           </div>
@@ -836,12 +836,12 @@
           </div>
         </div>
 
-        <!-- Pannello 3: Elenco Ruolo1 -->
+        <!-- Pannello 3: Elenco Ruolo1 (ricreato: Tbl_Impostazione_Ruolo, abilitato = -1, Reparto = ID Reparti (Abilitati)) -->
         <div id="col3Ruolo1View" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
           <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
               <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Ruolo1 (Tbl_Impostazione_Ruolo)</h4>
-              <p id="ruolo1ListMeta" class="text-[11px] text-slate-500 truncate">Clicca una riga per compilare il campo Ruolo 1</p>
+              <p id="ruolo1ListMeta" class="text-[11px] text-slate-500 truncate">Abilitato = -1 • Reparto = ID Reparti (Abilitati)</p>
             </div>
             <span id="ruolo1ListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
           </div>
@@ -3757,16 +3757,30 @@
       }
     }
 
-    async function ensureRuoliImpostazioniLoaded() {
+    function isRuoloAbilitato(ruoloObj) {
+      if (!ruoloObj || typeof ruoloObj !== 'object') return false;
+      const rawVal = ruoloObj.Abilitato ?? ruoloObj.abilitato ?? ruoloObj.ABILITATO;
+      if (rawVal === undefined || rawVal === null) return false;
+      if (typeof rawVal === 'number') return rawVal === -1;
+      const s = String(rawVal).trim().replace(',', '.');
+      if (s === '' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return false;
+      if (s === '-1') return true;
+      const num = Number(s);
+      return Number.isFinite(num) && num === -1;
+    }
+
+    async function ensureRuoliImpostazioniLoaded(forceRefresh = false) {
       if (state.isDemo) return state.ruoliImpostazioniList;
-      if (Array.isArray(state.ruoliImpostazioniList) && state.ruoliImpostazioniList.length > 0) {
+      if (!forceRefresh && Array.isArray(state.ruoliImpostazioniList) && state.ruoliImpostazioniList.length > 0) {
         return state.ruoliImpostazioniList;
       }
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
       const apiKey = SUPABASE_ANON_KEY.trim();
       const queries = [
-        'select=Abbreviazione,Descrizione,Reparto&order=Abbreviazione.asc',
-        'select=Abbreviazione,Descrizione,Reparto',
+        'select=Abbreviazione,Descrizione,Reparto,abilitato&abilitato=eq.-1&order=Abbreviazione.asc',
+        'select=Abbreviazione,Descrizione,Reparto,Abilitato&Abilitato=eq.-1&order=Abbreviazione.asc',
+        'select=*&abilitato=eq.-1',
+        'select=*&Abilitato=eq.-1',
         'select=*'
       ];
       for (const q of queries) {
@@ -3788,6 +3802,7 @@
 
       const filtered = activeRepId !== ''
         ? allRows.filter(r => {
+            if (!isRuoloAbilitato(r)) return false;
             const repVal = r.Reparto ?? r.reparto ?? r.REPARTO ?? '';
             return String(repVal).trim() === activeRepId;
           })
@@ -3812,62 +3827,57 @@
       return { activeRepId, list: normalized };
     }
 
-    function populateRuoloList(selectedRuolo = '', selectedSede = '') {
-      if (!els.ruoloListTbody) return;
+    function renderRuoloListbox(tbodyEl, metaEl, badgeEl, selectedVal, selectedSede, activeRowCls, attrName) {
+      if (!tbodyEl) return;
       const { activeRepId, list } = getFilteredRuoliImpostazioni(selectedSede);
-      if (els.ruoloListCountBadge) els.ruoloListCountBadge.textContent = String(list.length);
-      if (els.ruoloListMeta) {
-        els.ruoloListMeta.textContent = activeRepId !== ''
-          ? `Filtro Reparto ID = ${activeRepId} (${list.length} righe)`
+      if (badgeEl) badgeEl.textContent = String(list.length);
+      if (metaEl) {
+        metaEl.textContent = activeRepId !== ''
+          ? `Abilitato = -1 • Reparto = ${activeRepId} (${list.length} righe)`
           : 'Nessun reparto abilitato selezionato';
       }
       if (list.length === 0) {
         const msg = activeRepId !== ''
-          ? `Nessun ruolo per Reparto ID = ${escapeHtml(activeRepId)}`
+          ? `Nessun ruolo abilitato (-1) per Reparto ID = ${escapeHtml(activeRepId)}`
           : 'Seleziona un reparto abilitato';
-        els.ruoloListTbody.innerHTML = `<tr><td colspan="2" class="px-3 py-6 text-center text-slate-400">${msg}</td></tr>`;
+        tbodyEl.innerHTML = `<tr><td colspan="2" class="px-3 py-6 text-center text-slate-400">${msg}</td></tr>`;
         return;
       }
-      const sel = String(selectedRuolo || '').trim().toLowerCase();
-      els.ruoloListTbody.innerHTML = list.map(item => {
+      const sel = String(selectedVal || '').trim().toLowerCase();
+      tbodyEl.innerHTML = list.map(item => {
         const isSel = sel !== '' && (item.abbreviazione.toLowerCase() === sel || item.descrizione.toLowerCase() === sel);
         const rowCls = isSel
-          ? 'bg-brand-50 text-brand-900 font-semibold cursor-pointer hover:bg-brand-100/70 transition'
+          ? activeRowCls
           : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition';
-        return `<tr class="${rowCls}" data-ruolo-val="${escapeHtml(item.abbreviazione)}">
+        return `<tr class="${rowCls}" ${attrName}="${escapeHtml(item.abbreviazione)}">
           <td class="px-3 py-2 font-mono font-semibold whitespace-nowrap">${escapeHtml(item.abbreviazione || '—')}</td>
           <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(item.descrizione || '—')}</td>
         </tr>`;
       }).join('');
     }
 
+    function populateRuoloList(selectedRuolo = '', selectedSede = '') {
+      renderRuoloListbox(
+        els.ruoloListTbody,
+        els.ruoloListMeta,
+        els.ruoloListCountBadge,
+        selectedRuolo,
+        selectedSede,
+        'bg-brand-50 text-brand-900 font-semibold cursor-pointer hover:bg-brand-100/70 transition',
+        'data-ruolo-val'
+      );
+    }
+
     function populateRuolo1List(selectedRuolo1 = '', selectedSede = '') {
-      if (!els.ruolo1ListTbody) return;
-      const { activeRepId, list } = getFilteredRuoliImpostazioni(selectedSede);
-      if (els.ruolo1ListCountBadge) els.ruolo1ListCountBadge.textContent = String(list.length);
-      if (els.ruolo1ListMeta) {
-        els.ruolo1ListMeta.textContent = activeRepId !== ''
-          ? `Filtro Reparto ID = ${activeRepId} (${list.length} righe)`
-          : 'Nessun reparto abilitato selezionato';
-      }
-      if (list.length === 0) {
-        const msg = activeRepId !== ''
-          ? `Nessun ruolo per Reparto ID = ${escapeHtml(activeRepId)}`
-          : 'Seleziona un reparto abilitato';
-        els.ruolo1ListTbody.innerHTML = `<tr><td colspan="2" class="px-3 py-6 text-center text-slate-400">${msg}</td></tr>`;
-        return;
-      }
-      const sel = String(selectedRuolo1 || '').trim().toLowerCase();
-      els.ruolo1ListTbody.innerHTML = list.map(item => {
-        const isSel = sel !== '' && (item.abbreviazione.toLowerCase() === sel || item.descrizione.toLowerCase() === sel);
-        const rowCls = isSel
-          ? 'bg-indigo-50 text-indigo-900 font-semibold cursor-pointer hover:bg-indigo-100/70 transition'
-          : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition';
-        return `<tr class="${rowCls}" data-ruolo1-val="${escapeHtml(item.abbreviazione)}">
-          <td class="px-3 py-2 font-mono font-semibold whitespace-nowrap">${escapeHtml(item.abbreviazione || '—')}</td>
-          <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(item.descrizione || '—')}</td>
-        </tr>`;
-      }).join('');
+      renderRuoloListbox(
+        els.ruolo1ListTbody,
+        els.ruolo1ListMeta,
+        els.ruolo1ListCountBadge,
+        selectedRuolo1,
+        selectedSede,
+        'bg-indigo-50 text-indigo-900 font-semibold cursor-pointer hover:bg-indigo-100/70 transition',
+        'data-ruolo1-val'
+      );
     }
 
     function populateRepartiModalList(selectedSede = '') {
