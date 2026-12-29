@@ -4443,35 +4443,120 @@
 // Sostituisci deleteMonthRecordsForSelectedEmployee() con questa versione.
 
 async function deleteMonthRecordsForSelectedEmployee() {
-  if (!state.editingCell) return;
-  const archRaw = String(state.editingCell.archId ?? '').trim();
-  if (!archRaw) {
-    showToast('IDArchivio non disponibile');
-    return;
-  }
+      if (!state.editingCell) return;
+      const archRaw = String(state.editingCell.archId ?? '').trim();
+      if (!archRaw) {
+        showToast('IDArchivio non disponibile');
+        return;
+      }
 
-  const targetMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
-    ? els.calendarMonthSelect.value
-    : (state.calendarMonthMonthStr || state.transmittedMonth);
-  const { monthStr, firstIso, lastIso } = getMonthDays(targetMonth);
+      const targetMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
+        ? els.calendarMonthSelect.value
+        : (state.calendarMonthMonthStr || state.transmittedMonth);
+      const { year, monthIndex, monthStr, firstIso, lastIso } = getMonthDays(targetMonth);
+      const nextMonthIso = new Date(Date.UTC(year, monthIndex + 1, 1)).toISOString().slice(0, 10);
 
-  const confirmed = window.confirm(
-    `Eliminare tutti i record del mese ${monthStr} per IDArchivio ${archRaw} in CICC_Tbl_Dati_Turnistica?`
-  );
-  if (!confirmed) return;
+      const confirmed = window.confirm(
+        `Eliminare tutti i record del mese ${monthStr} per IDArchivio ${archRaw} in CICC_Tbl_Dati_Turnistica?`
+      );
+      if (!confirmed) return;
 
-  const isInRange = (s) => {
-    const k = String(getShiftEmployeeId(s) ?? '').trim();
-    const iso = getShiftDateIso(s);
-    return k === archRaw && iso && iso >= firstIso && iso <= lastIso;
-  };
+      const isInRange = (s) => {
+        const k = String(getShiftEmployeeId(s) ?? '').trim();
+        const iso = getShiftDateIso(s);
+        return k === archRaw && iso && iso >= firstIso && iso <= lastIso;
+      };
 
-  const cleanupMemoryAndGrids = () => {
-    state.shifts = state.shifts.filter(s => !isInRange(s));
-    state.missionShifts = state.missionShifts.filter(s => !isInRange(s));
-    state.calendarMonthRows = (state.calendarMonthRows || []).filter(r => {
-      const iso = getShiftDateIso(r);
-      return !(iso && iso >= firstIso && iso <= lastIso);
+      const cleanupMemoryAndGrids = () => {
+        state.shifts = state.shifts.filter(s => !isInRange(s));
+        state.missionShifts = state.missionShifts.filter(s => !isInRange(s));
+        state.calendarMonthRows = (state.calendarMonthRows || []).filter(r => {
+          const iso = getShiftDateIso(r);
+          return !(iso && iso >= firstIso && iso <= lastIso);
+        });
+
+        for (const key of Array.from(state.dataCache.keys())) {
+          if (key.endsWith(`|${monthStr}`)) {
+            state.dataCache.delete(key);
+          }
+        }
+
+        if (state.editingCell?.isoDate && state.editingCell.isoDate >= firstIso && state.editingCell.isoDate <= lastIso) {
+          state.editingCell.existingRow = null;
+          state.editingCell.id1 = '';
+          state.editingCell.idTurnistica = '';
+        }
+
+        populateCalendarMonthList(state.calendarMonthRows, '', '');
+        renderAllMatrices();
+      };
+
+      if (state.isDemo) {
+        const beforeCount = state.shifts.filter(isInRange).length;
+        cleanupMemoryAndGrids();
+        showToast(`Eliminati ${beforeCount} record per ${monthStr} (demo)`);
+        return;
+      }
+
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const headers = {
+        'apikey': apiKey,
+        'Authorization': `Bearer ${apiKey}`,
+        'Accept': 'application/json',
+        'Prefer': 'return=representation'
+      };
+
+      const archFilter = /^-?\d+$/.test(archRaw) ? archRaw : `"${archRaw.replace(/"/g, '')}"`;
+
+      // Tentativo 1: range [firstIso, nextMonthIso) compatibile con DATE, TIMESTAMP e TIMESTAMPTZ
+      const deleteUrlRange =
+        `${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica` +
+        `?IDArchivio=eq.${encodeURIComponent(archFilter)}` +
+        `&Data=gte.${encodeURIComponent(firstIso)}` +
+        `&Data=lt.${encodeURIComponent(nextMonthIso)}`;
+
+      const res = await fetch(deleteUrlRange, { method: 'DELETE', headers });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody?.message || `Errore DELETE (${res.status}) durante Elimina Mese`);
+      }
+
+      let deletedRows = await res.json().catch(() => []);
+      let deletedCount = Array.isArray(deletedRows) ? deletedRows.length : 0;
+
+      // Tentativo 2 (fallback): se il filtro Data non ha eliminato righe (es. formato stringa/offset),
+      // elimina per ID1 delle righe note del mese per quell'IDArchivio
+      if (deletedCount === 0) {
+        const candidateRows = [
+          ...(state.shifts || []).filter(isInRange),
+          ...(state.missionShifts || []).filter(isInRange),
+          ...(state.calendarMonthRows || []).filter(r => {
+            const iso = getShiftDateIso(r);
+            return iso && iso >= firstIso && iso <= lastIso;
+          })
+        ];
+        const ids1 = Array.from(new Set(candidateRows.map(getShiftId1).filter(Boolean)));
+        if (ids1.length > 0) {
+          const idList = ids1.map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
+          const fallbackUrl = `${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=in.(${encodeURIComponent(idList.join(','))})`;
+          const resFb = await fetch(fallbackUrl, { method: 'DELETE', headers });
+          if (resFb.ok) {
+            deletedRows = await resFb.json().catch(() => []);
+            deletedCount = Array.isArray(deletedRows) ? deletedRows.length : 0;
+          }
+        }
+      }
+
+      cleanupMemoryAndGrids();
+
+      if (deletedCount === 0) {
+        showToast(`Nessun record eliminato su DB per ${monthStr} (verifica policy RLS DELETE o tipo colonna Data)`);
+      } else {
+        showToast(`Eliminati ${deletedCount} record per ${monthStr}`);
+      }
+
+      await loadCalendarMonthForModal(archRaw, '', '', monthStr);
     });
 
     for (const key of Array.from(state.dataCache.keys())) {
