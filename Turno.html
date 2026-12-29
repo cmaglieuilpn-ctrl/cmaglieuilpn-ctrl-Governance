@@ -569,6 +569,16 @@
             <tbody id="calendarMonthListTbody" class="divide-y divide-slate-200/80 bg-white"></tbody>
           </table>
         </div>
+        <div class="px-3 py-2.5 border-t border-slate-200 bg-white shrink-0">
+          <label for="calendarMonthSelect" class="block text-[10px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
+            Mese e anno
+          </label>
+          <select
+            id="calendarMonthSelect"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
+            title="Seleziona mese e anno per aggiornare il calendario mensile"
+          ></select>
+        </div>
       </div>
 
       <!-- Colonna Centrale: Casella di Riepilogo (CICC_Vw_Impostazioni_Conf_Turni_Sede) -->
@@ -658,6 +668,7 @@
       turniConfList: [],
       turniConfViewRows: [],
       calendarMonthRows: [],
+      calendarMonthMonthStr: '',
       selectedCalendarIdTurnistica: '',
       dataCache: new Map(),
       editingCell: null
@@ -737,6 +748,7 @@
       turniConfMeta: document.getElementById('turniConfMeta'),
       turniConfCountBadge: document.getElementById('turniConfCountBadge'),
       calendarMonthMeta: document.getElementById('calendarMonthMeta'),
+      calendarMonthSelect: document.getElementById('calendarMonthSelect'),
       calendarMonthCountBadge: document.getElementById('calendarMonthCountBadge'),
       calendarMonthListTbody: document.getElementById('calendarMonthListTbody'),
       turniConfListTbody: document.getElementById('turniConfListTbody'),
@@ -2966,8 +2978,39 @@
       }).join('');
     }
 
-    async function loadCalendarMonthForModal(archId, selectedIdTurnistica = '', selectedIsoDate = '') {
-      const { monthStr, firstIso, lastIso } = getMonthDays(state.transmittedMonth);
+    function populateCalendarMonthSelect(selectedMonthStr) {
+      if (!els.calendarMonthSelect) return;
+      const now = new Date();
+      const baseYear = now.getFullYear();
+      const years = new Set([baseYear - 1, baseYear, baseYear + 1]);
+      if (selectedMonthStr && /^\d{4}-\d{2}$/.test(selectedMonthStr)) {
+        years.add(Number(selectedMonthStr.slice(0, 4)));
+      }
+      const sortedYears = Array.from(years).sort((a, b) => a - b);
+      const opts = [];
+      for (const y of sortedYears) {
+        for (let m = 0; m < 12; m++) {
+          const mm = String(m + 1).padStart(2, '0');
+          const val = `${y}-${mm}`;
+          const label = new Date(y, m, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+          const capitalized = label.charAt(0).toUpperCase() + label.slice(1);
+          opts.push(`<option value="${val}">${escapeHtml(capitalized)}</option>`);
+        }
+      }
+      els.calendarMonthSelect.innerHTML = opts.join('');
+      if (selectedMonthStr) {
+        els.calendarMonthSelect.value = selectedMonthStr;
+      }
+    }
+
+    async function loadCalendarMonthForModal(archId, selectedIdTurnistica = '', selectedIsoDate = '', targetMonthStr = '') {
+      const effectiveMonth = /^\d{4}-\d{2}$/.test(targetMonthStr || '')
+        ? targetMonthStr
+        : state.transmittedMonth;
+      state.calendarMonthMonthStr = effectiveMonth;
+      populateCalendarMonthSelect(effectiveMonth);
+
+      const { monthStr, firstIso, lastIso } = getMonthDays(effectiveMonth);
       if (els.calendarMonthMeta) {
         els.calendarMonthMeta.textContent = `${monthStr} • IDArchivio: ${archId}`;
       }
@@ -3006,6 +3049,7 @@
 
         if (!state.editingCell || els.shiftCellModal.classList.contains('hidden')) return;
         if (String(state.editingCell.archId) !== archStr) return;
+        if (state.calendarMonthMonthStr !== monthStr) return;
 
         if (Array.isArray(remoteRows) && remoteRows.length > 0) {
           const dedupRemote = new Map();
@@ -3109,7 +3153,7 @@
       state.selectedCalendarIdTurnistica = idTurnisticaVal ? String(idTurnisticaVal).trim() : '';
       state.calendarMonthRows = [];
       populateCalendarMonthList([], state.selectedCalendarIdTurnistica, isoDate);
-      loadCalendarMonthForModal(resolvedArchId, idTurnisticaVal, isoDate);
+      loadCalendarMonthForModal(resolvedArchId, idTurnisticaVal, isoDate, state.transmittedMonth);
       els.shiftCellModal.classList.remove('hidden');
       setTimeout(() => els.cellShiftCodeInput.focus(), 40);
     }
@@ -4152,6 +4196,21 @@
           btn.dataset.isoDate,
           btn.dataset.archId || '',
           'missions'
+        );
+      });
+
+      els.calendarMonthSelect?.addEventListener('change', async (e) => {
+        if (!state.editingCell) return;
+        const newMonthStr = e.target.value;
+        state.calendarMonthMonthStr = newMonthStr;
+        if (els.calendarMonthListTbody) {
+          els.calendarMonthListTbody.innerHTML = '<tr><td colspan="2" class="px-3 py-6 text-center text-slate-400">Caricamento...</td></tr>';
+        }
+        await loadCalendarMonthForModal(
+          state.editingCell.archId,
+          '',
+          '',
+          newMonthStr
         );
       });
 
