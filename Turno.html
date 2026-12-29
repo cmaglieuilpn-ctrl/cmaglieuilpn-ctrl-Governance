@@ -561,6 +561,7 @@
             <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200">
               <tr>
                 <th class="px-3 py-2 font-semibold whitespace-nowrap">IDTurno</th>
+                <th class="px-3 py-2 font-semibold whitespace-nowrap">Sede</th>
                 <th class="px-3 py-2 font-semibold whitespace-nowrap">Turno</th>
                 <th class="px-3 py-2 font-semibold whitespace-nowrap">Abb</th>
                 <th class="px-3 py-2 font-semibold whitespace-nowrap text-center">OraInizio</th>
@@ -1532,12 +1533,20 @@
 
       for (const tbl of tableCandidates) {
         try {
-          const fetched = await fetchPaginated(baseUrl, apiKey, tbl, 'select=*');
+          const fetched = await fetchPaginated(baseUrl, apiKey, tbl, 'select=IDTurno,Sede,Turno,Abb,OraInizio,OraFine');
           if (Array.isArray(fetched) && fetched.length > 0) {
             rows = fetched;
             break;
           }
-        } catch (e) {}
+        } catch (e) {
+          try {
+            const fetchedFallback = await fetchPaginated(baseUrl, apiKey, tbl, 'select=*');
+            if (Array.isArray(fetchedFallback) && fetchedFallback.length > 0) {
+              rows = fetchedFallback;
+              break;
+            }
+          } catch (e2) {}
+        }
       }
 
       for (const r of rows) {
@@ -1568,12 +1577,11 @@
         const sedeStr = (rawSedeVal !== null && rawSedeVal !== undefined && String(rawSedeVal).trim() !== '')
           ? String(rawSedeVal).trim()
           : '';
-        const sedeNormKey = sedeStr.toLowerCase();
         if (rawIdTurno !== null && rawIdTurno !== undefined && String(rawIdTurno).trim() !== '') {
           const idStr = String(rawIdTurno).trim();
-          const confKey = `${sedeNormKey}|${idStr}`;
-          if (!confById.has(confKey)) {
-            confById.set(confKey, {
+          const compositeKey = `${idStr}|${sedeStr}`;
+          if (!confById.has(compositeKey)) {
+            confById.set(compositeKey, {
               idTurno: idStr,
               sede: sedeStr,
               turno: String(rawTurnoName || '').trim() || rawAbbForConf || idStr,
@@ -1586,9 +1594,9 @@
         } else {
           // Include even rows without an explicit IDTurno if they have a Turno/Abb label
           const fallbackId = rawAbbForConf || String(rawTurnoName || '').trim();
-          const confKey = `${sedeNormKey}|${fallbackId}`;
-          if (fallbackId && !confById.has(confKey)) {
-            confById.set(confKey, {
+          const compositeFallbackKey = `${fallbackId}|${sedeStr}`;
+          if (fallbackId && !confById.has(compositeFallbackKey)) {
+            confById.set(compositeFallbackKey, {
               idTurno: fallbackId,
               sede: sedeStr,
               turno: String(rawTurnoName || '').trim() || rawAbbForConf,
@@ -2951,42 +2959,21 @@
 
     function populateTurniConfList(selectedIdTurno = '', selectedSede = '') {
       if (!els.turniConfListTbody) return;
-      const rawList = Array.isArray(state.turniConfList) ? state.turniConfList : [];
+      const list = Array.isArray(state.turniConfList) ? state.turniConfList : [];
       const selectedStr = selectedIdTurno !== null && selectedIdTurno !== undefined ? String(selectedIdTurno).trim() : '';
-      const sedeFilterInput = (selectedSede !== null && selectedSede !== undefined) ? String(selectedSede).trim() : '';
-
-      const enabledDepts = getEnabledDepartmentsForCurrentPlatform();
-      const enabledDeptIds = new Set(
-        enabledDepts
-          .map(d => d?.ID ?? d?.id)
-          .filter(id => id !== null && id !== undefined && String(id).trim() !== '')
-          .map(id => String(id).trim())
-      );
-
-      let list = rawList;
-      if (sedeFilterInput !== '') {
-        const sedeTarget = sedeFilterInput.toLowerCase();
-        list = rawList.filter(item => String(item.sede ?? '').trim().toLowerCase() === sedeTarget);
-      } else if (enabledDeptIds.size > 0) {
-        const hasAnySedeInView = rawList.some(item => item.sede !== undefined && item.sede !== null && String(item.sede).trim() !== '');
-        if (hasAnySedeInView) {
-          const enabledIdsLower = new Set(Array.from(enabledDeptIds).map(id => id.toLowerCase()));
-          list = rawList.filter(item => enabledIdsLower.has(String(item.sede ?? '').trim().toLowerCase()));
-        }
-      }
 
       if (list.length === 0) {
-        els.turniConfListTbody.innerHTML = '<tr><td colspan="5" class="px-3 py-6 text-center text-slate-400">Nessun record in CICC_Vw_Impostazioni_Conf_Turni_Sede per i Reparti (Abilitati) selezionati</td></tr>';
+        els.turniConfListTbody.innerHTML = '<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">Nessun record trovato in CICC_Vw_Impostazioni_Conf_Turni_Sede</td></tr>';
         return;
       }
 
       els.turniConfListTbody.innerHTML = list.map(item => {
         const idStr = String(item.idTurno ?? '').trim();
+        const sedeStr = String(item.sede ?? '').trim();
         const turnoStr = String(item.turno ?? '').trim();
         const abbStr = String(item.abb ?? '').trim();
         const oraInizioStr = String(item.oraInizio ?? '').trim();
         const oraFineStr = String(item.oraFine ?? '').trim();
-        const sedeStr = String(item.sede ?? '').trim();
         const isSel = selectedStr !== '' && idStr === selectedStr;
         const rowCls = isSel
           ? 'bg-brand-50 text-brand-900 font-semibold cursor-pointer hover:bg-brand-100/70 transition'
@@ -2994,6 +2981,7 @@
 
         return `<tr class="${rowCls}" data-id-turno="${escapeHtml(idStr)}" data-turno="${escapeHtml(turnoStr)}" data-abb="${escapeHtml(abbStr)}" data-sede="${escapeHtml(sedeStr)}">
           <td class="px-3 py-1.5 font-mono whitespace-nowrap">${escapeHtml(idStr || '—')}</td>
+          <td class="px-3 py-1.5 whitespace-nowrap">${escapeHtml(sedeStr || '—')}</td>
           <td class="px-3 py-1.5 whitespace-nowrap">${escapeHtml(turnoStr || '—')}</td>
           <td class="px-3 py-1.5 font-mono font-semibold whitespace-nowrap">${escapeHtml(abbStr || '—')}</td>
           <td class="px-3 py-1.5 text-center font-mono whitespace-nowrap">${escapeHtml(oraInizioStr || '—')}</td>
@@ -3961,11 +3949,10 @@
         const idTurno = tr.dataset.idTurno || '';
         const turnoLabel = tr.dataset.turno || '';
         const abbLabel = tr.dataset.abb || '';
-        const sedeVal = els.cellShiftSedeInput ? els.cellShiftSedeInput.value : '';
         if (els.cellShiftIdTurnoInput) els.cellShiftIdTurnoInput.value = idTurno;
         if (els.cellShiftAbbInput) els.cellShiftAbbInput.value = abbLabel;
         if (els.cellShiftCodeInput) els.cellShiftCodeInput.value = turnoLabel;
-        populateTurniConfList(idTurno, sedeVal);
+        populateTurniConfList(idTurno);
       });
 
       els.repartiModalListTbody?.addEventListener('click', (e) => {
