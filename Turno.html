@@ -1568,10 +1568,12 @@
         const sedeStr = (rawSedeVal !== null && rawSedeVal !== undefined && String(rawSedeVal).trim() !== '')
           ? String(rawSedeVal).trim()
           : '';
+        const sedeNormKey = sedeStr.toLowerCase();
         if (rawIdTurno !== null && rawIdTurno !== undefined && String(rawIdTurno).trim() !== '') {
           const idStr = String(rawIdTurno).trim();
-          if (!confById.has(idStr)) {
-            confById.set(idStr, {
+          const confKey = `${sedeNormKey}|${idStr}`;
+          if (!confById.has(confKey)) {
+            confById.set(confKey, {
               idTurno: idStr,
               sede: sedeStr,
               turno: String(rawTurnoName || '').trim() || rawAbbForConf || idStr,
@@ -1584,8 +1586,9 @@
         } else {
           // Include even rows without an explicit IDTurno if they have a Turno/Abb label
           const fallbackId = rawAbbForConf || String(rawTurnoName || '').trim();
-          if (fallbackId && !confById.has(fallbackId)) {
-            confById.set(fallbackId, {
+          const confKey = `${sedeNormKey}|${fallbackId}`;
+          if (fallbackId && !confById.has(confKey)) {
+            confById.set(confKey, {
               idTurno: fallbackId,
               sede: sedeStr,
               turno: String(rawTurnoName || '').trim() || rawAbbForConf,
@@ -2962,11 +2965,13 @@
 
       let list = rawList;
       if (sedeFilterInput !== '') {
-        list = rawList.filter(item => String(item.sede ?? '').trim() === sedeFilterInput);
+        const sedeTarget = sedeFilterInput.toLowerCase();
+        list = rawList.filter(item => String(item.sede ?? '').trim().toLowerCase() === sedeTarget);
       } else if (enabledDeptIds.size > 0) {
         const hasAnySedeInView = rawList.some(item => item.sede !== undefined && item.sede !== null && String(item.sede).trim() !== '');
         if (hasAnySedeInView) {
-          list = rawList.filter(item => enabledDeptIds.has(String(item.sede ?? '').trim()));
+          const enabledIdsLower = new Set(Array.from(enabledDeptIds).map(id => id.toLowerCase()));
+          list = rawList.filter(item => enabledIdsLower.has(String(item.sede ?? '').trim().toLowerCase()));
         }
       }
 
@@ -3956,10 +3961,11 @@
         const idTurno = tr.dataset.idTurno || '';
         const turnoLabel = tr.dataset.turno || '';
         const abbLabel = tr.dataset.abb || '';
+        const sedeVal = els.cellShiftSedeInput ? els.cellShiftSedeInput.value : '';
         if (els.cellShiftIdTurnoInput) els.cellShiftIdTurnoInput.value = idTurno;
         if (els.cellShiftAbbInput) els.cellShiftAbbInput.value = abbLabel;
         if (els.cellShiftCodeInput) els.cellShiftCodeInput.value = turnoLabel;
-        populateTurniConfList(idTurno);
+        populateTurniConfList(idTurno, sedeVal);
       });
 
       els.repartiModalListTbody?.addEventListener('click', (e) => {
