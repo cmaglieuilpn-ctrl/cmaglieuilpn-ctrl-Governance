@@ -676,6 +676,40 @@
             >
               Aggiungi Turno solo la settimana selezionata
             </button>
+            <div class="grid grid-cols-1 gap-1.5 pt-0.5">
+              <button
+                type="button"
+                id="addRoleWholeMonthBtn"
+                class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs transition cursor-pointer"
+                title="Aggiorna il campo Ruolo su tutti i giorni del mese selezionato"
+              >
+                Aggiungi ruolo tutto il mese
+              </button>
+              <button
+                type="button"
+                id="addRoleSelectedWeekBtn"
+                class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-700 text-white shadow-xs transition cursor-pointer"
+                title="Aggiorna il campo Ruolo solo sulla settimana (Lun-Dom) selezionata"
+              >
+                Aggiungi ruolo solo la settimana selezionata
+              </button>
+              <button
+                type="button"
+                id="addRole1WholeMonthBtn"
+                class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-700 text-white shadow-xs transition cursor-pointer"
+                title="Aggiorna il campo Ruolo1 su tutti i giorni del mese selezionato"
+              >
+                Aggiungi Ruolo1 tutto il mese
+              </button>
+              <button
+                type="button"
+                id="addRole1SelectedWeekBtn"
+                class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-fuchsia-600 hover:bg-fuchsia-700 text-white shadow-xs transition cursor-pointer"
+                title="Aggiorna il campo Ruolo1 solo sulla settimana (Lun-Dom) selezionata"
+              >
+                Aggiungi Ruolo1 solo la settimana selezionata
+              </button>
+            </div>
             </div>
             <div class="flex items-center justify-between pt-2 pb-1 shrink-0 sticky bottom-0 bg-white border-t border-slate-100 z-10">
               <button type="button" id="clearCellShiftBtn" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer">
@@ -1011,6 +1045,10 @@
       deleteMonthBtn: document.getElementById('deleteMonthBtn'),
       addShiftWholeMonthBtn: document.getElementById('addShiftWholeMonthBtn'),
       addShiftSelectedWeekBtn: document.getElementById('addShiftSelectedWeekBtn'),
+      addRoleWholeMonthBtn: document.getElementById('addRoleWholeMonthBtn'),
+      addRoleSelectedWeekBtn: document.getElementById('addRoleSelectedWeekBtn'),
+      addRole1WholeMonthBtn: document.getElementById('addRole1WholeMonthBtn'),
+      addRole1SelectedWeekBtn: document.getElementById('addRole1SelectedWeekBtn'),
       calendarMonthCountBadge: document.getElementById('calendarMonthCountBadge'),
       calendarMonthListTbody: document.getElementById('calendarMonthListTbody'),
       turniConfListTbody: document.getElementById('turniConfListTbody'),
@@ -5218,6 +5256,162 @@ async function deleteMonthRecordsForSelectedEmployee() {
       showToast(`Aggiornati ${patchedCount + rowsToInsert.length} giorni (${scopeLabel}, saltati ${skippedCount})`);
     }
 
+    async function applyRoleFieldToRange(fieldName, scope = 'month') {
+      if (!state.editingCell) return;
+      const isRuolo1 = fieldName === 'Ruolo1';
+      const rawVal = isRuolo1
+        ? (els.cellShiftRuolo1Input?.value || '').trim()
+        : (els.cellShiftRuoloInput?.value || '').trim();
+      const payloadValue = rawVal || null;
+
+      const archRaw = String(state.editingCell.archId ?? '').trim();
+      if (!archRaw) {
+        showToast('IDArchivio non disponibile');
+        return;
+      }
+      const idArchivio = /^-?\d+$/.test(archRaw) ? Number(archRaw) : archRaw;
+
+      const targetMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
+        ? els.calendarMonthSelect.value
+        : (state.calendarMonthMonthStr || state.transmittedMonth);
+      const { monthStr, firstIso, days } = getMonthDays(targetMonth);
+
+      let targetDates = days.map(d => d.iso);
+      let scopeLabel = `mese ${monthStr}`;
+
+      if (scope === 'week') {
+        const refDate = state.editingCell.isoDate || firstIso;
+        const bounds = getIsoWeekBounds(refDate);
+        if (!bounds) {
+          showToast('Data di riferimento non valida per la settimana');
+          return;
+        }
+        targetDates = days
+          .map(d => d.iso)
+          .filter(iso => iso >= bounds.startIso && iso <= bounds.endIso);
+        if (targetDates.length === 0) {
+          targetDates = [refDate];
+        }
+        scopeLabel = `settimana ${targetDates[0]} → ${targetDates[targetDates.length - 1]}`;
+      }
+
+      const existingByDate = new Map();
+      for (const s of state.shifts) {
+        if (String(getShiftEmployeeId(s) ?? '').trim() !== archRaw) continue;
+        const iso = getShiftDateIso(s);
+        if (iso && targetDates.includes(iso)) {
+          existingByDate.set(iso, s);
+        }
+      }
+      for (const r of (state.calendarMonthRows || [])) {
+        const iso = getShiftDateIso(r);
+        if (iso && targetDates.includes(iso) && !existingByDate.has(iso)) {
+          existingByDate.set(iso, r);
+        }
+      }
+
+      if (state.isDemo) {
+        let updatedCount = 0;
+        let skippedCount = 0;
+        for (const iso of targetDates) {
+          const prev = existingByDate.get(iso);
+          if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+            skippedCount++;
+            continue;
+          }
+          if (prev) {
+            prev[fieldName] = payloadValue;
+          } else {
+            state.shifts.push({
+              ID: Date.now() + Math.random(),
+              IDArchivio: idArchivio,
+              Data: iso,
+              [fieldName]: payloadValue
+            });
+          }
+          updatedCount++;
+        }
+        renderAllMatrices();
+        await loadCalendarMonthForModal(archRaw, state.editingCell.idTurnistica || '', state.editingCell.isoDate || '', monthStr);
+        showToast(`${fieldName} aggiornato su ${updatedCount} giorni (${scopeLabel}, saltati ${skippedCount}, demo)`);
+        return;
+      }
+
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const headers = {
+        'apikey': apiKey,
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Prefer': 'return=representation'
+      };
+
+      const rowsToInsert = [];
+      let patchedCount = 0;
+      let skippedCount = 0;
+      for (const iso of targetDates) {
+        const prev = existingByDate.get(iso);
+        if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+          skippedCount++;
+          continue;
+        }
+        const rowId1 = prev ? getShiftId1(prev) : null;
+        if (rowId1) {
+          const id1Filter = /^-?\d+$/.test(rowId1) ? rowId1 : `"${rowId1.replace(/"/g, '')}"`;
+          const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=eq.${encodeURIComponent(id1Filter)}`, {
+            method: 'PATCH',
+            headers,
+            body: JSON.stringify({ [fieldName]: payloadValue })
+          });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody?.message || `Errore PATCH (${res.status}) su ID1=${rowId1}`);
+          }
+          const updatedArr = await res.json().catch(() => []);
+          const updatedRow = Array.isArray(updatedArr) && updatedArr[0]
+            ? { ...prev, ...updatedArr[0], Data: iso }
+            : { ...prev, [fieldName]: payloadValue, Data: iso };
+          state.shifts = state.shifts.map(s => (s === prev ? updatedRow : s));
+          patchedCount++;
+        } else {
+          rowsToInsert.push({
+            IDArchivio: idArchivio,
+            Data: `${iso}T00:00:00Z`,
+            [fieldName]: payloadValue
+          });
+        }
+      }
+
+      if (rowsToInsert.length > 0) {
+        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(rowsToInsert)
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody?.message || `Errore POST (${res.status}) durante aggiornamento ${fieldName}`);
+        }
+        const inserted = await res.json().catch(() => rowsToInsert);
+        const insertedList = Array.isArray(inserted) ? inserted : rowsToInsert;
+        for (const r of insertedList) {
+          const iso = getShiftDateIso(r) || String(r.Data || '').slice(0, 10);
+          state.shifts.push({
+            ...r,
+            ID: r.ID ?? r.IDTurnistica ?? null,
+            IDArchivio: r.IDArchivio ?? idArchivio,
+            Data: iso
+          });
+        }
+      }
+
+      state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`);
+      renderAllMatrices();
+      await loadCalendarMonthForModal(archRaw, state.editingCell.idTurnistica || '', state.editingCell.isoDate || '', monthStr);
+      showToast(`${fieldName} aggiornato su ${patchedCount + rowsToInsert.length} giorni (${scopeLabel}, saltati ${skippedCount})`);
+    }
+
     function shiftMonthStr(monthStr, deltaMonths) {
       const base = /^\d{4}-\d{2}$/.test(monthStr || '')
         ? monthStr
@@ -5468,6 +5662,28 @@ async function deleteMonthRecordsForSelectedEmployee() {
           els.addShiftSelectedWeekBtn.textContent = origText;
         }
       });
+
+      const bindRoleRangeBtn = (btnEl, fieldName, scope, busyLabel, errTitle) => {
+        btnEl?.addEventListener('click', async () => {
+          if (!state.editingCell || !btnEl) return;
+          const origText = btnEl.textContent;
+          btnEl.disabled = true;
+          btnEl.textContent = busyLabel;
+          try {
+            await applyRoleFieldToRange(fieldName, scope);
+          } catch (err) {
+            showError(errTitle, err?.message || `Impossibile aggiornare ${fieldName}.`);
+          } finally {
+            btnEl.disabled = false;
+            btnEl.textContent = origText;
+          }
+        });
+      };
+
+      bindRoleRangeBtn(els.addRoleWholeMonthBtn, 'Ruolo', 'month', 'Aggiornamento Ruolo...', 'Errore Aggiornamento Ruolo (Mese)');
+      bindRoleRangeBtn(els.addRoleSelectedWeekBtn, 'Ruolo', 'week', 'Aggiornamento Ruolo...', 'Errore Aggiornamento Ruolo (Settimana)');
+      bindRoleRangeBtn(els.addRole1WholeMonthBtn, 'Ruolo1', 'month', 'Aggiornamento Ruolo1...', 'Errore Aggiornamento Ruolo1 (Mese)');
+      bindRoleRangeBtn(els.addRole1SelectedWeekBtn, 'Ruolo1', 'week', 'Aggiornamento Ruolo1...', 'Errore Aggiornamento Ruolo1 (Settimana)');
 
       els.prevEmployeeBtn?.addEventListener('click', async () => {
         await stepEmployeeInModal(-1);
