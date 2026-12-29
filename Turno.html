@@ -1435,8 +1435,24 @@
 
       for (const r of rows) {
         const mins = extractMinutesFromRow(r);
-        const rawIdTurno = r.IDTurno ?? r.idturno ?? r.IDTURNO ?? r.ID ?? r.id ?? null;
-        const rawTurnoName = r.Turno ?? r.turno ?? r.TURNO ?? extractLegendDescriptionFromRow(r) ?? '';
+        let rawIdTurno = r.IDTurno ?? r.idturno ?? r.IDTURNO ?? r.ID ?? r.id ?? null;
+        if (rawIdTurno === null || rawIdTurno === undefined || String(rawIdTurno).trim() === '') {
+          for (const [k, v] of Object.entries(r)) {
+            if (v !== null && v !== undefined && String(v).trim() !== '' && k.toLowerCase().replace(/[^a-z0-9]/g, '') === 'idturno') {
+              rawIdTurno = v;
+              break;
+            }
+          }
+        }
+        let rawTurnoName = r.Turno ?? r.turno ?? r.TURNO ?? extractLegendDescriptionFromRow(r) ?? '';
+        if (!rawTurnoName) {
+          for (const [k, v] of Object.entries(r)) {
+            if (v !== null && v !== undefined && String(v).trim() !== '' && k.toLowerCase().replace(/[^a-z0-9]/g, '') === 'turno') {
+              rawTurnoName = v;
+              break;
+            }
+          }
+        }
         const rawAbbForConf = extractRawAbbFromRow(r) || String(rawTurnoName || '').trim();
         if (rawIdTurno !== null && rawIdTurno !== undefined && String(rawIdTurno).trim() !== '') {
           const idStr = String(rawIdTurno).trim();
@@ -2678,6 +2694,21 @@
       }
     }
 
+    async function ensureTurniConfLoaded() {
+      if (state.isDemo) return;
+      if (Array.isArray(state.turniConfList) && state.turniConfList.length > 0) return;
+      try {
+        const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+        const apiKey = SUPABASE_ANON_KEY.trim();
+        const res = await loadConTurniMinutesMap(baseUrl, apiKey);
+        if (res && Array.isArray(res.confList) && res.confList.length > 0) {
+          state.turniConfList = res.confList;
+          if (res.map && res.map.size > 0) state.turniMinutesMap = res.map;
+          if (res.legendList && res.legendList.length > 0) state.turniLegendList = res.legendList;
+        }
+      } catch (e) {}
+    }
+
     function openShiftCellModal(idDipendente, isoDate, archIdFromBtn = '', sourceTable = 'main') {
       const empPool = sourceTable === 'missions' ? state.missionEmployees : state.employees;
       const shiftPool = sourceTable === 'missions' ? state.missionShifts : state.shifts;
@@ -2701,6 +2732,13 @@
       const turnoCodeVal = existingRow ? getShiftCode(existingRow) : '';
 
       populateIdTurnoSelect(idTurnoVal, turnoCodeVal);
+      if (!state.isDemo && (!Array.isArray(state.turniConfList) || state.turniConfList.length === 0)) {
+        ensureTurniConfLoaded().then(() => {
+          if (state.editingCell && !els.shiftCellModal.classList.contains('hidden')) {
+            populateIdTurnoSelect(idTurnoVal, turnoCodeVal);
+          }
+        });
+      }
 
       state.editingCell = { idDipendente, archId: resolvedArchId, isoDate, existingRow, employeeName, sourceTable, idTurnistica: idTurnisticaVal };
       els.cellModalTitle.textContent = employeeName;
@@ -2738,6 +2776,10 @@
       if (selectedStr !== '' && !foundSelected) {
         const extraLabel = fallbackTurnoLabel ? `${selectedStr} - ${fallbackTurnoLabel}` : selectedStr;
         opts.push(`<option value="${escapeHtml(selectedStr)}" data-turno="${escapeHtml(fallbackTurnoLabel || '')}" selected>${escapeHtml(extraLabel)}</option>`);
+      }
+
+      if (list.length === 0 && !selectedStr) {
+        opts.push('<option value="" disabled>Nessun record trovato in Tbl_Impostazioni_Conf_Turni</option>');
       }
 
       els.cellShiftIdTurnoSelect.innerHTML = opts.join('');
