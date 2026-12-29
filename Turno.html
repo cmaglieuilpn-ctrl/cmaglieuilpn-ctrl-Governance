@@ -55,6 +55,9 @@
     .matrix-scroll::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
+    #shiftCellModal .panel-header-accent {
+      backdrop-filter: blur(6px);
+    }
     @media print {
       @page {
         size: A4 landscape;
@@ -402,9 +405,9 @@
 
   <!-- Modale Modifica Cella Turno -->
   <div id="shiftCellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-[96rem] w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col lg:flex-row items-stretch max-h-[90vh]">
-      <!-- Colonna Sinistra: Form di modifica -->
-      <div class="w-full lg:w-[390px] shrink-0 p-5 flex flex-col justify-between space-y-4">
+    <div class="bg-white rounded-2xl max-w-[98rem] w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col lg:flex-row items-stretch max-h-[90vh]">
+      <!-- Colonna Sinistra (1a): Form di modifica (larghezza fissa) -->
+      <div class="w-full lg:w-[390px] lg:min-w-[390px] lg:max-w-[390px] shrink-0 p-5 flex flex-col justify-between space-y-4 bg-white">
         <div class="flex items-start justify-between gap-3">
           <div>
             <h3 id="cellModalTitle" class="text-base font-bold text-slate-900">Modifica Turno</h3>
@@ -561,8 +564,8 @@
         </form>
       </div>
 
-      <!-- Seconda Colonna: Calendario mensile (CICC_Vw_Turnistica_Griglia) -->
-      <div id="calendarMonthPanel" class="w-full lg:w-[270px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[280px] lg:max-h-none">
+      <!-- Seconda Colonna: Calendario mensile (larghezza variabile / flessibile) -->
+      <div id="calendarMonthPanel" class="w-full lg:flex-1 lg:min-w-[240px] border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[280px] lg:max-h-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
           <div class="min-w-0">
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Calendario mensile</h4>
@@ -610,7 +613,7 @@
           </button>
         </div>
         <div class="flex-1 overflow-x-auto overflow-y-auto min-h-0 matrix-scroll">
-          <table class="min-w-[520px] w-full text-left border-collapse text-xs">
+          <table class="w-full text-left border-collapse text-xs">
             <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200">
               <tr>
                 <th class="px-3 py-2 font-semibold whitespace-nowrap">Data</th>
@@ -623,8 +626,8 @@
         </div>
       </div>
 
-      <!-- Colonna Centrale: Casella di Riepilogo (CICC_Vw_Impostazioni_Conf_Turni_Sede) -->
-      <div id="turniConfPanel" class="w-full lg:w-[340px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[300px] lg:max-h-none overflow-x-auto matrix-scroll">
+      <!-- Terza Colonna: Casella di Riepilogo (larghezza fissa) -->
+      <div id="turniConfPanel" class="w-full lg:w-[360px] lg:min-w-[360px] lg:max-w-[360px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[300px] lg:max-h-none overflow-x-auto matrix-scroll">
         <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
           <div class="min-w-0">
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Turni (CICC_Vw_Impostazioni_Conf_Turni_Sede)</h4>
@@ -649,8 +652,8 @@
         </div>
       </div>
 
-      <!-- Colonna Destra: Casella di Riepilogo Reparti / Sede (CICC_Tbl_Impostazioni_Reparto) -->
-      <div class="w-full lg:w-[270px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[260px] lg:max-h-none">
+      <!-- Quarta Colonna: Casella di Riepilogo Reparti / Sede (larghezza fissa) -->
+      <div class="w-full lg:w-[280px] lg:min-w-[280px] lg:max-w-[280px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[260px] lg:max-h-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
           <div class="min-w-0">
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Reparti (Abilitati)</h4>
