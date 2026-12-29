@@ -430,7 +430,7 @@
                   readonly
                   placeholder="—"
                   class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600 focus:outline-none cursor-default"
-                  title="Valore ID1 del record"
+                  title="Valore ID1 del record in CICC_Tbl_Dati_Turnistica"
                 />
               </div>
               <div>
@@ -456,7 +456,7 @@
                   readonly
                   placeholder="—"
                   class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600 focus:outline-none cursor-default"
-                  title="Valore IDTurno dalla vista CICC_Vw_Turnistica_Griglia"
+                  title="Valore IDTurno da salvare in CICC_Tbl_Dati_Turnistica"
                 />
               </div>
               <div>
@@ -482,7 +482,7 @@
                   readonly
                   placeholder="—"
                   class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-medium text-slate-700 focus:outline-none cursor-default"
-                  title="Valore Sede del turno"
+                  title="Valore Sede da salvare in CICC_Tbl_Dati_Turnistica"
                 />
               </div>
             </div>
@@ -509,7 +509,7 @@
                   id="cellShiftCodeInput"
                   placeholder="es. M, P, N, R, F, 1, 2... (vuoto per rimuovere)"
                   class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  title="Valore Turno dalla vista CICC_Vw_Turnistica_Griglia"
+                  title="Valore Turno visualizzato nel modale"
                 />
               </div>
             </div>
@@ -596,7 +596,7 @@
             type="button"
             id="addShiftWholeMonthBtn"
             class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition cursor-pointer"
-            title="Aggiorna tutti i giorni del mese selezionato con IDTurno, Turno, Abb e Sede attuali"
+            title="Aggiorna tutti i giorni del mese selezionato con IDTurno, Sede, Ruolo, Ruolo1 e Nota attuali"
           >
             Aggiungi Turno Tutto il mese
           </button>
@@ -604,7 +604,7 @@
             type="button"
             id="addShiftSelectedWeekBtn"
             class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer"
-            title="Aggiorna solo la settimana (Lun-Dom) della data selezionata con IDTurno, Turno, Abb e Sede attuali"
+            title="Aggiorna solo la settimana (Lun-Dom) della data selezionata con IDTurno, Sede, Ruolo, Ruolo1 e Nota attuali"
           >
             Aggiungi Turno solo la settimana selezionata
           </button>
@@ -1259,6 +1259,13 @@
       return val === null || val === undefined ? '' : String(val).trim();
     }
 
+    function getShiftId1(shiftRow) {
+      if (!shiftRow || typeof shiftRow !== 'object') return null;
+      const val = shiftRow.ID1 ?? shiftRow.id1 ?? null;
+      if (val === null || val === undefined || String(val).trim() === '') return null;
+      return String(val).trim();
+    }
+
     function getShiftPrimaryKey(shiftRow) {
       return shiftRow.ID ?? shiftRow.id ?? shiftRow.IDTurnistica ?? shiftRow.idturnistica ?? null;
     }
@@ -1792,7 +1799,7 @@
       if (candidateRows.length === 0) {
         let rawMissionShifts = [];
         try {
-          let shiftQuery = `select=ID,IDArchivio,Data,Sede,Turno,Raggruppamento,Ruolo,Ruolo1,Note&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
+          let shiftQuery = `select=ID1,ID,IDArchivio,Data,Sede,IDTurno,Turno,Raggruppamento,Ruolo,Ruolo1,Note&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
           if (numericDeptId !== null) {
             shiftQuery += `&Sede=eq.${encodeURIComponent(numericDeptId)}`;
           }
@@ -1816,7 +1823,7 @@
       for (const s of candidateRows) {
         const idArch = getShiftEmployeeId(s);
         const iso = getShiftDateIso(s);
-        const turnId = getShiftPrimaryKey(s) ?? `${idArch}_${iso}`;
+        const turnId = getShiftId1(s) ?? getShiftPrimaryKey(s) ?? `${idArch}_${iso}`;
         const dedupKey = `${String(idArch)}_${iso}_${String(turnId)}`;
         if (seenShiftKeys.has(dedupKey)) continue;
         seenShiftKeys.add(dedupKey);
@@ -2336,6 +2343,7 @@
         days.forEach((dInfo, idx) => {
           const demoTurno = patternA[(idx + emp.IDDipendente) % patternA.length];
           generatedShifts.push({
+            ID1: 60000 + idCounter,
             ID: idCounter++,
             IDArchivio: emp.IDArchivio,
             Data: dInfo.iso,
@@ -2385,6 +2393,7 @@
         state.missionShifts = days
           .filter((_, idx) => idx % 4 === 1)
           .map((dInfo, idx) => ({
+            ID1: 70000 + idx,
             ID: 9000 + idx,
             IDArchivio: 50250,
             Data: dInfo.iso,
@@ -2961,6 +2970,7 @@
         state.editingCell.isoDate = isoDate;
         state.editingCell.existingRow = record || null;
         state.editingCell.idTurnistica = idTurnisticaVal;
+        state.editingCell.id1 = id1Val;
       }
 
       const empName = state.editingCell?.employeeName || (fallbackEmp ? getEmployeeName(fallbackEmp) : `IDArchivio ${fallbackArchId}`);
@@ -3183,7 +3193,16 @@
         });
       }
 
-      state.editingCell = { idDipendente, archId: resolvedArchId, isoDate, existingRow, employeeName, sourceTable, idTurnistica: idTurnisticaVal };
+      state.editingCell = {
+        idDipendente,
+        archId: resolvedArchId,
+        isoDate,
+        existingRow,
+        employeeName,
+        sourceTable,
+        idTurnistica: idTurnisticaVal,
+        id1: id1Val
+      };
       els.cellModalTitle.textContent = employeeName;
       els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDArchivio: ${resolvedArchId}`;
       if (els.cellShiftId1Input) {
@@ -3214,27 +3233,6 @@
       loadCalendarMonthForModal(resolvedArchId, idTurnisticaVal, isoDate, state.transmittedMonth);
       els.shiftCellModal.classList.remove('hidden');
       setTimeout(() => els.cellShiftCodeInput.focus(), 40);
-    }
-
-    function getEnabledDepartmentsForCurrentPlatform() {
-      const allDepts = Array.isArray(state.departmentsList) ? state.departmentsList : [];
-      const enabledDepts = allDepts.filter(d => isDepartmentEnabled(d));
-
-      const selDeptStr = (state.transmittedDept !== undefined && state.transmittedDept !== null) ? String(state.transmittedDept).trim() : '';
-      let targetPlatform = '';
-      if (selDeptStr && selDeptStr !== 'ALL' && selDeptStr !== 'NONE') {
-        const matchedDept = allDepts.find(d => String(d?.ID ?? d?.id ?? '').trim() === selDeptStr) || state.departmentObj;
-        targetPlatform = getDepartmentPlatform(matchedDept);
-      }
-      const normTargetPlatform = targetPlatform.toLowerCase();
-
-      const filteredDepts = normTargetPlatform
-        ? enabledDepts.filter(d => getDepartmentPlatform(d).toLowerCase() === normTargetPlatform)
-        : enabledDepts;
-
-      return [...filteredDepts].sort((a, b) =>
-        getDepartmentLabel(a, a?.ID).localeCompare(getDepartmentLabel(b, b?.ID), 'it', { numeric: true, sensitivity: 'base' })
-      );
     }
 
     function populateTurniConfList(selectedIdTurno = '', selectedSede = '') {
@@ -3353,53 +3351,92 @@
       state.editingCell = null;
     }
 
-    async function persistShiftCell(newCode, newRuolo, newRuolo1, newNote, newIdTurno = '') {
+    function parseNullableNumberOrString(rawVal) {
+      const s = String(rawVal ?? '').trim();
+      if (!s) return null;
+      return /^-?\d+$/.test(s) ? Number(s) : s;
+    }
+
+    function buildTurnisticaSavePayload(idTurnoRaw, sedeRaw, ruoloRaw, ruolo1Raw, notaRaw) {
+      return {
+        IDTurno: parseNullableNumberOrString(idTurnoRaw),
+        Sede: parseNullableNumberOrString(sedeRaw),
+        Ruolo: String(ruoloRaw ?? '').trim() || null,
+        Ruolo1: String(ruolo1Raw ?? '').trim() || null,
+        Note: String(notaRaw ?? '').trim() || null
+      };
+    }
+
+    function resolveModalId1() {
+      const fromInput = (els.cellShiftId1Input?.value || '').trim();
+      if (fromInput) return fromInput;
+      if (state.editingCell?.existingRow) {
+        const fromRow = getShiftId1(state.editingCell.existingRow);
+        if (fromRow) return fromRow;
+      }
+      if (state.editingCell?.id1) {
+        return String(state.editingCell.id1).trim();
+      }
+      return '';
+    }
+
+    async function persistShiftCell(newCode, newRuolo, newRuolo1, newNote, newIdTurno = '', newSede = '', options = {}) {
       if (!state.editingCell) return;
+      const { clearOnly = false } = options;
       const { idDipendente, archId, isoDate, existingRow, sourceTable } = state.editingCell;
       const targetArchId = archId ?? idDipendente;
+
+      const id1Str = resolveModalId1();
+      const payload = clearOnly
+        ? { IDTurno: null, Sede: null, Ruolo: null, Ruolo1: null, Note: null }
+        : buildTurnisticaSavePayload(newIdTurno, newSede, newRuolo, newRuolo1, newNote);
+
       const cleanCode = String(newCode || '').trim();
-      const cleanRuolo = String(newRuolo || '').trim();
-      const cleanRuolo1 = String(newRuolo1 || '').trim();
-      const cleanNote = String(newNote || '').trim();
-      const cleanIdTurno = String(newIdTurno || '').trim();
+      const cleanAbb = String(els.cellShiftAbbInput?.value || '').trim();
 
       if (state.isDemo) {
-        if (!cleanCode && !cleanRuolo && !cleanRuolo1 && !cleanNote) {
+        if (clearOnly) {
           if (existingRow) {
-            state.shifts = state.shifts.filter(s => s !== existingRow);
-            state.missionShifts = state.missionShifts.filter(s => s !== existingRow);
+            existingRow.IDTurno = null;
+            existingRow.Sede = null;
+            existingRow.Ruolo = null;
+            existingRow.Ruolo1 = null;
+            existingRow.Note = null;
           }
         } else if (existingRow) {
-          existingRow.IDTurno = cleanIdTurno || null;
-          existingRow.Turno = cleanCode;
-          existingRow.Abb = cleanCode;
-          existingRow.Ruolo = cleanRuolo;
-          existingRow.Ruolo1 = cleanRuolo1;
-          existingRow.Note = cleanNote;
+          existingRow.IDTurno = payload.IDTurno;
+          existingRow.Sede = payload.Sede;
+          existingRow.Ruolo = payload.Ruolo;
+          existingRow.Ruolo1 = payload.Ruolo1;
+          existingRow.Note = payload.Note;
+          if (cleanCode) {
+            existingRow.Turno = cleanCode;
+            if (!existingRow.Abb) existingRow.Abb = cleanCode;
+          }
         } else {
           const newRow = {
+            ID1: id1Str || Date.now(),
             ID: Date.now(),
             IDArchivio: Number(targetArchId) || targetArchId,
             Data: isoDate,
-            Sede: sourceTable === 'missions' ? getDepartmentLabel(state.departmentObj, state.transmittedDept) : '',
-            Turno: cleanCode,
-            Abb: cleanCode,
-            Ruolo: cleanRuolo,
-            Ruolo1: cleanRuolo1,
-            Note: cleanNote
+            Turno: cleanCode || (payload.IDTurno !== null ? String(payload.IDTurno) : ''),
+            Abb: cleanAbb || cleanCode || (payload.IDTurno !== null ? String(payload.IDTurno) : ''),
+            ...payload
           };
           if (sourceTable === 'missions') state.missionShifts.push(newRow);
           else state.shifts.push(newRow);
         }
         renderAllMatrices();
-        showToast('Turno aggiornato in modalità demo');
+        showToast(clearOnly ? 'Campi svuotati (demo)' : 'Record salvato su ID1 (demo)');
         return;
+      }
+
+      if (!id1Str) {
+        throw new Error('ID1 non presente nel modale: impossibile aggiornare il record in CICC_Tbl_Dati_Turnistica.');
       }
 
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
       const apiKey = SUPABASE_ANON_KEY.trim();
-      const pk = existingRow ? getShiftPrimaryKey(existingRow) : null;
-
       const headers = {
         'apikey': apiKey,
         'Authorization': `Bearer ${apiKey}`,
@@ -3408,80 +3445,79 @@
         'Prefer': 'return=representation'
       };
 
-      const isEmptyCell = !cleanCode && !cleanIdTurno && !cleanRuolo && !cleanRuolo1 && !cleanNote;
+      const id1Filter = /^-?\d+$/.test(id1Str) ? id1Str : `"${id1Str.replace(/"/g, '')}"`;
+      const patchUrl = `${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=eq.${encodeURIComponent(id1Filter)}`;
 
-      if (isEmptyCell) {
-        if (existingRow && pk !== null && pk !== undefined) {
-          const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID=eq.${encodeURIComponent(pk)}`, {
-            method: 'DELETE',
-            headers
-          });
-          if (!res.ok) {
-            const errBody = await res.json().catch(() => ({}));
-            throw new Error(errBody?.message || `Errore DELETE (${res.status})`);
-          }
-        }
-        state.shifts = state.shifts.filter(s => s !== existingRow);
-        state.missionShifts = state.missionShifts.filter(s => s !== existingRow);
-        showToast('Turno rimosso');
-      } else if (existingRow && pk !== null && pk !== undefined) {
-        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID=eq.${encodeURIComponent(pk)}`, {
-          method: 'PATCH',
-          headers,
-          body: JSON.stringify({
-            IDTurno: cleanIdTurno ? (Number(cleanIdTurno) || cleanIdTurno) : null,
-            Turno: cleanCode || null,
-            Ruolo: cleanRuolo || null,
-            Ruolo1: cleanRuolo1 || null,
-            Note: cleanNote || null
-          })
-        });
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(errBody?.message || `Errore PATCH (${res.status})`);
-        }
-        const updatedArr = await res.json();
-        const updatedRow = Array.isArray(updatedArr) && updatedArr[0]
-          ? { ...existingRow, ...updatedArr[0] }
-          : { ...existingRow, Turno: cleanCode, Abb: cleanCode, Ruolo: cleanRuolo, Ruolo1: cleanRuolo1, Note: cleanNote };
-        state.shifts = state.shifts.map(s => (s === existingRow ? updatedRow : s));
-        state.missionShifts = state.missionShifts.map(s => (s === existingRow ? updatedRow : s));
-        showToast('Turno salvato');
-      } else {
-        const insertPayload = {
-          IDArchivio: Number(targetArchId) || targetArchId,
-          Data: `${isoDate}T00:00:00Z`,
-          IDTurno: cleanIdTurno ? (Number(cleanIdTurno) || cleanIdTurno) : null,
-          Turno: cleanCode || null,
-          Ruolo: cleanRuolo || null,
-          Ruolo1: cleanRuolo1 || null,
-          Note: cleanNote || null
+      const res = await fetch(patchUrl, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody?.message || `Errore PATCH su CICC_Tbl_Dati_Turnistica (${res.status})`);
+      }
+
+      const updatedArr = await res.json().catch(() => []);
+      const updatedDbRow = Array.isArray(updatedArr) && updatedArr[0] ? updatedArr[0] : null;
+
+      const patchMemoryRow = (row) => {
+        const rowId1 = getShiftId1(row);
+        const isSameRow = (existingRow && row === existingRow) || (rowId1 !== null && rowId1 === id1Str);
+        if (!isSameRow) return row;
+        return {
+          ...row,
+          ...(updatedDbRow || {}),
+          ID1: id1Str,
+          IDTurno: payload.IDTurno,
+          Sede: payload.Sede,
+          Ruolo: payload.Ruolo,
+          Ruolo1: payload.Ruolo1,
+          Note: payload.Note
         };
-        if (sourceTable === 'missions' && state.transmittedDept !== 'ALL' && state.transmittedDept !== 'NONE') {
-          insertPayload.Sede = getDepartmentLabel(state.departmentObj, state.transmittedDept);
-        }
+      };
 
-        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify(insertPayload)
-        });
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(errBody?.message || `Errore POST (${res.status})`);
-        }
-        const insertedArr = await res.json();
-        const insertedRow = Array.isArray(insertedArr) && insertedArr[0]
-          ? insertedArr[0]
-          : { ...insertPayload, Data: isoDate };
-        if (sourceTable === 'missions') state.missionShifts.push(insertedRow);
-        else state.shifts.push(insertedRow);
-        showToast('Turno inserito');
+      const matchedInShifts = state.shifts.some(r => r === existingRow || getShiftId1(r) === id1Str);
+      const matchedInMissions = state.missionShifts.some(r => r === existingRow || getShiftId1(r) === id1Str);
+
+      if (matchedInShifts || matchedInMissions) {
+        state.shifts = state.shifts.map(patchMemoryRow);
+        state.missionShifts = state.missionShifts.map(patchMemoryRow);
+      } else {
+        const fallbackRow = {
+          ...(updatedDbRow || {}),
+          ID1: id1Str,
+          IDArchivio: Number(targetArchId) || targetArchId,
+          Data: isoDate,
+          Turno: cleanCode || (payload.IDTurno !== null ? String(payload.IDTurno) : ''),
+          Abb: cleanAbb || cleanCode || (payload.IDTurno !== null ? String(payload.IDTurno) : ''),
+          ...payload
+        };
+        if (sourceTable === 'missions') state.missionShifts.push(fallbackRow);
+        else state.shifts.push(fallbackRow);
+      }
+
+      if (state.editingCell?.existingRow && (
+        state.editingCell.existingRow === existingRow ||
+        getShiftId1(state.editingCell.existingRow) === id1Str
+      )) {
+        state.editingCell.existingRow = {
+          ...state.editingCell.existingRow,
+          ...(updatedDbRow || {}),
+          ID1: id1Str,
+          IDTurno: payload.IDTurno,
+          Sede: payload.Sede,
+          Ruolo: payload.Ruolo,
+          Ruolo1: payload.Ruolo1,
+          Note: payload.Note
+        };
       }
 
       const { monthStr } = getMonthDays(state.transmittedMonth);
       state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`);
       renderAllMatrices();
+      showToast(clearOnly ? `Campi ID1=${id1Str} svuotati` : `Salvato su ID1=${id1Str}`);
     }
 
     function sanitizeSensitiveUrlParams() {
@@ -4228,13 +4264,12 @@
       showToast(`Creati ${payloadRows.length} record per ${monthStr}`);
     }
 
-
     function getIsoWeekBounds(isoDateStr) {
       const m = String(isoDateStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
       if (!m) return null;
       const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
       if (Number.isNaN(dt.getTime())) return null;
-      const dow = dt.getUTCDay(); // 0=Dom, 1=Lun..6=Sab
+      const dow = dt.getUTCDay();
       const diffToMonday = dow === 0 ? -6 : 1 - dow;
       const monday = new Date(dt.getTime() + diffToMonday * 86400000);
       const sunday = new Date(monday.getTime() + 6 * 86400000);
@@ -4269,7 +4304,7 @@
       const targetMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
         ? els.calendarMonthSelect.value
         : (state.calendarMonthMonthStr || state.transmittedMonth);
-      const { monthStr, firstIso, lastIso, days } = getMonthDays(targetMonth);
+      const { monthStr, firstIso, days } = getMonthDays(targetMonth);
 
       let targetDates = days.map(d => d.iso);
       let scopeLabel = `mese ${monthStr}`;
@@ -4290,10 +4325,14 @@
         scopeLabel = `settimana ${targetDates[0]} → ${targetDates[targetDates.length - 1]}`;
       }
 
-      const idTurnoNumOrStr = selectedIdTurno ? (/^-?\d+$/.test(selectedIdTurno) ? Number(selectedIdTurno) : selectedIdTurno) : null;
-      const sedeNumOrStr = selectedSede ? (/^-?\d+$/.test(selectedSede) ? Number(selectedSede) : selectedSede) : null;
+      const patchPayload = buildTurnisticaSavePayload(
+        selectedIdTurno,
+        selectedSede,
+        selectedRuolo,
+        selectedRuolo1,
+        selectedNote
+      );
 
-      // Mappa record esistenti in memoria per data
       const existingByDate = new Map();
       for (const s of state.shifts) {
         if (String(getShiftEmployeeId(s) ?? '').trim() !== archRaw) continue;
@@ -4309,38 +4348,25 @@
         }
       }
 
-      const patchPayload = {
-        IDTurno: idTurnoNumOrStr,
-        Turno: selectedTurno || null,
-        Sede: sedeNumOrStr,
-        Ruolo: selectedRuolo || null,
-        Ruolo1: selectedRuolo1 || null,
-        Note: selectedNote || null
-      };
-
       if (state.isDemo) {
         for (const iso of targetDates) {
           const prev = existingByDate.get(iso);
           if (prev) {
-            prev.IDTurno = idTurnoNumOrStr;
-            prev.Turno = selectedTurno;
-            prev.Abb = selectedAbb || selectedTurno;
-            prev.Sede = sedeNumOrStr;
-            prev.Ruolo = selectedRuolo;
-            prev.Ruolo1 = selectedRuolo1;
-            prev.Note = selectedNote;
+            prev.IDTurno = patchPayload.IDTurno;
+            prev.Sede = patchPayload.Sede;
+            prev.Ruolo = patchPayload.Ruolo;
+            prev.Ruolo1 = patchPayload.Ruolo1;
+            prev.Note = patchPayload.Note;
+            if (selectedTurno) prev.Turno = selectedTurno;
+            if (selectedAbb || selectedTurno) prev.Abb = selectedAbb || selectedTurno;
           } else {
             state.shifts.push({
               ID: Date.now() + Math.random(),
               IDArchivio: idArchivio,
               Data: iso,
-              IDTurno: idTurnoNumOrStr,
               Turno: selectedTurno,
               Abb: selectedAbb || selectedTurno,
-              Sede: sedeNumOrStr,
-              Ruolo: selectedRuolo,
-              Ruolo1: selectedRuolo1,
-              Note: selectedNote
+              ...patchPayload
             });
           }
         }
@@ -4363,16 +4389,17 @@
       const rowsToInsert = [];
       for (const iso of targetDates) {
         const prev = existingByDate.get(iso);
-        const pk = prev ? getShiftPrimaryKey(prev) : null;
-        if (pk !== null && pk !== undefined && String(pk).trim() !== '') {
-          const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID=eq.${encodeURIComponent(pk)}`, {
+        const rowId1 = prev ? getShiftId1(prev) : null;
+        if (rowId1) {
+          const id1Filter = /^-?\d+$/.test(rowId1) ? rowId1 : `"${rowId1.replace(/"/g, '')}"`;
+          const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=eq.${encodeURIComponent(id1Filter)}`, {
             method: 'PATCH',
             headers,
             body: JSON.stringify(patchPayload)
           });
           if (!res.ok) {
             const errBody = await res.json().catch(() => ({}));
-            throw new Error(errBody?.message || `Errore PATCH (${res.status}) su ${iso}`);
+            throw new Error(errBody?.message || `Errore PATCH (${res.status}) su ID1=${rowId1}`);
           }
           const updatedArr = await res.json().catch(() => []);
           const updatedRow = Array.isArray(updatedArr) && updatedArr[0]
@@ -4647,7 +4674,7 @@
       els.repartiModalListTbody?.addEventListener('click', (e) => {
         const tr = e.target.closest('tr[data-reparto-id]');
         if (!tr) return;
-        const repId = tr.dataset.repartoId || '';
+        const repId = tr.dataset.reparto-id || '';
         if (els.cellShiftSedeInput) {
           els.cellShiftSedeInput.value = repId;
         }
@@ -4672,7 +4699,8 @@
             els.cellShiftRuoloInput.value,
             els.cellShiftRuolo1Input.value,
             els.cellShiftNoteInput.value,
-            els.cellShiftIdTurnoInput ? els.cellShiftIdTurnoInput.value : ''
+            els.cellShiftIdTurnoInput ? els.cellShiftIdTurnoInput.value : '',
+            els.cellShiftSedeInput ? els.cellShiftSedeInput.value : ''
           );
           if (state.editingCell) {
             const activeMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
@@ -4696,7 +4724,7 @@
       els.clearCellShiftBtn?.addEventListener('click', async () => {
         els.clearCellShiftBtn.disabled = true;
         try {
-          await persistShiftCell('', '', '', '', '');
+          await persistShiftCell('', '', '', '', '', '', { clearOnly: true });
           closeShiftCellModal();
         } catch (err) {
           showError('Errore rimozione turno', err?.message || 'Impossibile svuotare la cella.');
