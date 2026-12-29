@@ -1765,7 +1765,7 @@
           .map(id => String(id))
       );
 
-      const missionSelectCols = encodeURIComponent('IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,Cognome,Nome,Matricola');
+      const missionSelectCols = encodeURIComponent('ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,Cognome,Nome,Matricola');
       const numericDeptId = /^-?\d+$/.test(String(deptFilter || '').trim()) ? String(deptFilter).trim() : null;
 
       let candidateRows = [];
@@ -1826,6 +1826,7 @@
         const { oraInizio, oraFine } = extractLegendTimesFromRow(s);
         filteredMissionShifts.push({
           ...s,
+          ID1: s.ID1 ?? s.id1 ?? null,
           ID: s.IDTurnistica ?? s.ID ?? null,
           IDTurno: s.IDTurno ?? s.idturno ?? null,
           Minuti: s.Minuti ?? s.minuti ?? null,
@@ -1894,7 +1895,7 @@
     }
 
     async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
-      const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
+      const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
       let viewQuery = `select=${unifiedSelectCols}&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
       if (deptFilter === 'NONE') {
         viewQuery += '&IDReparto=is.null';
@@ -1955,6 +1956,7 @@
             const rawAbb = extractRawAbbFromRow(r) || rawTurno;
             const { oraInizio, oraFine } = extractLegendTimesFromRow(r);
             shiftsList.push({
+              ID1: r.ID1 ?? r.id1 ?? null,
               ID: shiftPk,
               IDTurno: r.IDTurno ?? r.idturno ?? r.IDTURNO ?? null,
               Minuti: r.Minuti ?? r.minuti ?? r.MINUTI ?? null,
@@ -2932,9 +2934,9 @@
     function applyTurnisticaRecordToLeftModal(record, fallbackEmp, fallbackArchId, fallbackIsoDate) {
       if (!record && !fallbackIsoDate) return;
       const isoDate = record ? (getShiftDateIso(record) || fallbackIsoDate) : fallbackIsoDate;
-      const id1Val = record
-        ? (record.ID1 ?? record.id1 ?? '')
-        : (state.editingCell?.existingRow ? (state.editingCell.existingRow.ID1 ?? state.editingCell.existingRow.id1 ?? '') : '');
+      const id1Val = (record && (record.ID1 ?? record.id1))
+        ?? (state.editingCell?.existingRow && (state.editingCell.existingRow.ID1 ?? state.editingCell.existingRow.id1))
+        ?? '';
       const idTurnisticaVal = record
         ? (record.IDTurnistica ?? record.idturnistica ?? record.ID ?? record.id ?? '')
         : '';
@@ -2965,6 +2967,9 @@
       els.cellModalTitle.textContent = empName;
       els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDArchivio: ${fallbackArchId}`;
 
+      if (els.cellShiftId1Input) {
+        els.cellShiftId1Input.value = id1Val !== null && id1Val !== undefined && String(id1Val).trim() !== '' ? String(id1Val) : '';
+      }
       if (els.cellShiftId1Input) {
         els.cellShiftId1Input.value = id1Val !== null && id1Val !== undefined && String(id1Val).trim() !== '' ? String(id1Val) : '';
       }
@@ -3097,7 +3102,7 @@
       try {
         const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
         const apiKey = SUPABASE_ANON_KEY.trim();
-        const cols = encodeURIComponent('IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Reparto,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
+        const cols = encodeURIComponent('ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Reparto,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
         const archFilter = /^-?\d+$/.test(archStr) ? archStr : `"${archStr.replace(/"/g, '')}"`;
         const query = `select=${cols}&IDArchivio=eq.${encodeURIComponent(archFilter)}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=DataTurno.asc`;
         const remoteRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', query);
