@@ -3243,17 +3243,6 @@
       populateCalendarMonthList(state.calendarMonthRows, state.selectedCalendarIdTurnistica, isoDate);
       populateTurniConfList(idTurnoVal, sedeVal);
       populateRepartiModalList(sedeVal);
-      populateRuoloList(els.cellShiftRuoloInput ? els.cellShiftRuoloInput.value : '', sedeVal);
-      populateRuolo1List(els.cellShiftRuolo1Input ? els.cellShiftRuolo1Input.value : '', sedeVal);
-      if (!state.isDemo && (!Array.isArray(state.ruoliImpostazioniList) || state.ruoliImpostazioniList.length === 0)) {
-        ensureRuoliImpostazioniLoaded().then(() => {
-          if (state.editingCell && !els.shiftCellModal.classList.contains('hidden')) {
-            const curSede = els.cellShiftSedeInput ? els.cellShiftSedeInput.value : sedeVal;
-            populateRuoloList(els.cellShiftRuoloInput ? els.cellShiftRuoloInput.value : '', curSede);
-            populateRuolo1List(els.cellShiftRuolo1Input ? els.cellShiftRuolo1Input.value : '', curSede);
-          }
-        });
-      }
     }
 
     function populateCalendarMonthList(rows, selectedIdTurnistica = '', selectedIsoDate = '') {
@@ -3532,8 +3521,6 @@
 
       populateTurniConfList(idTurnoVal, sedeVal);
       populateRepartiModalList(sedeVal);
-      populateRuoloList(els.cellShiftRuoloInput ? els.cellShiftRuoloInput.value : '', sedeVal);
-      populateRuolo1List(els.cellShiftRuolo1Input ? els.cellShiftRuolo1Input.value : '', sedeVal);
       if (!state.isDemo && (!Array.isArray(state.turniConfList) || state.turniConfList.length === 0)) {
         ensureTurniConfLoaded().then(() => {
           if (state.editingCell && !els.shiftCellModal.classList.contains('hidden')) {
@@ -5565,13 +5552,16 @@ async function deleteMonthRecordsForSelectedEmployee() {
         els.cellShiftCodeInput?.focus();
       });
 
-      els.repartiModalListTbody?.addEventListener('click', (e) => {
+      els.repartiModalListTbody?.addEventListener('click', async (e) => {
         const tr = e.target.closest('tr[data-reparto-id]');
         if (!tr) return;
         const repId = tr.dataset.repartoId || '';
         if (els.cellShiftSedeInput) els.cellShiftSedeInput.value = repId;
         populateRepartiModalList(repId);
         populateTurniConfList(els.cellShiftIdTurnoInput ? els.cellShiftIdTurnoInput.value : '', repId);
+        if (!state.isDemo && (!Array.isArray(state.ruoliImpostazioniList) || state.ruoliImpostazioniList.length === 0)) {
+          await ensureRuoliImpostazioniLoaded();
+        }
         populateRuoloList(els.cellShiftRuoloInput ? els.cellShiftRuoloInput.value : '', repId);
         populateRuolo1List(els.cellShiftRuolo1Input ? els.cellShiftRuolo1Input.value : '', repId);
       });
