@@ -1020,6 +1020,32 @@
       return null;
     }
 
+
+    function readAuthFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const rawAuth = params.get('auth') || params.get('session') || '';
+        if (!rawAuth) return null;
+        const normalized = decodeURIComponent(rawAuth).replace(/-/g, '+').replace(/_/g, '/');
+        const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+        const jsonStr = decodeURIComponent(escape(atob(padded)));
+        const parsed = JSON.parse(jsonStr);
+        if (!parsed || typeof parsed !== 'object') return null;
+        const account = String(parsed.account || parsed.Account || parsed.utente || '').trim();
+        const fullName = String(parsed.fullName || parsed.displayName || parsed.nome || account).trim();
+        if (!account && !fullName) return null;
+        return {
+          account: account || fullName,
+          displayName: fullName || account,
+          idArchivio: parsed.idArchivio ?? parsed.IDArchivio ?? null,
+          source: 'url_auth',
+          loggedAt: new Date().toISOString()
+        };
+      } catch (_) {
+        return null;
+      }
+    }
+
     function parseUrlParams() {
       const params = new URLSearchParams(window.location.search);
       const deptId = params.get('idReparto') || params.get('IDReparto') || params.get('reparto') || null;
@@ -1740,6 +1766,10 @@
     }
 
     async function initializeDashboard() {
+      const urlAuth = readAuthFromUrl();
+      if (urlAuth) {
+        saveSession(urlAuth);
+      }
       updateAuthUI();
       if (!state.session) {
         els.dashboardContent.classList.add('hidden');
@@ -1752,14 +1782,24 @@
       els.dashboardContent.classList.remove('hidden');
 
       const params = parseUrlParams();
+      const searchParams = new URLSearchParams(window.location.search);
+      const meseParam = searchParams.get('mese') || '';
+      let meseYear = null;
+      let meseMonth = null;
+      const ymMatch = meseParam.match(/^(\d{4})-(\d{1,2})$/);
+      if (ymMatch) {
+        meseYear = Number(ymMatch[1]);
+        meseMonth = Number(ymMatch[2]);
+      }
+
       const inherited = readInheritedPayload();
       state.payload = inherited;
 
       const now = new Date();
       state.departmentId = params.departmentId || inherited?.idReparto || inherited?.IDReparto || 'ALL';
       state.departmentName = params.departmentName || inherited?.nomeReparto || '';
-      state.year = params.year || inherited?.anno || now.getFullYear();
-      state.month = params.month || inherited?.mese || (now.getMonth() + 1);
+      state.year = params.year || meseYear || inherited?.anno || now.getFullYear();
+      state.month = params.month || meseMonth || inherited?.mese || (now.getMonth() + 1);
 
       if (inherited) {
         els.inheritedContextPill.classList.remove('hidden');
