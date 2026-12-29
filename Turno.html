@@ -604,11 +604,35 @@
             <label for="calendarMonthSelect" class="block text-[10px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
               Mese e anno
             </label>
-            <select
-              id="calendarMonthSelect"
-              class="w-full rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
-              title="Seleziona mese e anno per aggiornare il calendario mensile"
-            ></select>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                id="prevCalendarMonthBtn"
+                class="inline-flex items-center justify-center w-8 h-8 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0"
+                title="Mese precedente"
+                aria-label="Mese precedente"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <select
+                id="calendarMonthSelect"
+                class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
+                title="Seleziona mese e anno per aggiornare il calendario mensile"
+              ></select>
+              <button
+                type="button"
+                id="nextCalendarMonthBtn"
+                class="inline-flex items-center justify-center w-8 h-8 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0"
+                title="Mese successivo"
+                aria-label="Mese successivo"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
           </div>
           <div class="grid grid-cols-2 gap-1.5">
             <button
@@ -836,6 +860,8 @@
       turniConfCountBadge: document.getElementById('turniConfCountBadge'),
       calendarMonthMeta: document.getElementById('calendarMonthMeta'),
       calendarMonthSelect: document.getElementById('calendarMonthSelect'),
+      prevCalendarMonthBtn: document.getElementById('prevCalendarMonthBtn'),
+      nextCalendarMonthBtn: document.getElementById('nextCalendarMonthBtn'),
       createMonthBtn: document.getElementById('createMonthBtn'),
       deleteMonthBtn: document.getElementById('deleteMonthBtn'),
       addShiftWholeMonthBtn: document.getElementById('addShiftWholeMonthBtn'),
@@ -4765,6 +4791,31 @@ async function deleteMonthRecordsForSelectedEmployee() {
       showToast(`Aggiornati ${patchedCount + rowsToInsert.length} giorni (${scopeLabel}, saltati ${skippedCount})`);
     }
 
+    function shiftMonthStr(monthStr, deltaMonths) {
+      const base = /^\d{4}-\d{2}$/.test(monthStr || '')
+        ? monthStr
+        : new Date().toISOString().slice(0, 7);
+      const [yStr, mStr] = base.split('-');
+      const dt = new Date(Date.UTC(Number(yStr), Number(mStr) - 1 + deltaMonths, 1));
+      const y = dt.getUTCFullYear();
+      const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
+    async function stepCalendarMonth(deltaMonths) {
+      if (!state.editingCell) return;
+      const currentMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
+        ? els.calendarMonthSelect.value
+        : (state.calendarMonthMonthStr || state.transmittedMonth);
+      const newMonthStr = shiftMonthStr(currentMonth, deltaMonths);
+      state.calendarMonthMonthStr = newMonthStr;
+      populateCalendarMonthSelect(newMonthStr);
+      if (els.calendarMonthListTbody) {
+        els.calendarMonthListTbody.innerHTML = '<tr><td colspan="4" class="px-3 py-6 text-center text-slate-400">Caricamento mese...</td></tr>';
+      }
+      await loadCalendarMonthForModal(state.editingCell.archId, '', '', newMonthStr);
+    }
+
     function bindUiEvents() {
       els.openLoginBtn?.addEventListener('click', openLoginModal);
       els.gateLoginBtn?.addEventListener('click', openLoginModal);
@@ -4963,6 +5014,14 @@ async function deleteMonthRecordsForSelectedEmployee() {
           els.addShiftSelectedWeekBtn.disabled = false;
           els.addShiftSelectedWeekBtn.textContent = origText;
         }
+      });
+
+      els.prevCalendarMonthBtn?.addEventListener('click', async () => {
+        await stepCalendarMonth(-1);
+      });
+
+      els.nextCalendarMonthBtn?.addEventListener('click', async () => {
+        await stepCalendarMonth(1);
       });
 
       els.calendarMonthSelect?.addEventListener('change', async (e) => {
