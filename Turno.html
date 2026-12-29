@@ -1680,12 +1680,11 @@
           const normAbb = abbVal.toUpperCase();
           if (!legendByAbb.has(normAbb)) {
             legendByAbb.set(normAbb, {
-              abb: abbVal,
-              descrizione: descVal || abbVal,
-              oraInizio,
-              oraFine,
-              minuti: mins
-            },
+            abb: abbVal,
+            descrizione: descVal || abbVal,
+            oraInizio,
+            oraFine,
+            minuti: mins,
             Reparto: r.Reparto ?? r.reparto ?? r.REPARTO ?? r.IDReparto ?? null
           });
           } else {
@@ -1907,7 +1906,7 @@
 
     async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
       const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
-      let viewQuery = `select=${unifiedSelectCols}&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=IDDipendente.asc`;
+      let viewQuery = `select=${unifiedSelectCols}&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&or=(DataTurno.is.null,and(DataTurno.gte.${firstIso},DataTurno.lte.${lastIso}))&order=IDDipendente.asc`;
       if (deptFilter === 'NONE') {
         viewQuery += '&IDReparto=is.null';
       } else if (deptFilter !== 'ALL') {
@@ -2050,7 +2049,7 @@
       const cacheKey = `${String(deptFilter)}|${monthStr}`;
 
       if (!Array.isArray(state.departmentsList) || state.departmentsList.length === 0) {
-        loadAllDepartments(baseUrl, apiKey);
+        await loadAllDepartments(baseUrl, apiKey);
       } else {
         populateDepartmentSelect(state.departmentsList, deptFilter);
       }
