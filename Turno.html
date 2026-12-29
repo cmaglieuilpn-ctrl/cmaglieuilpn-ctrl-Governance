@@ -557,6 +557,29 @@
           </div>
           <span id="calendarMonthCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-700 border border-brand-200 shrink-0">0</span>
         </div>
+        <div class="px-3 py-2.5 border-b border-slate-200 bg-white shrink-0 space-y-2">
+          <div>
+            <label for="calendarMonthSelect" class="block text-[10px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
+              Mese e anno
+            </label>
+            <select
+              id="calendarMonthSelect"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
+              title="Seleziona mese e anno per aggiornare il calendario mensile"
+            ></select>
+          </div>
+          <button
+            type="button"
+            id="createMonthBtn"
+            class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
+            title="Crea i record del mese in CICC_Tbl_Dati_Turnistica (IDTurno 1841 feriali, 1839 sab/dom)"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Crea Mese
+          </button>
+        </div>
         <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
           <table class="w-full text-left border-collapse text-xs">
             <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200">
@@ -568,16 +591,6 @@
             </thead>
             <tbody id="calendarMonthListTbody" class="divide-y divide-slate-200/80 bg-white"></tbody>
           </table>
-        </div>
-        <div class="px-3 py-2.5 border-t border-slate-200 bg-white shrink-0">
-          <label for="calendarMonthSelect" class="block text-[10px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
-            Mese e anno
-          </label>
-          <select
-            id="calendarMonthSelect"
-            class="w-full rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
-            title="Seleziona mese e anno per aggiornare il calendario mensile"
-          ></select>
         </div>
       </div>
 
@@ -749,6 +762,7 @@
       turniConfCountBadge: document.getElementById('turniConfCountBadge'),
       calendarMonthMeta: document.getElementById('calendarMonthMeta'),
       calendarMonthSelect: document.getElementById('calendarMonthSelect'),
+      createMonthBtn: document.getElementById('createMonthBtn'),
       calendarMonthCountBadge: document.getElementById('calendarMonthCountBadge'),
       calendarMonthListTbody: document.getElementById('calendarMonthListTbody'),
       turniConfListTbody: document.getElementById('turniConfListTbody'),
@@ -4059,6 +4073,110 @@
       showToast('PDF turni e legenda scaricato');
     }
 
+    function resolveSelectedRepartoForMonthCreation() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlReparto = params.get('reparto');
+        if (urlReparto !== null && urlReparto.trim() !== '') {
+          const clean = urlReparto.trim();
+          if (clean.toUpperCase() !== 'ALL' && clean.toUpperCase() !== 'NONE') {
+            return /^-?\d+$/.test(clean) ? Number(clean) : clean;
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function createMonthRecordsForSelectedEmployee() {
+      if (!state.editingCell) return;
+      const archRaw = String(state.editingCell.archId ?? '').trim();
+      if (!archRaw) {
+        showToast('IDArchivio non disponibile');
+        return;
+      }
+      const idArchivio = /^-?\d+$/.test(archRaw) ? Number(archRaw) : archRaw;
+      const selectedReparto = resolveSelectedRepartoForMonthCreation();
+      const targetMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
+        ? els.calendarMonthSelect.value
+        : (state.calendarMonthMonthStr || state.transmittedMonth);
+      const { monthStr, days } = getMonthDays(targetMonth);
+
+      const payloadRows = days.map(d => {
+        const isWeekend = d.dow === 0 || d.dow === 6;
+        const row = {
+          IDArchivio: idArchivio,
+          Data: `${d.iso}T00:00:00Z`,
+          IDTurno: isWeekend ? 1839 : 1841
+        };
+        if (selectedReparto !== null) {
+          row.Reparto = selectedReparto;
+        }
+        return row;
+      });
+
+      if (state.isDemo) {
+        for (const d of days) {
+          const isWeekend = d.dow === 0 || d.dow === 6;
+          const idTurno = isWeekend ? 1839 : 1841;
+          state.shifts.push({
+            ID: Date.now() + d.day,
+            IDArchivio: idArchivio,
+            Data: d.iso,
+            Reparto: selectedReparto,
+            IDTurno: idTurno,
+            Turno: String(idTurno),
+            Abb: String(idTurno)
+          });
+        }
+        renderAllMatrices();
+        await loadCalendarMonthForModal(archRaw, '', state.editingCell.isoDate || '', monthStr);
+        showToast(`Creati ${payloadRows.length} record per ${monthStr} (demo)`);
+        return;
+      }
+
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const headers = {
+        'apikey': apiKey,
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Prefer': 'return=representation'
+      };
+
+      const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payloadRows)
+      });
+
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody?.message || `Errore POST (${res.status}) durante Crea Mese`);
+      }
+
+      const inserted = await res.json().catch(() => payloadRows);
+      const insertedList = Array.isArray(inserted) ? inserted : payloadRows;
+      for (const r of insertedList) {
+        const iso = getShiftDateIso(r) || String(r.Data || '').slice(0, 10);
+        state.shifts.push({
+          ...r,
+          ID: r.ID ?? r.IDTurnistica ?? null,
+          IDArchivio: r.IDArchivio ?? idArchivio,
+          Data: iso,
+          Reparto: r.Reparto ?? selectedReparto,
+          IDTurno: r.IDTurno,
+          Turno: r.Turno ?? String(r.IDTurno ?? ''),
+          Abb: r.Abb ?? String(r.IDTurno ?? '')
+        });
+      }
+
+      state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`);
+      renderAllMatrices();
+      await loadCalendarMonthForModal(archRaw, '', state.editingCell.isoDate || '', monthStr);
+      showToast(`Creati ${payloadRows.length} record per ${monthStr}`);
+    }
+
     function bindUiEvents() {
       els.openLoginBtn?.addEventListener('click', openLoginModal);
       els.gateLoginBtn?.addEventListener('click', openLoginModal);
@@ -4197,6 +4315,21 @@
           btn.dataset.archId || '',
           'missions'
         );
+      });
+
+      els.createMonthBtn?.addEventListener('click', async () => {
+        if (!state.editingCell || !els.createMonthBtn) return;
+        const origHtml = els.createMonthBtn.innerHTML;
+        els.createMonthBtn.disabled = true;
+        els.createMonthBtn.textContent = 'Creazione...';
+        try {
+          await createMonthRecordsForSelectedEmployee();
+        } catch (err) {
+          showError('Errore Crea Mese', err?.message || 'Impossibile creare i record del mese.');
+        } finally {
+          els.createMonthBtn.disabled = false;
+          els.createMonthBtn.innerHTML = origHtml;
+        }
       });
 
       els.calendarMonthSelect?.addEventListener('change', async (e) => {
