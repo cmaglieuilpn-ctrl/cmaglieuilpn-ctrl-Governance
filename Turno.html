@@ -4559,69 +4559,6 @@ async function deleteMonthRecordsForSelectedEmployee() {
       await loadCalendarMonthForModal(archRaw, '', '', monthStr);
     });
 
-    for (const key of Array.from(state.dataCache.keys())) {
-      if (key.endsWith(`|${monthStr}`)) {
-        state.dataCache.delete(key);
-      }
-    }
-
-    if (state.editingCell?.isoDate && state.editingCell.isoDate >= firstIso && state.editingCell.isoDate <= lastIso) {
-      state.editingCell.existingRow = null;
-      state.editingCell.id1 = '';
-      state.editingCell.idTurnistica = '';
-    }
-
-    populateCalendarMonthList(state.calendarMonthRows, '', '');
-    renderAllMatrices();
-  };
-
-  if (state.isDemo) {
-    const beforeCount = state.shifts.filter(isInRange).length;
-    cleanupMemoryAndGrids();
-    showToast(`Eliminati ${beforeCount} record per ${monthStr} (demo)`);
-    return;
-  }
-
-  const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
-  const apiKey = SUPABASE_ANON_KEY.trim();
-  const archFilter = /^-?\d+$/.test(archRaw) ? archRaw : `"${archRaw.replace(/"/g, '')}"`;
-
-  // Range inclusivo compatibile sia con colonne DATE che TIMESTAMP/TIMESTAMPTZ
-  const deleteUrl =
-    `${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica` +
-    `?IDArchivio=eq.${encodeURIComponent(archFilter)}` +
-    `&Data=gte.${encodeURIComponent(firstIso)}` +
-    `&Data=lte.${encodeURIComponent(`${lastIso}T23:59:59.999Z`)}`;
-
-  const res = await fetch(deleteUrl, {
-    method: 'DELETE',
-    headers: {
-      'apikey': apiKey,
-      'Authorization': `Bearer ${apiKey}`,
-      'Accept': 'application/json',
-      'Prefer': 'return=representation'
-    }
-  });
-
-  if (!res.ok) {
-    const errBody = await res.json().catch(() => ({}));
-    throw new Error(errBody?.message || `Errore DELETE (${res.status}) durante Elimina Mese`);
-  }
-
-  const deletedRows = await res.json().catch(() => []);
-  const deletedCount = Array.isArray(deletedRows) ? deletedRows.length : 0;
-
-  cleanupMemoryAndGrids();
-
-  if (deletedCount === 0) {
-    showToast(`Nessun record eliminato su DB per ${monthStr} (verifica tipo colonna Data o policy RLS DELETE)`);
-  } else {
-    showToast(`Eliminati ${deletedCount} record per ${monthStr}`);
-  }
-
-  await loadCalendarMonthForModal(archRaw, '', '', monthStr);
-}
-
     function getIsoWeekBounds(isoDateStr) {
       const m = String(isoDateStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
       if (!m) return null;
