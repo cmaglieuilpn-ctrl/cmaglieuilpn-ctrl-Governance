@@ -3532,8 +3532,8 @@
 
       populateTurniConfList(idTurnoVal, sedeVal);
       populateRepartiModalList(sedeVal);
-      populateRuoloList(els.cellShiftRuoloInput ? els.cellShiftRuoloInput.value : '');
-      populateRuolo1List(els.cellShiftRuolo1Input ? els.cellShiftRuolo1Input.value : '');
+      populateRuoloList(els.cellShiftRuoloInput ? els.cellShiftRuoloInput.value : '', sedeVal);
+      populateRuolo1List(els.cellShiftRuolo1Input ? els.cellShiftRuolo1Input.value : '', sedeVal);
       if (!state.isDemo && (!Array.isArray(state.turniConfList) || state.turniConfList.length === 0)) {
         ensureTurniConfLoaded().then(() => {
           if (state.editingCell && !els.shiftCellModal.classList.contains('hidden')) {
@@ -3749,10 +3749,11 @@
         }
       });
 
+      const curSede = els.cellShiftSedeInput ? els.cellShiftSedeInput.value : '';
       if (active === 'ruolo') {
-        populateRuoloList(els.cellShiftRuoloInput ? els.cellShiftRuoloInput.value : '');
+        populateRuoloList(els.cellShiftRuoloInput ? els.cellShiftRuoloInput.value : '', curSede);
       } else if (active === 'ruolo1') {
-        populateRuolo1List(els.cellShiftRuolo1Input ? els.cellShiftRuolo1Input.value : '');
+        populateRuolo1List(els.cellShiftRuolo1Input ? els.cellShiftRuolo1Input.value : '', curSede);
       }
     }
 
@@ -3763,7 +3764,11 @@
       }
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
       const apiKey = SUPABASE_ANON_KEY.trim();
-      const queries = ['select=*', 'select=Abbreviazione,Descrizione,Reparto'];
+      const queries = [
+        'select=Abbreviazione,Descrizione,Reparto&order=Abbreviazione.asc',
+        'select=Abbreviazione,Descrizione,Reparto',
+        'select=*'
+      ];
       for (const q of queries) {
         try {
           const rows = await fetchPaginated(baseUrl, apiKey, 'Tbl_Impostazione_Ruolo', q);
