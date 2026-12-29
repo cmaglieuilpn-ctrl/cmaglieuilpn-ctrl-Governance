@@ -4102,6 +4102,10 @@
           }
         }
       } catch (e) {}
+      if (state.transmittedDept && String(state.transmittedDept).toUpperCase() !== 'ALL' && String(state.transmittedDept).toUpperCase() !== 'NONE') {
+        const clean = String(state.transmittedDept).trim();
+        return /^-?\d+$/.test(clean) ? Number(clean) : clean;
+      }
       return null;
     }
 
@@ -4128,6 +4132,7 @@
         };
         if (selectedReparto !== null) {
           row.Reparto = selectedReparto;
+          row.Sede = selectedReparto;
         }
         return row;
       });
@@ -4141,6 +4146,7 @@
             IDArchivio: idArchivio,
             Data: d.iso,
             Reparto: selectedReparto,
+            Sede: selectedReparto,
             IDTurno: idTurno,
             Turno: String(idTurno),
             Abb: String(idTurno)
@@ -4183,6 +4189,7 @@
           IDArchivio: r.IDArchivio ?? idArchivio,
           Data: iso,
           Reparto: r.Reparto ?? selectedReparto,
+          Sede: r.Sede ?? selectedReparto,
           IDTurno: r.IDTurno,
           Turno: r.Turno ?? String(r.IDTurno ?? ''),
           Abb: r.Abb ?? String(r.IDTurno ?? '')
