@@ -5210,7 +5210,7 @@ async function deleteMonthRecordsForSelectedEmployee() {
         if (e.target === els.shiftCellModal) closeShiftCellModal();
       });
 
-      els.shiftCellForm?.addEventListener('submit', async (e) => {
+els.shiftCellForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!state.editingCell) return;
         els.saveCellShiftBtn.disabled = true;
@@ -5224,7 +5224,6 @@ async function deleteMonthRecordsForSelectedEmployee() {
             els.cellShiftSedeInput ? els.cellShiftSedeInput.value : '',
             { clearOnly: false }
           );
-          closeShiftCellModal();
         } catch (err) {
           showError('Errore salvataggio turno', err?.message || 'Impossibile aggiornare il record.');
         } finally {
