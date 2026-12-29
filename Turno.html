@@ -3783,7 +3783,7 @@
 
       const filtered = activeRepId !== ''
         ? allRows.filter(r => {
-            const repVal = r.Reparto ?? r.reparto ?? r.REPARTO ?? r.IDReparto ?? r.idreparto ?? r.Sede ?? r.sede ?? '';
+            const repVal = r.Reparto ?? r.reparto ?? r.REPARTO ?? '';
             return String(repVal).trim() === activeRepId;
           })
         : [];
