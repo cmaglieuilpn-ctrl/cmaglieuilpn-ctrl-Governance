@@ -552,7 +552,7 @@
       <div class="flex-1 min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[300px] lg:max-h-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
           <div>
-            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Turni (Tbl_Impostazioni_Conf_Turni)</h4>
+            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Turni (CICC_Vw_Impostazioni_Conf_Turni_Sede)</h4>
             <p class="text-[11px] text-slate-500">Clicca una riga per compilare IDTurno, Abb e Turno</p>
           </div>
         </div>
@@ -631,6 +631,7 @@
       turniMinutesMap: new Map(),
       turniLegendList: [],
       turniConfList: [],
+      turniConfViewRows: [],
       dataCache: new Map(),
       editingCell: null
     };
@@ -1519,6 +1520,8 @@
       const legendByAbb = new Map();
       const confById = new Map();
       const tableCandidates = [
+        'CICC_Vw_Impostazioni_Conf_Turni_Sede',
+        'cicc_vw_impostazioni_conf_turni_sede',
         'Tbl_Impostazioni_Conf_Turni',
         'tbl_impostazioni_conf_turni',
         'TBL_IMPOSTAZIONI_CONF_TURNI',
@@ -1561,11 +1564,16 @@
         const abbVal = extractRawAbbFromRow(r);
         const descVal = extractLegendDescriptionFromRow(r);
         const { oraInizio, oraFine } = extractLegendTimesFromRow(r);
+        const rawSedeVal = r.Sede ?? r.sede ?? r.SEDE ?? null;
+        const sedeStr = (rawSedeVal !== null && rawSedeVal !== undefined && String(rawSedeVal).trim() !== '')
+          ? String(rawSedeVal).trim()
+          : '';
         if (rawIdTurno !== null && rawIdTurno !== undefined && String(rawIdTurno).trim() !== '') {
           const idStr = String(rawIdTurno).trim();
           if (!confById.has(idStr)) {
             confById.set(idStr, {
               idTurno: idStr,
+              sede: sedeStr,
               turno: String(rawTurnoName || '').trim() || rawAbbForConf || idStr,
               abb: rawAbbForConf,
               oraInizio,
@@ -1579,6 +1587,7 @@
           if (fallbackId && !confById.has(fallbackId)) {
             confById.set(fallbackId, {
               idTurno: fallbackId,
+              sede: sedeStr,
               turno: String(rawTurnoName || '').trim() || rawAbbForConf,
               abb: rawAbbForConf,
               oraInizio,
@@ -1639,7 +1648,7 @@
         if (Number.isFinite(nA) && Number.isFinite(nB) && nA !== nB) return nA - nB;
         return a.idTurno.localeCompare(b.idTurno, 'it', { numeric: true, sensitivity: 'base' });
       });
-      return { map, legendList, confList };
+      return { map, legendList, confList, viewRows: rows };
     }
 
     async function loadDepartmentInfo(baseUrl, apiKey, deptFilter) {
@@ -1978,6 +1987,7 @@
         state.turniMinutesMap = cached.turniMinutesMap;
         state.turniLegendList = cached.turniLegendList || [];
         state.turniConfList = cached.turniConfList || [];
+        state.turniConfViewRows = cached.turniConfViewRows || [];
         renderAllMatrices();
         const elapsedMs = Math.round(performance.now() - t0);
         els.loadTimingText.textContent = `Cache: ${elapsedMs} ms`;
@@ -2034,6 +2044,7 @@
           state.turniMinutesMap = confTurniRes.map;
           state.turniLegendList = confTurniRes.legendList || [];
           state.turniConfList = confTurniRes.confList || [];
+          state.turniConfViewRows = confTurniRes.viewRows || [];
 
           renderAllMatrices();
           const mainElapsedMs = Math.round(performance.now() - t0);
@@ -2060,7 +2071,8 @@
             missionShifts: missions.missionShifts,
             turniMinutesMap: confTurniRes.map,
             turniLegendList: confTurniRes.legendList || [],
-            turniConfList: confTurniRes.confList || []
+            turniConfList: confTurniRes.confList || [],
+            turniConfViewRows: confTurniRes.viewRows || []
           });
 
           renderAllMatrices();
@@ -2132,6 +2144,7 @@
         state.turniMinutesMap = confTurniResFallback.map;
         state.turniLegendList = confTurniResFallback.legendList || [];
         state.turniConfList = confTurniResFallback.confList || [];
+        state.turniConfViewRows = confTurniResFallback.viewRows || [];
 
         renderAllMatrices();
         const mainElapsedMs = Math.round(performance.now() - t0);
@@ -2158,7 +2171,8 @@
           missionShifts: missions.missionShifts,
           turniMinutesMap: confTurniResFallback.map,
           turniLegendList: confTurniResFallback.legendList || [],
-          turniConfList: confTurniResFallback.confList || []
+          turniConfList: confTurniResFallback.confList || [],
+          turniConfViewRows: confTurniResFallback.viewRows || []
         });
 
         renderAllMatrices();
@@ -2822,6 +2836,7 @@
         const res = await loadConTurniMinutesMap(baseUrl, apiKey);
         if (res && Array.isArray(res.confList) && res.confList.length > 0) {
           state.turniConfList = res.confList;
+          state.turniConfViewRows = res.viewRows || [];
           if (res.map && res.map.size > 0) state.turniMinutesMap = res.map;
           if (res.legendList && res.legendList.length > 0) state.turniLegendList = res.legendList;
         }
@@ -2865,12 +2880,12 @@
         || (emp?.IDReparto !== undefined && emp?.IDReparto !== null ? String(emp.IDReparto) : '');
       const sedeVal = existingRow ? getShiftSede(existingRow) : '';
 
-      populateTurniConfList(idTurnoVal);
+      populateTurniConfList(idTurnoVal, sedeVal);
       populateRepartiModalList(sedeVal);
       if (!state.isDemo && (!Array.isArray(state.turniConfList) || state.turniConfList.length === 0)) {
         ensureTurniConfLoaded().then(() => {
           if (state.editingCell && !els.shiftCellModal.classList.contains('hidden')) {
-            populateTurniConfList(els.cellShiftIdTurnoInput ? els.cellShiftIdTurnoInput.value : idTurnoVal);
+            populateTurniConfList(els.cellShiftIdTurnoInput ? els.cellShiftIdTurnoInput.value : idTurnoVal, els.cellShiftSedeInput ? els.cellShiftSedeInput.value : sedeVal);
           }
         });
       }
@@ -2910,13 +2925,53 @@
       setTimeout(() => els.cellShiftCodeInput.focus(), 40);
     }
 
-    function populateTurniConfList(selectedIdTurno = '') {
+    function getEnabledDepartmentsForCurrentPlatform() {
+      const allDepts = Array.isArray(state.departmentsList) ? state.departmentsList : [];
+      const enabledDepts = allDepts.filter(d => isDepartmentEnabled(d));
+
+      const selDeptStr = (state.transmittedDept !== undefined && state.transmittedDept !== null) ? String(state.transmittedDept).trim() : '';
+      let targetPlatform = '';
+      if (selDeptStr && selDeptStr !== 'ALL' && selDeptStr !== 'NONE') {
+        const matchedDept = allDepts.find(d => String(d?.ID ?? d?.id ?? '').trim() === selDeptStr) || state.departmentObj;
+        targetPlatform = getDepartmentPlatform(matchedDept);
+      }
+      const normTargetPlatform = targetPlatform.toLowerCase();
+
+      const filteredDepts = normTargetPlatform
+        ? enabledDepts.filter(d => getDepartmentPlatform(d).toLowerCase() === normTargetPlatform)
+        : enabledDepts;
+
+      return [...filteredDepts].sort((a, b) =>
+        getDepartmentLabel(a, a?.ID).localeCompare(getDepartmentLabel(b, b?.ID), 'it', { numeric: true, sensitivity: 'base' })
+      );
+    }
+
+    function populateTurniConfList(selectedIdTurno = '', selectedSede = '') {
       if (!els.turniConfListTbody) return;
-      const list = Array.isArray(state.turniConfList) ? state.turniConfList : [];
+      const rawList = Array.isArray(state.turniConfList) ? state.turniConfList : [];
       const selectedStr = selectedIdTurno !== null && selectedIdTurno !== undefined ? String(selectedIdTurno).trim() : '';
+      const sedeFilterInput = (selectedSede !== null && selectedSede !== undefined) ? String(selectedSede).trim() : '';
+
+      const enabledDepts = getEnabledDepartmentsForCurrentPlatform();
+      const enabledDeptIds = new Set(
+        enabledDepts
+          .map(d => d?.ID ?? d?.id)
+          .filter(id => id !== null && id !== undefined && String(id).trim() !== '')
+          .map(id => String(id).trim())
+      );
+
+      let list = rawList;
+      if (sedeFilterInput !== '') {
+        list = rawList.filter(item => String(item.sede ?? '').trim() === sedeFilterInput);
+      } else if (enabledDeptIds.size > 0) {
+        const hasAnySedeInView = rawList.some(item => item.sede !== undefined && item.sede !== null && String(item.sede).trim() !== '');
+        if (hasAnySedeInView) {
+          list = rawList.filter(item => enabledDeptIds.has(String(item.sede ?? '').trim()));
+        }
+      }
 
       if (list.length === 0) {
-        els.turniConfListTbody.innerHTML = '<tr><td colspan="5" class="px-3 py-6 text-center text-slate-400">Nessun record trovato in Tbl_Impostazioni_Conf_Turni</td></tr>';
+        els.turniConfListTbody.innerHTML = '<tr><td colspan="5" class="px-3 py-6 text-center text-slate-400">Nessun record in CICC_Vw_Impostazioni_Conf_Turni_Sede per i Reparti (Abilitati) selezionati</td></tr>';
         return;
       }
 
@@ -2926,12 +2981,13 @@
         const abbStr = String(item.abb ?? '').trim();
         const oraInizioStr = String(item.oraInizio ?? '').trim();
         const oraFineStr = String(item.oraFine ?? '').trim();
+        const sedeStr = String(item.sede ?? '').trim();
         const isSel = selectedStr !== '' && idStr === selectedStr;
         const rowCls = isSel
           ? 'bg-brand-50 text-brand-900 font-semibold cursor-pointer hover:bg-brand-100/70 transition'
           : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition';
 
-        return `<tr class="${rowCls}" data-id-turno="${escapeHtml(idStr)}" data-turno="${escapeHtml(turnoStr)}" data-abb="${escapeHtml(abbStr)}">
+        return `<tr class="${rowCls}" data-id-turno="${escapeHtml(idStr)}" data-turno="${escapeHtml(turnoStr)}" data-abb="${escapeHtml(abbStr)}" data-sede="${escapeHtml(sedeStr)}">
           <td class="px-3 py-1.5 font-mono whitespace-nowrap">${escapeHtml(idStr || '—')}</td>
           <td class="px-3 py-1.5 whitespace-nowrap">${escapeHtml(turnoStr || '—')}</td>
           <td class="px-3 py-1.5 font-mono font-semibold whitespace-nowrap">${escapeHtml(abbStr || '—')}</td>
@@ -3914,6 +3970,7 @@
           els.cellShiftSedeInput.value = repId;
         }
         populateRepartiModalList(repId);
+        populateTurniConfList(els.cellShiftIdTurnoInput ? els.cellShiftIdTurnoInput.value : '', repId);
       });
 
       els.closeCellModalBtn?.addEventListener('click', closeShiftCellModal);
