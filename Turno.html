@@ -2970,12 +2970,6 @@
       if (els.cellShiftId1Input) {
         els.cellShiftId1Input.value = id1Val !== null && id1Val !== undefined && String(id1Val).trim() !== '' ? String(id1Val) : '';
       }
-      if (els.cellShiftId1Input) {
-        els.cellShiftId1Input.value = id1Val !== null && id1Val !== undefined && String(id1Val).trim() !== '' ? String(id1Val) : '';
-      }
-      if (els.cellShiftId1Input) {
-        els.cellShiftId1Input.value = id1Val !== null && id1Val !== undefined && String(id1Val).trim() !== '' ? String(id1Val) : '';
-      }
       if (els.cellShiftIdTurnisticaInput) {
         els.cellShiftIdTurnisticaInput.value = idTurnisticaVal !== null && idTurnisticaVal !== undefined && String(idTurnisticaVal).trim() !== '' ? String(idTurnisticaVal) : '';
       }
@@ -3192,6 +3186,9 @@
       state.editingCell = { idDipendente, archId: resolvedArchId, isoDate, existingRow, employeeName, sourceTable, idTurnistica: idTurnisticaVal };
       els.cellModalTitle.textContent = employeeName;
       els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDArchivio: ${resolvedArchId}`;
+      if (els.cellShiftId1Input) {
+        els.cellShiftId1Input.value = id1Val !== null && id1Val !== undefined && String(id1Val).trim() !== '' ? String(id1Val) : '';
+      }
       if (els.cellShiftIdTurnisticaInput) {
         els.cellShiftIdTurnisticaInput.value = idTurnisticaVal !== null && idTurnisticaVal !== undefined && String(idTurnisticaVal).trim() !== '' ? String(idTurnisticaVal) : '';
       }
