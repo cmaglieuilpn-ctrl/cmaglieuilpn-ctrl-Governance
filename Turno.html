@@ -419,7 +419,20 @@
 
         <form id="shiftCellForm" class="space-y-4 flex-1 flex flex-col justify-between">
           <div class="space-y-4">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <div>
+                <label for="cellShiftId1Input" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                  ID1
+                </label>
+                <input
+                  type="text"
+                  id="cellShiftId1Input"
+                  readonly
+                  placeholder="—"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600 focus:outline-none cursor-default"
+                  title="Valore ID1 del record"
+                />
+              </div>
               <div>
                 <label for="cellShiftIdTurnisticaInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                   IDTurnistica
@@ -765,6 +778,7 @@
       cellModalTitle: document.getElementById('cellModalTitle'),
       cellModalSubtitle: document.getElementById('cellModalSubtitle'),
       shiftCellForm: document.getElementById('shiftCellForm'),
+      cellShiftId1Input: document.getElementById('cellShiftId1Input'),
       cellShiftIdTurnisticaInput: document.getElementById('cellShiftIdTurnisticaInput'),
       cellShiftIdTurnoInput: document.getElementById('cellShiftIdTurnoInput'),
       cellShiftRepartoInput: document.getElementById('cellShiftRepartoInput'),
@@ -2918,6 +2932,9 @@
     function applyTurnisticaRecordToLeftModal(record, fallbackEmp, fallbackArchId, fallbackIsoDate) {
       if (!record && !fallbackIsoDate) return;
       const isoDate = record ? (getShiftDateIso(record) || fallbackIsoDate) : fallbackIsoDate;
+      const id1Val = record
+        ? (record.ID1 ?? record.id1 ?? '')
+        : (state.editingCell?.existingRow ? (state.editingCell.existingRow.ID1 ?? state.editingCell.existingRow.id1 ?? '') : '');
       const idTurnisticaVal = record
         ? (record.IDTurnistica ?? record.idturnistica ?? record.ID ?? record.id ?? '')
         : '';
@@ -2948,6 +2965,12 @@
       els.cellModalTitle.textContent = empName;
       els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDArchivio: ${fallbackArchId}`;
 
+      if (els.cellShiftId1Input) {
+        els.cellShiftId1Input.value = id1Val !== null && id1Val !== undefined && String(id1Val).trim() !== '' ? String(id1Val) : '';
+      }
+      if (els.cellShiftId1Input) {
+        els.cellShiftId1Input.value = id1Val !== null && id1Val !== undefined && String(id1Val).trim() !== '' ? String(id1Val) : '';
+      }
       if (els.cellShiftIdTurnisticaInput) {
         els.cellShiftIdTurnisticaInput.value = idTurnisticaVal !== null && idTurnisticaVal !== undefined && String(idTurnisticaVal).trim() !== '' ? String(idTurnisticaVal) : '';
       }
@@ -3122,6 +3145,7 @@
         String(getShiftEmployeeId(s)) === String(resolvedArchId) && getShiftDateIso(s) === isoDate
       ) || null;
 
+      const id1Val = existingRow ? (existingRow.ID1 ?? existingRow.id1 ?? '') : '';
       const idTurnisticaVal = existingRow ? (existingRow.IDTurnistica ?? existingRow.idturnistica ?? existingRow.ID ?? existingRow.id ?? '') : '';
       let idTurnoVal = existingRow ? (getShiftIdTurno(existingRow) ?? '') : '';
       if (!idTurnoVal && existingRow && typeof existingRow === 'object') {
