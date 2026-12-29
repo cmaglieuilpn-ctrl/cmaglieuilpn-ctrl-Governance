@@ -55,9 +55,6 @@
     .matrix-scroll::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
-    #shiftCellModal .panel-header-accent {
-      backdrop-filter: blur(6px);
-    }
     @media print {
       @page {
         size: A4 landscape;
@@ -405,9 +402,9 @@
 
   <!-- Modale Modifica Cella Turno -->
   <div id="shiftCellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-[98rem] w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col lg:flex-row items-stretch max-h-[90vh]">
-      <!-- Colonna Sinistra (1a): Form di modifica (larghezza fissa) -->
-      <div class="w-full lg:w-[390px] lg:min-w-[390px] lg:max-w-[390px] shrink-0 p-5 flex flex-col justify-between space-y-4 bg-white">
+    <div class="bg-white rounded-2xl max-w-[96rem] w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col lg:flex-row items-stretch max-h-[90vh]">
+      <!-- Colonna Sinistra: Form di modifica -->
+      <div class="w-full lg:w-[390px] shrink-0 p-5 flex flex-col justify-between space-y-4">
         <div class="flex items-start justify-between gap-3">
           <div>
             <h3 id="cellModalTitle" class="text-base font-bold text-slate-900">Modifica Turno</h3>
@@ -564,8 +561,8 @@
         </form>
       </div>
 
-      <!-- Seconda Colonna: Calendario mensile (larghezza variabile / flessibile) -->
-      <div id="calendarMonthPanel" class="w-full lg:flex-1 lg:min-w-[240px] border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[280px] lg:max-h-none">
+      <!-- Seconda Colonna: Calendario mensile (CICC_Vw_Turnistica_Griglia) -->
+      <div id="calendarMonthPanel" class="w-full lg:w-[270px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[280px] lg:max-h-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
           <div class="min-w-0">
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Calendario mensile</h4>
@@ -613,7 +610,7 @@
           </button>
         </div>
         <div class="flex-1 overflow-x-auto overflow-y-auto min-h-0 matrix-scroll">
-          <table class="w-full text-left border-collapse text-xs">
+          <table class="min-w-[520px] w-full text-left border-collapse text-xs">
             <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200">
               <tr>
                 <th class="px-3 py-2 font-semibold whitespace-nowrap">Data</th>
@@ -626,8 +623,8 @@
         </div>
       </div>
 
-      <!-- Terza Colonna: Casella di Riepilogo (larghezza fissa) -->
-      <div id="turniConfPanel" class="w-full lg:w-[360px] lg:min-w-[360px] lg:max-w-[360px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[300px] lg:max-h-none overflow-x-auto matrix-scroll">
+      <!-- Colonna Centrale: Casella di Riepilogo (CICC_Vw_Impostazioni_Conf_Turni_Sede) -->
+      <div id="turniConfPanel" class="w-full lg:w-[340px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[300px] lg:max-h-none overflow-x-auto matrix-scroll">
         <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
           <div class="min-w-0">
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Turni (CICC_Vw_Impostazioni_Conf_Turni_Sede)</h4>
@@ -652,8 +649,8 @@
         </div>
       </div>
 
-      <!-- Quarta Colonna: Casella di Riepilogo Reparti / Sede (larghezza fissa) -->
-      <div class="w-full lg:w-[280px] lg:min-w-[280px] lg:max-w-[280px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[260px] lg:max-h-none">
+      <!-- Colonna Destra: Casella di Riepilogo Reparti / Sede (CICC_Tbl_Impostazioni_Reparto) -->
+      <div class="w-full lg:w-[270px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[260px] lg:max-h-none">
         <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
           <div class="min-w-0">
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Reparti (Abilitati)</h4>
@@ -1625,9 +1622,11 @@
       const rawOraFine = r.OraFine ?? r.orafine ?? r.ORAFINE ?? '';
       const mins = extractMinutesFromRow(r);
 
+      const rawReparto = r.Reparto ?? r.reparto ?? r.REPARTO ?? r.IDReparto ?? r.idreparto ?? '';
       return {
         idTurno: rawIdTurno === null || rawIdTurno === undefined ? '' : String(rawIdTurno).trim(),
         sede: rawSede === null || rawSede === undefined ? '' : String(rawSede).trim(),
+        reparto: rawReparto === null || rawReparto === undefined ? '' : String(rawReparto).trim(),
         turno: rawTurno === null || rawTurno === undefined ? '' : String(rawTurno).trim(),
         abb: rawAbb === null || rawAbb === undefined ? '' : String(rawAbb).trim(),
         oraInizio: formatTimeValue(rawOraInizio),
@@ -1686,7 +1685,9 @@
               oraInizio,
               oraFine,
               minuti: mins
-            });
+            },
+            Reparto: r.Reparto ?? r.reparto ?? r.REPARTO ?? r.IDReparto ?? null
+          });
           } else {
             const existing = legendByAbb.get(normAbb);
             if ((!existing.descrizione || existing.descrizione === existing.abb) && descVal) {
@@ -3599,16 +3600,96 @@
       } catch (e) {}
     }
 
+    function normalizeRepartoValue(val) {
+      if (val === null || val === undefined) return '';
+      return String(val).trim().toLowerCase();
+    }
+
+    function getTargetRepartoTokens() {
+      const tokens = new Set();
+      const deptFilter = state.transmittedDept;
+      if (deptFilter && deptFilter !== 'ALL' && deptFilter !== 'NONE') {
+        tokens.add(normalizeRepartoValue(deptFilter));
+      }
+      const deptObj = state.departmentObj;
+      if (deptObj) {
+        if (deptObj.ID !== null && deptObj.ID !== undefined) {
+          tokens.add(normalizeRepartoValue(deptObj.ID));
+        }
+        const keys = ['Reparto', 'reparto', 'REPARTO', 'NomeReparto', 'nomereparto', 'Descrizione', 'Nome'];
+        for (const k of keys) {
+          if (deptObj[k] !== null && deptObj[k] !== undefined && String(deptObj[k]).trim() !== '') {
+            tokens.add(normalizeRepartoValue(deptObj[k]));
+          }
+        }
+      }
+      return tokens;
+    }
+
+    function doesRowRepartoMatchTransmitted(row) {
+      const deptFilter = state.transmittedDept;
+      if (!deptFilter || deptFilter === 'ALL') return true;
+      const tokens = getTargetRepartoTokens();
+      if (tokens.size === 0) return false;
+
+      const candidateVals = [];
+      if (row && typeof row === 'object') {
+        for (const k of ['Reparto', 'reparto', 'REPARTO', 'IDReparto', 'idreparto', 'Sede', 'sede', 'SEDE']) {
+          if (row[k] !== null && row[k] !== undefined && String(row[k]).trim() !== '') {
+            candidateVals.push(String(row[k]).trim());
+          }
+        }
+      }
+      return candidateVals.some(v => tokens.has(normalizeRepartoValue(v)));
+    }
+
     function buildPdfLegendItems(usedShiftsList) {
+      const deptFilter = state.transmittedDept;
+      const filterByReparto = Boolean(deptFilter && deptFilter !== 'ALL');
+
       const configuredMap = new Map();
       for (const item of (state.turniLegendList || [])) {
         if (!item || !item.abb) continue;
+        if (filterByReparto && !doesRowRepartoMatchTransmitted(item)) continue;
         configuredMap.set(String(item.abb).trim().toUpperCase(), item);
+      }
+
+      // Se presente la vista/elenco configurazione turni con Reparto, filtra rigorosamente per Reparto trasmesso
+      const confRowsSource = Array.isArray(state.turniConfViewRows) && state.turniConfViewRows.length > 0
+        ? state.turniConfViewRows
+        : (state.turniConfList || []);
+      if (filterByReparto && confRowsSource.length > 0) {
+        const hasRepartoField = confRowsSource.some(r =>
+          r && (
+            r.Reparto !== undefined || r.reparto !== undefined || r.REPARTO !== undefined ||
+            r.IDReparto !== undefined || r.idreparto !== undefined
+          )
+        );
+        if (hasRepartoField) {
+          configuredMap.clear();
+          for (const r of confRowsSource) {
+            if (!doesRowRepartoMatchTransmitted(r)) continue;
+            const normItem = normalizeTurniConfRow(r);
+            const abb = normItem?.abb || extractRawAbbFromRow(r);
+            if (!abb) continue;
+            const key = abb.toUpperCase();
+            if (!configuredMap.has(key)) {
+              configuredMap.set(key, {
+                abb,
+                descrizione: normItem?.turno || extractLegendDescriptionFromRow(r) || abb,
+                oraInizio: normItem?.oraInizio || '',
+                oraFine: normItem?.oraFine || '',
+                minuti: normItem?.minuti ?? null
+              });
+            }
+          }
+        }
       }
 
       const legendMap = new Map();
 
       for (const s of usedShiftsList) {
+        if (filterByReparto && !doesRowRepartoMatchTransmitted(s)) continue;
         const abb = getShiftAbb(s);
         const code = getShiftCode(s);
         const keySource = abb || code;
