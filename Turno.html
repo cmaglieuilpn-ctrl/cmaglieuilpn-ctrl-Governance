@@ -3301,6 +3301,7 @@
         : (Array.isArray(state.turniConfViewRows) ? state.turniConfViewRows.map(normalizeTurniConfRow).filter(Boolean) : []);
 
       const selectedIdStr = selectedIdTurno !== null && selectedIdTurno !== undefined ? String(selectedIdTurno).trim() : '';
+      const selectedSedeStr = selectedSede !== null && selectedSede !== undefined ? String(selectedSede).trim() : '';
       const activeRep = resolveActiveRepartoIdForTurniConf(selectedSede);
       const activeRepId = activeRep.id;
 
@@ -4717,7 +4718,7 @@
       els.repartiModalListTbody?.addEventListener('click', (e) => {
         const tr = e.target.closest('tr[data-reparto-id]');
         if (!tr) return;
-        const repId = tr.dataset.reparto-id || '';
+        const repId = tr.dataset.repartoId || '';
         if (els.cellShiftSedeInput) {
           els.cellShiftSedeInput.value = repId;
         }
