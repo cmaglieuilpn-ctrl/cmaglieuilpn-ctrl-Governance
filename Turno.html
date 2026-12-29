@@ -457,7 +457,7 @@
 
   <!-- Modale Modifica Cella Turno -->
   <div id="shiftCellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="modal-4col-grid bg-white rounded-2xl w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col lg:grid items-stretch max-h-[90vh]">
+    <div class="modal-4col-grid bg-white rounded-2xl w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col lg:grid items-stretch max-h-[97vh]">
       <!-- Prima Colonna (Fissa): Form di modifica -->
       <div class="w-full lg:w-[380px] shrink-0 p-5 flex flex-col justify-between space-y-4 overflow-y-auto matrix-scroll">
         <div class="space-y-2">
@@ -730,7 +730,7 @@
             Aggiungi Turno solo la settimana selezionata
           </button>
         </div>
-        <div class="flex-1 overflow-y-scroll overflow-x-auto min-h-0 max-h-[420px] lg:max-h-[calc(90vh-280px)] calendar-scroll">
+        <div class="flex-1 overflow-y-auto overflow-x-auto min-h-0 lg:max-h-none calendar-scroll">
           <table class="w-full text-left border-collapse text-xs">
             <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200">
               <tr>
@@ -746,29 +746,110 @@
         </div>
       </div>
 
-      <!-- Terza Colonna (Fissa): Casella di Riepilogo (CICC_Vw_Impostazioni_Conf_Turni_Sede) -->
-      <div id="turniConfPanel" class="w-full lg:w-[360px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[300px] lg:max-h-none overflow-x-auto matrix-scroll">
-        <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
-          <div class="min-w-0">
-            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Turni (CICC_Vw_Impostazioni_Conf_Turni_Sede)</h4>
-            <p id="turniConfMeta" class="text-[11px] text-slate-500 truncate">Clicca una riga per compilare IDTurno, Sede, Turno e Abb</p>
+      <!-- Terza Colonna (Fissa): Caselle di Riepilogo (Turno / Ruolo / Ruolo1) -->
+      <div id="turniConfPanel" class="w-full lg:w-[360px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[340px] lg:max-h-none overflow-hidden">
+        <!-- Selettori: Turno / Ruolo / Ruolo1 -->
+        <div class="px-3 pt-2.5 pb-2 border-b border-slate-200 bg-white shrink-0">
+          <div class="grid grid-cols-3 gap-1.5" role="tablist" aria-label="Elenco riepilogo">
+            <button
+              type="button"
+              id="tabBtnTurno"
+              data-col3-tab="turno"
+              role="tab"
+              aria-selected="true"
+              class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 text-white border border-brand-600 shadow-xs transition cursor-pointer"
+            >
+              Turno
+            </button>
+            <button
+              type="button"
+              id="tabBtnRuolo"
+              data-col3-tab="ruolo"
+              role="tab"
+              aria-selected="false"
+              class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer"
+            >
+              Ruolo
+            </button>
+            <button
+              type="button"
+              id="tabBtnRuolo1"
+              data-col3-tab="ruolo1"
+              role="tab"
+              aria-selected="false"
+              class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer"
+            >
+              Ruolo1
+            </button>
           </div>
-          <span id="turniConfCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
         </div>
-        <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200">
-              <tr>
-                <th class="px-3 py-2 font-semibold whitespace-nowrap">IDTurno</th>
-                <th class="px-3 py-2 font-semibold whitespace-nowrap">Sede</th>
-                <th class="px-3 py-2 font-semibold whitespace-nowrap">Turno</th>
-                <th class="px-3 py-2 font-semibold whitespace-nowrap">Abb</th>
-                <th class="px-3 py-2 font-semibold whitespace-nowrap text-center">OraInizio</th>
-                <th class="px-3 py-2 font-semibold whitespace-nowrap text-center">OraFine</th>
-              </tr>
-            </thead>
-            <tbody id="turniConfListTbody" class="divide-y divide-slate-200/80 bg-white"></tbody>
-          </table>
+
+        <!-- Pannello 1: Elenco Turni -->
+        <div id="col3TurnoView" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Turni (CICC_Vw_Impostazioni_Conf_Turni_Sede)</h4>
+              <p id="turniConfMeta" class="text-[11px] text-slate-500 truncate">Clicca una riga per compilare IDTurno, Sede, Turno e Abb</p>
+            </div>
+            <span id="turniConfCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
+          </div>
+          <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2 font-semibold whitespace-nowrap">IDTurno</th>
+                  <th class="px-3 py-2 font-semibold whitespace-nowrap">Sede</th>
+                  <th class="px-3 py-2 font-semibold whitespace-nowrap">Turno</th>
+                  <th class="px-3 py-2 font-semibold whitespace-nowrap">Abb</th>
+                  <th class="px-3 py-2 font-semibold whitespace-nowrap text-center">OraInizio</th>
+                  <th class="px-3 py-2 font-semibold whitespace-nowrap text-center">OraFine</th>
+                </tr>
+              </thead>
+              <tbody id="turniConfListTbody" class="divide-y divide-slate-200/80 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Pannello 2: Elenco Ruolo -->
+        <div id="col3RuoloView" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Ruolo</h4>
+              <p id="ruoloListMeta" class="text-[11px] text-slate-500 truncate">Clicca una riga per compilare il campo Ruolo</p>
+            </div>
+            <span id="ruoloListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
+          </div>
+          <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2 font-semibold whitespace-nowrap">Ruolo</th>
+                </tr>
+              </thead>
+              <tbody id="ruoloListTbody" class="divide-y divide-slate-200/80 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Pannello 3: Elenco Ruolo1 -->
+        <div id="col3Ruolo1View" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Ruolo1</h4>
+              <p id="ruolo1ListMeta" class="text-[11px] text-slate-500 truncate">Clicca una riga per compilare il campo Ruolo 1</p>
+            </div>
+            <span id="ruolo1ListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
+          </div>
+          <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2 font-semibold whitespace-nowrap">Ruolo1</th>
+                </tr>
+              </thead>
+              <tbody id="ruolo1ListTbody" class="divide-y divide-slate-200/80 bg-white"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -926,6 +1007,18 @@
       calendarMonthCountBadge: document.getElementById('calendarMonthCountBadge'),
       calendarMonthListTbody: document.getElementById('calendarMonthListTbody'),
       turniConfListTbody: document.getElementById('turniConfListTbody'),
+      tabBtnTurno: document.getElementById('tabBtnTurno'),
+      tabBtnRuolo: document.getElementById('tabBtnRuolo'),
+      tabBtnRuolo1: document.getElementById('tabBtnRuolo1'),
+      col3TurnoView: document.getElementById('col3TurnoView'),
+      col3RuoloView: document.getElementById('col3RuoloView'),
+      col3Ruolo1View: document.getElementById('col3Ruolo1View'),
+      ruoloListMeta: document.getElementById('ruoloListMeta'),
+      ruoloListCountBadge: document.getElementById('ruoloListCountBadge'),
+      ruoloListTbody: document.getElementById('ruoloListTbody'),
+      ruolo1ListMeta: document.getElementById('ruolo1ListMeta'),
+      ruolo1ListCountBadge: document.getElementById('ruolo1ListCountBadge'),
+      ruolo1ListTbody: document.getElementById('ruolo1ListTbody'),
       repartiModalListTbody: document.getElementById('repartiModalListTbody'),
       clearCellShiftBtn: document.getElementById('clearCellShiftBtn'),
       prevEmployeeBtn: document.getElementById('prevEmployeeBtn'),
@@ -3143,6 +3236,8 @@
       populateCalendarMonthList(state.calendarMonthRows, state.selectedCalendarIdTurnistica, isoDate);
       populateTurniConfList(idTurnoVal, sedeVal);
       populateRepartiModalList(sedeVal);
+      populateRuoloList(els.cellShiftRuoloInput ? els.cellShiftRuoloInput.value : '');
+      populateRuolo1List(els.cellShiftRuolo1Input ? els.cellShiftRuolo1Input.value : '');
     }
 
     function populateCalendarMonthList(rows, selectedIdTurnistica = '', selectedIsoDate = '') {
@@ -3421,6 +3516,8 @@
 
       populateTurniConfList(idTurnoVal, sedeVal);
       populateRepartiModalList(sedeVal);
+      populateRuoloList(els.cellShiftRuoloInput ? els.cellShiftRuoloInput.value : '');
+      populateRuolo1List(els.cellShiftRuolo1Input ? els.cellShiftRuolo1Input.value : '');
       if (!state.isDemo && (!Array.isArray(state.turniConfList) || state.turniConfList.length === 0)) {
         ensureTurniConfLoaded().then(() => {
           if (state.editingCell && !els.shiftCellModal.classList.contains('hidden')) {
@@ -3609,6 +3706,93 @@
           <td class="px-3 py-1.5 font-mono font-semibold whitespace-nowrap">${escapeHtml(abbStr || '—')}</td>
           <td class="px-3 py-1.5 text-center font-mono whitespace-nowrap">${escapeHtml(oraInizioStr || '—')}</td>
           <td class="px-3 py-1.5 text-center font-mono whitespace-nowrap">${escapeHtml(oraFineStr || '—')}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function setCol3ActiveTab(tabName = 'turno') {
+      const active = ['turno', 'ruolo', 'ruolo1'].includes(tabName) ? tabName : 'turno';
+      const views = {
+        turno: els.col3TurnoView,
+        ruolo: els.col3RuoloView,
+        ruolo1: els.col3Ruolo1View
+      };
+      const btns = {
+        turno: els.tabBtnTurno,
+        ruolo: els.tabBtnRuolo,
+        ruolo1: els.tabBtnRuolo1
+      };
+      const activeBtnCls = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 text-white border border-brand-600 shadow-xs transition cursor-pointer';
+      const inactiveBtnCls = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer';
+
+      Object.keys(views).forEach(k => {
+        if (views[k]) views[k].classList.toggle('hidden', k !== active);
+        if (btns[k]) {
+          btns[k].className = k === active ? activeBtnCls : inactiveBtnCls;
+          btns[k].setAttribute('aria-selected', k === active ? 'true' : 'false');
+        }
+      });
+
+      if (active === 'ruolo') {
+        populateRuoloList(els.cellShiftRuoloInput ? els.cellShiftRuoloInput.value : '');
+      } else if (active === 'ruolo1') {
+        populateRuolo1List(els.cellShiftRuolo1Input ? els.cellShiftRuolo1Input.value : '');
+      }
+    }
+
+    function collectUniqueRoleValues(fieldName) {
+      const valuesSet = new Set();
+      const sources = [
+        ...(Array.isArray(state.shifts) ? state.shifts : []),
+        ...(Array.isArray(state.missionShifts) ? state.missionShifts : []),
+        ...(Array.isArray(state.calendarMonthRows) ? state.calendarMonthRows : [])
+      ];
+      for (const r of sources) {
+        if (!r || typeof r !== 'object') continue;
+        const val = fieldName === 'Ruolo1' ? getShiftRuolo1(r) : getShiftRuolo(r);
+        if (val && val.trim() !== '') {
+          valuesSet.add(val.trim());
+        }
+      }
+      return Array.from(valuesSet).sort((a, b) => a.localeCompare(b, 'it', { numeric: true, sensitivity: 'base' }));
+    }
+
+    function populateRuoloList(selectedRuolo = '') {
+      if (!els.ruoloListTbody) return;
+      const list = collectUniqueRoleValues('Ruolo');
+      if (els.ruoloListCountBadge) els.ruoloListCountBadge.textContent = String(list.length);
+      if (list.length === 0) {
+        els.ruoloListTbody.innerHTML = '<tr><td class="px-3 py-6 text-center text-slate-400">Nessun Ruolo trovato</td></tr>';
+        return;
+      }
+      const sel = String(selectedRuolo || '').trim().toLowerCase();
+      els.ruoloListTbody.innerHTML = list.map(val => {
+        const isSel = sel !== '' && val.toLowerCase() === sel;
+        const rowCls = isSel
+          ? 'bg-brand-50 text-brand-900 font-semibold cursor-pointer hover:bg-brand-100/70 transition'
+          : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition';
+        return `<tr class="${rowCls}" data-ruolo-val="${escapeHtml(val)}">
+          <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(val)}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function populateRuolo1List(selectedRuolo1 = '') {
+      if (!els.ruolo1ListTbody) return;
+      const list = collectUniqueRoleValues('Ruolo1');
+      if (els.ruolo1ListCountBadge) els.ruolo1ListCountBadge.textContent = String(list.length);
+      if (list.length === 0) {
+        els.ruolo1ListTbody.innerHTML = '<tr><td class="px-3 py-6 text-center text-slate-400">Nessun Ruolo1 trovato</td></tr>';
+        return;
+      }
+      const sel = String(selectedRuolo1 || '').trim().toLowerCase();
+      els.ruolo1ListTbody.innerHTML = list.map(val => {
+        const isSel = sel !== '' && val.toLowerCase() === sel;
+        const rowCls = isSel
+          ? 'bg-indigo-50 text-indigo-900 font-semibold cursor-pointer hover:bg-indigo-100/70 transition'
+          : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition';
+        return `<tr class="${rowCls}" data-ruolo1-val="${escapeHtml(val)}">
+          <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(val)}</td>
         </tr>`;
       }).join('');
     }
@@ -5256,6 +5440,28 @@ async function deleteMonthRecordsForSelectedEmployee() {
           state.editingCell.archId,
           tr.dataset.isoDate || state.editingCell.isoDate
         );
+      });
+
+      els.tabBtnTurno?.addEventListener('click', () => setCol3ActiveTab('turno'));
+      els.tabBtnRuolo?.addEventListener('click', () => setCol3ActiveTab('ruolo'));
+      els.tabBtnRuolo1?.addEventListener('click', () => setCol3ActiveTab('ruolo1'));
+
+      els.ruoloListTbody?.addEventListener('click', (e) => {
+        const tr = e.target.closest('tr[data-ruolo-val]');
+        if (!tr) return;
+        const val = tr.dataset.ruoloVal || '';
+        if (els.cellShiftRuoloInput) els.cellShiftRuoloInput.value = val;
+        populateRuoloList(val);
+        els.cellShiftRuoloInput?.focus();
+      });
+
+      els.ruolo1ListTbody?.addEventListener('click', (e) => {
+        const tr = e.target.closest('tr[data-ruolo1-val]');
+        if (!tr) return;
+        const val = tr.dataset.ruolo1Val || '';
+        if (els.cellShiftRuolo1Input) els.cellShiftRuolo1Input.value = val;
+        populateRuolo1List(val);
+        els.cellShiftRuolo1Input?.focus();
       });
 
       els.turniConfListTbody?.addEventListener('click', (e) => {
