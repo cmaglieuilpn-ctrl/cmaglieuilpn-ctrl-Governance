@@ -243,7 +243,33 @@
               class="mt-1 w-full rounded-xl border border-brand-200 bg-brand-50/50 hover:bg-brand-50 px-2.5 py-1.5 text-sm font-bold text-slate-900 capitalize focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer truncate"
               title="Seleziona il mese/anno per eseguire un nuovo filtro"
             ></select>
-            <p id="kpiDaysCount" class="text-xs text-slate-500 mt-0.5">0 giorni nel mese</p>
+            <div class="mt-1.5 flex items-center gap-1.5">
+              <button
+                type="button"
+                id="prevKpiMonthBtn"
+                class="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg border border-brand-200 bg-white hover:bg-brand-50 text-[11px] font-semibold text-brand-700 transition cursor-pointer"
+                title="Mese precedente"
+                aria-label="Mese precedente"
+              >
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+                Prec.
+              </button>
+              <button
+                type="button"
+                id="nextKpiMonthBtn"
+                class="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg border border-brand-200 bg-white hover:bg-brand-50 text-[11px] font-semibold text-brand-700 transition cursor-pointer"
+                title="Mese successivo"
+                aria-label="Mese successivo"
+              >
+                Succ.
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+            <p id="kpiDaysCount" class="text-xs text-slate-500 mt-1">0 giorni nel mese</p>
           </div>
           <div class="w-11 h-11 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -836,6 +862,8 @@
       kpiDeptSub: document.getElementById('kpiDeptSub'),
       kpiMonthLabel: document.getElementById('kpiMonthLabel'),
       kpiMonthSelect: document.getElementById('kpiMonthSelect'),
+      prevKpiMonthBtn: document.getElementById('prevKpiMonthBtn'),
+      nextKpiMonthBtn: document.getElementById('nextKpiMonthBtn'),
       kpiDaysCount: document.getElementById('kpiDaysCount'),
       kpiEmployeesCount: document.getElementById('kpiEmployeesCount'),
       kpiEmployeesSub: document.getElementById('kpiEmployeesSub'),
@@ -4919,6 +4947,24 @@ async function deleteMonthRecordsForSelectedEmployee() {
       return `${y}-${m}`;
     }
 
+    async function stepTransmittedMonth(deltaMonths) {
+      const currentMonth = state.transmittedMonth || new Date().toISOString().slice(0, 7);
+      const newMonth = shiftMonthStr(currentMonth, deltaMonths);
+      state.transmittedMonth = newMonth;
+      populateMonthSelect(newMonth);
+      persistSelectedFilters(state.transmittedDept, newMonth);
+      if (!state.currentUser) {
+        openLoginModal();
+        return;
+      }
+      if (state.isDemo) {
+        loadDemoTransmittedData();
+      } else {
+        await loadTransmittedDataFromSupabase(false);
+      }
+      showToast('Filtro periodo aggiornato');
+    }
+
     async function stepCalendarMonth(deltaMonths) {
       if (!state.editingCell) return;
       const currentMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
@@ -5002,6 +5048,14 @@ async function deleteMonthRecordsForSelectedEmployee() {
           await loadTransmittedDataFromSupabase(false);
         }
         showToast(`Filtro reparto aggiornato`);
+      });
+
+      els.prevKpiMonthBtn?.addEventListener('click', async () => {
+        await stepTransmittedMonth(-1);
+      });
+
+      els.nextKpiMonthBtn?.addEventListener('click', async () => {
+        await stepTransmittedMonth(1);
       });
 
       els.kpiMonthSelect?.addEventListener('change', async (e) => {
