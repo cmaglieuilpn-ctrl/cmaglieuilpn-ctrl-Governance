@@ -814,6 +814,7 @@
             </tr>
           `;
         }
+        const isPostPubModified = Boolean(state.postPubModifiedDates && state.postPubModifiedDates.has(entry.iso));
         const postPubBadge = isPostPubModified
           ? ' <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-200 text-amber-950">Modificato dopo pubblicazione</span>'
           : '';
