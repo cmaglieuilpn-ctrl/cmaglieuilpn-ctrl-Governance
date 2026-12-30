@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cruscotto Coperture — Fasce & Sportelli</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f3f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dbe3ec;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f4c81;
+      --primary-hover: #0b3a63;
+      --ok-bg: #dcfce7;
+      --ok-fg: #166534;
+      --warn-bg: #fef3c7;
+      --warn-fg: #92400e;
+      --bad-bg: #fee2e2;
+      --bad-fg: #991b1b;
+      --nd-bg: #e2e8f0;
+      --nd-fg: #475569;
+      --weekend-bg: #f1f5f9;
+      --radius: 10px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 20px 40px;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .title-group p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { background: var(--surface-alt); border-color: #b8c6d6; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    .field select,
+    .field input[type="month"],
+    .field input[type="text"],
+    .field input[type="password"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      padding-top: 6px;
+    }
+
+    .toggle-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .matrix-wrap {
+      overflow: auto;
+      max-height: 460px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table.matrix {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.82rem;
+    }
+
+    table.matrix th,
+    table.matrix td {
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: center;
+      white-space: nowrap;
+      min-width: 64px;
+    }
+
+    table.matrix thead th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    table.matrix thead th.weekend {
+      background: #2b4c6b;
+    }
+
+    table.matrix th.sticky-col,
+    table.matrix td.sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--surface);
+      text-align: left;
+      min-width: 145px;
+      font-weight: 700;
+    }
+
+    table.matrix thead th.sticky-col {
+      z-index: 4;
+      background: #09355c;
+    }
+
+    td.weekend-cell {
+      background-color: var(--weekend-bg);
+    }
+
+    .cell-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      border: 0;
+      border-radius: 6px;
+      padding: 5px 4px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.12s ease;
+    }
+
+    .cell-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+    }
+
+    .cell-btn.selected {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+
+    .st-OK { background: var(--ok-bg); color: var(--ok-fg); }
+    .st-SCOPERTO { background: var(--bad-bg); color: var(--bad-fg); }
+    .st-ATTENZIONE { background: var(--warn-bg); color: var(--warn-fg); }
+    .st-ND { background: var(--nd-bg); color: var(--nd-fg); }
+
+    .cell-sub {
+      font-size: 0.7rem;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .detail-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .detail-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+    }
+
+    .detail-box h4 {
+      margin: 0 0 8px;
+      font-size: 0.86rem;
+      color: var(--primary);
+    }
+
+    .detail-box ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.84rem;
+    }
+
+    .status-bar {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .config-box {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+    .config-box.open { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="title-group">
+        <h1>Cruscotto Coperture — Fasce &amp; Sportelli</h1>
+        <p id="subtitle">Verifica presidi giornalieri (Mattina, Pomeriggio, Notte), missioni, assenze e anomalie</p>
+      </div>
+      <nav class="nav-links">
+        <a class="btn" id="linkTurno" href="Turno.html">Griglia Turni</a>
+        <a class="btn" id="linkFerie" href="CruscottoFerie.html">Cruscotto Ferie</a>
+        <button class="btn" id="btnExportCsv" type="button">Esporta CSV</button>
+        <button class="btn" id="btnToggleConfig" type="button">Config Supabase</button>
+      </nav>
+    </header>
+
+    <section class="panel">
+      <div class="filters-grid">
+        <div class="field">
+          <label for="selReparto">Reparto</label>
+          <select id="selReparto">
+            <option value="">Seleziona reparto...</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="inpMese">Mese / Anno</label>
+          <input type="month" id="inpMese" />
+        </div>
+        <div class="field">
+          <label for="selFasciaFilter">Fascia</label>
+          <select id="selFasciaFilter">
+            <option value="ALL">Tutte (M / P / N)</option>
+            <option value="MATTINA">Solo Mattina</option>
+            <option value="POMERIGGIO">Solo Pomeriggio</option>
+            <option value="NOTTE">Solo Notte</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button class="btn btn-primary" id="btnCarica" type="button" style="width:100%; justify-content:center;">
+            Aggiorna Cruscotto
+          </button>
+        </div>
+      </div>
+
+      <div class="toggles">
+        <label class="toggle-item">
+          <input type="checkbox" id="chkMissioni" checked />
+          Includi missioni / fuori sede
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="chkSoloScoperti" />
+          Evidenzia solo scoperti / anomalie
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="chkDemoMode" />
+          Usa dati demo se RPC non disponibile
+        </label>
+      </div>
+
+      <div class="config-box" id="configBox">
+        <div class="filters-grid">
+          <div class="field">
+            <label for="cfgUrl">Supabase URL</label>
+            <input type="text" id="cfgUrl" placeholder="https://xxxx.supabase.co" />
+          </div>
+          <div class="field">
+            <label for="cfgKey">Supabase Anon Key</label>
+            <input type="password" id="cfgKey" placeholder="eyJ..." />
+          </div>
+          <div class="field">
+            <label for="cfgRpc">Nome RPC</label>
+            <input type="text" id="cfgRpc" value="rpc_cruscotto_coperture" />
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <button class="btn" id="btnSaveConfig" type="button" style="width:100%; justify-content:center;">
+              Salva &amp; Riconnetti
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Fasce Scoperte</div>
+        <div class="kpi-value" id="kpiScoperte" style="color: var(--bad-fg);">0</div>
+        <div class="kpi-sub" id="kpiScoperteSub">Coppie giorno × fascia sotto soglia</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Copertura Media</div>
+        <div class="kpi-value" id="kpiCopertura">0%</div>
+        <div class="kpi-sub" id="kpiCoperturaSub">Presenti / Attesi su fasce attive</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Missioni / Assenze</div>
+        <div class="kpi-value" id="kpiMissioniAssenze">0 / 0</div>
+        <div class="kpi-sub">Totali nel periodo selezionato</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Anomalie Dati</div>
+        <div class="kpi-value" id="kpiAnomalie" style="color: var(--warn-fg);">0</div>
+        <div class="kpi-sub">Turni non mappati o mancanti</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="legend">
+        <span><span class="badge st-OK">OK</span> Copertura completa</span>
+        <span><span class="badge st-SCOPERTO">SCOPERTO</span> Sotto fabbisogno</span>
+        <span><span class="badge st-ATTENZIONE">ATTENZIONE</span> Anomalie / note</span>
+        <span><span class="badge st-ND">ND</span> Nessun fabbisogno impostato</span>
+      </div>
+      <div class="matrix-wrap">
+        <table class="matrix" id="matrixTable">
+          <thead id="matrixHead"></thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+      <div class="status-bar">
+        <span id="statusText">Pronto.</span>
+        <span id="timingText"></span>
+      </div>
+    </section>
+
+    <section class="panel" id="detailPanel">
+      <div class="detail-header">
+        <div>
+          <h3 style="margin:0; font-size:1rem; color:var(--primary);" id="detailTitle">Dettaglio cella</h3>
+          <small style="color:var(--muted);" id="detailSubtitle">Clicca su una cella della matrice per ispezionare profili e link di modifica.</small>
+        </div>
+        <a class="btn btn-primary" id="btnOpenModifica" href="ModificaTurni.html">Apri in ModificaTurni.html</a>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-box">
+          <h4>Fabbisogno vs Effettivo per Profilo</h4>
+          <ul id="detailProfili">
+            <li>Seleziona una cella per visualizzare il dettaglio.</li>
+          </ul>
+        </div>
+        <div class="detail-box">
+          <h4>Movimenti &amp; Segnalazioni</h4>
+          <ul id="detailMovimenti">
+            <li>Missioni, assenze e anomalie della fascia.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_CFG = "cruscotto_coperture_cfg_v1";
+      const FASCE_ORDER = ["MATTINA", "POMERIGGIO", "NOTTE"];
+
+      const params = new URLSearchParams(window.location.search);
+      const defaultCfg = {
+        url: window.__SUPABASE_URL__ || localStorage.getItem("SUPABASE_URL") || "",
+        key: window.__SUPABASE_ANON_KEY__ || localStorage.getItem("SUPABASE_ANON_KEY") || "",
+        rpc: "rpc_cruscotto_coperture"
+      };
+
+      let cfg = { ...defaultCfg };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_CFG) || "{}");
+        cfg = { ...cfg, ...saved };
+      } catch (_) {}
+
+      let supabaseClient = null;
+      let currentRows = [];
+      let selectedKey = null;
+
+      const els = {
+        selReparto: document.getElementById("selReparto"),
+        inpMese: document.getElementById("inpMese"),
+        selFasciaFilter: document.getElementById("selFasciaFilter"),
+        chkMissioni: document.getElementById("chkMissioni"),
+        chkSoloScoperti: document.getElementById("chkSoloScoperti"),
+        chkDemoMode: document.getElementById("chkDemoMode"),
+        btnCarica: document.getElementById("btnCarica"),
+        btnExportCsv: document.getElementById("btnExportCsv"),
+        btnToggleConfig: document.getElementById("btnToggleConfig"),
+        configBox: document.getElementById("configBox"),
+        cfgUrl: document.getElementById("cfgUrl"),
+        cfgKey: document.getElementById("cfgKey"),
+        cfgRpc: document.getElementById("cfgRpc"),
+        btnSaveConfig: document.getElementById("btnSaveConfig"),
+        matrixHead: document.getElementById("matrixHead"),
+        matrixBody: document.getElementById("matrixBody"),
+        statusText: document.getElementById("statusText"),
+        timingText: document.getElementById("timingText"),
+        kpiScoperte: document.getElementById("kpiScoperte"),
+        kpiScoperteSub: document.getElementById("kpiScoperteSub"),
+        kpiCopertura: document.getElementById("kpiCopertura"),
+        kpiCoperturaSub: document.getElementById("kpiCoperturaSub"),
+        kpiMissioniAssenze: document.getElementById("kpiMissioniAssenze"),
+        kpiAnomalie: document.getElementById("kpiAnomalie"),
+        detailTitle: document.getElementById("detailTitle"),
+        detailSubtitle: document.getElementById("detailSubtitle"),
+        detailProfili: document.getElementById("detailProfili"),
+        detailMovimenti: document.getElementById("detailMovimenti"),
+        btnOpenModifica: document.getElementById("btnOpenModifica"),
+        linkTurno: document.getElementById("linkTurno"),
+        linkFerie: document.getElementById("linkFerie")
+      };
+
+      function initInputs() {
+        const now = new Date();
+        const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        els.inpMese.value = params.get("mese") || defaultMonth;
+        els.cfgUrl.value = cfg.url;
+        els.cfgKey.value = cfg.key;
+        els.cfgRpc.value = cfg.rpc || "rpc_cruscotto_coperture";
+
+        if (!cfg.url || !cfg.key) {
+          els.chkDemoMode.checked = true;
+          populateDemoReparti();
+        } else {
+          initSupabase();
+          loadReparti();
+        }
+      }
+
+      function initSupabase() {
+        if (!cfg.url || !cfg.key || !window.supabase) {
+          supabaseClient = null;
+          return;
+        }
+        supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
+      }
+
+      function populateDemoReparti() {
+        const demos = [
+          { ID: 1, Reparto: "CUP / Accettazione (Demo)" },
+          { ID: 2, Reparto: "Centro Prelievi (Demo)" },
+          { ID: 3, Reparto: "Radiologia Segreteria (Demo)" }
+        ];
+        const qRep = params.get("reparto");
+        els.selReparto.innerHTML = demos
+          .map(r => `<option value="${r.ID}" ${String(r.ID) === qRep ? "selected" : ""}>${r.Reparto}</option>`)
+          .join("");
+      }
+
+      async function loadReparti() {
+        if (!supabaseClient) return populateDemoReparti();
+        try {
+          const { data, error } = await supabaseClient
+            .from("CICC_Tbl_Impostazioni_Reparto")
+            .select('"ID", "Reparto", "Abbreviazione", "Ordine"')
+            .order("Ordine", { ascending: true, nullsFirst: false });
+          if (error) throw error;
+          const qRep = params.get("reparto");
+          els.selReparto.innerHTML = (data || [])
+            .map(r => {
+              const label = r.Reparto || r.Abbreviazione || `Reparto ${r.ID}`;
+              return `<option value="${r.ID}" ${String(r.ID) === qRep ? "selected" : ""}>${escapeHtml(label)}</option>`;
+            })
+            .join("");
+        } catch (err) {
+          els.statusText.textContent = "Errore caricamento reparti: " + err.message;
+          populateDemoReparti();
+        }
+      }
+
+      function getMonthRange(ym) {
+        const [y, m] = (ym || "2026-12").split("-").map(Number);
+        const lastDay = new Date(y, m, 0).getDate();
+        const inizio = `${y}-${String(m).padStart(2, "0")}-01`;
+        const fine = `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+        return { y, m, lastDay, inizio, fine };
+      }
+
+      function generateDemoRows(repartoId, y, m, lastDay, includiMissioni) {
+        const rows = [];
+        const nomeRep = els.selReparto.selectedOptions[0]?.textContent || `Reparto ${repartoId}`;
+        for (let d = 1; d <= lastDay; d++) {
+          const dt = new Date(y, m - 1, d);
+          const dow = dt.getDay();
+          const isWeekend = dow === 0 || dow === 6;
+          const dateStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+
+          const specs = [
+            { fascia: "MATTINA", inf: isWeekend ? 2 : 4, oss: isWeekend ? 1 : 2, amm: isWeekend ? 0 : 2 },
+            { fascia: "POMERIGGIO", inf: isWeekend ? 1 : 2, oss: isWeekend ? 1 : 2, amm: isWeekend ? 0 : 1 },
+            { fascia: "NOTTE", inf: 1, oss: 1, amm: 0 }
+          ];
+
+          for (const s of specs) {
+            const attesiTot = s.inf + s.oss + s.amm;
+            const delta = (d % 7 === 0) ? -1 : (d % 11 === 0 ? -2 : 0);
+            const missioni = (d % 4 === 0 && s.fascia === "MATTINA") ? 1 : 0;
+            const assenze = (d % 5 === 0) ? 1 : 0;
+            const anomalie = (d % 13 === 0 && s.fascia === "POMERIGGIO") ? 1 : 0;
+            const basePresenti = Math.max(0, attesiTot + delta);
+            const presentiTot = includiMissioni ? basePresenti : Math.max(0, basePresenti - missioni);
+            const realDelta = presentiTot - attesiTot;
+            const stato = attesiTot === 0 ? "ND" : (realDelta < 0 ? "SCOPERTO" : (anomalie > 0 ? "ATTENZIONE" : "OK"));
+
+            rows.push({
+              data_giorno: dateStr,
+              id_reparto: Number(repartoId),
+              nome_reparto: nomeRep,
+              fascia: s.fascia,
+              attesi_inf: s.inf,
+              attesi_oss: s.oss,
+              attesi_amm: s.amm,
+              presenti_inf: Math.max(0, s.inf + (realDelta < 0 ? realDelta : 0)),
+              presenti_oss: s.oss,
+              presenti_amm: s.amm,
+              presenti_tot: presentiTot,
+              attesi_tot: attesiTot,
+              delta_tot: realDelta,
+              copertura_pct: attesiTot === 0 ? 100 : Math.round((presentiTot / attesiTot) * 1000) / 10,
+              missioni_tot: missioni,
+              assenze_tot: assenze,
+              anomalie_tot: anomalie,
+              stato_copertura: stato
+            });
+          }
+        }
+        return rows;
+      }
+
+      async function loadDashboard() {
+        const repartoId = Number(els.selReparto.value || 1);
+        const { y, m, lastDay, inizio, fine } = getMonthRange(els.inpMese.value);
+        const includiMissioni = els.chkMissioni.checked;
+
+        syncNavLinks(repartoId, els.inpMese.value);
+        els.statusText.textContent = "Caricamento in corso...";
+        const t0 = performance.now();
+
+        let rows = [];
+        try {
+          if (supabaseClient && !els.chkDemoMode.checked) {
+            const { data, error } = await supabaseClient.rpc(cfg.rpc || "rpc_cruscotto_coperture", {
+              p_reparto: repartoId,
+              p_inizio: inizio,
+              p_fine: fine,
+              p_includi_missioni: includiMissioni
+            });
+            if (error) throw error;
+            rows = data || [];
+          } else {
+            rows = generateDemoRows(repartoId, y, m, lastDay, includiMissioni);
+          }
+        } catch (err) {
+          els.statusText.textContent = "Errore RPC (" + err.message + ") — attivo fallback demo se abilitato.";
+          if (els.chkDemoMode.checked) {
+            rows = generateDemoRows(repartoId, y, m, lastDay, includiMissioni);
+          } else {
+            return;
+          }
+        }
+
+        currentRows = rows;
+        const elapsed = Math.round(performance.now() - t0);
+        els.timingText.textContent = `Tempo: ${elapsed} ms · Record: ${rows.length}`;
+        els.statusText.textContent = `Periodo ${inizio} → ${fine}`;
+
+        renderKpis(rows);
+        renderMatrix(rows, y, m, lastDay);
+      }
+
+      function renderKpis(rows) {
+        const fasciaSel = els.selFasciaFilter.value;
+        const filtered = fasciaSel === "ALL" ? rows : rows.filter(r => r.fascia === fasciaSel);
+
+        const scoperte = filtered.filter(r => r.stato_copertura === "SCOPERTO").length;
+        const attesiSum = filtered.reduce((acc, r) => acc + (r.attesi_tot || 0), 0);
+        const presentiSum = filtered.reduce((acc, r) => acc + (r.presenti_tot || 0), 0);
+        const missioniSum = filtered.reduce((acc, r) => acc + (r.missioni_tot || 0), 0);
+        const assenzeSum = filtered.reduce((acc, r) => acc + (r.assenze_tot || 0), 0);
+        const anomalieSum = filtered.reduce((acc, r) => acc + (r.anomalie_tot || 0), 0);
+
+        const pct = attesiSum === 0 ? 100 : ((presentiSum / attesiSum) * 100).toFixed(1);
+
+        els.kpiScoperte.textContent = scoperte;
+        els.kpiCopertura.textContent = `${pct}%`;
+        els.kpiCoperturaSub.textContent = `${presentiSum} / ${attesiSum} presenze attese`;
+        els.kpiMissioniAssenze.textContent = `${missioniSum} / ${assenzeSum}`;
+        els.kpiAnomalie.textContent = anomalieSum;
+      }
+
+      function renderMatrix(rows, y, m, lastDay) {
+        const fasciaSel = els.selFasciaFilter.value;
+        const soloScoperti = els.chkSoloScoperti.checked;
+        const fasce = fasciaSel === "ALL" ? FASCE_ORDER : [fasciaSel];
+
+        const map = new Map();
+        for (const r of rows) {
+          map.set(`${r.data_giorno}|${r.fascia}`, r);
+        }
+
+        const dayNames = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
+        let headHtml = `<tr><th class="sticky-col">Fascia</th>`;
+        for (let d = 1; d <= lastDay; d++) {
+          const dt = new Date(y, m - 1, d);
+          const isWeekend = dt.getDay() === 0 || dt.getDay() === 6;
+          headHtml += `<th class="${isWeekend ? "weekend" : ""}">${String(d).padStart(2, "0")}<br><span style="font-weight:400;font-size:0.7rem;">${dayNames[dt.getDay()]}</span></th>`;
+        }
+        headHtml += `</tr>`;
+        els.matrixHead.innerHTML = headHtml;
+
+        let bodyHtml = "";
+        for (const fascia of fasce) {
+          bodyHtml += `<tr><td class="sticky-col">${fascia}</td>`;
+          for (let d = 1; d <= lastDay; d++) {
+            const dt = new Date(y, m - 1, d);
+            const isWeekend = dt.getDay() === 0 || dt.getDay() === 6;
+            const dateStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+            const key = `${dateStr}|${fascia}`;
+            const r = map.get(key);
+
+            if (!r) {
+              bodyHtml += `<td class="${isWeekend ? "weekend-cell" : ""}"><span class="badge st-ND">-</span></td>`;
+              continue;
+            }
+
+            const isAlert = r.stato_copertura === "SCOPERTO" || r.anomalie_tot > 0;
+            const dimmed = soloScoperti && !isAlert ? "opacity:0.35;" : "";
+            const isSelected = selectedKey === key ? "selected" : "";
+            const deltaText = r.delta_tot < 0 ? ` (${r.delta_tot})` : "";
+
+            bodyHtml += `
+              <td class="${isWeekend ? "weekend-cell" : ""}">
+                <button type="button" class="cell-btn st-${r.stato_copertura} ${isSelected}" style="${dimmed}" data-key="${key}" title="${dateStr} · ${fascia}">
+                  <span>${r.presenti_tot}/${r.attesi_tot}${deltaText}</span>
+                  <span class="cell-sub">${r.stato_copertura}</span>
+                </button>
+              </td>`;
+          }
+          bodyHtml += `</tr>`;
+        }
+        els.matrixBody.innerHTML = bodyHtml;
+
+        els.matrixBody.querySelectorAll(".cell-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const key = btn.getAttribute("data-key");
+            selectedKey = key;
+            els.matrixBody.querySelectorAll(".cell-btn").forEach(b => b.classList.remove("selected"));
+            btn.classList.add("selected");
+            const r = map.get(key);
+            if (r) renderDetail(r);
+          });
+        });
+      }
+
+      function renderDetail(r) {
+        els.detailTitle.textContent = `Dettaglio: ${r.data_giorno} · ${r.fascia} (${r.nome_reparto || ""})`;
+        els.detailSubtitle.textContent = `Copertura ${r.copertura_pct}% · Delta ${r.delta_tot >= 0 ? "+" : ""}${r.delta_tot} · Stato ${r.stato_copertura}`;
+
+        els.detailProfili.innerHTML = `
+          <li>Infermieri: <strong>${r.presenti_inf}</strong> / ${r.attesi_inf}</li>
+          <li>OSS: <strong>${r.presenti_oss}</strong> / ${r.attesi_oss}</li>
+          <li>Amministrativi: <strong>${r.presenti_amm}</strong> / ${r.attesi_amm}</li>
+        `;
+
+        els.detailMovimenti.innerHTML = `
+          <li>Missioni / fuori sede: <strong>${r.missioni_tot}</strong></li>
+          <li>Assenze (Raggruppamento A): <strong>${r.assenze_tot}</strong></li>
+          <li>Anomalie dati: <strong>${r.anomalie_tot}</strong></li>
+        `;
+
+        const q = new URLSearchParams({
+          reparto: String(r.id_reparto || els.selReparto.value || ""),
+          data: r.data_giorno
+        });
+        els.btnOpenModifica.href = `ModificaTurni.html?${q.toString()}`;
+      }
+
+      function syncNavLinks(repartoId, mese) {
+        const q = new URLSearchParams({ reparto: String(repartoId), mese: String(mese) }).toString();
+        els.linkTurno.href = `Turno.html?${q}`;
+        els.linkFerie.href = `CruscottoFerie.html?${q}`;
+      }
+
+      function exportCsv() {
+        if (!currentRows.length) return;
+        const headers = Object.keys(currentRows[0]);
+        const lines = [
+          headers.join(";"),
+          ...currentRows.map(row => headers.map(h => JSON.stringify(row[h] ?? "")).join(";"))
+        ];
+        const blob = new Blob([lines.join("
+")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `CruscottoCoperture_${els.selReparto.value || "rep"}_${els.inpMese.value || "mese"}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[s]));
+      }
+
+      els.btnToggleConfig.addEventListener("click", () => {
+        els.configBox.classList.toggle("open");
+      });
+
+      els.btnSaveConfig.addEventListener("click", () => {
+        cfg = {
+          url: els.cfgUrl.value.trim(),
+          key: els.cfgKey.value.trim(),
+          rpc: els.cfgRpc.value.trim() || "rpc_cruscotto_coperture"
+        };
+        localStorage.setItem(STORAGE_CFG, JSON.stringify(cfg));
+        initSupabase();
+        loadReparti().then(loadDashboard);
+      });
+
+      els.btnCarica.addEventListener("click", loadDashboard);
+      els.selFasciaFilter.addEventListener("change", () => {
+        if (!currentRows.length) return;
+        const { y, m, lastDay } = getMonthRange(els.inpMese.value);
+        renderKpis(currentRows);
+        renderMatrix(currentRows, y, m, lastDay);
+      });
+      els.chkSoloScoperti.addEventListener("change", () => {
+        if (!currentRows.length) return;
+        const { y, m, lastDay } = getMonthRange(els.inpMese.value);
+        renderMatrix(currentRows, y, m, lastDay);
+      });
+      els.chkMissioni.addEventListener("change", loadDashboard);
+      els.btnExportCsv.addEventListener("click", exportCsv);
+
+      initInputs();
+      loadDashboard();
+    })();
+  </script>
+</body>
+</html>
