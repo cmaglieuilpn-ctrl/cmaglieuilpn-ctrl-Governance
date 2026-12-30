@@ -3033,6 +3033,9 @@
         // Ignora eventuali restrizioni sessionStorage
       }
 
+      const now = new Date();
+      els.monthYearFilter.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
       setLoggedUser(state.currentUser);
       fetchFromSupabase({ onlyLookupTables: !state.currentUser, loadEmployees: false });
     });
