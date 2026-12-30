@@ -13,83 +13,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <!-- Modale Nuova Richiesta -->
-  <div id="newRequestModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="newRequestTitle">
-    <div class="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-700 mb-1">Turnistica</span>
-          <h3 id="newRequestTitle" class="text-lg font-bold text-slate-900">Nuova richiesta</h3>
-          <p id="newRequestSubtitle" class="text-xs text-slate-500 mt-0.5">Invia una richiesta di ferie, cambio turno o recupero.</p>
-        </div>
-        <button type="button" id="closeRequestModalBtn" aria-label="Chiudi" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <form id="newRequestForm" class="space-y-3.5">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="reqTipoSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Tipo richiesta</label>
-            <select id="reqTipoSelect" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option value="FERIE">Ferie</option>
-              <option value="CAMBIO_TURNO">Cambio turno</option>
-              <option value="RECUPERO">Recupero</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="reqRepartoSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Reparto</label>
-            <select id="reqRepartoSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="reqDataInizio" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Data inizio</label>
-            <input type="date" id="reqDataInizio" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-          <div>
-            <label for="reqDataFine" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Data fine</label>
-            <input type="date" id="reqDataFine" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-        </div>
-
-        <div id="reqCambioTurnoFields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="reqTargetAbb" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Sigla turno desiderato</label>
-            <input type="text" id="reqTargetAbb" maxlength="12" placeholder="es. M, P, N, R" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-          <div>
-            <label for="reqControparteArch" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">IDArchivio collega (opz.)</label>
-            <input type="number" id="reqControparteArch" placeholder="es. 50102" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-        </div>
-
-        <div>
-          <label for="reqMotivazione" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Motivazione / Note</label>
-          <textarea id="reqMotivazione" rows="3" placeholder="Inserisci eventuali dettagli per il coordinatore..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
-        </div>
-
-        <div id="reqFormFeedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs"></div>
-
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" id="cancelRequestModalBtn" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">
-            Annulla
-          </button>
-          <button type="submit" id="submitRequestBtn" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
-            Invia richiesta
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Toast -->
-  <div id="reqToast" class="hidden fixed bottom-20 md:bottom-5 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg no-print"></div>
-
   <script>
     tailwind.config = {
       theme: {
@@ -1493,6 +1416,8 @@
       }
     }
 
+    window.cancelMyRequest = cancelMyRequest;
+
     reqModalEls.openBtn?.addEventListener('click', openNewRequestModal);
     reqModalEls.mobileBtn?.addEventListener('click', openNewRequestModal);
     reqModalEls.closeBtn?.addEventListener('click', closeNewRequestModal);
@@ -1950,5 +1875,83 @@
       els.matricolaInput.focus();
     });
   </script>
+
+  <!-- Modale Nuova Richiesta -->
+  <div id="newRequestModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="newRequestTitle">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-700 mb-1">Turnistica</span>
+          <h3 id="newRequestTitle" class="text-lg font-bold text-slate-900">Nuova richiesta</h3>
+          <p id="newRequestSubtitle" class="text-xs text-slate-500 mt-0.5">Invia una richiesta di ferie, cambio turno o recupero.</p>
+        </div>
+        <button type="button" id="closeRequestModalBtn" aria-label="Chiudi" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="newRequestForm" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="reqTipoSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Tipo richiesta</label>
+            <select id="reqTipoSelect" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="FERIE">Ferie</option>
+              <option value="CAMBIO_TURNO">Cambio turno</option>
+              <option value="RECUPERO">Recupero</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="reqRepartoSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Reparto</label>
+            <select id="reqRepartoSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="reqDataInizio" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Data inizio</label>
+            <input type="date" id="reqDataInizio" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label for="reqDataFine" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Data fine</label>
+            <input type="date" id="reqDataFine" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <div id="reqCambioTurnoFields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="reqTargetAbb" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Sigla turno desiderato</label>
+            <input type="text" id="reqTargetAbb" maxlength="12" placeholder="es. M, P, N, R" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label for="reqControparteArch" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">IDArchivio collega (opz.)</label>
+            <input type="number" id="reqControparteArch" placeholder="es. 50102" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="reqMotivazione" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Motivazione / Note</label>
+          <textarea id="reqMotivazione" rows="3" placeholder="Inserisci eventuali dettagli per il coordinatore..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+
+        <div id="reqFormFeedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="cancelRequestModalBtn" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">
+            Annulla
+          </button>
+          <button type="submit" id="submitRequestBtn" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+            Invia richiesta
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="reqToast" class="hidden fixed bottom-20 md:bottom-5 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg no-print"></div>
+
 </body>
 </html>
