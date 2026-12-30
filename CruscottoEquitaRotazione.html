@@ -499,6 +499,7 @@
             <tr>
               <th data-sort="dipendente">Dipendente</th>
               <th data-sort="profilo">Profilo</th>
+              <th data-sort="da">DA – A</th>
               <th class="num" data-sort="we_lavorati">WE / Festivi</th>
               <th class="num" data-sort="max_riposi_seq">Max Riposi Seq.</th>
               <th class="num" data-sort="riposi_tot">Riposi Tot.</th>
@@ -850,9 +851,13 @@
       }
 
       function isRecordVisible(row) {
-        const v = row?.Visibile ?? row?.visibile;
+        const v = row?.Visibile ?? row?.visibile ?? row?.VISIBILE;
         if (v === undefined || v === null) return true;
-        return v === 1 || v === true || v === -1 || String(v).trim() === "1" || String(v).trim() === "-1";
+        if (typeof v === "boolean") return v;
+        if (typeof v === "number") return v === 1 || v === -1;
+        const s = String(v).trim().toLowerCase();
+        if (s === "" || s === "null" || s === "undefined") return true;
+        return s === "1" || s === "-1" || s === "true" || s === "vero" || s === "si" || s === "sì";
       }
 
       function getArchName(arch) {
@@ -884,11 +889,13 @@
           const archIds = new Set();
 
           for (const r of rows) {
-            const idArch = r.IDArchivio ?? r.idarchivio ?? null;
-            const idDip = r.IDDipendente ?? r.id_dipendente ?? null;
-            const key = idArch !== null && idArch !== undefined ? String(idArch) : (idDip !== null ? String(idDip) : "");
+            const idArch = r.IDArchivio ?? r.idarchivio ?? r.IDARCHIVIO ?? null;
+            const idDip = r.IDDipendente ?? r.id_dipendente ?? r.IDDIPENDENTE ?? null;
+            const key = idArch !== null && idArch !== undefined && String(idArch).trim() !== ""
+              ? String(idArch).trim()
+              : (idDip !== null && idDip !== undefined && String(idDip).trim() !== "" ? String(idDip).trim() : "");
             if (!key) continue;
-            if (idArch !== null && idArch !== undefined) archIds.add(idArch);
+            if (idArch !== null && idArch !== undefined && String(idArch).trim() !== "") archIds.add(idArch);
 
             const activeInPeriod = isRecordActiveInWindow(r, inizio, fine);
             const visible = isRecordVisible(r);
@@ -898,14 +905,22 @@
             if (!existing) {
               rosterByEmployee.set(key, {
                 row: r,
+                idArch: idArch !== null && idArch !== undefined ? String(idArch).trim() : "",
+                idDip: idDip !== null && idDip !== undefined ? String(idDip).trim() : "",
                 activeInPeriod,
                 visible,
+                hasVisibleRow: visible,
+                hasActiveVisibleRow: activeInPeriod && visible,
                 da,
                 a
               });
             } else {
               existing.activeInPeriod = existing.activeInPeriod || activeInPeriod;
-              existing.visible = existing.visible || visible;
+              existing.hasVisibleRow = existing.hasVisibleRow || visible;
+              existing.hasActiveVisibleRow = existing.hasActiveVisibleRow || (activeInPeriod && visible);
+              // Se c'è almeno una assegnazione visibile, usa quella come riferimento di visibilità;
+              // se tutte le righe sono non visibili (Visibile=0), resta false.
+              existing.visible = existing.hasVisibleRow;
               if (da && (!existing.da || da < existing.da)) existing.da = da;
               if (a && (!existing.a || a > existing.a)) existing.a = a;
             }
@@ -1099,6 +1114,7 @@
             <tr class="${sel}" data-id="${escapeHtml(r.id_dipendente)}">
               <td><strong>${escapeHtml(r.dipendente)}</strong></td>
               <td>${escapeHtml((!r.profilo || r.profilo === '0') ? 'N/D' : r.profilo)}</td>
+              <td>${escapeHtml(r.periodo_da_al || ((r.da || r.a) ? `${r.da || "—"} → ${r.a || "—"}` : "—"))}</td>
               <td class="num">${r.we_lavorati}</td>
               <td class="num">${r.max_riposi_seq} gg</td>
               <td class="num">${r.riposi_tot}</td>
@@ -1259,27 +1275,35 @@
           rosterInfo = await loadRosterForPeriod(rep, inizio, fine);
         }
 
-        if (Array.isArray(rosterInfo.rows) && rosterInfo.rows.length > 0) {
+        if (Array.isArray(rosterInfo.rows)) {
           const soloAttivi = els.chkSoloAttiviPeriodo.checked;
           const soloVis = els.chkSoloVisibili.checked;
 
-          // Arricchisci i nomi/stati dai dati anagrafici e filtra per periodo (DA, A) da CICC_Tbl_Dati_Dipendente
-          const byId = new Map(computedRows.map(r => [String(r.id_dipendente), r]));
+          const byId = new Map(computedRows.map(r => [String(r.id_dipendente).trim(), r]));
           const byName = new Map(computedRows.map(r => [String(r.dipendente || "").trim().toLowerCase(), r]));
           const filteredRows = [];
+          const seenOutputKeys = new Set();
 
           for (const [key, meta] of rosterByEmployee.entries()) {
-            if (soloVis && !meta.visible) continue;
-            if (soloAttivi && !meta.activeInPeriod) continue;
+            const isOkVis = !soloVis || meta.visible;
+            const isOkPeriod = !soloAttivi || meta.activeInPeriod;
+            if (!isOkVis || !isOkPeriod) continue;
 
             const rSrc = meta.row || {};
-            const idDip = rSrc.IDDipendente ?? rSrc.id_dipendente ?? null;
-            const arch = registryByArchivio.get(key);
+            const idDip = meta.idDip || (rSrc.IDDipendente ?? rSrc.id_dipendente ?? "");
+            const idArch = meta.idArch || (rSrc.IDArchivio ?? rSrc.idarchivio ?? "");
+            const arch = registryByArchivio.get(String(idArch || key));
             const archName = getArchName(arch);
+
             const existing =
-              byId.get(key) ||
-              (idDip !== null && idDip !== undefined ? byId.get(String(idDip)) : null) ||
+              byId.get(String(key).trim()) ||
+              (idArch ? byId.get(String(idArch).trim()) : null) ||
+              (idDip ? byId.get(String(idDip).trim()) : null) ||
               (archName ? byName.get(archName.toLowerCase()) : null);
+
+            const outKey = existing ? String(existing.id_dipendente) : String(key);
+            if (seenOutputKeys.has(outKey)) continue;
+            seenOutputKeys.add(outKey);
 
             if (existing) {
               if (archName) existing.dipendente = archName;
@@ -1315,9 +1339,7 @@
             }
           }
 
-          if (filteredRows.length > 0) {
-            computedRows = filteredRows;
-          }
+          computedRows = filteredRows;
         }
 
         renderTable();
