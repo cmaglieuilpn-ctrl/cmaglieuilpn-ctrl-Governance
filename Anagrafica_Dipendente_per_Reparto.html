@@ -1196,7 +1196,7 @@
 
     function getEmployeeActivityValue(empRow) {
       const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico;
-      if (!arch || typeof arch !== 'object') return null;
+      if (!arch) return null;
 
       let rawValue = null;
       const candidateKeys = [
@@ -1208,11 +1208,8 @@
         'Attivita_lavorativa',
         'AttivitaLavorativa',
         'AttivitàLavorativa',
-        'attivita_lavorativa',
         'IDProfessione',
-        'IdProfessione',
         'idprofessione',
-        'id_professione',
         'Professione',
         'professione',
         'Attivita',
@@ -1228,9 +1225,16 @@
 
       if (rawValue === null) {
         for (const [k, v] of Object.entries(arch)) {
-          if (v === null || v === undefined || String(v).trim() === '') continue;
-          const normalizedKey = k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
-          if (normalizedKey.includes('attivit') || normalizedKey.includes('profession')) {
+          const normalizedKey = k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s_]/g, '');
+          if (
+            (normalizedKey === 'attivitaslavorativa' ||
+             normalizedKey === 'attivitavorativa' ||
+             normalizedKey === 'attivitalavorativa' ||
+             normalizedKey === 'idprofessione' ||
+             normalizedKey === 'professione' ||
+             normalizedKey === 'attivita') &&
+            v !== null && v !== undefined && String(v).trim() !== ''
+          ) {
             rawValue = String(v).trim();
             break;
           }
@@ -1241,12 +1245,12 @@
 
       if (Array.isArray(state.professions) && state.professions.length > 0) {
         const matchedProf = state.professions.find(prof => {
-          const pid = prof.IDProfessione ?? prof.IdProfessione ?? prof.idprofessione ?? prof.id_professione ?? prof.ID ?? null;
+          const pid = prof.IDProfessione ?? prof.idprofessione ?? prof.IDPROFESSIONE ?? prof.ID ?? null;
           return pid !== null && pid !== undefined && String(pid).trim() === rawValue;
         });
 
         if (matchedProf) {
-          const nomeProfessione = matchedProf.Professione ?? matchedProf.professione ?? matchedProf.PROFESSIONE ?? matchedProf.Descrizione ?? null;
+          const nomeProfessione = matchedProf.Professione ?? matchedProf.professione ?? matchedProf.PROFESSIONE ?? null;
           if (nomeProfessione !== null && nomeProfessione !== undefined && String(nomeProfessione).trim() !== '') {
             return String(nomeProfessione).trim();
           }
@@ -2304,25 +2308,16 @@
         }
       }
 
-      const allLabels = new Set(countsByProfession.keys());
-      for (const prof of state.professions) {
-        const label = prof?.Professione ?? prof?.professione ?? prof?.PROFESSIONE ?? prof?.Descrizione ?? null;
-        if (label !== null && label !== undefined && String(label).trim() !== '') {
-          allLabels.add(String(label).trim());
-        }
-      }
-
-      const sortedProfessions = [...allLabels].sort((a, b) =>
-        a.localeCompare(b, 'it', { numeric: true })
+      const sortedProfessions = [...countsByProfession.entries()].sort((a, b) =>
+        a[0].localeCompare(b[0], 'it', { numeric: true })
       );
 
       els.activityFilter.innerHTML = `<option value="ALL">Tutte le professioni (${sortedProfessions.length})</option>`;
 
-      for (const profLabel of sortedProfessions) {
-        const count = countsByProfession.get(profLabel) || 0;
+      for (const [profLabel, count] of sortedProfessions) {
         const opt = document.createElement('option');
         opt.value = profLabel;
-        opt.textContent = scopedEmployees.length > 0 ? `${profLabel} (${count})` : profLabel;
+        opt.textContent = `${profLabel} (${count})`;
         els.activityFilter.appendChild(opt);
       }
 
@@ -2333,7 +2328,7 @@
         els.activityFilter.appendChild(optNone);
       }
 
-      if (currentVal && [...els.activityFilter.options].some(o => o.value === currentVal)) {
+      if ([...els.activityFilter.options].some(o => o.value === currentVal)) {
         els.activityFilter.value = currentVal;
       } else {
         els.activityFilter.value = 'ALL';
@@ -3038,9 +3033,8 @@
         params.set('auth', btoa(unescape(encodeURIComponent(JSON.stringify(state.currentUser)))));
       }
 
-      const baseUrl = 'https://governance-nu-one.vercel.app/Turno.html';
       const queryString = params.toString();
-      const targetUrl = queryString ? `${baseUrl}?${queryString}` : baseUrl;
+      const targetUrl = queryString ? `Turno.html?${queryString}` : 'Turno.html';
 
       // 3. Apre Turno.html in una nuova scheda
       const newTab = window.open(targetUrl, '_blank', 'noopener,noreferrer');
