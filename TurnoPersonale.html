@@ -399,6 +399,9 @@
               <span id="tableCountBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">
                 0 giorni
               </span>
+              <span id="snapshotBadge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300">
+                Snapshot attivo
+              </span>
             </div>
           </div>
 
@@ -439,6 +442,34 @@
             <tbody id="shiftsTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
           </table>
         </div>
+      </section>
+
+      <!-- Banner variazioni post-pubblicazione (agganciato all'audit) -->
+      <div id="postPubChangesBanner" class="hidden rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 no-print">
+        <div class="space-y-0.5 min-w-0">
+          <p id="postPubChangesTitle" class="font-bold text-amber-950">Variazioni rilevate dopo la pubblicazione</p>
+          <p id="postPubChangesSummary" class="text-xs text-amber-800 break-words"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="togglePostPubDetailsBtn" class="px-3 py-1.5 rounded-xl bg-amber-200/80 hover:bg-amber-300/80 text-amber-950 text-xs font-semibold cursor-pointer">
+            Dettagli
+          </button>
+          <button type="button" id="dismissPostPubBannerBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-amber-900 hover:bg-amber-200/60 cursor-pointer">
+            Chiudi
+          </button>
+        </div>
+      </div>
+
+      <!-- Pannello dettagli variazioni post-pubblicazione -->
+      <section id="postPubDetailsCard" class="hidden bg-white rounded-2xl border border-amber-200 shadow-xs overflow-hidden no-print">
+        <div class="px-4 sm:px-5 py-2.5 bg-amber-50/70 border-b border-amber-200 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h3 class="text-xs sm:text-sm font-bold text-amber-950">Confronto con Snapshot di Pubblicazione</h3>
+            <span id="postPubDiffCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-200 text-amber-950">0</span>
+          </div>
+          <span id="postPubSnapshotMeta" class="text-[11px] font-mono text-amber-800"></span>
+        </div>
+        <div id="postPubDetailsList" class="divide-y divide-amber-100 text-xs"></div>
       </section>
 
       <!-- Banner novità esiti richieste -->
@@ -1520,10 +1551,244 @@
       }
     });
 
+    const postPubEls = {
+      banner: document.getElementById('postPubChangesBanner'),
+      title: document.getElementById('postPubChangesTitle'),
+      summary: document.getElementById('postPubChangesSummary'),
+      toggleBtn: document.getElementById('togglePostPubDetailsBtn'),
+      dismissBtn: document.getElementById('dismissPostPubBannerBtn'),
+      detailsCard: document.getElementById('postPubDetailsCard'),
+      diffCountBadge: document.getElementById('postPubDiffCountBadge'),
+      snapshotMeta: document.getElementById('postPubSnapshotMeta'),
+      detailsList: document.getElementById('postPubDetailsList'),
+      snapshotBadge: document.getElementById('snapshotBadge')
+    };
+
+    function getSnapshotStorageKey(matricola, ym) {
+      return `cicc_pub_snapshot_${String(matricola || '').trim()}_${String(ym || '').trim()}`;
+    }
+
+    function buildShiftSignatureMap(shiftRows) {
+      const map = {};
+      for (const s of (Array.isArray(shiftRows) ? shiftRows : [])) {
+        if (!s || !s.DataTurno) continue;
+        const dateIso = String(s.DataTurno).slice(0, 10);
+        const abb = String(s.Abb || s.Turno || '').trim();
+        const oraI = formatTime(s.OraInizio);
+        const oraF = formatTime(s.OraFine);
+        const mins = Number(s.Minuti) || 0;
+        const note = String(s.Note || '').trim();
+        const ruolo = String(s.Ruolo || s.Ruolo1 || '').trim();
+        const sede = String(s.SedeNome || s.RepartoTurno || s.Reparto || '').trim();
+        const key = `${dateIso}__${s.IDTurnistica ?? s.IDTurno ?? abb}`;
+        map[key] = {
+          data: dateIso,
+          abb,
+          orario: (oraI || oraF) ? `${oraI}-${oraF}` : '',
+          minuti: mins,
+          note,
+          ruolo,
+          sede
+        };
+      }
+      return map;
+    }
+
+    function savePublicationSnapshot(matricola, ym, shiftRows, sourceLabel = 'auto') {
+      if (!matricola || !ym) return null;
+      const snap = {
+        matricola: String(matricola).trim(),
+        periodo: String(ym).trim(),
+        savedAt: new Date().toISOString(),
+        source: sourceLabel,
+        shifts: buildShiftSignatureMap(shiftRows)
+      };
+      try {
+        localStorage.setItem(getSnapshotStorageKey(matricola, ym), JSON.stringify(snap));
+      } catch (e) {}
+      return snap;
+    }
+
+    function loadPublicationSnapshot(matricola, ym) {
+      try {
+        const raw = localStorage.getItem(getSnapshotStorageKey(matricola, ym));
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function fetchAuditChangesForPeriod(matricola, ym, sinceIso) {
+      const archId = getResolvedArchId();
+      const { firstIso, lastIso } = getMonthRange(ym);
+      const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
+      const params = [
+        'select=*',
+        `data_turno=gte.${firstIso}`,
+        `data_turno=lte.${lastIso}`,
+        'order=created_at.desc',
+        'limit=100'
+      ];
+      if (archId) {
+        params.push(`id_archivio=eq.${encodeURIComponent(archId)}`);
+      }
+      if (sinceIso) {
+        params.push(`created_at=gt.${encodeURIComponent(sinceIso)}`);
+      }
+
+      const candidateViews = [
+        'cicc_audit_turnistica',
+        'CICC_Audit_Turnistica'
+      ];
+
+      for (const tbl of candidateViews) {
+        try {
+          const url = `${baseUrl}/rest/v1/${tbl}?${params.join('&')}`;
+          const res = await fetch(url, {
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+              'Accept': 'application/json'
+            }
+          });
+          if (res.ok) {
+            const rows = await res.json();
+            if (Array.isArray(rows)) return { table: tbl, rows };
+          }
+        } catch (e) {}
+      }
+      return { table: null, rows: [] };
+    }
+
+    function computeSnapshotDiffs(prevMap, currMap) {
+      const diffs = [];
+      const allKeys = new Set([...Object.keys(prevMap || {}), ...Object.keys(currMap || {})]);
+      for (const k of allKeys) {
+        const prev = prevMap?.[k] || null;
+        const curr = currMap?.[k] || null;
+        if (!prev && curr) {
+          diffs.push({ type: 'AGGIUNTO', data: curr.data, detail: `Turno ${curr.abb || '—'} (${curr.orario || '—'})` });
+        } else if (prev && !curr) {
+          diffs.push({ type: 'RIMOSSO', data: prev.data, detail: `Era ${prev.abb || '—'} (${prev.orario || '—'})` });
+        } else if (prev && curr) {
+          const changes = [];
+          if (prev.abb !== curr.abb) changes.push(`Turno: ${prev.abb || '—'} → ${curr.abb || '—'}`);
+          if (prev.orario !== curr.orario) changes.push(`Orario: ${prev.orario || '—'} → ${curr.orario || '—'}`);
+          if (prev.note !== curr.note) changes.push(`Note: "${prev.note || '—'}" → "${curr.note || '—'}"`);
+          if (prev.sede !== curr.sede) changes.push(`Sede: ${prev.sede || '—'} → ${curr.sede || '—'}`);
+          if (changes.length > 0) {
+            diffs.push({ type: 'MODIFICATO', data: curr.data, detail: changes.join(' • ') });
+          }
+        }
+      }
+      diffs.sort((a, b) => String(a.data).localeCompare(String(b.data)));
+      return diffs;
+    }
+
+    async function evaluatePostPublicationSnapshot(matricola, ym, shiftRows) {
+      const existingSnap = loadPublicationSnapshot(matricola, ym);
+      const currMap = buildShiftSignatureMap(shiftRows);
+
+      if (!existingSnap) {
+        const created = savePublicationSnapshot(matricola, ym, shiftRows, 'initial');
+        if (postPubEls.snapshotBadge && created) {
+          postPubEls.snapshotBadge.textContent = 'Snapshot salvato';
+          postPubEls.snapshotBadge.classList.remove('hidden');
+        }
+        postPubEls.banner?.classList.add('hidden');
+        postPubEls.detailsCard?.classList.add('hidden');
+        return;
+      }
+
+      const savedDateLabel = existingSnap.savedAt
+        ? new Date(existingSnap.savedAt).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+        : '—';
+
+      if (postPubEls.snapshotBadge) {
+        postPubEls.snapshotBadge.textContent = `Snapshot ${savedDateLabel}`;
+        postPubEls.snapshotBadge.classList.remove('hidden');
+      }
+
+      const diffs = computeSnapshotDiffs(existingSnap.shifts, currMap);
+      const auditRes = await fetchAuditChangesForPeriod(matricola, ym, existingSnap.savedAt);
+      const auditRows = Array.isArray(auditRes.rows) ? auditRes.rows : [];
+
+      const totalChanges = diffs.length + auditRows.length;
+      if (totalChanges === 0) {
+        postPubEls.banner?.classList.add('hidden');
+        postPubEls.detailsCard?.classList.add('hidden');
+        return;
+      }
+
+      if (postPubEls.diffCountBadge) {
+        postPubEls.diffCountBadge.textContent = String(totalChanges);
+      }
+      if (postPubEls.snapshotMeta) {
+        postPubEls.snapshotMeta.textContent = auditRes.table
+          ? `Audit: ${auditRes.table} • Snap: ${savedDateLabel}`
+          : `Confronto snap: ${savedDateLabel}`;
+      }
+
+      const parts = [];
+      if (diffs.length > 0) parts.push(`${diffs.length} ${diffs.length === 1 ? 'variazione griglia' : 'variazioni griglia'}`);
+      if (auditRows.length > 0) parts.push(`${auditRows.length} ${auditRows.length === 1 ? 'evento audit' : 'eventi audit'}`);
+
+      if (postPubEls.summary) {
+        postPubEls.summary.textContent = `${parts.join(' e ')} rispetto allo snapshot del ${savedDateLabel}.`;
+      }
+
+      const detailItems = [];
+      for (const d of diffs) {
+        detailItems.push(`
+          <div class="px-4 py-2.5 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 mr-1.5">${escapeHtml(d.type)}</span>
+              <span class="font-mono text-xs text-slate-700">${escapeHtml(d.data || '')}</span>
+              <p class="text-xs text-slate-600 mt-0.5 break-words">${escapeHtml(d.detail)}</p>
+            </div>
+          </div>
+        `);
+      }
+      for (const a of auditRows) {
+        const aDate = String(a.data_turno || a.DataTurno || a.created_at || '').slice(0, 10);
+        const aActor = a.actor_name || a.deciso_da_nome || a.operatore || '';
+        const aDesc = a.azione || a.operazione || a.dettaglio || a.note || 'Aggiornamento turnistica';
+        detailItems.push(`
+          <div class="px-4 py-2.5 flex items-start justify-between gap-3 bg-amber-50/30">
+            <div class="min-w-0">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-white mr-1.5">AUDIT</span>
+              <span class="font-mono text-xs text-slate-700">${escapeHtml(aDate)}</span>
+              <p class="text-xs text-slate-700 mt-0.5 break-words">${escapeHtml(String(aDesc))}${aActor ? ` • <span class="text-slate-500">${escapeHtml(String(aActor))}</span>` : ''}</p>
+            </div>
+          </div>
+        `);
+      }
+
+      if (postPubEls.detailsList) {
+        postPubEls.detailsList.innerHTML = detailItems.join('');
+      }
+
+      postPubEls.banner?.classList.remove('hidden');
+      showReqToast(`Rilevate ${totalChanges} variazioni post-pubblicazione`);
+    }
+
+    postPubEls.toggleBtn?.addEventListener('click', () => {
+      postPubEls.detailsCard?.classList.toggle('hidden');
+    });
+    postPubEls.dismissBtn?.addEventListener('click', () => {
+      if (state.matricola && state.selectedPeriod) {
+        savePublicationSnapshot(state.matricola, state.selectedPeriod, state.shifts, 'acknowledged');
+      }
+      postPubEls.banner?.classList.add('hidden');
+      postPubEls.detailsCard?.classList.add('hidden');
+    });
+
     const _origRenderData = renderData;
     renderData = function(matricola, ym, shiftRows, assignmentRows, elapsedMs) {
       _origRenderData(matricola, ym, shiftRows, assignmentRows, elapsedMs);
       loadMyRequests();
+      evaluatePostPublicationSnapshot(matricola, ym, state.shifts);
     };
 
     window.addEventListener('DOMContentLoaded', () => {
