@@ -353,7 +353,15 @@
           <span id="pendingRequestsBadge" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold bg-emerald-700 text-white">0</span>
         </button>
 
-        <button type="button" id="refreshDataBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
+                <button type="button" id="publishMonthBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-violet-600 hover:bg-violet-700 text-white shadow-xs transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" title="Pubblica la versione del mese per il reparto selezionato">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+          <span>Pubblica mese</span>
+          <span id="publishVersionBadge" class="hidden inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white/20 text-white">v0</span>
+        </button>
+
+<button type="button" id="refreshDataBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
@@ -762,6 +770,44 @@
         </table>
       </div>
     </aside>
+  </div>
+
+  <!-- Modale Conferma Pubblicazione Mese -->
+  <div id="publishMonthModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-50 text-violet-700 mb-1">Pubblicazione Turni</span>
+          <h3 class="text-lg font-bold text-slate-900">Pubblica mese ai dipendenti</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Registra una nuova versione ufficiale in <span class="font-mono">cicc_turni_pubblicazioni</span>.</p>
+        </div>
+        <button type="button" id="closePublishModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-xs text-slate-700">
+        <div class="flex justify-between gap-2"><span class="text-slate-500">Reparto:</span><strong id="pubModalDept" class="text-slate-900 text-right">—</strong></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-500">Mese:</span><strong id="pubModalMonth" class="text-slate-900 font-mono">—</strong></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-500">Ultima versione:</span><strong id="pubModalCurrentVer" class="text-slate-700 font-mono">Nessuna</strong></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-500">Nuova versione:</span><strong id="pubModalNextVer" class="text-violet-700 font-mono">v1</strong></div>
+        <div class="flex justify-between gap-2"><span class="text-slate-500">Operatore:</span><strong id="pubModalActor" class="text-slate-900 text-right">—</strong></div>
+      </div>
+
+      <div>
+        <label for="publishNoteInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Note pubblicazione (opzionale)</label>
+        <input type="text" id="publishNoteInput" placeholder="es. Turni definitivi con variazioni approvate" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+      </div>
+
+      <div id="publishErrorBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700"></div>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" id="cancelPublishModalBtn" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium transition cursor-pointer">Annulla</button>
+        <button type="button" id="confirmPublishMonthBtn" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">Conferma pubblicazione</button>
+      </div>
+    </div>
   </div>
 
   <!-- Toast -->
@@ -3054,6 +3100,235 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !document.getElementById('auditDrawerBackdrop')?.hidden) closeAuditDrawer();
     });
+
+    const publishState = { latestVersion: 0, latestPublishedAt: null, busy: false };
+
+    function getPublishTargetScope() {
+      const deptRaw = String((els.kpiDeptSelect?.value || state.transmittedDept || '')).trim();
+      const monthRaw = String((els.kpiMonthSelect && /^\d{4}-\d{2}$/.test(els.kpiMonthSelect.value) ? els.kpiMonthSelect.value : state.transmittedMonth) || '').trim();
+      const isValidDept = Boolean(deptRaw && deptRaw !== 'ALL' && deptRaw !== 'NONE');
+      const idReparto = isValidDept && /^-?\d+$/.test(deptRaw) ? Number(deptRaw) : deptRaw;
+      const deptLabel = isValidDept
+        ? (els.kpiDeptSelect?.selectedOptions?.[0]?.textContent?.trim() || getDepartmentLabel(state.departmentObj, deptRaw))
+        : 'Tutti i reparti';
+      return { deptRaw, idReparto, isValidDept, deptLabel, monthStr: monthRaw };
+    }
+
+    function updatePublishButtonState() {
+      const btn = document.getElementById('publishMonthBtn');
+      const badge = document.getElementById('publishVersionBadge');
+      if (!btn) return;
+      const scope = getPublishTargetScope();
+      const canPublish = scope.isValidDept && /^\d{4}-\d{2}$/.test(scope.monthStr) && Boolean(state.currentUser) && !state.isDemo && !publishState.busy;
+      btn.disabled = !canPublish;
+      if (!scope.isValidDept) {
+        btn.title = 'Seleziona un reparto specifico per pubblicare il mese';
+      } else if (state.isDemo) {
+        btn.title = 'Pubblicazione non disponibile in modalità Demo';
+      } else {
+        btn.title = `Pubblica ${scope.monthStr} per ${scope.deptLabel}`;
+      }
+      if (badge) {
+        if (publishState.latestVersion > 0) {
+          badge.textContent = `v${publishState.latestVersion}`;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+    }
+
+    async function fetchLatestPublicationInfo(idReparto, monthStr) {
+      if (state.isDemo || idReparto === '' || idReparto === null || idReparto === undefined || !/^\d{4}-\d{2}$/.test(monthStr)) {
+        return { version: 0, publishedAt: null };
+      }
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const url = `${baseUrl}/rest/v1/cicc_turni_pubblicazioni`
+        + `?select=versione,pubblicato_il,pubblicato_da`
+        + `&id_reparto=eq.${encodeURIComponent(String(idReparto))}`
+        + `&mese=eq.${encodeURIComponent(monthStr)}`
+        + `&order=versione.desc,pubblicato_il.desc&limit=1`;
+      const res = await fetch(url, {
+        headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json' }
+      });
+      if (!res.ok) return { version: 0, publishedAt: null };
+      const rows = await res.json().catch(() => []);
+      const row = Array.isArray(rows) ? rows[0] : null;
+      return {
+        version: Number(row?.versione) || 0,
+        publishedAt: row?.pubblicato_il || null
+      };
+    }
+
+    async function syncPublishBadgeForCurrentScope() {
+      const scope = getPublishTargetScope();
+      if (!scope.isValidDept || !/^\d{4}-\d{2}$/.test(scope.monthStr) || state.isDemo) {
+        publishState.latestVersion = 0;
+        publishState.latestPublishedAt = null;
+        updatePublishButtonState();
+        return;
+      }
+      const info = await fetchLatestPublicationInfo(scope.idReparto, scope.monthStr);
+      publishState.latestVersion = info.version;
+      publishState.latestPublishedAt = info.publishedAt;
+      updatePublishButtonState();
+    }
+
+    function closePublishModal() {
+      document.getElementById('publishMonthModal')?.classList.add('hidden');
+      const errBox = document.getElementById('publishErrorBox');
+      if (errBox) { errBox.textContent = ''; errBox.classList.add('hidden'); }
+    }
+
+    async function openPublishModal() {
+      const scope = getPublishTargetScope();
+      if (!scope.isValidDept) {
+        showToast('Seleziona un reparto specifico prima di pubblicare');
+        return;
+      }
+      if (!state.currentUser) {
+        openLoginModal();
+        return;
+      }
+      if (state.isDemo) {
+        showToast('Pubblicazione non disponibile in modalità Demo');
+        return;
+      }
+
+      const modal = document.getElementById('publishMonthModal');
+      const deptEl = document.getElementById('pubModalDept');
+      const monthEl = document.getElementById('pubModalMonth');
+      const curVerEl = document.getElementById('pubModalCurrentVer');
+      const nextVerEl = document.getElementById('pubModalNextVer');
+      const actorEl = document.getElementById('pubModalActor');
+      const noteEl = document.getElementById('publishNoteInput');
+
+      if (deptEl) deptEl.textContent = `${scope.deptLabel} (ID ${scope.idReparto})`;
+      if (monthEl) monthEl.textContent = scope.monthStr;
+      if (actorEl) actorEl.textContent = state.currentUser.fullName || state.currentUser.account || 'Operatore';
+      if (noteEl) noteEl.value = '';
+      if (curVerEl) curVerEl.textContent = 'Verifica...';
+      if (nextVerEl) nextVerEl.textContent = '…';
+      modal?.classList.remove('hidden');
+
+      const info = await fetchLatestPublicationInfo(scope.idReparto, scope.monthStr);
+      publishState.latestVersion = info.version;
+      publishState.latestPublishedAt = info.publishedAt;
+      const nextVer = info.version + 1;
+      if (curVerEl) curVerEl.textContent = info.version > 0 ? `v${info.version}` : 'Nessuna';
+      if (nextVerEl) nextVerEl.textContent = `v${nextVer}`;
+      updatePublishButtonState();
+    }
+
+    async function confirmPublishMonth() {
+      const scope = getPublishTargetScope();
+      const errBox = document.getElementById('publishErrorBox');
+      const confirmBtn = document.getElementById('confirmPublishMonthBtn');
+      const note = String(document.getElementById('publishNoteInput')?.value || '').trim();
+
+      if (!scope.isValidDept || !/^\d{4}-\d{2}$/.test(scope.monthStr)) return;
+      publishState.busy = true;
+      updatePublishButtonState();
+      if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = 'Pubblicazione...'; }
+      if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const actor = state.currentUser?.account || state.currentUser?.fullName || 'coordinatore';
+
+      try {
+        // Tentativo primario: RPC atomica lato DB (se presente)
+        let publishedRow = null;
+        const rpcRes = await fetch(`${baseUrl}/rest/v1/rpc/cicc_pubblica_turni_mese`, {
+          method: 'POST',
+          headers: {
+            'apikey': apiKey,
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            p_id_reparto: scope.idReparto,
+            p_mese: scope.monthStr,
+            p_pubblicato_da: actor,
+            p_note: note || null
+          })
+        });
+
+        if (rpcRes.ok) {
+          const rpcData = await rpcRes.json().catch(() => null);
+          publishedRow = Array.isArray(rpcData) ? rpcData[0] : rpcData;
+        } else {
+          // Fallback REST: legge ultima versione e inserisce versione + 1
+          const latest = await fetchLatestPublicationInfo(scope.idReparto, scope.monthStr);
+          const nextVersion = latest.version + 1;
+          const payload = {
+            id_reparto: scope.idReparto,
+            mese: scope.monthStr,
+            versione: nextVersion,
+            pubblicato_il: new Date().toISOString(),
+            pubblicato_da: actor
+          };
+          if (note) payload.note = note;
+
+          const insRes = await fetch(`${baseUrl}/rest/v1/cicc_turni_pubblicazioni`, {
+            method: 'POST',
+            headers: {
+              'apikey': apiKey,
+              'Authorization': `Bearer ${apiKey}`,
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Prefer': 'return=representation'
+            },
+            body: JSON.stringify(payload)
+          });
+          if (!insRes.ok) {
+            const errBody = await insRes.json().catch(() => ({}));
+            throw new Error(errBody?.message || `Errore pubblicazione (HTTP ${insRes.status})`);
+          }
+          const insData = await insRes.json().catch(() => []);
+          publishedRow = Array.isArray(insData) ? insData[0] : payload;
+        }
+
+        const newVer = Number(publishedRow?.versione) || (publishState.latestVersion + 1);
+        publishState.latestVersion = newVer;
+        publishState.latestPublishedAt = publishedRow?.pubblicato_il || new Date().toISOString();
+        updatePublishButtonState();
+        closePublishModal();
+        showToast(`Pubblicato ${scope.monthStr} • Versione v${newVer}`);
+      } catch (err) {
+        if (errBox) {
+          errBox.textContent = err?.message || 'Errore durante la pubblicazione.';
+          errBox.classList.remove('hidden');
+        }
+      } finally {
+        publishState.busy = false;
+        if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Conferma pubblicazione'; }
+        updatePublishButtonState();
+      }
+    }
+
+    document.getElementById('publishMonthBtn')?.addEventListener('click', openPublishModal);
+    document.getElementById('closePublishModalBtn')?.addEventListener('click', closePublishModal);
+    document.getElementById('cancelPublishModalBtn')?.addEventListener('click', closePublishModal);
+    document.getElementById('confirmPublishMonthBtn')?.addEventListener('click', confirmPublishMonth);
+    document.getElementById('publishMonthModal')?.addEventListener('click', (e) => {
+      if (e.target && e.target.id === 'publishMonthModal') closePublishModal();
+    });
+    els.kpiDeptSelect?.addEventListener('change', () => setTimeout(syncPublishBadgeForCurrentScope, 120));
+    els.kpiMonthSelect?.addEventListener('change', () => setTimeout(syncPublishBadgeForCurrentScope, 120));
+    els.prevKpiMonthBtn?.addEventListener('click', () => setTimeout(syncPublishBadgeForCurrentScope, 250));
+    els.nextKpiMonthBtn?.addEventListener('click', () => setTimeout(syncPublishBadgeForCurrentScope, 250));
+
+    const _origRenderAllMatrices = renderAllMatrices;
+    renderAllMatrices = function() {
+      _origRenderAllMatrices();
+      updatePublishButtonState();
+      if (state.currentUser && !state.isDemo) {
+        syncPublishBadgeForCurrentScope();
+      }
+    };
 
     initApp();
   </script>
