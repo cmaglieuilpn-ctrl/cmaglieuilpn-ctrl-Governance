@@ -510,9 +510,12 @@
       const FASCE_ORDER = ["MATTINA", "POMERIGGIO", "NOTTE"];
 
       const params = new URLSearchParams(window.location.search);
+      const SUPABASE_URL = 'https://iruibthbogiktggdzrjh.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_ZDcIzD4liZx6m3rMrSQdMw_RdKEE4Zy';
+
       const defaultCfg = {
-        url: window.__SUPABASE_URL__ || localStorage.getItem("SUPABASE_URL") || "",
-        key: window.__SUPABASE_ANON_KEY__ || localStorage.getItem("SUPABASE_ANON_KEY") || "",
+        url: window.__SUPABASE_URL__ || localStorage.getItem("SUPABASE_URL") || localStorage.getItem("supabase_url") || SUPABASE_URL,
+        key: window.__SUPABASE_ANON_KEY__ || localStorage.getItem("SUPABASE_ANON_KEY") || localStorage.getItem("supabase_anon_key") || SUPABASE_ANON_KEY,
         rpc: "rpc_cruscotto_coperture"
       };
 
