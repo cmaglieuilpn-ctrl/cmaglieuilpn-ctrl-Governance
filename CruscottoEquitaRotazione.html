@@ -851,13 +851,13 @@
       }
 
       function isRecordVisible(row) {
-        const v = row?.Visibile ?? row?.visibile ?? row?.VISIBILE ?? row?.visibile_flag ?? null;
+        const v = row?.Visibile ?? row?.visibile ?? row?.VISIBILE ?? row?.VisibileTurno ?? row?.visibile_turno;
         if (v === undefined || v === null) return true;
         if (typeof v === "boolean") return v;
         if (typeof v === "number") return v === 1 || v === -1;
         const s = String(v).trim().toLowerCase();
         if (s === "" || s === "null" || s === "undefined") return true;
-        if (s === "0" || s === "false" || s === "falso" || s === "no" || s === "n") return false;
+        if (s === "0" || s === "false" || s === "falso" || s === "no" || s === "f" || s === "n") return false;
         return s === "1" || s === "-1" || s === "true" || s === "vero" || s === "si" || s === "sì";
       }
 
@@ -911,18 +911,18 @@
                 activeInPeriod,
                 visible,
                 hasVisibleRow: visible,
-                hasActiveVisibleRow: activeInPeriod && visible,
                 hasActiveRow: activeInPeriod,
+                hasActiveVisibleRow: activeInPeriod && visible,
                 da,
                 a
               });
             } else {
               existing.activeInPeriod = existing.activeInPeriod || activeInPeriod;
               existing.hasVisibleRow = existing.hasVisibleRow || visible;
-              existing.hasActiveVisibleRow = existing.hasActiveVisibleRow || (activeInPeriod && visible);
               existing.hasActiveRow = existing.hasActiveRow || activeInPeriod;
-              // Se ci sono righe attive nel periodo, la visibilità segue le righe attive;
-              // altrimenti segue hasVisibleRow.
+              existing.hasActiveVisibleRow = existing.hasActiveVisibleRow || (activeInPeriod && visible);
+              // Se ci sono righe attive nel periodo, la visibilità effettiva è data da almeno una riga attiva visibile;
+              // altrimenti da almeno una riga visibile.
               existing.visible = existing.hasActiveRow ? existing.hasActiveVisibleRow : existing.hasVisibleRow;
               if (da && (!existing.da || da < existing.da)) existing.da = da;
               if (a && (!existing.a || a > existing.a)) existing.a = a;
@@ -1357,8 +1357,9 @@
           const seenOutputKeys = new Set();
 
           for (const [key, meta] of rosterByEmployee.entries()) {
-            const isOkVis = !soloVis || (meta.visible === true);
-            const isOkPeriod = !soloAttivi || (meta.activeInPeriod === true);
+            const effectiveVis = meta.hasActiveRow ? meta.hasActiveVisibleRow : meta.visible;
+            const isOkVis = !soloVis || effectiveVis;
+            const isOkPeriod = !soloAttivi || meta.activeInPeriod;
             if (!isOkVis || !isOkPeriod) continue;
 
             const rSrc = meta.row || {};
