@@ -835,21 +835,28 @@
 
     async function loadDirectRecordFromUrlParams(baseUrl, apiKey, ctx) {
       const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
-      const filters = [];
-      if (ctx.id1Param) filters.push(`ID1=eq.${encodeURIComponent(ctx.id1Param)}`);
-      if (ctx.idTurnisticaParam) filters.push(`IDTurnistica=eq.${encodeURIComponent(ctx.idTurnisticaParam)}`);
-      if (ctx.archIdParam) filters.push(`IDArchivio=eq.${encodeURIComponent(ctx.archIdParam)}`);
-      if (ctx.idDipendenteParam) filters.push(`IDDipendente=eq.${encodeURIComponent(ctx.idDipendenteParam)}`);
-      if (!filters.length) return null;
+      const attempts = [];
+      if (ctx.id1Param) attempts.push(`ID1=eq.${encodeURIComponent(ctx.id1Param)}`);
+      if (ctx.idTurnisticaParam) attempts.push(`IDTurnistica=eq.${encodeURIComponent(ctx.idTurnisticaParam)}`);
+      if (ctx.archIdParam && ctx.idDipendenteParam) {
+        attempts.push(`IDArchivio=eq.${encodeURIComponent(ctx.archIdParam)}&IDDipendente=eq.${encodeURIComponent(ctx.idDipendenteParam)}`);
+      }
+      if (ctx.archIdParam) attempts.push(`IDArchivio=eq.${encodeURIComponent(ctx.archIdParam)}`);
+      if (ctx.idDipendenteParam) attempts.push(`IDDipendente=eq.${encodeURIComponent(ctx.idDipendenteParam)}`);
+      if (!attempts.length) return null;
 
-      for (const f of filters) {
-        let q = `select=${cols}&${f}&order=DataTurno.asc&limit=50`;
+      for (const f of attempts) {
+        let q = `select=${cols}&${f}&order=DataTurno.desc.nullslast&limit=100`;
         if (ctx.isoDateParam && /^\d{4}-\d{2}-\d{2}$/.test(ctx.isoDateParam)) {
           q += `&DataTurno=eq.${encodeURIComponent(ctx.isoDateParam)}`;
         }
         const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', q).catch(() => []);
         if (rows && rows.length) {
-          return rows.find(r => (ctx.id1Param && String(r.ID1 ?? '') === ctx.id1Param) || (ctx.idTurnisticaParam && String(r.IDTurnistica ?? '') === ctx.idTurnisticaParam)) || rows[0];
+          return rows.find(r =>
+            (ctx.id1Param && String(r.ID1 ?? '') === ctx.id1Param) ||
+            (ctx.idTurnisticaParam && String(r.IDTurnistica ?? '') === ctx.idTurnisticaParam) ||
+            (ctx.isoDateParam && getShiftDateIso(r) === ctx.isoDateParam)
+          ) || rows[0];
         }
       }
       return null;
@@ -887,26 +894,42 @@
         if (!state.isDemo && ctx.hasEmployeeUrlParams) {
           directRow = await loadDirectRecordFromUrlParams(baseUrl, apiKey, ctx);
           if (directRow) {
+            if ((state.transmittedDept === 'ALL' || state.transmittedDept === 'NONE') && directRow.IDReparto != null) {
+              state.transmittedDept = String(directRow.IDReparto).trim();
+            }
             const directMonth = getShiftDateIso(directRow)?.slice(0, 7);
-            if (directMonth && /^\d{4}-\d{2}$/.test(directMonth)) {
+            if (directMonth && /^\d{4}-\d{2}$/.test(directMonth) && directMonth !== state.transmittedMonth) {
               state.transmittedMonth = directMonth;
               populateCalendarMonthSelect(directMonth);
+              const md = getMonthDays(directMonth);
+              const reloaded = await loadFromUnifiedView(baseUrl, apiKey, state.transmittedDept, md.monthStr, md.firstIso, md.lastIso).catch(() => null);
+              if (reloaded) {
+                state.departmentObj = reloaded.deptObj || state.departmentObj;
+                state.employees = reloaded.employees || [];
+                state.shifts = reloaded.shifts || [];
+              }
             }
           }
         }
 
-        const list = getFilteredMainEmployeesSorted();
+        let list = getFilteredMainEmployeesSorted();
         let selectedEmp = null;
         if (ctx.archIdParam) selectedEmp = list.find(e => String(getEmployeeShiftKey(e)) === ctx.archIdParam) || state.employees.find(e => String(getEmployeeShiftKey(e)) === ctx.archIdParam);
         if (!selectedEmp && ctx.idDipendenteParam) selectedEmp = list.find(e => String(e.IDDipendente) === ctx.idDipendenteParam) || state.employees.find(e => String(e.IDDipendente) === ctx.idDipendenteParam);
         if (!selectedEmp && directRow) {
-          const dArch = String(directRow.IDArchivio ?? '');
-          selectedEmp = list.find(e => String(getEmployeeShiftKey(e)) === dArch) || {
-            IDDipendente: directRow.IDDipendente ?? dArch,
+          const dArch = String(directRow.IDArchivio ?? ctx.archIdParam ?? ctx.idDipendenteParam ?? '');
+          selectedEmp = {
+            IDDipendente: directRow.IDDipendente ?? ctx.idDipendenteParam ?? dArch,
             IDReparto: directRow.IDReparto ?? state.transmittedDept,
+            Reparto: directRow.Reparto ?? null,
             IDArchivio: dArch,
+            Turnazione: directRow.Turnazione ?? null,
             CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: dArch, Cognome: directRow.Cognome ?? '', Nome: directRow.Nome ?? '', 'Giorni Settimanali': directRow['Giorni Settimanali'] ?? null }
           };
+          if (!state.employees.some(e => String(getEmployeeShiftKey(e)) === dArch || String(e.IDDipendente) === String(selectedEmp.IDDipendente))) {
+            state.employees.unshift(selectedEmp);
+            list = getFilteredMainEmployeesSorted();
+          }
         }
         if (!selectedEmp && list.length) selectedEmp = list[0];
 
