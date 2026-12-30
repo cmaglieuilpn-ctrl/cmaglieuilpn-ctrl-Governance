@@ -148,12 +148,17 @@
           Modifica Turno
         </button>
 
-        <button type="button" id="openModificaTurnoDipendenteBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition cursor-pointer" title="Apre ModificaTurni.html in una nuova scheda con reparto, mese e dipendente selezionato">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
-          Modifia Turno dipendente selezionato
-        </button>
+        <div class="inline-flex items-center gap-1.5">
+          <button type="button" id="openModificaTurnoDipendenteBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition cursor-pointer" title="Seleziona un dipendente nella griglia e apri ModificaTurni.html">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            Modifia Turno dipendente selezionato
+          </button>
+          <span id="selectedEmployeeBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200" title="Dipendente attualmente selezionato">
+            Nessun dipendente
+          </span>
+        </div>
 
         <button type="button" id="refreshDataBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -965,7 +970,8 @@
       calendarMonthMonthStr: '',
       selectedCalendarIdTurnistica: '',
       dataCache: new Map(),
-      editingCell: null
+      editingCell: null,
+      selectedEmployee: null
     };
 
     const els = {
@@ -1005,6 +1011,7 @@
       loadTimingText: document.getElementById('loadTimingText'),
       openModificaTurniBtn: document.getElementById('openModificaTurniBtn'),
       openModificaTurnoDipendenteBtn: document.getElementById('openModificaTurnoDipendenteBtn'),
+      selectedEmployeeBadge: document.getElementById('selectedEmployeeBadge'),
       refreshDataBtn: document.getElementById('refreshDataBtn'),
       exportPdfBtn: document.getElementById('exportPdfBtn'),
       loadingState: document.getElementById('loadingState'),
@@ -2952,8 +2959,8 @@
           : `Debito orario (${workCycleDays} gg) raggiunto (${diffMinutes >= 0 ? '+' : ''}${diffFormatted} vs ${dueFormatted}) • ${rowMinutesTotal} min svolti`;
 
         return `
-          <tr data-under-due="${isUnderDue ? '1' : '0'}" data-work-cycle="${workCycleDays}" class="${rowCls}">
-            <td style="width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col ${stickyNameCls} w-[220px] min-w-[220px] max-w-[220px]">
+          <tr data-emp-id="${escapeHtml(idDip)}" data-arch-id="${escapeHtml(shiftKey)}" data-under-due="${isUnderDue ? '1' : '0'}" data-work-cycle="${workCycleDays}" class="${rowCls}">
+            <td data-select-emp="1" style="width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col ${stickyNameCls} cursor-pointer w-[220px] min-w-[220px] max-w-[220px]">
               <div class="flex items-center justify-between gap-1.5">
                 <span class="font-semibold ${isUnderDue ? (workCycleDays === 5 ? 'text-rose-950' : 'text-amber-950') : 'text-slate-900'} text-xs truncate max-w-[140px]" title="${escapeHtml(empName)}">${escapeHtml(empName)}</span>
                 <div class="flex items-center gap-1 shrink-0">
@@ -3162,6 +3169,8 @@
         els.matrixThead.innerHTML = mainBuilt.theadHtml;
         els.matrixTbody.innerHTML = mainBuilt.tbodyHtml;
       }
+      highlightSelectedEmployeeRows();
+      updateModificaDipendenteButtonLabel();
 
       if (deptFilter === 'ALL' || deptFilter === 'NONE') {
         els.missionsSection.classList.add('hidden');
@@ -3519,6 +3528,7 @@
         id1: id1Val
       };
 
+      selectEmployeeForEdit(nextIdDip, nextArchId, isMission ? 'missions' : 'main');
       applyTurnisticaRecordToLeftModal(existingRow, nextEmp, nextArchId, isoDate);
       updateEmployeeNavButtons();
 
@@ -5464,6 +5474,64 @@ async function deleteMonthRecordsForSelectedEmployee() {
       await loadCalendarMonthForModal(state.editingCell.archId, '', '', newMonthStr);
     }
 
+
+    function selectEmployeeForEdit(idDipendente, archId = '', sourceTable = 'main') {
+      const pool = sourceTable === 'missions' ? state.missionEmployees : state.employees;
+      const emp = pool.find(e => String(e.IDDipendente) === String(idDipendente))
+        || state.employees.find(e => String(e.IDDipendente) === String(idDipendente))
+        || state.missionEmployees.find(e => String(e.IDDipendente) === String(idDipendente));
+
+      const resolvedArch = String(archId || (emp ? getEmployeeShiftKey(emp) : '') || idDipendente || '').trim();
+      if (!idDipendente && !resolvedArch) return;
+
+      state.selectedEmployee = {
+        idDipendente: String(idDipendente ?? '').trim(),
+        archId: resolvedArch,
+        name: emp ? getEmployeeName(emp) : `IDArchivio ${resolvedArch}`,
+        sourceTable
+      };
+
+      highlightSelectedEmployeeRows();
+      updateModificaDipendenteButtonLabel();
+    }
+
+    function highlightSelectedEmployeeRows() {
+      const selId = state.selectedEmployee?.idDipendente || '';
+      const selArch = state.selectedEmployee?.archId || '';
+
+      document.querySelectorAll('tr[data-emp-id]').forEach(tr => {
+        const match = Boolean((selId && tr.dataset.empId === selId) || (selArch && tr.dataset.archId === selArch));
+        tr.classList.toggle('ring-2', match);
+        tr.classList.toggle('ring-inset', match);
+        tr.classList.toggle('ring-sky-500', match);
+        tr.classList.toggle('bg-sky-50/70', match);
+      });
+    }
+
+    function updateModificaDipendenteButtonLabel() {
+      const btn = els.openModificaTurnoDipendenteBtn;
+      const badge = els.selectedEmployeeBadge;
+      const name = state.selectedEmployee?.name || '';
+
+      if (btn) {
+        btn.title = name
+          ? `Apre ModificaTurni.html per ${name}`
+          : 'Seleziona un dipendente nella griglia e apri ModificaTurni.html';
+      }
+
+      if (badge) {
+        if (name) {
+          badge.textContent = name;
+          badge.title = `Dipendente selezionato: ${name}`;
+          badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-900 border border-sky-300 max-w-[220px] truncate';
+        } else {
+          badge.textContent = 'Nessun dipendente';
+          badge.title = 'Nessun dipendente selezionato';
+          badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200';
+        }
+      }
+    }
+
     function getSelectedEmployeeIdentifierForModal() {
       const activeDept = (els.kpiDeptSelect && els.kpiDeptSelect.value) ? els.kpiDeptSelect.value : state.transmittedDept;
       const activeMonth = (els.kpiMonthSelect && /^\d{4}-\d{2}$/.test(els.kpiMonthSelect.value))
@@ -5481,19 +5549,16 @@ async function deleteMonthRecordsForSelectedEmployee() {
         };
       }
 
-      const visibleEmployees = getFilteredMainEmployeesSorted();
-      const firstEmp = visibleEmployees[0] || state.employees[0] || null;
-      if (!firstEmp) {
-        return { reparto: activeDept, mese: activeMonth, idDipendente: '', archId: '' };
+      if (state.selectedEmployee) {
+        return {
+          reparto: activeDept,
+          mese: activeMonth,
+          idDipendente: state.selectedEmployee.idDipendente || '',
+          archId: state.selectedEmployee.archId || ''
+        };
       }
-      const empId = firstEmp.IDDipendente ?? '';
-      const archId = getEmployeeShiftKey(firstEmp) ?? '';
-      return {
-        reparto: activeDept,
-        mese: activeMonth,
-        idDipendente: empId !== null && empId !== undefined ? String(empId).trim() : '',
-        archId: archId !== null && archId !== undefined ? String(archId).trim() : ''
-      };
+
+      return { reparto: activeDept, mese: activeMonth, idDipendente: '', archId: '' };
     }
 
     function openModificaTurniPage(includeSelectedEmployee = false) {
@@ -5677,9 +5742,24 @@ async function deleteMonthRecordsForSelectedEmployee() {
         }
       });
 
+      const bindRowSelection = (tbodyEl, sourceTable) => {
+        tbodyEl?.addEventListener('click', (e) => {
+          if (e.target.closest('button[data-iso-date]')) return;
+          const nameCell = e.target.closest('td[data-select-emp="1"]');
+          if (!nameCell) return;
+          const tr = nameCell.closest('tr[data-emp-id]');
+          if (!tr) return;
+          selectEmployeeForEdit(tr.dataset.empId, tr.dataset.archId || '', sourceTable);
+          showToast(`Selezionato: ${state.selectedEmployee?.name || tr.dataset.empId}`);
+        });
+      };
+      bindRowSelection(els.matrixTbody, 'main');
+      bindRowSelection(els.missionsTbody, 'missions');
+
       els.matrixTbody?.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-iso-date]');
         if (!btn) return;
+        selectEmployeeForEdit(btn.dataset.empId, btn.dataset.archId || '', 'main');
         openShiftCellModal(
           btn.dataset.empId,
           btn.dataset.isoDate,
@@ -5691,6 +5771,7 @@ async function deleteMonthRecordsForSelectedEmployee() {
       els.missionsTbody?.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-iso-date]');
         if (!btn) return;
+        selectEmployeeForEdit(btn.dataset.empId, btn.dataset.archId || '', 'missions');
         openShiftCellModal(
           btn.dataset.empId,
           btn.dataset.isoDate,
