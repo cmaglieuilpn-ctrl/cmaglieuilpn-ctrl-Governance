@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cruscotto Riposi, Weekend &amp; Rotazione Equa</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f3f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dbe3ec;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f4c81;
+      --primary-hover: #0b3a63;
+      --ok-bg: #dcfce7;
+      --ok-fg: #166534;
+      --warn-bg: #fef3c7;
+      --warn-fg: #92400e;
+      --bad-bg: #fee2e2;
+      --bad-fg: #991b1b;
+      --info-bg: #e0f2fe;
+      --info-fg: #075985;
+      --radius: 10px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px 20px 44px;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .title-group p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { background: var(--surface-alt); border-color: #b8c6d6; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    .field select,
+    .field input[type="month"],
+    .field input[type="text"],
+    .field input[type="password"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      padding-top: 8px;
+    }
+
+    .toggle-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .config-box {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+    .config-box.open { display: block; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .st-EQUO { background: var(--ok-bg); color: var(--ok-fg); }
+    .st-LIEVE { background: var(--info-bg); color: var(--info-fg); }
+    .st-SBILANCIATO { background: var(--warn-bg); color: var(--warn-fg); }
+    .st-CRITICO { background: var(--bad-bg); color: var(--bad-fg); }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: 540px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table.equity {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.84rem;
+    }
+
+    table.equity thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      padding: 9px 10px;
+      border-right: 1px solid rgba(255,255,255,0.16);
+      text-align: left;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    table.equity thead th.num { text-align: right; }
+    table.equity thead th.center { text-align: center; }
+
+    table.equity tbody td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    table.equity tbody tr {
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    table.equity tbody tr:hover { background: #eef4fa; }
+    table.equity tbody tr.selected { background: #dbeafe; }
+
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.center { text-align: center; }
+
+    .bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 130px;
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--primary);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .detail-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--surface-alt);
+    }
+
+    .detail-box h4 {
+      margin: 0 0 8px;
+      font-size: 0.88rem;
+      color: var(--primary);
+    }
+
+    .streak-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .day-chip {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 40px;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .chip-R { background: var(--ok-bg); color: var(--ok-fg); border-color: #86efac; }
+    .chip-M { background: #e0f2fe; color: #0369a1; }
+    .chip-P { background: #fef3c7; color: #92400e; }
+    .chip-N { background: #ede9fe; color: #5b21b6; }
+    .chip-MS { background: #ccfbf1; color: #0f766e; }
+    .chip-A { background: #fee2e2; color: #991b1b; }
+    .chip-WE { box-shadow: inset 0 -3px 0 var(--primary); }
+
+    .status-bar {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="title-group">
+        <h1>Cruscotto Riposi, Weekend &amp; Rotazione Equa</h1>
+        <p id="subtitle">Equità turnistica nel medio periodo: weekend/festivi lavorati, riposi consecutivi e indice di rotazione (turni, fasce, missioni)</p>
+      </div>
+      <nav class="nav-links">
+        <a class="btn" id="linkTurno" href="Turno.html">Griglia Turni</a>
+        <a class="btn" id="linkCoperture" href="CruscottoCoperture.html">Cruscotto Coperture</a>
+        <a class="btn" id="linkFerie" href="CruscottoFerie.html">Cruscotto Ferie</a>
+        <button class="btn" id="btnExportCsv" type="button">Esporta CSV</button>
+        <button class="btn" id="btnToggleConfig" type="button">Config Supabase</button>
+      </nav>
+    </header>
+
+    <section class="panel">
+      <div class="filters-grid">
+        <div class="field">
+          <label for="selReparto">Reparto</label>
+          <select id="selReparto">
+            <option value="">Caricamento...</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="inpMese">Mese di riferimento</label>
+          <input type="month" id="inpMese" />
+        </div>
+        <div class="field">
+          <label for="selFinestra">Finestra analisi</label>
+          <select id="selFinestra">
+            <option value="1">Mese singolo (1 mese)</option>
+            <option value="2">Bimestre (2 mesi)</option>
+            <option value="3" selected>Trimestre (3 mesi)</option>
+            <option value="6">Semestre (6 mesi)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="inpFiltroNome">Cerca dipendente / profilo</label>
+          <input type="text" id="inpFiltroNome" placeholder="Cognome, INF, OSS, AMM..." />
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button class="btn btn-primary" id="btnCarica" type="button" style="width:100%; justify-content:center;">
+            Calcola Equità
+          </button>
+        </div>
+      </div>
+
+      <div class="toggles">
+        <label class="toggle-item">
+          <input type="checkbox" id="chkSoloSbilanciati" />
+          Solo sbilanciati / critici
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="chkPesaMissioni" checked />
+          Includi missioni nell'indice di rotazione
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="chkDemoMode" />
+          Usa dati demo (se tabella/RPC non disponibile)
+        </label>
+      </div>
+
+      <div class="config-box" id="configBox">
+        <div class="filters-grid">
+          <div class="field">
+            <label for="cfgUrl">Supabase URL</label>
+            <input type="text" id="cfgUrl" />
+          </div>
+          <div class="field">
+            <label for="cfgKey">Supabase Anon Key</label>
+            <input type="password" id="cfgKey" />
+          </div>
+          <div class="field">
+            <label for="cfgRpc">RPC / Vista Equità (opz.)</label>
+            <input type="text" id="cfgRpc" value="rpc_equita_rotazione" />
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <button class="btn" id="btnSaveConfig" type="button" style="width:100%; justify-content:center;">
+              Salva &amp; Riconnetti
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Indice Rotazione Medio</div>
+        <div class="kpi-value" id="kpiRotMedia">0/100</div>
+        <div class="kpi-sub" id="kpiRotSub">100 = distribuzione uniforme</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Dipendenti Sbilanciati</div>
+        <div class="kpi-value" id="kpiSbilanciati" style="color: var(--warn-fg);">0</div>
+        <div class="kpi-sub" id="kpiSbilanciatiSub">Scostamento elevato su WE/fasce/riposi</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Media Weekend / Festivi</div>
+        <div class="kpi-value" id="kpiWeMedia">0.0</div>
+        <div class="kpi-sub" id="kpiWeRange">Min 0 · Max 0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Max Riposi Consecutivi</div>
+        <div class="kpi-value" id="kpiMaxRiposi" style="color: var(--ok-fg);">0 gg</div>
+        <div class="kpi-sub" id="kpiRiposiSub">Media serie max: 0.0 gg</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <div class="legend">
+          <span><span class="badge st-EQUO">EQUO</span> Indice ≥ 80</span>
+          <span><span class="badge st-LIEVE">LIEVE</span> 65–79</span>
+          <span><span class="badge st-SBILANCIATO">SBILANCIATO</span> 50–64</span>
+          <span><span class="badge st-CRITICO">CRITICO</span> &lt; 50</span>
+        </div>
+        <div style="font-size:0.82rem; color:var(--muted);" id="periodoLabel">Finestra: -</div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="equity" id="equityTable">
+          <thead>
+            <tr>
+              <th data-sort="dipendente">Dipendente</th>
+              <th data-sort="profilo">Profilo</th>
+              <th class="num" data-sort="we_lavorati">WE / Festivi</th>
+              <th class="num" data-sort="max_riposi_seq">Max Riposi Seq.</th>
+              <th class="num" data-sort="riposi_tot">Riposi Tot.</th>
+              <th class="num" data-sort="m_cnt">M</th>
+              <th class="num" data-sort="p_cnt">P</th>
+              <th class="num" data-sort="n_cnt">N</th>
+              <th class="num" data-sort="missioni_cnt">Missioni</th>
+              <th class="num" data-sort="assenze_cnt">Assenze</th>
+              <th data-sort="indice_rotazione">Indice Rotazione</th>
+              <th class="center" data-sort="stato">Stato</th>
+            </tr>
+          </thead>
+          <tbody id="equityBody"></tbody>
+        </table>
+      </div>
+
+      <div class="status-bar">
+        <span id="statusText">Pronto.</span>
+        <span id="timingText"></span>
+      </div>
+    </section>
+
+    <section class="panel" id="detailPanel">
+      <div class="detail-grid">
+        <div class="detail-box">
+          <h4 id="detTitle">Dettaglio dipendente</h4>
+          <div id="detSummary" style="font-size:0.85rem; color:var(--muted);">Clicca su una riga della tabella per vedere sequenza riposi, scostamenti e suggerimenti.</div>
+          <div class="streak-strip" id="detStrip"></div>
+        </div>
+        <div class="detail-box">
+          <h4>Scostamenti rispetto alla media del reparto</h4>
+          <ul id="detDeltas" style="margin:0; padding-left:18px; font-size:0.84rem;">
+            <li>Nessun dipendente selezionato.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_CFG = "cruscotto_equita_cfg_v1";
+      const SUPABASE_URL = "https://iruibthbogiktggdzrjh.supabase.co";
+      const SUPABASE_ANON_KEY = "sb_publishable_ZDcIzD4liZx6m3rMrSQdMw_RdKEE4Zy";
+
+      const FESTIVI_FISSI = new Set([
+        "01-01", "01-06", "04-25", "05-01", "06-02",
+        "08-15", "11-01", "12-08", "12-25", "12-26"
+      ]);
+
+      const params = new URLSearchParams(window.location.search);
+      const hashStr = (window.location.hash || "").replace(/^#/, "");
+      const hashParams = new URLSearchParams(hashStr.includes("?") ? hashStr.split("?")[1] : hashStr);
+
+      function getParamValue(name, storageKeys = []) {
+        const s = params.get(name);
+        if (s !== null && String(s).trim() !== "") return String(s).trim();
+        const h = hashParams.get(name);
+        if (h !== null && String(h).trim() !== "") return String(h).trim();
+        for (const k of storageKeys) {
+          const v = localStorage.getItem(k) || sessionStorage.getItem(k);
+          if (v !== null && String(v).trim() !== "") return String(v).trim();
+        }
+        return "";
+      }
+
+      const defaultCfg = {
+        url: window.__SUPABASE_URL__ || localStorage.getItem("SUPABASE_URL") || SUPABASE_URL,
+        key: window.__SUPABASE_ANON_KEY__ || localStorage.getItem("SUPABASE_ANON_KEY") || SUPABASE_ANON_KEY,
+        rpc: "rpc_equita_rotazione"
+      };
+
+      let cfg = { ...defaultCfg };
+      try {
+        cfg = { ...cfg, ...JSON.parse(localStorage.getItem(STORAGE_CFG) || "{}") };
+      } catch (_) {}
+
+      let supabaseClient = null;
+      let departmentsList = [];
+      let currentDepartmentObj = null;
+      let computedRows = [];
+      let selectedId = null;
+      let sortState = { key: "indice_rotazione", dir: "asc" };
+
+      const els = {
+        selReparto: document.getElementById("selReparto"),
+        inpMese: document.getElementById("inpMese"),
+        selFinestra: document.getElementById("selFinestra"),
+        inpFiltroNome: document.getElementById("inpFiltroNome"),
+        chkSoloSbilanciati: document.getElementById("chkSoloSbilanciati"),
+        chkPesaMissioni: document.getElementById("chkPesaMissioni"),
+        chkDemoMode: document.getElementById("chkDemoMode"),
+        btnCarica: document.getElementById("btnCarica"),
+        btnExportCsv: document.getElementById("btnExportCsv"),
+        btnToggleConfig: document.getElementById("btnToggleConfig"),
+        configBox: document.getElementById("configBox"),
+        cfgUrl: document.getElementById("cfgUrl"),
+        cfgKey: document.getElementById("cfgKey"),
+        cfgRpc: document.getElementById("cfgRpc"),
+        btnSaveConfig: document.getElementById("btnSaveConfig"),
+        equityBody: document.getElementById("equityBody"),
+        periodoLabel: document.getElementById("periodoLabel"),
+        statusText: document.getElementById("statusText"),
+        timingText: document.getElementById("timingText"),
+        kpiRotMedia: document.getElementById("kpiRotMedia"),
+        kpiRotSub: document.getElementById("kpiRotSub"),
+        kpiSbilanciati: document.getElementById("kpiSbilanciati"),
+        kpiSbilanciatiSub: document.getElementById("kpiSbilanciatiSub"),
+        kpiWeMedia: document.getElementById("kpiWeMedia"),
+        kpiWeRange: document.getElementById("kpiWeRange"),
+        kpiMaxRiposi: document.getElementById("kpiMaxRiposi"),
+        kpiRiposiSub: document.getElementById("kpiRiposiSub"),
+        detTitle: document.getElementById("detTitle"),
+        detSummary: document.getElementById("detSummary"),
+        detStrip: document.getElementById("detStrip"),
+        detDeltas: document.getElementById("detDeltas"),
+        linkTurno: document.getElementById("linkTurno"),
+        linkCoperture: document.getElementById("linkCoperture"),
+        linkFerie: document.getElementById("linkFerie")
+      };
+
+      function isDepartmentEnabled(deptObj) {
+      if (!deptObj || typeof deptObj !== 'object') return false;
+      const rawVal = deptObj.Abilitato ?? deptObj.abilitato ?? deptObj.ABILITATO;
+      if (rawVal === undefined || rawVal === null) return false;
+      if (typeof rawVal === 'number') return rawVal === -1;
+      const s = String(rawVal).trim().replace(',', '.');
+      if (s === '' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return false;
+      if (s === '-1') return true;
+      const num = Number(s);
+      return Number.isFinite(num) && num === -1;
+    }
+      function getDepartmentPlatform(deptObj) {
+      if (!deptObj || typeof deptObj !== 'object') return '';
+      const directKeys = [
+        'Piattaforma', 'piattaforma', 'PIATTAFORMA',
+        'IDPiattaforma', 'idpiattaforma', 'ID_Piattaforma', 'id_piattaforma',
+        'PiattaformaID', 'piattaforma_id', 'CodPiattaforma', 'NomePiattaforma'
+      ];
+      for (const k of directKeys) {
+        const val = deptObj[k];
+        if (val !== null && val !== undefined && String(val).trim() !== '') {
+          return String(val).trim();
+        }
+      }
+      for (const [k, v] of Object.entries(deptObj)) {
+        if (v === null || v === undefined) continue;
+        const normK = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (normK.includes('piattaform')) {
+          const s = String(v).trim();
+          if (s) return s;
+        }
+      }
+      return '';
+    }
+      function getDepartmentLabel(deptObj, fallbackId) {
+      if (!deptObj && (fallbackId === null || fallbackId === undefined || fallbackId === '')) {
+        return 'Nessun reparto assegnato';
+      }
+      if (!deptObj) return `Reparto #${fallbackId}`;
+      const keys = ['NomeReparto', 'nomereparto', 'NOMEREPARTO', 'Reparto', 'reparto', 'Descrizione', 'Nome', 'Contatore'];
+      for (const k of keys) {
+        if (deptObj[k] !== null && deptObj[k] !== undefined && String(deptObj[k]).trim() !== '') {
+          return String(deptObj[k]).trim();
+        }
+      }
+      return `Reparto #${deptObj.ID ?? fallbackId ?? '?'}`;
+    }
+
+      function escapeHtml(str) {
+        return String(str ?? "").replace(/[&<>"']/g, s => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[s]));
+      }
+
+      function initSupabase() {
+        if (!cfg.url || !cfg.key || !window.supabase) {
+          supabaseClient = null;
+          return;
+        }
+        supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
+      }
+
+      function populateDepartmentSelect(list, selectedDept) {
+        const allDepts = Array.isArray(list) ? list : [];
+        const enabled = allDepts.filter(d => isDepartmentEnabled(d));
+        const selStr = String(selectedDept || "").trim();
+        let targetPlatform = "";
+        if (selStr && selStr !== "ALL") {
+          const matched = allDepts.find(d => String(d?.ID ?? d?.id ?? "").trim() === selStr) || currentDepartmentObj;
+          targetPlatform = getDepartmentPlatform(matched);
+        }
+        const filtered = targetPlatform
+          ? enabled.filter(d => getDepartmentPlatform(d).toLowerCase() === targetPlatform.toLowerCase())
+          : enabled;
+
+        const opts = [];
+        const seen = new Set();
+        if (!targetPlatform) {
+          opts.push('<option value="ALL">Tutti i reparti</option>');
+          seen.add("ALL");
+        }
+        const sorted = [...filtered].sort((a, b) =>
+          getDepartmentLabel(a, a?.ID).localeCompare(getDepartmentLabel(b, b?.ID), "it", { numeric: true, sensitivity: "base" })
+        );
+        for (const d of sorted) {
+          const idStr = String(d?.ID ?? d?.id ?? "").trim();
+          if (!idStr || seen.has(idStr)) continue;
+          seen.add(idStr);
+          opts.push(`<option value="${escapeHtml(idStr)}">${escapeHtml(getDepartmentLabel(d, idStr))}</option>`);
+        }
+        if (selStr && !seen.has(selStr)) {
+          opts.push(`<option value="${escapeHtml(selStr)}">${escapeHtml(getDepartmentLabel(currentDepartmentObj, selStr))}</option>`);
+        }
+        els.selReparto.innerHTML = opts.join("");
+        if (selStr) els.selReparto.value = selStr;
+      }
+
+      async function loadDepartments() {
+        const qRep = getParamValue("reparto", ["cruscotto_reparto", "turno_reparto", "selected_reparto"]);
+        if (!supabaseClient) {
+          els.selReparto.innerHTML = '<option value="1">Reparto Demo</option>';
+          return;
+        }
+        try {
+          const { data, error } = await supabaseClient
+            .from("CICC_Tbl_Impostazioni_Reparto")
+            .select("*")
+            .order("ID", { ascending: true, nullsFirst: false });
+          if (error) throw error;
+          departmentsList = Array.isArray(data) ? data : [];
+          if (qRep) {
+            currentDepartmentObj = departmentsList.find(d => String(d?.ID ?? d?.id ?? "").trim() === qRep) || null;
+          }
+          populateDepartmentSelect(departmentsList, qRep || "");
+        } catch (_) {
+          els.selReparto.innerHTML = '<option value="1">Reparto Demo</option>';
+        }
+      }
+
+      function getWindowDates(ym, monthsCount) {
+        const [y, m] = (ym || "2026-12").split("-").map(Number);
+        const endDate = new Date(y, m, 0);
+        const startDate = new Date(y, m - monthsCount, 1);
+        const fmt = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+        const days = [];
+        for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
+          const iso = fmt(d);
+          const md = iso.slice(5);
+          const dow = d.getDay();
+          const isFestivo = FESTIVI_FISSI.has(md);
+          const isWeekend = dow === 0 || dow === 6 || isFestivo;
+          days.push({ iso, dayNum: d.getDate(), isWeekend, isFestivo });
+        }
+        return { inizio: fmt(startDate), fine: fmt(endDate), days };
+      }
+
+      function classifyCode(rawCode) {
+        const c = String(rawCode || "").trim().toUpperCase();
+        if (!c || c === "R" || c === "RIP" || c === "SM" || c === "FEST") return "R";
+        if (c.startsWith("MIS") || c.startsWith("FUORI") || c === "FS") return "MS";
+        if (["MAL", "FER", "CON", "104", "ASS", "MAT", "LUT", "ASP"].some(p => c.startsWith(p))) return "A";
+        if (c.startsWith("N") || c === "NT") return "N";
+        if (c.startsWith("P") || c === "PM") return "P";
+        if (c.startsWith("M") || c === "MT") return "M";
+        return "M";
+      }
+
+      function generateDemoEntries(days) {
+        const staff = [
+          { id: 101, nome: "Rossi Elena", profilo: "INF", bias: "heavy_we" },
+          { id: 102, nome: "Bianchi Marco", profilo: "OSS", bias: "heavy_n" },
+          { id: 103, nome: "Conti Giulia", profilo: "AMM", bias: "heavy_ms" },
+          { id: 104, nome: "Ferri Luca", profilo: "INF", bias: "balanced" },
+          { id: 105, nome: "Galli Sara", profilo: "OSS", bias: "short_rest" },
+          { id: 106, nome: "Moretti Paolo", profilo: "INF", bias: "balanced" },
+          { id: 107, nome: "Riva Chiara", profilo: "AMM", bias: "balanced" },
+          { id: 108, nome: "Villa Matteo", profilo: "OSS", bias: "heavy_we" }
+        ];
+        const entries = [];
+        staff.forEach((s, idx) => {
+          let restStreak = 0;
+          days.forEach((d, di) => {
+            let code = "M";
+            if (d.isWeekend) {
+              if (s.bias === "heavy_we") code = (di % 5 === 0) ? "R" : "M";
+              else if (s.bias === "balanced") code = ((di + idx) % 3 === 0) ? "M" : "R";
+              else code = (di % 4 === 0) ? "M" : "R";
+            } else {
+              if (restStreak >= 2 && di % 3 === 0) {
+                code = "R";
+              } else if (s.bias === "heavy_n") {
+                code = (di % 3 === 0) ? "N" : ((di % 7 === 0) ? "R" : "M");
+              } else if (s.bias === "heavy_ms") {
+                code = (di % 4 === 0) ? "MS" : ((di % 8 === 0) ? "R" : "P");
+              } else if (s.bias === "short_rest") {
+                code = (di % 9 === 0) ? "R" : ((di % 2 === 0) ? "M" : "P");
+              } else {
+                const mod = (di + idx) % 7;
+                code = mod === 5 || mod === 6 ? "R" : (mod === 0 ? "N" : (mod % 2 === 0 ? "P" : "M"));
+              }
+            }
+            if (di % 19 === 0 && idx === 3) code = "MAL";
+            const cat = classifyCode(code);
+            restStreak = cat === "R" ? restStreak + 1 : 0;
+            entries.push({
+              id_dipendente: s.id,
+              dipendente: s.nome,
+              profilo: s.profilo,
+              data_giorno: d.iso,
+              codice: code,
+              categoria: cat
+            });
+          });
+        });
+        return entries;
+      }
+
+      function computeEquityMetrics(entries, days, includeMissioniInRotation) {
+        const byPerson = new Map();
+
+        for (const e of entries) {
+          const id = String(e.id_dipendente ?? e.dipendente);
+          if (!byPerson.has(id)) {
+            byPerson.set(id, {
+              id_dipendente: id,
+              dipendente: e.dipendente || `Dipendente #${id}`,
+              profilo: e.profilo || "ALTRO",
+              byDay: new Map(),
+              we_lavorati: 0,
+              riposi_tot: 0,
+              max_riposi_seq: 0,
+              m_cnt: 0,
+              p_cnt: 0,
+              n_cnt: 0,
+              missioni_cnt: 0,
+              assenze_cnt: 0
+            });
+          }
+          const p = byPerson.get(id);
+          const cat = e.categoria || classifyCode(e.codice);
+          p.byDay.set(e.data_giorno, { code: e.codice || cat, cat });
+        }
+
+        const people = Array.from(byPerson.values());
+        for (const p of people) {
+          let curRest = 0;
+          for (const d of days) {
+            const cell = p.byDay.get(d.iso);
+            const cat = cell ? cell.cat : "R";
+            if (cat === "R") {
+              p.riposi_tot += 1;
+              curRest += 1;
+              if (curRest > p.max_riposi_seq) p.max_riposi_seq = curRest;
+            } else {
+              curRest = 0;
+              if (cat === "M") p.m_cnt += 1;
+              else if (cat === "P") p.p_cnt += 1;
+              else if (cat === "N") p.n_cnt += 1;
+              else if (cat === "MS") p.missioni_cnt += 1;
+              else if (cat === "A") p.assenze_cnt += 1;
+
+              if (d.isWeekend && cat !== "A") {
+                p.we_lavorati += 1;
+              }
+            }
+          }
+          p.strip = days.map(d => {
+            const cell = p.byDay.get(d.iso);
+            return { iso: d.iso, dayNum: d.dayNum, isWeekend: d.isWeekend, cat: cell ? cell.cat : "R", code: cell ? cell.code : "R" };
+          });
+        }
+
+        if (!people.length) return [];
+
+        const avg = key => people.reduce((acc, p) => acc + p[key], 0) / people.length;
+        const avgWe = avg("we_lavorati");
+        const avgM = avg("m_cnt");
+        const avgP = avg("p_cnt");
+        const avgN = avg("n_cnt");
+        const avgMs = avg("missioni_cnt");
+        const avgRip = avg("riposi_tot");
+
+        for (const p of people) {
+          const activeShifts = p.m_cnt + p.p_cnt + p.n_cnt + (includeMissioniInRotation ? p.missioni_cnt : 0);
+          const shareM = activeShifts ? p.m_cnt / activeShifts : 0;
+          const shareP = activeShifts ? p.p_cnt / activeShifts : 0;
+          const shareN = activeShifts ? p.n_cnt / activeShifts : 0;
+          const shareMs = activeShifts && includeMissioniInRotation ? p.missioni_cnt / activeShifts : 0;
+
+          const targetShares = includeMissioniInRotation ? [0.35, 0.30, 0.20, 0.15] : [0.42, 0.35, 0.23, 0];
+          const actualShares = [shareM, shareP, shareN, shareMs];
+          const l1Dist = actualShares.reduce((acc, v, i) => acc + Math.abs(v - targetShares[i]), 0);
+          const rotScore = Math.max(0, Math.min(100, Math.round((1 - l1Dist * 0.85) * 100)));
+
+          const wePenalty = Math.min(35, Math.abs(p.we_lavorati - avgWe) * 4.5);
+          const restPenalty = p.max_riposi_seq < 2 ? 15 : 0;
+          const indice = Math.max(0, Math.min(100, Math.round(rotScore * 0.65 + (100 - wePenalty) * 0.35 - restPenalty)));
+
+          p.delta_we = +(p.we_lavorati - avgWe).toFixed(1);
+          p.delta_m = +(p.m_cnt - avgM).toFixed(1);
+          p.delta_p = +(p.p_cnt - avgP).toFixed(1);
+          p.delta_n = +(p.n_cnt - avgN).toFixed(1);
+          p.delta_ms = +(p.missioni_cnt - avgMs).toFixed(1);
+          p.delta_rip = +(p.riposi_tot - avgRip).toFixed(1);
+          p.indice_rotazione = indice;
+          p.stato = indice >= 80 ? "EQUO" : (indice >= 65 ? "LIEVE" : (indice >= 50 ? "SBILANCIATO" : "CRITICO"));
+        }
+
+        return people;
+      }
+
+      function renderKpis(rows) {
+        if (!rows.length) {
+          els.kpiRotMedia.textContent = "0/100";
+          els.kpiSbilanciati.textContent = "0";
+          els.kpiWeMedia.textContent = "0.0";
+          els.kpiWeRange.textContent = "Min 0 · Max 0";
+          els.kpiMaxRiposi.textContent = "0 gg";
+          els.kpiRiposiSub.textContent = "Media serie max: 0.0 gg";
+          return;
+        }
+        const avgRot = (rows.reduce((a, r) => a + r.indice_rotazione, 0) / rows.length).toFixed(1);
+        const sbil = rows.filter(r => r.stato === "SBILANCIATO" || r.stato === "CRITICO").length;
+        const wes = rows.map(r => r.we_lavorati);
+        const avgWe = (wes.reduce((a, b) => a + b, 0) / wes.length).toFixed(1);
+        const minWe = Math.min(...wes);
+        const maxWe = Math.max(...wes);
+        const maxRip = Math.max(...rows.map(r => r.max_riposi_seq));
+        const avgMaxRip = (rows.reduce((a, r) => a + r.max_riposi_seq, 0) / rows.length).toFixed(1);
+
+        els.kpiRotMedia.textContent = `${avgRot}/100`;
+        els.kpiSbilanciati.textContent = String(sbil);
+        els.kpiSbilanciatiSub.textContent = `${sbil} su ${rows.length} dipendenti`;
+        els.kpiWeMedia.textContent = avgWe;
+        els.kpiWeRange.textContent = `Min ${minWe} · Max ${maxWe}`;
+        els.kpiMaxRiposi.textContent = `${maxRip} gg`;
+        els.kpiRiposiSub.textContent = `Media serie max: ${avgMaxRip} gg`;
+      }
+
+      function renderTable() {
+        const q = (els.inpFiltroNome.value || "").trim().toLowerCase();
+        const soloSbil = els.chkSoloSbilanciati.checked;
+
+        let list = computedRows.filter(r => {
+          if (soloSbil && r.stato !== "SBILANCIATO" && r.stato !== "CRITICO") return false;
+          if (q && !`${r.dipendente} ${r.profilo}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        list.sort((a, b) => {
+          const k = sortState.key;
+          const va = a[k];
+          const vb = b[k];
+          const cmp = (typeof va === "number" && typeof vb === "number")
+            ? va - vb
+            : String(va).localeCompare(String(vb), "it", { numeric: true });
+          return sortState.dir === "asc" ? cmp : -cmp;
+        });
+
+        renderKpis(list);
+
+        els.equityBody.innerHTML = list.map(r => {
+          const sel = selectedId === r.id_dipendente ? "selected" : "";
+          return `
+            <tr class="${sel}" data-id="${escapeHtml(r.id_dipendente)}">
+              <td><strong>${escapeHtml(r.dipendente)}</strong></td>
+              <td>${escapeHtml(r.profilo)}</td>
+              <td class="num">${r.we_lavorati}</td>
+              <td class="num">${r.max_riposi_seq} gg</td>
+              <td class="num">${r.riposi_tot}</td>
+              <td class="num">${r.m_cnt}</td>
+              <td class="num">${r.p_cnt}</td>
+              <td class="num">${r.n_cnt}</td>
+              <td class="num">${r.missioni_cnt}</td>
+              <td class="num">${r.assenze_cnt}</td>
+              <td>
+                <div class="bar-wrap">
+                  <div class="bar-track"><div class="bar-fill" style="width:${r.indice_rotazione}%"></div></div>
+                  <strong style="min-width:34px;text-align:right;">${r.indice_rotazione}</strong>
+                </div>
+              </td>
+              <td class="center"><span class="badge st-${r.stato}">${r.stato}</span></td>
+            </tr>`;
+        }).join("");
+
+        els.equityBody.querySelectorAll("tr").forEach(tr => {
+          tr.addEventListener("click", () => {
+            selectedId = tr.getAttribute("data-id");
+            els.equityBody.querySelectorAll("tr").forEach(x => x.classList.remove("selected"));
+            tr.classList.add("selected");
+            const person = computedRows.find(p => String(p.id_dipendente) === String(selectedId));
+            if (person) renderDetail(person);
+          });
+        });
+
+        if (list.length && (!selectedId || !list.some(p => String(p.id_dipendente) === String(selectedId)))) {
+          selectedId = list[0].id_dipendente;
+          renderDetail(list[0]);
+        }
+      }
+
+      function renderDetail(p) {
+        els.detTitle.textContent = `Dettaglio: ${p.dipendente} (${p.profilo}) — Indice ${p.indice_rotazione}/100`;
+        els.detSummary.textContent = `Weekend/festivi: ${p.we_lavorati} · Max riposi consecutivi: ${p.max_riposi_seq} gg · Riposi totali: ${p.riposi_tot}`;
+
+        const fmtDelta = v => (v > 0 ? `+${v}` : String(v));
+        els.detDeltas.innerHTML = `
+          <li>Weekend/festivi vs media reparto: <strong>${fmtDelta(p.delta_we)}</strong></li>
+          <li>Mattina (M) vs media: <strong>${fmtDelta(p.delta_m)}</strong></li>
+          <li>Pomeriggio (P) vs media: <strong>${fmtDelta(p.delta_p)}</strong></li>
+          <li>Notte (N) vs media: <strong>${fmtDelta(p.delta_n)}</strong></li>
+          <li>Missioni vs media: <strong>${fmtDelta(p.delta_ms)}</strong></li>
+          <li>Riposi totali vs media: <strong>${fmtDelta(p.delta_rip)}</strong></li>
+        `;
+
+        const recent = (p.strip || []).slice(-45);
+        els.detStrip.innerHTML = recent.map(d => {
+          const cls = ["day-chip", `chip-${d.cat}`, d.isWeekend ? "chip-WE" : ""].join(" ");
+          return `<div class="${cls}" title="${d.iso} · ${d.code}">${d.dayNum}<span>${d.cat}</span></div>`;
+        }).join("");
+      }
+
+      async function loadEquity() {
+        const rep = els.selReparto.value || "1";
+        const ym = els.inpMese.value || "2026-12";
+        const months = Number(els.selFinestra.value || 3);
+        const { inizio, fine, days } = getWindowDates(ym, months);
+
+        const q = new URLSearchParams({ reparto: rep, mese: ym, finestra: String(months) }).toString();
+        els.linkTurno.href = `Turno.html?${q}`;
+        els.linkCoperture.href = `CruscottoCoperture.html?${q}`;
+        els.linkFerie.href = `CruscottoFerie.html?${q}`;
+        els.periodoLabel.textContent = `Finestra: ${inizio} → ${fine} (${days.length} gg)`;
+        els.statusText.textContent = "Calcolo in corso...";
+        const t0 = performance.now();
+
+        let entries = [];
+        let usedDemo = false;
+        try {
+          if (supabaseClient && !els.chkDemoMode.checked) {
+            const query = supabaseClient
+              .from("CICC_Qry_Turni_Dipendente")
+              .select("*")
+              .gte("DataGiorno", inizio)
+              .lte("DataGiorno", fine);
+            if (rep !== "ALL") query.eq("IDReparto", Number(rep));
+            const { data, error } = await query;
+            if (error) throw error;
+            entries = (data || []).map(r => ({
+              id_dipendente: r.IDDipendente ?? r.id_dipendente ?? r.Matricola ?? r.Dipendente,
+              dipendente: r.Dipendente ?? r.CognomeNome ?? r.Cognome ?? "Dipendente",
+              profilo: r.Profilo ?? r.MacroProfilo ?? "ALTRO",
+              data_giorno: String(r.DataGiorno ?? r.data_giorno ?? "").slice(0, 10),
+              codice: r.CodiceTurno ?? r.Turno ?? r.codice ?? "",
+              categoria: r.Categoria ?? ""
+            }));
+          } else {
+            usedDemo = true;
+            entries = generateDemoEntries(days);
+          }
+        } catch (_) {
+          usedDemo = true;
+          entries = generateDemoEntries(days);
+        }
+
+        computedRows = computeEquityMetrics(entries, days, els.chkPesaMissioni.checked);
+        renderTable();
+
+        const elapsed = Math.round(performance.now() - t0);
+        els.timingText.textContent = `Tempo: ${elapsed} ms · Dipendenti: ${computedRows.length}`;
+        els.statusText.textContent = usedDemo
+          ? "Modalità demo attiva (nessuna vista CICC_Qry_Turni_Dipendente trovata o demo forzato)."
+          : `Dati reali caricati per ${inizio} → ${fine}.`;
+      }
+
+      function exportCsv() {
+        if (!computedRows.length) return;
+        const headers = [
+          "dipendente", "profilo", "we_lavorati", "max_riposi_seq", "riposi_tot",
+          "m_cnt", "p_cnt", "n_cnt", "missioni_cnt", "assenze_cnt", "indice_rotazione", "stato"
+        ];
+        const lines = [
+          headers.join(";"),
+          ...computedRows.map(r => headers.map(h => JSON.stringify(r[h] ?? "")).join(";"))
+        ];
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Equita_Rotazione_${els.selReparto.value || "rep"}_${els.inpMese.value || "mese"}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      document.querySelectorAll("table.equity thead th[data-sort]").forEach(th => {
+        th.addEventListener("click", () => {
+          const key = th.getAttribute("data-sort");
+          if (sortState.key === key) {
+            sortState.dir = sortState.dir === "asc" ? "desc" : "asc";
+          } else {
+            sortState = { key, dir: key === "dipendente" || key === "profilo" ? "asc" : "desc" };
+          }
+          renderTable();
+        });
+      });
+
+      els.btnToggleConfig.addEventListener("click", () => els.configBox.classList.toggle("open"));
+      els.btnSaveConfig.addEventListener("click", () => {
+        cfg = {
+          url: els.cfgUrl.value.trim(),
+          key: els.cfgKey.value.trim(),
+          rpc: els.cfgRpc.value.trim() || "rpc_equita_rotazione"
+        };
+        localStorage.setItem(STORAGE_CFG, JSON.stringify(cfg));
+        initSupabase();
+        loadDepartments().then(loadEquity);
+      });
+
+      els.selReparto.addEventListener("change", () => {
+        const val = String(els.selReparto.value || "").trim();
+        currentDepartmentObj = departmentsList.find(d => String(d?.ID ?? d?.id ?? "").trim() === val) || null;
+        if (departmentsList.length > 0) populateDepartmentSelect(departmentsList, val);
+      });
+
+      els.btnCarica.addEventListener("click", loadEquity);
+      els.inpFiltroNome.addEventListener("input", renderTable);
+      els.chkSoloSbilanciati.addEventListener("change", renderTable);
+      els.chkPesaMissioni.addEventListener("change", loadEquity);
+      els.btnExportCsv.addEventListener("click", exportCsv);
+
+      const now = new Date();
+      const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      els.inpMese.value = getParamValue("mese", ["cruscotto_mese", "turno_mese", "selected_mese"]) || defaultMonth;
+      els.cfgUrl.value = cfg.url;
+      els.cfgKey.value = cfg.key;
+      els.cfgRpc.value = cfg.rpc;
+
+      initSupabase();
+      loadDepartments().then(loadEquity);
+    })();
+  </script>
+</body>
+</html>
