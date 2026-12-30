@@ -1027,41 +1027,94 @@
 
         let entries = [];
         let usedDemo = false;
+        let lastErrorMsg = '';
+        let rpcRows = null;
         try {
           if (supabaseClient && !els.chkDemoMode.checked) {
-            const query = supabaseClient
-              .from("CICC_Qry_Turni_Dipendente")
-              .select("*")
-              .gte("DataGiorno", inizio)
-              .lte("DataGiorno", fine);
-            if (rep !== "ALL") query.eq("IDReparto", Number(rep));
-            const { data, error } = await query;
-            if (error) throw error;
-            entries = (data || []).map(r => ({
-              id_dipendente: r.IDDipendente ?? r.id_dipendente ?? r.Matricola ?? r.Dipendente,
-              dipendente: r.Dipendente ?? r.CognomeNome ?? r.Cognome ?? "Dipendente",
-              profilo: r.Profilo ?? r.MacroProfilo ?? "ALTRO",
-              data_giorno: String(r.DataGiorno ?? r.data_giorno ?? "").slice(0, 10),
-              codice: r.CodiceTurno ?? r.Turno ?? r.codice ?? "",
-              categoria: r.Categoria ?? ""
-            }));
+            const rpcName = (cfg.rpc || "rpc_equita_rotazione").trim();
+            const { data: rpcData, error: rpcErr } = await supabaseClient.rpc(rpcName, {
+              p_reparto: String(rep),
+              p_inizio: inizio,
+              p_fine: fine,
+              p_includi_missioni: els.chkPesaMissioni.checked
+            });
+
+            if (!rpcErr && Array.isArray(rpcData) && rpcData.length > 0) {
+              rpcRows = rpcData;
+            } else {
+              let query = supabaseClient
+                .from("CICC_Qry_Turni_Dipendente")
+                .select("*")
+                .gte("DataGiorno", inizio)
+                .lte("DataGiorno", fine);
+              if (rep !== "ALL") query = query.eq("IDReparto", Number(rep));
+              const { data, error } = await query;
+              if (error) {
+                throw new Error(
+                  `RPC (${rpcErr?.message || "vuota"}) e Vista (${error.message})`
+                );
+              }
+              entries = (data || []).map(r => ({
+                id_dipendente: r.IDDipendente ?? r.id_dipendente ?? r.Matricola ?? r.Dipendente,
+                dipendente: r.Dipendente ?? r.CognomeNome ?? r.Cognome ?? "Dipendente",
+                profilo: r.Profilo ?? r.MacroProfilo ?? "ALTRO",
+                data_giorno: String(r.DataGiorno ?? r.data_giorno ?? "").slice(0, 10),
+                codice: r.CodiceTurno ?? r.Turno ?? r.codice ?? "",
+                categoria: r.Categoria ?? ""
+              }));
+            }
           } else {
             usedDemo = true;
             entries = generateDemoEntries(days);
           }
-        } catch (_) {
+        } catch (err) {
           usedDemo = true;
+          lastErrorMsg = err?.message || String(err);
           entries = generateDemoEntries(days);
         }
 
-        computedRows = computeEquityMetrics(entries, days, els.chkPesaMissioni.checked);
+        if (rpcRows) {
+          computedRows = rpcRows.map(r => {
+            const we = Number(r.we_lavorati ?? 0);
+            const maxRip = Number(r.max_riposi_seq ?? 0);
+            const ripTot = Number(r.riposi_tot ?? 0);
+            const mCnt = Number(r.m_cnt ?? 0);
+            const pCnt = Number(r.p_cnt ?? 0);
+            const nCnt = Number(r.n_cnt ?? 0);
+            const msCnt = Number(r.missioni_cnt ?? 0);
+            const assCnt = Number(r.assenze_cnt ?? 0);
+            const idx = Number(r.indice_rotazione ?? 0);
+            return {
+              id_dipendente: String(r.id_dipendente ?? r.dipendente),
+              dipendente: r.dipendente || "Dipendente",
+              profilo: r.profilo || "ALTRO",
+              we_lavorati: we,
+              max_riposi_seq: maxRip,
+              riposi_tot: ripTot,
+              m_cnt: mCnt,
+              p_cnt: pCnt,
+              n_cnt: nCnt,
+              missioni_cnt: msCnt,
+              assenze_cnt: assCnt,
+              delta_we: Number(r.delta_we ?? 0),
+              delta_m: 0, delta_p: 0, delta_n: 0, delta_ms: 0, delta_rip: 0,
+              indice_rotazione: idx,
+              stato: r.stato || (idx >= 80 ? "EQUO" : (idx >= 65 ? "LIEVE" : (idx >= 50 ? "SBILANCIATO" : "CRITICO"))),
+              strip: []
+            };
+          });
+        } else {
+          computedRows = computeEquityMetrics(entries, days, els.chkPesaMissioni.checked);
+        }
         renderTable();
 
         const elapsed = Math.round(performance.now() - t0);
         els.timingText.textContent = `Tempo: ${elapsed} ms · Dipendenti: ${computedRows.length}`;
         els.statusText.textContent = usedDemo
-          ? "Modalità demo attiva (nessuna vista CICC_Qry_Turni_Dipendente trovata o demo forzato)."
-          : `Dati reali caricati per ${inizio} → ${fine}.`;
+          ? `Modalità demo attiva${lastErrorMsg ? " — " + lastErrorMsg : " (nessuna vista/RPC trovata o demo forzato)."}`
+          : (rpcRows
+              ? `Dati reali caricati via RPC (${cfg.rpc || "rpc_equita_rotazione"}) per ${inizio} → ${fine}.`
+              : `Dati reali caricati via vista CICC_Qry_Turni_Dipendente per ${inizio} → ${fine}.`);
       }
 
       function exportCsv() {
