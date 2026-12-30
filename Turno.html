@@ -3173,8 +3173,12 @@
           const cells = days.map(d => {
             const s = missionShiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
             if (!s) return '';
-            const val = getShiftAbb(s) || getShiftCode(s);
-            if (val) count++;
+            const abb = getShiftAbb(s);
+            const code = getShiftCode(s);
+            const rag = getShiftRaggruppamento(s).toUpperCase();
+            const rawVal = abb || code;
+            const val = rag === 'A' ? 'A' : rawVal;
+            if (rawVal) count++;
             const ruolo = getShiftRuolo(s);
             const ruolo1 = getShiftRuolo1(s);
             const extraRoles = [ruolo, ruolo1].filter(Boolean).join('\n');
@@ -3224,6 +3228,24 @@
                 const emp = sortedMissionsEmp[data.row.index];
                 const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
                 const s = missionShiftMap.get(`${String(shiftKey)}_${dInfo.iso}`) || null;
+                const rag = s ? getShiftRaggruppamento(s).toUpperCase() : '';
+                const code = s ? (getShiftAbb(s) || getShiftCode(s)).toUpperCase() : '';
+
+                if (rag === 'A') {
+                  data.cell.styles.textColor = [220, 38, 38];
+                  data.cell.styles.fontStyle = 'bold';
+                } else if (['R', 'RIP', 'SM', 'S'].includes(code)) {
+                  data.cell.styles.fillColor = [254, 249, 195];
+                  data.cell.styles.textColor = [133, 77, 14];
+                } else if (['F', 'FER', 'FE'].includes(code)) {
+                  data.cell.styles.fillColor = [209, 250, 229];
+                  data.cell.styles.textColor = [6, 95, 70];
+                } else if (dInfo?.isSunday) {
+                  data.cell.styles.fillColor = [255, 241, 242];
+                } else if (dInfo?.isWeekend) {
+                  data.cell.styles.fillColor = [255, 251, 235];
+                }
+
                 const rVal = s ? getShiftRuolo(s).trim().toLowerCase() : '';
                 const r1Val = s ? getShiftRuolo1(s).trim().toLowerCase() : '';
                 if (rVal === 'mis' || r1Val === 'mis') {
