@@ -1290,8 +1290,8 @@
       const filters = [`data_inizio=lte.${lastIso}`, `data_fine=gte.${firstIso}`, 'order=created_at.desc', 'limit=50'];
       if (archId !== null && archId !== undefined && String(archId).trim() !== '') {
         filters.push(`id_archivio=eq.${encodeURIComponent(String(archId).trim())}`);
-      } else {
-        filters.push(`matricola=eq.${encodeURIComponent(String(state.matricola).trim())}`);
+      } else if (state.employeeInfo?.fullName) {
+        filters.push(`dipendente_nome=eq.${encodeURIComponent(String(state.employeeInfo.fullName).trim())}`);
       }
 
       const url = `${SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/cicc_richieste_turnistica?select=*&${filters.join('&')}`;
@@ -1400,7 +1400,6 @@
 
       const payload = {
         id_archivio: archId !== null ? Number(archId) : null,
-        matricola: String(state.employeeInfo?.matricola || state.matricola).trim(),
         dipendente_nome: state.employeeInfo?.fullName || `Matricola ${state.matricola}`,
         id_reparto: repId,
         tipo,
