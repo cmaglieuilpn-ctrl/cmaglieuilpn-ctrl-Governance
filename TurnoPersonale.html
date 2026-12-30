@@ -441,12 +441,20 @@
         </div>
       </section>
 
+      <!-- Banner novità esiti richieste -->
+      <div id="myRequestsOutcomeBanner" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs sm:text-sm text-emerald-900 flex items-center justify-between gap-3 no-print">
+        <div id="myRequestsOutcomeBannerText" class="font-medium"></div>
+        <button type="button" id="dismissOutcomeBannerBtn" class="text-xs font-semibold underline hover:no-underline cursor-pointer shrink-0">Chiudi</button>
+      </div>
+
       <!-- Le mie richieste inviate -->
       <section id="myRequestsCard" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden no-print">
         <div class="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <h2 class="text-sm font-bold text-slate-900">Le mie richieste</h2>
             <span id="myRequestsCountBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">0</span>
+            <span id="myRequestsApprovedBadge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">0 approvate</span>
+            <span id="myRequestsRejectedBadge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">0 rifiutate</span>
           </div>
           <button type="button" id="reloadMyRequestsBtn" class="text-xs font-semibold text-brand-700 hover:text-brand-800 cursor-pointer">
             Aggiorna richieste
@@ -916,6 +924,7 @@
         if (repName) {
           deptMap.set(String(repId || repName), {
             id: repId,
+            idArchivio: r.IDArchivio ?? r.IDARCHIVIO ?? null,
             name: repName,
             desc: r.Descrizione || '',
             da: daIso,
@@ -1215,6 +1224,11 @@
       submitBtn: document.getElementById('submitRequestBtn'),
       myList: document.getElementById('myRequestsList'),
       myBadge: document.getElementById('myRequestsCountBadge'),
+      approvedBadge: document.getElementById('myRequestsApprovedBadge'),
+      rejectedBadge: document.getElementById('myRequestsRejectedBadge'),
+      outcomeBanner: document.getElementById('myRequestsOutcomeBanner'),
+      outcomeBannerText: document.getElementById('myRequestsOutcomeBannerText'),
+      dismissOutcomeBannerBtn: document.getElementById('dismissOutcomeBannerBtn'),
       reloadBtn: document.getElementById('reloadMyRequestsBtn'),
       toast: document.getElementById('reqToast')
     };
@@ -1282,14 +1296,75 @@
       return 'bg-amber-100 text-amber-800 border-amber-200';
     }
 
+    function getResolvedArchId() {
+      const fromShift = state.shifts?.[0]?.IDArchivio ?? state.shifts?.[0]?.IDARCHIVIO ?? null;
+      if (fromShift !== null && fromShift !== undefined && String(fromShift).trim() !== '') return String(fromShift).trim();
+      const fromAssign = state.assignedDepts?.find(d => d.idArchivio !== null && d.idArchivio !== undefined)?.idArchivio
+        ?? state.employeeInfo?.idArchivio ?? null;
+      if (fromAssign !== null && fromAssign !== undefined && String(fromAssign).trim() !== '') return String(fromAssign).trim();
+      return null;
+    }
+
+    function updateRequestOutcomeBadgesAndNotify(list) {
+      const approved = list.filter(r => String(r.stato || '').toUpperCase() === 'APPROVATA');
+      const rejected = list.filter(r => String(r.stato || '').toUpperCase() === 'RIFIUTATA');
+
+      if (reqModalEls.approvedBadge) {
+        reqModalEls.approvedBadge.textContent = `${approved.length} ${approved.length === 1 ? 'approvata' : 'approvate'}`;
+        reqModalEls.approvedBadge.classList.toggle('hidden', approved.length === 0);
+      }
+      if (reqModalEls.rejectedBadge) {
+        reqModalEls.rejectedBadge.textContent = `${rejected.length} ${rejected.length === 1 ? 'rifiutata' : 'rifiutate'}`;
+        reqModalEls.rejectedBadge.classList.toggle('hidden', rejected.length === 0);
+      }
+
+      const storageKey = `cicc_seen_req_status_${String(state.matricola || '').trim()}`;
+      let prevMap = {};
+      try {
+        prevMap = JSON.parse(localStorage.getItem(storageKey) || '{}') || {};
+      } catch (e) {
+        prevMap = {};
+      }
+
+      const newlyDecided = [];
+      const nextMap = { ...prevMap };
+      for (const r of list) {
+        if (r.id === undefined || r.id === null) continue;
+        const k = String(r.id);
+        const st = String(r.stato || 'IN_ATTESA').toUpperCase();
+        const prevSt = prevMap[k];
+        if ((st === 'APPROVATA' || st === 'RIFIUTATA') && prevSt && prevSt !== st) {
+          newlyDecided.push(r);
+        }
+        nextMap[k] = st;
+      }
+
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(nextMap));
+      } catch (e) {}
+
+      if (newlyDecided.length > 0 && reqModalEls.outcomeBanner && reqModalEls.outcomeBannerText) {
+        const appCnt = newlyDecided.filter(r => String(r.stato).toUpperCase() === 'APPROVATA').length;
+        const rejCnt = newlyDecided.filter(r => String(r.stato).toUpperCase() === 'RIFIUTATA').length;
+        const parts = [];
+        if (appCnt > 0) parts.push(`${appCnt} ${appCnt === 1 ? 'approvata' : 'approvate'}`);
+        if (rejCnt > 0) parts.push(`${rejCnt} ${rejCnt === 1 ? 'rifiutata' : 'rifiutate'}`);
+        const notes = newlyDecided.map(r => r.note_esito).filter(Boolean);
+        reqModalEls.outcomeBannerText.textContent =
+          `Aggiornamento richieste: ${parts.join(' e ')}.` + (notes.length ? ` Note: ${notes.join(' | ')}` : '');
+        reqModalEls.outcomeBanner.classList.remove('hidden');
+        showReqToast(`Richieste aggiornate: ${parts.join(', ')}`);
+      }
+    }
+
     async function loadMyRequests() {
       if (!reqModalEls.myList || !state.matricola) return;
       const { firstIso, lastIso } = getMonthRange(state.selectedPeriod);
-      const archId = state.shifts[0]?.IDArchivio ?? null;
+      const archId = getResolvedArchId();
 
       const filters = [`data_inizio=lte.${lastIso}`, `data_fine=gte.${firstIso}`, 'order=created_at.desc', 'limit=50'];
-      if (archId !== null && archId !== undefined && String(archId).trim() !== '') {
-        filters.push(`id_archivio=eq.${encodeURIComponent(String(archId).trim())}`);
+      if (archId) {
+        filters.push(`id_archivio=eq.${encodeURIComponent(archId)}`);
       } else if (state.employeeInfo?.fullName) {
         filters.push(`dipendente_nome=eq.${encodeURIComponent(String(state.employeeInfo.fullName).trim())}`);
       }
@@ -1307,6 +1382,7 @@
         const rows = await res.json();
         const list = Array.isArray(rows) ? rows : [];
         if (reqModalEls.myBadge) reqModalEls.myBadge.textContent = String(list.length);
+        updateRequestOutcomeBadgesAndNotify(list);
 
         if (!list.length) {
           reqModalEls.myList.innerHTML = `<div class="p-5 text-center text-slate-500 text-xs">Nessuna richiesta inviata per ${escapeHtml(formatPeriodLabel(state.selectedPeriod))}.</div>`;
@@ -1372,6 +1448,7 @@
     reqModalEls.closeBtn?.addEventListener('click', closeNewRequestModal);
     reqModalEls.cancelBtn?.addEventListener('click', closeNewRequestModal);
     reqModalEls.reloadBtn?.addEventListener('click', loadMyRequests);
+    reqModalEls.dismissOutcomeBannerBtn?.addEventListener('click', () => reqModalEls.outcomeBanner?.classList.add('hidden'));
     reqModalEls.tipo?.addEventListener('change', syncRequestTipoFields);
     reqModalEls.modal?.addEventListener('click', (e) => {
       if (e.target === reqModalEls.modal) closeNewRequestModal();
