@@ -852,12 +852,11 @@
 
       function isRecordVisible(row) {
         const v = row?.Visibile ?? row?.visibile ?? row?.VISIBILE ?? row?.VisibileTurno ?? row?.visibile_turno;
-        if (v === undefined || v === null) return true;
+        if (v === undefined || v === null) return false; // null = NON visibile
         if (typeof v === "boolean") return v;
         if (typeof v === "number") return v === 1 || v === -1;
         const s = String(v).trim().toLowerCase();
-        if (s === "" || s === "null" || s === "undefined") return true;
-        if (s === "0" || s === "false" || s === "falso" || s === "no" || s === "f" || s === "n") return false;
+        if (s === "" || s === "null" || s === "undefined") return false;
         return s === "1" || s === "-1" || s === "true" || s === "vero" || s === "si" || s === "sì";
       }
 
