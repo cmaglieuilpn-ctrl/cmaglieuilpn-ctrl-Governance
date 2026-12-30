@@ -2,7 +2,10 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>ChiCeOggi • Turni per Reparto e Data</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -31,6 +34,19 @@
     };
   </script>
   <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    body {
+      padding-bottom: calc(68px + var(--safe-bottom));
+      -webkit-tap-highlight-color: transparent;
+    }
+    @media (min-width: 768px) {
+      body {
+        padding-bottom: 0;
+      }
+    }
     .matrix-scroll::-webkit-scrollbar {
       height: 10px;
       width: 10px;
@@ -51,12 +67,16 @@
       left: 0;
       z-index: 10;
     }
+    .safe-bottom-nav {
+      padding-bottom: max(0.5rem, var(--safe-bottom));
+    }
     @media print {
       @page {
         size: A4 landscape;
         margin: 8mm;
       }
       body {
+        padding-bottom: 0 !important;
         background: #ffffff !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
@@ -70,34 +90,35 @@
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
   <!-- Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div class="flex items-center gap-3">
+  <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-xs no-print">
+    <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
         </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">ChiCeOggi</h1>
-          <p class="text-xs sm:text-sm text-slate-500">Presenze e turni del giorno da <span class="font-mono text-slate-600">CICC_Vw_Turnistica_Griglia</span></p>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-xl font-bold text-slate-900 leading-tight truncate">ChiCeOggi</h1>
+            <span id="connectionBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+              <span id="connectionDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              <span id="connectionText">Pronto</span>
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate">Presenze e turni • <span class="font-mono text-slate-600">CICC_Vw_Turnistica_Griglia</span></p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-        <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
-          <span id="connectionDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-          <span id="connectionText">Pronto</span>
-        </span>
-
-        <button type="button" id="refreshBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
+      <div class="hidden md:flex items-center gap-2 shrink-0">
+        <button type="button" id="refreshBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
           Aggiorna
         </button>
 
-        <button type="button" id="exportPdfBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer">
+        <button type="button" id="exportPdfBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
@@ -108,34 +129,39 @@
   </header>
 
   <!-- Main -->
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5 flex-1">
+  <main class="max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5 flex-1">
 
     <!-- Barra Filtri Principali: Reparto Assegnato + Data -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4 no-print">
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+    <section class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-xs space-y-3.5 no-print">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
         <div class="md:col-span-6">
-          <label for="departmentSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+          <label for="departmentSelect" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
             Reparto Assegnato
           </label>
           <select
             id="departmentSelect"
-            class="w-full rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
+            class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
           >
             <option value="">Caricamento reparti...</option>
           </select>
         </div>
 
         <div class="md:col-span-4">
-          <label for="dateInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-            Data
-          </label>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="dateInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
+              Data
+            </label>
+            <button type="button" id="todayBtn" class="text-[11px] font-semibold text-brand-600 hover:text-brand-700 cursor-pointer">
+              Oggi
+            </button>
+          </div>
           <div class="flex items-center gap-1.5">
             <button
               type="button"
               id="prevDayBtn"
               title="Giorno precedente"
               aria-label="Giorno precedente"
-              class="inline-flex items-center justify-center w-10 h-[42px] rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0"
+              class="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 active:scale-95 text-slate-700 transition cursor-pointer shrink-0"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
@@ -144,14 +170,14 @@
             <input
               type="date"
               id="dateInput"
-              class="w-full rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
             <button
               type="button"
               id="nextDayBtn"
               title="Giorno successivo"
               aria-label="Giorno successivo"
-              class="inline-flex items-center justify-center w-10 h-[42px] rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0"
+              class="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 active:scale-95 text-slate-700 transition cursor-pointer shrink-0"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
@@ -164,7 +190,7 @@
           <button
             type="button"
             id="filterBtn"
-            class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer"
+            class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white text-sm font-semibold shadow-sm transition cursor-pointer"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
@@ -174,41 +200,78 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
-        <div id="filterSummary">Seleziona reparto assegnato e data per filtrare la griglia.</div>
-        <div id="loadInfoText" class="font-mono"></div>
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 pt-2.5 border-t border-slate-100 text-xs text-slate-500">
+        <div id="filterSummary" class="truncate">Seleziona reparto assegnato e data per filtrare la griglia.</div>
+        <div id="loadInfoText" class="font-mono text-[11px] shrink-0"></div>
       </div>
     </section>
 
     <!-- KPI -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Reparto Assegnato</p>
-        <p id="kpiDeptName" class="text-base font-bold text-indigo-700 mt-1 truncate">—</p>
-        <p id="kpiDeptMeta" class="text-xs text-slate-500 mt-0.5 truncate">Filtro DA / AL attivo</p>
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
+        <p class="text-[10px] sm:text-xs font-medium text-slate-500 uppercase tracking-wider">Reparto</p>
+        <p id="kpiDeptName" class="text-sm sm:text-base font-bold text-indigo-700 mt-1 truncate">—</p>
+        <p id="kpiDeptMeta" class="text-[11px] text-slate-500 mt-0.5 truncate">Filtro DA / AL attivo</p>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Data Selezionata</p>
-        <p id="kpiPeriodLabel" class="text-base font-bold text-slate-900 mt-1">—</p>
-        <p id="kpiPeriodDays" class="text-xs text-slate-500 mt-0.5">—</p>
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
+        <p class="text-[10px] sm:text-xs font-medium text-slate-500 uppercase tracking-wider">Data</p>
+        <p id="kpiPeriodLabel" class="text-sm sm:text-base font-bold text-slate-900 mt-1 truncate">—</p>
+        <p id="kpiPeriodDays" class="text-[11px] text-slate-500 mt-0.5 truncate">—</p>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Dipendenti in Griglia</p>
-        <p id="kpiEmployeesCount" class="text-base font-bold text-slate-900 mt-1">0</p>
-        <p id="kpiTodayCount" class="text-xs text-emerald-700 mt-0.5">In servizio: —</p>
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
+        <p class="text-[10px] sm:text-xs font-medium text-slate-500 uppercase tracking-wider">Dipendenti</p>
+        <p id="kpiEmployeesCount" class="text-base sm:text-lg font-bold text-slate-900 mt-1">0</p>
+        <p id="kpiTodayCount" class="text-[11px] text-emerald-700 mt-0.5 truncate">In servizio: —</p>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Turni Registrati</p>
-        <p id="kpiShiftsTotal" class="text-base font-bold text-brand-700 mt-1">0</p>
-        <p id="kpiHoursTotal" class="text-xs text-slate-500 mt-0.5">0h 00m totali</p>
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
+        <p class="text-[10px] sm:text-xs font-medium text-slate-500 uppercase tracking-wider">Turni</p>
+        <p id="kpiShiftsTotal" class="text-base sm:text-lg font-bold text-brand-700 mt-1">0</p>
+        <p id="kpiHoursTotal" class="text-[11px] text-slate-500 mt-0.5 truncate">0h 00m totali</p>
+      </div>
+    </section>
+
+    <!-- Ricerca rapida & Filtro Turno (visibili quando ci sono dati) -->
+    <section id="quickControls" class="hidden bg-white rounded-2xl border border-slate-200 p-3 sm:p-3.5 shadow-xs no-print">
+      <div class="flex flex-col sm:flex-row gap-2.5 sm:items-center sm:justify-between">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+          </svg>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Cerca dipendente, matricola, ruolo, sede..."
+            class="w-full min-h-[40px] rounded-xl border border-slate-300 bg-slate-50 focus:bg-white pl-9 pr-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          />
+        </div>
+        <div class="flex items-center gap-2">
+          <select
+            id="shiftFilterSelect"
+            aria-label="Filtra per turno"
+            class="min-h-[40px] rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          >
+            <option value="">Tutti i turni</option>
+          </select>
+          <select
+            id="mobileSortSelect"
+            aria-label="Ordina elenco"
+            class="md:hidden min-h-[40px] rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          >
+            <option value="fullName:asc">Nome (A-Z)</option>
+            <option value="fullName:desc">Nome (Z-A)</option>
+            <option value="orario:asc">Orario (crescente)</option>
+            <option value="turno:asc">Turno</option>
+            <option value="ruolo:asc">Ruolo</option>
+          </select>
+        </div>
       </div>
     </section>
 
     <!-- Stato caricamento / vuoto -->
-    <section id="statusBox" class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2 shadow-xs">
+    <section id="statusBox" class="bg-white rounded-2xl border border-slate-200 p-8 sm:p-10 text-center space-y-2 shadow-xs">
       <div id="statusSpinner" class="hidden inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin"></div>
       <h3 id="statusTitle" class="text-base font-semibold text-slate-900">Seleziona i filtri</h3>
       <p id="statusSubtitle" class="text-sm text-slate-500 max-w-md mx-auto">
@@ -216,7 +279,16 @@
       </p>
     </section>
 
-    <!-- Griglia Giornaliera Dipendenti -->
+    <!-- Vista Mobile: Card compatte (sotto md) -->
+    <section id="mobileCardsSection" class="hidden md:hidden space-y-2.5">
+      <div class="flex items-center justify-between px-1">
+        <h2 id="mobileListTitle" class="text-xs font-bold uppercase tracking-wider text-slate-600">Elenco Turni</h2>
+        <span id="mobileCountBadge" class="text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-200 px-2.5 py-0.5 rounded-full">0</span>
+      </div>
+      <div id="mobileCardsList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- Griglia Giornaliera Dipendenti (desktop/tablet md+) -->
     <section id="gridCard" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
       <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2">
         <div>
@@ -236,23 +308,48 @@
     </section>
   </main>
 
-  <!-- Modale Dettaglio Cella -->
-  <div id="cellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
+  <!-- Bottom Action Bar per Smartphone -->
+  <nav aria-label="Azioni rapide" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 safe-bottom-nav no-print">
+    <div class="grid grid-cols-3 gap-1 px-2 pt-1.5">
+      <button type="button" id="mobilePrevBtn" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-700 active:bg-slate-100 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span class="text-[10px] font-semibold mt-0.5">Ieri</span>
+      </button>
+      <button type="button" id="mobileRefreshBtn" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-700 active:bg-brand-50 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span class="text-[10px] font-semibold mt-0.5">Aggiorna</span>
+      </button>
+      <button type="button" id="mobilePdfBtn" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-700 active:bg-emerald-50 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        <span class="text-[10px] font-semibold mt-0.5">PDF</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modale / Bottom Sheet Dettaglio Dipendente -->
+  <div id="cellModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto sm:hidden"></div>
       <div class="flex items-start justify-between gap-3">
         <div>
           <p id="modalEmpName" class="text-base font-bold text-slate-900">—</p>
           <p id="modalDateDept" class="text-xs text-slate-500">—</p>
         </div>
-        <button type="button" id="closeModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+        <button type="button" id="closeModalBtn" aria-label="Chiudi" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
       <div id="modalShiftsList" class="space-y-2 text-xs"></div>
-      <div class="flex justify-end">
-        <button type="button" id="closeModalFooterBtn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer">
+      <div class="flex justify-end pt-1">
+        <button type="button" id="closeModalFooterBtn" class="w-full sm:w-auto min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer">
           Chiudi
         </button>
       </div>
@@ -280,6 +377,8 @@
       selectedDate: '',
       rows: [],
       employeesMatrix: [],
+      searchQuery: '',
+      shiftFilter: '',
       sortBy: 'fullName',
       sortDir: 'asc'
     };
@@ -290,8 +389,12 @@
       connectionText: document.getElementById('connectionText'),
       refreshBtn: document.getElementById('refreshBtn'),
       exportPdfBtn: document.getElementById('exportPdfBtn'),
+      mobilePrevBtn: document.getElementById('mobilePrevBtn'),
+      mobileRefreshBtn: document.getElementById('mobileRefreshBtn'),
+      mobilePdfBtn: document.getElementById('mobilePdfBtn'),
       departmentSelect: document.getElementById('departmentSelect'),
       dateInput: document.getElementById('dateInput'),
+      todayBtn: document.getElementById('todayBtn'),
       prevDayBtn: document.getElementById('prevDayBtn'),
       nextDayBtn: document.getElementById('nextDayBtn'),
       filterBtn: document.getElementById('filterBtn'),
@@ -305,10 +408,18 @@
       kpiTodayCount: document.getElementById('kpiTodayCount'),
       kpiShiftsTotal: document.getElementById('kpiShiftsTotal'),
       kpiHoursTotal: document.getElementById('kpiHoursTotal'),
+      quickControls: document.getElementById('quickControls'),
+      searchInput: document.getElementById('searchInput'),
+      shiftFilterSelect: document.getElementById('shiftFilterSelect'),
+      mobileSortSelect: document.getElementById('mobileSortSelect'),
       statusBox: document.getElementById('statusBox'),
       statusSpinner: document.getElementById('statusSpinner'),
       statusTitle: document.getElementById('statusTitle'),
       statusSubtitle: document.getElementById('statusSubtitle'),
+      mobileCardsSection: document.getElementById('mobileCardsSection'),
+      mobileListTitle: document.getElementById('mobileListTitle'),
+      mobileCountBadge: document.getElementById('mobileCountBadge'),
+      mobileCardsList: document.getElementById('mobileCardsList'),
       gridCard: document.getElementById('gridCard'),
       gridTitle: document.getElementById('gridTitle'),
       gridSubtitle: document.getElementById('gridSubtitle'),
@@ -335,8 +446,8 @@
 
     function setConnectionStatus(mode, label) {
       els.connectionText.textContent = label;
-      els.connectionBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border';
-      els.connectionDot.className = 'w-2 h-2 rounded-full';
+      els.connectionBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border shrink-0';
+      els.connectionDot.className = 'w-1.5 h-1.5 rounded-full';
       if (mode === 'ok') {
         els.connectionBadge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
         els.connectionDot.classList.add('bg-emerald-500');
@@ -456,6 +567,48 @@
       `;
     }
 
+    function getFilteredEmployees() {
+      const q = (state.searchQuery || '').trim().toLowerCase();
+      const shiftFilter = (state.shiftFilter || '').trim().toUpperCase();
+
+      return state.employeesMatrix.filter(emp => {
+        const first = emp.shifts[0] || {};
+        const code = (first.Abb || first.Turno || '').trim().toUpperCase();
+        if (shiftFilter && code !== shiftFilter) return false;
+
+        if (!q) return true;
+        const sede = String(first.SedeNome || first.RepartoTurno || first.Reparto || '').toLowerCase();
+        const notes = emp.shifts.map(s => s.Note).filter(Boolean).join(' ').toLowerCase();
+        return (
+          String(emp.fullName || '').toLowerCase().includes(q) ||
+          String(emp.matricola || '').toLowerCase().includes(q) ||
+          String(emp.ruolo || '').toLowerCase().includes(q) ||
+          code.toLowerCase().includes(q) ||
+          sede.includes(q) ||
+          notes.includes(q)
+        );
+      });
+    }
+
+    function updateShiftFilterOptions() {
+      const codes = new Set();
+      for (const emp of state.employeesMatrix) {
+        const first = emp.shifts[0] || {};
+        const code = (first.Abb || first.Turno || '').trim();
+        if (code) codes.add(code);
+      }
+      const sorted = Array.from(codes).sort((a, b) => a.localeCompare(b, 'it'));
+      const current = state.shiftFilter;
+      els.shiftFilterSelect.innerHTML = '<option value="">Tutti i turni</option>' +
+        sorted.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (sorted.includes(current)) {
+        els.shiftFilterSelect.value = current;
+      } else {
+        state.shiftFilter = '';
+        els.shiftFilterSelect.value = '';
+      }
+    }
+
     function sortAndRenderGrid() {
       const colKey = state.sortBy || 'fullName';
       const dir = state.sortDir === 'desc' ? -1 : 1;
@@ -470,6 +623,9 @@
         return a.fullName.localeCompare(b.fullName, 'it');
       });
 
+      const filtered = getFilteredEmployees();
+
+      // Desktop table header
       els.gridHead.innerHTML = `<tr>` + GRID_COLUMNS.map(col => {
         const isActive = state.sortBy === col.key;
         const activeText = isActive ? 'text-brand-700' : 'text-slate-700 hover:text-slate-900';
@@ -487,7 +643,9 @@
         </th>`;
       }).join('') + `</tr>`;
 
-      const bodyHtml = state.employeesMatrix.map((emp, empIdx) => {
+      // Desktop table body
+      els.gridBody.innerHTML = filtered.map((emp) => {
+        const empIdx = emp._idx;
         const first = emp.shifts[0] || {};
         const code = (first.Abb || first.Turno || '—').trim();
         const badgeCls = getBadgeStyle(code, first.Raggruppamento);
@@ -514,7 +672,53 @@
         </tr>`;
       }).join('');
 
-      els.gridBody.innerHTML = bodyHtml;
+      // Mobile cards
+      els.mobileCountBadge.textContent = `${filtered.length}`;
+      els.gridCountBadge.textContent = filtered.length === state.employeesMatrix.length
+        ? `${filtered.length} dipendenti`
+        : `${filtered.length} / ${state.employeesMatrix.length} dipendenti`;
+
+      if (filtered.length === 0) {
+        els.mobileCardsList.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">
+            Nessun dipendente corrisponde al filtro o alla ricerca.
+          </div>
+        `;
+      } else {
+        els.mobileCardsList.innerHTML = filtered.map((emp) => {
+          const empIdx = emp._idx;
+          const first = emp.shifts[0] || {};
+          const code = (first.Abb || first.Turno || '—').trim();
+          const badgeCls = getBadgeStyle(code, first.Raggruppamento);
+          const oraI = formatTime(first.OraInizio);
+          const oraF = formatTime(first.OraFine);
+          const orario = (oraI || oraF) ? `${oraI || '—'} - ${oraF || '—'}` : '—';
+          const sede = first.SedeNome || first.RepartoTurno || first.Reparto || '—';
+          const notes = emp.shifts.map(s => s.Note).filter(Boolean).join(' • ');
+
+          return `
+            <button type="button" data-emp-idx="${empIdx}" class="w-full text-left bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs active:scale-[0.99] transition cursor-pointer space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(emp.fullName)}</div>
+                  <div class="text-[11px] text-slate-500 truncate">
+                    <span class="font-mono">Mat. ${escapeHtml(emp.matricola || '—')}</span>
+                    ${emp.ruolo ? ` • ${escapeHtml(emp.ruolo)}` : ''}
+                  </div>
+                </div>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-lg border text-xs font-bold shrink-0 ${badgeCls}">
+                  ${escapeHtml(code)}
+                </span>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 pt-1 border-t border-slate-100">
+                <span class="font-mono font-medium text-slate-800">${escapeHtml(orario)}</span>
+                <span class="truncate">${escapeHtml(sede)}</span>
+              </div>
+              ${notes ? `<div class="text-[11px] text-slate-500 line-clamp-2">${escapeHtml(notes)}</div>` : ''}
+            </button>
+          `;
+        }).join('');
+      }
     }
 
     function initDateInput() {
@@ -527,7 +731,7 @@
 
     async function loadDepartments() {
       const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
-      setConnectionStatus('loading', 'Caricamento reparti...');
+      setConnectionStatus('loading', 'Caricamento...');
 
       const params = new URLSearchParams(window.location.search);
       const paramPlatform = (
@@ -589,7 +793,6 @@
           return { ok: true, status: r.status, errTxt: '', rows: Array.isArray(data) ? data : [] };
         }
 
-        // 1) Tentativo su CICC_Tbl_Impostazioni_Reparto
         const tblRes = await fetchTable('CICC_Tbl_Impostazioni_Reparto?select=*&limit=2000');
         let list = [];
         let lastError = '';
@@ -610,7 +813,6 @@
           lastError = `CICC_Tbl_Impostazioni_Reparto HTTP ${tblRes.status}`;
         }
 
-        // 2) Fallback su CICC_Vw_Turnistica_Griglia se la tabella non ha righe o ha nomi campo diversi
         if (list.length === 0) {
           const viewRes = await fetchTable('CICC_Vw_Turnistica_Griglia?select=*&limit=3000');
           if (viewRes.ok && viewRes.rows.length > 0) {
@@ -689,6 +891,8 @@
 
     function showStatus(title, subtitle, showSpinner = false) {
       els.gridCard.classList.add('hidden');
+      els.mobileCardsSection.classList.add('hidden');
+      els.quickControls.classList.add('hidden');
       els.statusBox.classList.remove('hidden');
       els.statusSpinner.classList.toggle('hidden', !showSpinner);
       els.statusTitle.textContent = title;
@@ -722,7 +926,7 @@
       const deptObj = state.departments.find(d => d.id === deptId);
       const deptName = deptObj ? deptObj.name : `Reparto #${deptId}`;
 
-      setConnectionStatus('loading', 'Caricamento turni...');
+      setConnectionStatus('loading', 'Caricamento...');
       showStatus('Caricamento turni in corso...', `${deptName} • ${dateLabel}`, true);
 
       try {
@@ -766,13 +970,13 @@
 
         const elapsed = Math.round(performance.now() - t0);
         setConnectionStatus('ok', 'Connesso');
-        els.loadInfoText.textContent = `Caricato in ${elapsed} ms • ${rows.length} righe`;
-        els.filterSummary.textContent = `Filtro attivo: Sede = ${deptName} (ID ${deptId}) • ${dateLabel}`;
+        els.loadInfoText.textContent = `${elapsed} ms • ${rows.length} righe`;
+        els.filterSummary.textContent = `Sede: ${deptName} (ID ${deptId}) • ${dateLabel}`;
 
         els.kpiDeptName.textContent = deptName;
         els.kpiDeptMeta.textContent = state.platformId
-          ? `Sede = ${deptName} • Piattaforma ${state.platformId}`
-          : `Sede = ${deptName} • DA ≤ ${targetIso} ≤ AL`;
+          ? `Piattaforma ${state.platformId}`
+          : `DA ≤ ${targetIso} ≤ AL`;
         els.kpiPeriodLabel.textContent = dateLabel;
         els.kpiPeriodDays.textContent = targetIso === getLocalTodayIso() ? 'Oggi' : targetIso;
 
@@ -809,7 +1013,7 @@
           }
         }
 
-        const employees = Array.from(empMap.values());
+        const employees = Array.from(empMap.values()).map((emp, idx) => ({ ...emp, _idx: idx }));
         state.employeesMatrix = employees;
 
         els.kpiEmployeesCount.textContent = String(employees.length);
@@ -825,12 +1029,15 @@
           return;
         }
 
+        updateShiftFilterOptions();
         sortAndRenderGrid();
 
         els.gridTitle.textContent = `${deptName} • ${dateLabel}`;
         els.gridSubtitle.textContent = `Data ${targetIso} • Clicca sulle intestazioni per ordinare o su una riga per i dettagli`;
-        els.gridCountBadge.textContent = `${employees.length} dipendenti`;
+        els.mobileListTitle.textContent = `${deptName} • ${dateLabel}`;
         els.statusBox.classList.add('hidden');
+        els.quickControls.classList.remove('hidden');
+        els.mobileCardsSection.classList.remove('hidden');
         els.gridCard.classList.remove('hidden');
       } catch (err) {
         setConnectionStatus('error', 'Errore');
@@ -839,7 +1046,7 @@
     }
 
     function openCellModal(empIdx) {
-      const emp = state.employeesMatrix[Number(empIdx)];
+      const emp = state.employeesMatrix.find(e => e._idx === Number(empIdx)) || state.employeesMatrix[Number(empIdx)];
       if (!emp) return;
       const deptObj = state.departments.find(d => d.id === state.selectedDeptId);
       const deptName = deptObj ? deptObj.name : `Reparto #${state.selectedDeptId}`;
@@ -867,7 +1074,8 @@
 
     function exportPdf() {
       const jspdfNs = window.jspdf;
-      if (!jspdfNs || state.employeesMatrix.length === 0) {
+      const list = getFilteredEmployees();
+      if (!jspdfNs || list.length === 0) {
         window.print();
         return;
       }
@@ -882,7 +1090,7 @@
       doc.text(`ChiCeOggi • ${deptName} • ${dateLabel}`, 10, 12);
 
       const head = [['Dipendente', 'Matricola', 'Ruolo', 'Turno', 'Orario', 'Sede', 'Note']];
-      const body = state.employeesMatrix.map(emp => {
+      const body = list.map(emp => {
         const first = emp.shifts[0] || {};
         const code = (first.Abb || first.Turno || '—').trim();
         const oraI = formatTime(first.OraInizio);
@@ -913,10 +1121,34 @@
     els.filterBtn.addEventListener('click', loadAndRenderGrid);
     els.departmentSelect.addEventListener('change', loadAndRenderGrid);
     els.dateInput.addEventListener('change', loadAndRenderGrid);
+    els.todayBtn.addEventListener('click', () => {
+      els.dateInput.value = getLocalTodayIso();
+      loadAndRenderGrid();
+    });
     els.prevDayBtn.addEventListener('click', () => stepDay(-1));
     els.nextDayBtn.addEventListener('click', () => stepDay(1));
-    els.refreshBtn.addEventListener('click', loadDepartments);
-    els.exportPdfBtn.addEventListener('click', exportPdf);
+    els.refreshBtn?.addEventListener('click', loadDepartments);
+    els.exportPdfBtn?.addEventListener('click', exportPdf);
+    els.mobilePrevBtn?.addEventListener('click', () => stepDay(-1));
+    els.mobileRefreshBtn?.addEventListener('click', loadDepartments);
+    els.mobilePdfBtn?.addEventListener('click', exportPdf);
+
+    els.searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      sortAndRenderGrid();
+    });
+
+    els.shiftFilterSelect.addEventListener('change', (e) => {
+      state.shiftFilter = e.target.value;
+      sortAndRenderGrid();
+    });
+
+    els.mobileSortSelect.addEventListener('change', (e) => {
+      const [col, dir] = String(e.target.value || 'fullName:asc').split(':');
+      state.sortBy = col || 'fullName';
+      state.sortDir = dir === 'desc' ? 'desc' : 'asc';
+      sortAndRenderGrid();
+    });
 
     els.gridHead.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-sort-col]');
@@ -928,13 +1160,16 @@
         state.sortBy = col;
         state.sortDir = 'asc';
       }
+      els.mobileSortSelect.value = `${state.sortBy}:${state.sortDir}`;
       sortAndRenderGrid();
     });
 
-    els.gridBody.addEventListener('click', (e) => {
-      const tr = e.target.closest('tr[data-emp-idx]');
-      if (tr) openCellModal(tr.dataset.empIdx);
-    });
+    function handleEmployeeClick(e) {
+      const item = e.target.closest('[data-emp-idx]');
+      if (item) openCellModal(item.dataset.empIdx);
+    }
+    els.gridBody.addEventListener('click', handleEmployeeClick);
+    els.mobileCardsList.addEventListener('click', handleEmployeeClick);
 
     els.closeModalBtn.addEventListener('click', () => els.cellModal.classList.add('hidden'));
     els.closeModalFooterBtn.addEventListener('click', () => els.cellModal.classList.add('hidden'));
