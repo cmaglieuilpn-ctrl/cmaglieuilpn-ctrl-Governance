@@ -514,6 +514,20 @@
       const FASCE_ORDER = ["MATTINA", "POMERIGGIO", "NOTTE"];
 
       const params = new URLSearchParams(window.location.search);
+      const hashStr = (window.location.hash || "").replace(/^#/, "");
+      const hashParams = new URLSearchParams(hashStr.includes("?") ? hashStr.split("?")[1] : hashStr);
+
+      function getParamValue(name, storageKeys = []) {
+        const fromSearch = params.get(name);
+        if (fromSearch !== null && String(fromSearch).trim() !== "") return String(fromSearch).trim();
+        const fromHash = hashParams.get(name);
+        if (fromHash !== null && String(fromHash).trim() !== "") return String(fromHash).trim();
+        for (const k of storageKeys) {
+          const v = localStorage.getItem(k) || sessionStorage.getItem(k);
+          if (v !== null && String(v).trim() !== "") return String(v).trim();
+        }
+        return "";
+      }
       const SUPABASE_URL = 'https://iruibthbogiktggdzrjh.supabase.co';
       const SUPABASE_ANON_KEY = 'sb_publishable_ZDcIzD4liZx6m3rMrSQdMw_RdKEE4Zy';
 
@@ -575,7 +589,21 @@
       function initInputs() {
         const now = new Date();
         const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-        els.inpMese.value = params.get("mese") || defaultMonth;
+        const paramMese = getParamValue("mese", ["cruscotto_mese", "turno_mese", "selected_mese"]);
+        const paramReparto = getParamValue("reparto", ["cruscotto_reparto", "turno_reparto", "selected_reparto"]);
+        if (paramReparto) {
+          try {
+            localStorage.setItem("cruscotto_reparto", paramReparto);
+            sessionStorage.setItem("cruscotto_reparto", paramReparto);
+          } catch (_) {}
+        }
+        if (paramMese) {
+          try {
+            localStorage.setItem("cruscotto_mese", paramMese);
+            sessionStorage.setItem("cruscotto_mese", paramMese);
+          } catch (_) {}
+        }
+        els.inpMese.value = paramMese || defaultMonth;
         els.cfgUrl.value = cfg.url;
         els.cfgKey.value = cfg.key;
         els.cfgRpc.value = cfg.rpc || "rpc_cruscotto_coperture";
@@ -714,7 +742,7 @@
           if (error) throw error;
           const rows = Array.isArray(data) ? data : [];
           departmentsList = rows;
-          const targetDept = selectedDept !== undefined ? selectedDept : (els.selReparto.value || params.get("reparto") || "");
+          const targetDept = selectedDept !== undefined ? selectedDept : (els.selReparto.value || getParamValue("reparto", ["cruscotto_reparto", "turno_reparto", "selected_reparto"]) || "");
           if (targetDept) {
             currentDepartmentObj = rows.find(d => String(d?.ID ?? d?.id ?? "").trim() === String(targetDept).trim()) || null;
           }
@@ -741,14 +769,14 @@
           { ID: 2, Reparto: "Centro Prelievi (Demo)" },
           { ID: 3, Reparto: "Radiologia Segreteria (Demo)" }
         ];
-        const qRep = params.get("reparto");
+        const qRep = getParamValue("reparto", ["cruscotto_reparto", "turno_reparto", "selected_reparto"]);
         els.selReparto.innerHTML = demos
           .map(r => `<option value="${r.ID}" ${String(r.ID) === qRep ? "selected" : ""}>${r.Reparto}</option>`)
           .join("");
       }
 
       async function loadReparti() {
-        const qRep = params.get("reparto") || els.selReparto.value || "";
+        const qRep = getParamValue("reparto", ["cruscotto_reparto", "turno_reparto", "selected_reparto"]) || els.selReparto.value || "";
         return loadAllDepartments(qRep);
       }
 
@@ -1095,6 +1123,31 @@
       });
       els.chkMissioni.addEventListener("change", loadDashboard);
       els.btnExportCsv.addEventListener("click", exportCsv);
+
+      function syncFromLocation() {
+        const curSearch = new URLSearchParams(window.location.search);
+        const curHashRaw = (window.location.hash || "").replace(/^#/, "");
+        const curHash = new URLSearchParams(curHashRaw.includes("?") ? curHashRaw.split("?")[1] : curHashRaw);
+        const rep = curSearch.get("reparto") || curHash.get("reparto") || "";
+        const m = curSearch.get("mese") || curHash.get("mese") || "";
+        if (m) els.inpMese.value = m;
+        if (rep) {
+          try {
+            localStorage.setItem("cruscotto_reparto", rep);
+            sessionStorage.setItem("cruscotto_reparto", rep);
+          } catch (_) {}
+          if (departmentsList.length > 0) {
+            currentDepartmentObj = departmentsList.find(d => String(d?.ID ?? d?.id ?? "").trim() === String(rep).trim()) || null;
+            populateDepartmentSelect(departmentsList, rep);
+          } else {
+            els.selReparto.value = rep;
+          }
+        }
+        if (rep || m) loadDashboard();
+      }
+
+      window.addEventListener("hashchange", syncFromLocation);
+      window.addEventListener("popstate", syncFromLocation);
 
       initInputs();
       loadDashboard();
