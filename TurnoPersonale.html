@@ -399,6 +399,9 @@
               <span id="tableCountBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">
                 0 giorni
               </span>
+              <span id="pubVersionBadge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                Pubblicato
+              </span>
               <span id="snapshotBadge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300">
                 Snapshot attivo
               </span>
@@ -442,6 +445,18 @@
             <tbody id="shiftsTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
           </table>
         </div>
+      </section>
+
+      <!-- Ultime variazioni post-pubblicazione (personale coinvolto) -->
+      <section id="latestPostPubCard" class="hidden bg-white rounded-2xl border border-amber-200 shadow-xs overflow-hidden no-print">
+        <div class="px-4 sm:px-5 py-3 bg-amber-50/70 border-b border-amber-200 flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-amber-950">Ultime variazioni</h2>
+            <span id="latestPostPubCount" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-200 text-amber-950">0</span>
+          </div>
+          <span id="latestPostPubPubMeta" class="text-[11px] font-mono text-amber-800"></span>
+        </div>
+        <div id="latestPostPubList" class="divide-y divide-amber-100 text-xs sm:text-sm"></div>
       </section>
 
       <!-- Banner variazioni post-pubblicazione (agganciato all'audit) -->
@@ -804,6 +819,7 @@
       // Card Mobile
       els.mobileCardsContainer.innerHTML = filtered.map(entry => {
         const isToday = entry.iso === todayIso;
+        const isPostPubModified = Boolean(state.postPubModifiedDates && state.postPubModifiedDates.has(entry.iso));
         const borderAccent = isToday
           ? 'border-l-4 border-l-brand-600 bg-brand-50/30'
           : (entry.isSunday ? 'bg-rose-50/30' : (entry.isSaturday ? 'bg-amber-50/20' : 'bg-white'));
@@ -846,7 +862,7 @@
                   ${dayNum}
                 </span>
                 <div>
-                  <p class="text-xs font-bold text-slate-900">${escapeHtml(entry.weekdayFull)} ${isToday ? '<span class="ml-1 text-[10px] font-semibold text-brand-700 bg-brand-100 px-1.5 py-0.5 rounded-full">Oggi</span>' : ''}</p>
+                  <p class="text-xs font-bold text-slate-900">${escapeHtml(entry.weekdayFull)} ${isToday ? '<span class="ml-1 text-[10px] font-semibold text-brand-700 bg-brand-100 px-1.5 py-0.5 rounded-full">Oggi</span>' : ''} ${isPostPubModified ? '<span class="ml-1 text-[10px] font-semibold text-amber-900 bg-amber-200 px-1.5 py-0.5 rounded-full">Modificato dopo pubblicazione</span>' : ''}</p>
                   <p class="text-[11px] font-mono text-slate-500">${entry.dateFormatted}</p>
                 </div>
               </div>
@@ -878,7 +894,7 @@
         return entry.items.map(it => `
           <tr class="${rowBg}">
             <td class="px-4 py-2.5 font-mono text-xs text-slate-700 whitespace-nowrap">${entry.dateFormatted}</td>
-            <td class="px-4 py-2.5 text-xs ${entry.isSunday ? 'text-rose-700 font-semibold' : 'text-slate-700'} whitespace-nowrap">${entry.weekdayFull}</td>
+            <td class="px-4 py-2.5 text-xs ${entry.isSunday ? 'text-rose-700 font-semibold' : 'text-slate-700'} whitespace-nowrap">${entry.weekdayFull}${isPostPubModified ? ' <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-200 text-amber-950">Modificato dopo pubblicazione</span>' : ''}</td>
             <td class="px-4 py-2.5 whitespace-nowrap">
               <span class="inline-flex items-center px-2 py-0.5 rounded-lg border text-xs font-bold ${it.badgeCls}">
                 ${escapeHtml(it.abb || '—')}
@@ -1619,10 +1635,71 @@
       }
     }
 
-    async function fetchAuditChangesForPeriod(matricola, ym, sinceIso) {
-      const archId = getResolvedArchId();
-      const { firstIso, lastIso } = getMonthRange(ym);
+    state.postPubModifiedDates = new Set();
+
+    async function fetchPublicationRecord(deptIds, ym) {
       const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
+      const validIds = (deptIds || []).map(x => Number(x)).filter(n => Number.isFinite(n) && n > 0);
+      if (validIds.length === 0) return null;
+      const inList = validIds.join(',');
+      const url = `${baseUrl}/rest/v1/cicc_turni_pubblicazioni?select=*&mese=eq.${encodeURIComponent(ym)}&id_reparto=in.(${inList})&order=pubblicato_il.desc&limit=1`;
+      try {
+        const res = await fetch(url, {
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Accept': 'application/json'
+          }
+        });
+        if (!res.ok) return null;
+        const rows = await res.json();
+        return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function fetchAuditChangesForPeriod(matricola, ym, sinceIso) {
+      const deptIds = (state.assignedDepts || []).map(d => d.id).filter(Boolean);
+      const pubRec = await fetchPublicationRecord(deptIds, ym);
+      const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
+      const { firstIso, lastIso } = getMonthRange(ym);
+
+      const headers = {
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+        'Accept': 'application/json'
+      };
+
+      // 1) Vista ufficiale post-pubblicazione
+      try {
+        const params = [
+          'select=*',
+          `mese=eq.${encodeURIComponent(ym)}`,
+          'order=created_at.desc',
+          'limit=100'
+        ];
+        if (deptIds.length > 0) {
+          params.push(`id_reparto=in.(${deptIds.map(Number).join(',')})`);
+        }
+        if (pubRec?.pubblicato_il) {
+          params.push(`created_at=gt.${encodeURIComponent(pubRec.pubblicato_il)}`);
+        }
+        const url = `${baseUrl}/rest/v1/cicc_vw_variazioni_post_pubblicazione?${params.join('&')}`;
+        const res = await fetch(url, { headers });
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows)) {
+            const mine = rows.filter(r =>
+              !r.matricola || String(r.matricola).trim() === String(matricola).trim()
+            );
+            return { table: 'cicc_vw_variazioni_post_pubblicazione', rows: mine, pubRec };
+          }
+        }
+      } catch (e) {}
+
+      // 2) Fallback su tabella audit
+      const effectiveSince = pubRec?.pubblicato_il || sinceIso;
       const params = [
         'select=*',
         `data_turno=gte.${firstIso}`,
@@ -1630,35 +1707,27 @@
         'order=created_at.desc',
         'limit=100'
       ];
-      if (archId) {
-        params.push(`id_archivio=eq.${encodeURIComponent(archId)}`);
+      if (deptIds.length > 0) {
+        params.push(`id_reparto=in.(${deptIds.map(Number).join(',')})`);
       }
-      if (sinceIso) {
-        params.push(`created_at=gt.${encodeURIComponent(sinceIso)}`);
+      if (effectiveSince) {
+        params.push(`created_at=gt.${encodeURIComponent(effectiveSince)}`);
       }
-
-      const candidateViews = [
-        'cicc_audit_turnistica',
-        'CICC_Audit_Turnistica'
-      ];
-
-      for (const tbl of candidateViews) {
+      for (const tbl of ['cicc_audit_turnistica', 'CICC_Audit_Turnistica']) {
         try {
-          const url = `${baseUrl}/rest/v1/${tbl}?${params.join('&')}`;
-          const res = await fetch(url, {
-            headers: {
-              'apikey': SUPABASE_ANON_KEY,
-              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-              'Accept': 'application/json'
-            }
-          });
+          const res = await fetch(`${baseUrl}/rest/v1/${tbl}?${params.join('&')}`, { headers });
           if (res.ok) {
             const rows = await res.json();
-            if (Array.isArray(rows)) return { table: tbl, rows };
+            if (Array.isArray(rows)) {
+              const mine = rows.filter(r =>
+                !r.matricola || String(r.matricola).trim() === String(matricola).trim()
+              );
+              return { table: tbl, rows: mine, pubRec };
+            }
           }
         } catch (e) {}
       }
-      return { table: null, rows: [] };
+      return { table: null, rows: [], pubRec };
     }
 
     function computeSnapshotDiffs(prevMap, currMap) {
@@ -1686,33 +1755,108 @@
       return diffs;
     }
 
+    function renderLatestPostPubList(pubRec, auditRows, diffs) {
+      const card = document.getElementById('latestPostPubCard');
+      const countEl = document.getElementById('latestPostPubCount');
+      const metaEl = document.getElementById('latestPostPubPubMeta');
+      const listEl = document.getElementById('latestPostPubList');
+      if (!card || !listEl) return;
+
+      const entries = [];
+      for (const a of (auditRows || [])) {
+        const dIso = String(a.data_turno || a.DataTurno || '').slice(0, 10);
+        const op = String(a.operazione || a.azione || 'MODIFICA').toUpperCase();
+        const oldAbb = a.old_abb || a.old_data?.Abb || '';
+        const newAbb = a.new_abb || a.new_data?.Abb || '';
+        const desc = (oldAbb || newAbb) ? `${oldAbb || '—'} → ${newAbb || '—'}` : (a.dettaglio || a.note || 'Variazione turno');
+        entries.push({
+          date: dIso,
+          tag: op,
+          desc,
+          actor: a.actor_name || a.pubblicato_da || '',
+          ts: a.created_at ? new Date(a.created_at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''
+        });
+      }
+      for (const d of (diffs || [])) {
+        entries.push({
+          date: d.data,
+          tag: d.type,
+          desc: d.detail,
+          actor: 'Snapshot locale',
+          ts: ''
+        });
+      }
+
+      if (entries.length === 0) {
+        card.classList.add('hidden');
+        return;
+      }
+
+      if (countEl) countEl.textContent = String(entries.length);
+      if (metaEl) {
+        metaEl.textContent = pubRec
+          ? `Pubblicato v${pubRec.versione || 1} • ${new Date(pubRec.pubblicato_il).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
+          : 'Confronto snapshot';
+      }
+
+      listEl.innerHTML = entries.slice(0, 20).map(e => `
+        <div class="px-4 sm:px-5 py-2.5 flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">${escapeHtml(e.tag)}</span>
+              <span class="font-mono text-xs text-slate-700">${escapeHtml(e.date || '—')}</span>
+              <span class="text-xs font-semibold text-slate-900">${escapeHtml(e.desc)}</span>
+            </div>
+            ${(e.actor || e.ts) ? `<p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml([e.actor, e.ts].filter(Boolean).join(' • '))}</p>` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      card.classList.remove('hidden');
+    }
+
     async function evaluatePostPublicationSnapshot(matricola, ym, shiftRows) {
       const existingSnap = loadPublicationSnapshot(matricola, ym);
       const currMap = buildShiftSignatureMap(shiftRows);
 
       if (!existingSnap) {
-        const created = savePublicationSnapshot(matricola, ym, shiftRows, 'initial');
-        if (postPubEls.snapshotBadge && created) {
-          postPubEls.snapshotBadge.textContent = 'Snapshot salvato';
-          postPubEls.snapshotBadge.classList.remove('hidden');
-        }
-        postPubEls.banner?.classList.add('hidden');
-        postPubEls.detailsCard?.classList.add('hidden');
-        return;
+        savePublicationSnapshot(matricola, ym, shiftRows, 'initial');
       }
 
-      const savedDateLabel = existingSnap.savedAt
-        ? new Date(existingSnap.savedAt).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-        : '—';
-
-      if (postPubEls.snapshotBadge) {
-        postPubEls.snapshotBadge.textContent = `Snapshot ${savedDateLabel}`;
-        postPubEls.snapshotBadge.classList.remove('hidden');
-      }
-
-      const diffs = computeSnapshotDiffs(existingSnap.shifts, currMap);
-      const auditRes = await fetchAuditChangesForPeriod(matricola, ym, existingSnap.savedAt);
+      const auditRes = await fetchAuditChangesForPeriod(matricola, ym, existingSnap?.savedAt);
       const auditRows = Array.isArray(auditRes.rows) ? auditRes.rows : [];
+      const pubRec = auditRes.pubRec || null;
+
+      const pubBadge = document.getElementById('pubVersionBadge');
+      if (pubBadge) {
+        if (pubRec) {
+          const dtLabel = new Date(pubRec.pubblicato_il).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+          pubBadge.textContent = `Pubblicato v${pubRec.versione || 1} (${dtLabel})`;
+          pubBadge.classList.remove('hidden');
+        } else {
+          pubBadge.classList.add('hidden');
+        }
+      }
+
+      const diffs = existingSnap ? computeSnapshotDiffs(existingSnap.shifts, currMap) : [];
+
+      const modDates = new Set();
+      for (const a of auditRows) {
+        const dIso = String(a.data_turno || a.DataTurno || '').slice(0, 10);
+        if (dIso) modDates.add(dIso);
+      }
+      for (const d of diffs) {
+        if (d.data) modDates.add(d.data);
+      }
+
+      const datesChanged = modDates.size !== state.postPubModifiedDates.size ||
+        Array.from(modDates).some(d => !state.postPubModifiedDates.has(d));
+      state.postPubModifiedDates = modDates;
+      if (datesChanged && state.dayEntries?.length) {
+        renderEntries();
+      }
+
+      renderLatestPostPubList(pubRec, auditRows, diffs);
 
       const totalChanges = diffs.length + auditRows.length;
       if (totalChanges === 0) {
@@ -1721,12 +1865,20 @@
         return;
       }
 
+      const savedDateLabel = existingSnap?.savedAt
+        ? new Date(existingSnap.savedAt).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+        : 'pubblicazione';
+
+      if (postPubEls.snapshotBadge) {
+        postPubEls.snapshotBadge.textContent = `Snapshot ${savedDateLabel}`;
+        postPubEls.snapshotBadge.classList.remove('hidden');
+      }
       if (postPubEls.diffCountBadge) {
         postPubEls.diffCountBadge.textContent = String(totalChanges);
       }
       if (postPubEls.snapshotMeta) {
         postPubEls.snapshotMeta.textContent = auditRes.table
-          ? `Audit: ${auditRes.table} • Snap: ${savedDateLabel}`
+          ? `Fonte: ${auditRes.table}`
           : `Confronto snap: ${savedDateLabel}`;
       }
 
@@ -1735,7 +1887,7 @@
       if (auditRows.length > 0) parts.push(`${auditRows.length} ${auditRows.length === 1 ? 'evento audit' : 'eventi audit'}`);
 
       if (postPubEls.summary) {
-        postPubEls.summary.textContent = `${parts.join(' e ')} rispetto allo snapshot del ${savedDateLabel}.`;
+        postPubEls.summary.textContent = `${parts.join(' e ')} dopo la pubblicazione/snapshot.`;
       }
 
       const detailItems = [];
@@ -1752,8 +1904,8 @@
       }
       for (const a of auditRows) {
         const aDate = String(a.data_turno || a.DataTurno || a.created_at || '').slice(0, 10);
-        const aActor = a.actor_name || a.deciso_da_nome || a.operatore || '';
-        const aDesc = a.azione || a.operazione || a.dettaglio || a.note || 'Aggiornamento turnistica';
+        const aActor = a.actor_name || a.pubblicato_da || '';
+        const aDesc = a.operazione || a.azione || 'Aggiornamento turnistica';
         detailItems.push(`
           <div class="px-4 py-2.5 flex items-start justify-between gap-3 bg-amber-50/30">
             <div class="min-w-0">
@@ -1770,7 +1922,6 @@
       }
 
       postPubEls.banner?.classList.remove('hidden');
-      showReqToast(`Rilevate ${totalChanges} variazioni post-pubblicazione`);
     }
 
     postPubEls.toggleBtn?.addEventListener('click', () => {
