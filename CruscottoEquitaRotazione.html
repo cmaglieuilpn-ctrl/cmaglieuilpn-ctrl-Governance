@@ -843,10 +843,10 @@
         };
       }
 
-      function isRecordActiveInWindow(row, inizio, fine) {
+      function isRecordActiveInWindow(row, refStart, refEnd) {
         const { da, a } = getRowDaA(row);
-        if (da && da > fine) return false;
-        if (a && a < inizio) return false;
+        if (da && da > refEnd) return false;
+        if (a && a < refStart) return false;
         return true;
       }
 
@@ -1338,9 +1338,10 @@
           computedRows = computeEquityMetrics(entries, days, els.chkPesaMissioni.checked);
         }
 
+        const { inizio: refStart, fine: refEnd } = getWindowDates(ym, 1);
         let rosterInfo = { rows: null };
         if (supabaseClient && !els.chkDemoMode.checked) {
-          rosterInfo = await loadRosterForPeriod(rep, inizio, fine);
+          rosterInfo = await loadRosterForPeriod(rep, refStart, refEnd);
         }
 
         if (Array.isArray(rosterInfo.rows)) {
