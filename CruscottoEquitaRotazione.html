@@ -228,6 +228,7 @@
     .st-LIEVE { background: var(--info-bg); color: var(--info-fg); }
     .st-SBILANCIATO { background: var(--warn-bg); color: var(--warn-fg); }
     .st-CRITICO { background: var(--bad-bg); color: var(--bad-fg); }
+    .st-ASSENTE { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
 
     .table-wrap {
       overflow: auto;
@@ -479,6 +480,7 @@
           <span><span class="badge st-LIEVE">LIEVE</span> 65–79</span>
           <span><span class="badge st-SBILANCIATO">SBILANCIATO</span> 50–64</span>
           <span><span class="badge st-CRITICO">CRITICO</span> &lt; 50</span>
+          <span><span class="badge st-ASSENTE">ASSENTE</span> Nessun turno lavorato</span>
         </div>
         <div style="font-size:0.82rem; color:var(--muted);" id="periodoLabel">Finestra: -</div>
       </div>
@@ -901,28 +903,39 @@
         return people;
       }
 
+      function isAssente(r) {
+        return String(r?.stato || "").toUpperCase() === "ASSENTE";
+      }
+
       function renderKpis(rows) {
         if (!rows.length) {
           els.kpiRotMedia.textContent = "0/100";
           els.kpiSbilanciati.textContent = "0";
+          els.kpiSbilanciatiSub.textContent = "Scostamento elevato su WE/fasce/riposi";
           els.kpiWeMedia.textContent = "0.0";
           els.kpiWeRange.textContent = "Min 0 · Max 0";
           els.kpiMaxRiposi.textContent = "0 gg";
           els.kpiRiposiSub.textContent = "Media serie max: 0.0 gg";
           return;
         }
-        const avgRot = (rows.reduce((a, r) => a + r.indice_rotazione, 0) / rows.length).toFixed(1);
-        const sbil = rows.filter(r => r.stato === "SBILANCIATO" || r.stato === "CRITICO").length;
-        const wes = rows.map(r => r.we_lavorati);
+        const assenti = rows.filter(isAssente);
+        const attivi = rows.filter(r => !isAssente(r));
+        const baseMedia = attivi.length ? attivi : rows;
+
+        const avgRot = (baseMedia.reduce((a, r) => a + r.indice_rotazione, 0) / baseMedia.length).toFixed(1);
+        const sbil = attivi.filter(r => r.stato === "SBILANCIATO" || r.stato === "CRITICO").length;
+        const wes = baseMedia.map(r => r.we_lavorati);
         const avgWe = (wes.reduce((a, b) => a + b, 0) / wes.length).toFixed(1);
         const minWe = Math.min(...wes);
         const maxWe = Math.max(...wes);
         const maxRip = Math.max(...rows.map(r => r.max_riposi_seq));
         const avgMaxRip = (rows.reduce((a, r) => a + r.max_riposi_seq, 0) / rows.length).toFixed(1);
 
-        els.kpiRotMedia.textContent = `${avgRot}/100`;
+        els.kpiRotMedia.textContent = attivi.length ? `${avgRot}/100` : "N/D";
         els.kpiSbilanciati.textContent = String(sbil);
-        els.kpiSbilanciatiSub.textContent = `${sbil} su ${rows.length} dipendenti`;
+        els.kpiSbilanciatiSub.textContent = assenti.length
+          ? `${sbil} su ${attivi.length} attivi (${assenti.length} assenti esclusi)`
+          : `${sbil} su ${rows.length} dipendenti`;
         els.kpiWeMedia.textContent = avgWe;
         els.kpiWeRange.textContent = `Min ${minWe} · Max ${maxWe}`;
         els.kpiMaxRiposi.textContent = `${maxRip} gg`;
@@ -934,7 +947,7 @@
         const soloSbil = els.chkSoloSbilanciati.checked;
 
         let list = computedRows.filter(r => {
-          if (soloSbil && r.stato !== "SBILANCIATO" && r.stato !== "CRITICO") return false;
+          if (soloSbil && (isAssente(r) || (r.stato !== "SBILANCIATO" && r.stato !== "CRITICO"))) return false;
           if (q && !`${r.dipendente} ${r.profilo}`.toLowerCase().includes(q)) return false;
           return true;
         });
@@ -956,7 +969,7 @@
           return `
             <tr class="${sel}" data-id="${escapeHtml(r.id_dipendente)}">
               <td><strong>${escapeHtml(r.dipendente)}</strong></td>
-              <td>${escapeHtml(r.profilo)}</td>
+              <td>${escapeHtml((!r.profilo || r.profilo === '0') ? 'N/D' : r.profilo)}</td>
               <td class="num">${r.we_lavorati}</td>
               <td class="num">${r.max_riposi_seq} gg</td>
               <td class="num">${r.riposi_tot}</td>
@@ -992,7 +1005,8 @@
       }
 
       function renderDetail(p) {
-        els.detTitle.textContent = `Dettaglio: ${p.dipendente} (${p.profilo}) — Indice ${p.indice_rotazione}/100`;
+        const profLabel = (!p.profilo || p.profilo === '0' || p.profilo === 'N/D') ? 'Profilo N/D' : p.profilo;
+        els.detTitle.textContent = `Dettaglio: ${p.dipendente} (${profLabel}) — Indice ${p.indice_rotazione}/100`;
         els.detSummary.textContent = `Weekend/festivi: ${p.we_lavorati} · Max riposi consecutivi: ${p.max_riposi_seq} gg · Riposi totali: ${p.riposi_tot}`;
 
         const fmtDelta = v => (v > 0 ? `+${v}` : String(v));
@@ -1088,7 +1102,10 @@
             return {
               id_dipendente: String(r.id_dipendente ?? r.dipendente),
               dipendente: r.dipendente || "Dipendente",
-              profilo: r.profilo || "ALTRO",
+              profilo: (function(v) {
+                const s = String(v ?? '').trim();
+                return (!s || s === '0' || s.toUpperCase() === 'NULL' || s.toUpperCase() === 'N/D') ? 'N/D' : s;
+              })(r.profilo),
               we_lavorati: we,
               max_riposi_seq: maxRip,
               riposi_tot: ripTot,
