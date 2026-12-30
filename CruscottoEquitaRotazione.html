@@ -412,6 +412,14 @@
 
       <div class="toggles">
         <label class="toggle-item">
+          <input type="checkbox" id="chkSoloAttiviPeriodo" checked />
+          Solo dipendenti attivi nel periodo (DA–AL)
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="chkSoloVisibili" checked />
+          Solo visibili
+        </label>
+        <label class="toggle-item">
           <input type="checkbox" id="chkSoloSbilanciati" />
           Solo sbilanciati / critici
         </label>
@@ -571,6 +579,8 @@
       let supabaseClient = null;
       let departmentsList = [];
       let currentDepartmentObj = null;
+      let rosterByEmployee = new Map();
+      let registryByArchivio = new Map();
       let computedRows = [];
       let selectedId = null;
       let sortState = { key: "indice_rotazione", dir: "asc" };
@@ -580,6 +590,8 @@
         inpMese: document.getElementById("inpMese"),
         selFinestra: document.getElementById("selFinestra"),
         inpFiltroNome: document.getElementById("inpFiltroNome"),
+        chkSoloAttiviPeriodo: document.getElementById("chkSoloAttiviPeriodo"),
+        chkSoloVisibili: document.getElementById("chkSoloVisibili"),
         chkSoloSbilanciati: document.getElementById("chkSoloSbilanciati"),
         chkPesaMissioni: document.getElementById("chkPesaMissioni"),
         chkDemoMode: document.getElementById("chkDemoMode"),
@@ -807,6 +819,102 @@
           });
         });
         return entries;
+      }
+
+      function isRecordActiveInWindow(row, inizio, fine) {
+        const startRaw = row?.DA ?? row?.da ?? null;
+        const endRaw = row?.AL ?? row?.al ?? null;
+        const startIso = startRaw ? String(startRaw).slice(0, 10) : "";
+        const endIso = endRaw ? String(endRaw).slice(0, 10) : "";
+        if (startIso && startIso > fine) return false;
+        if (endIso && endIso < inizio) return false;
+        return true;
+      }
+
+      function isRecordVisible(row) {
+        const v = row?.Visibile ?? row?.visibile;
+        if (v === undefined || v === null) return true;
+        return v === 1 || v === true || v === -1 || String(v).trim() === "1" || String(v).trim() === "-1";
+      }
+
+      function getArchName(arch) {
+        if (!arch) return "";
+        const cognome = String(arch.Cognome ?? arch.COGNOME ?? arch.cognome ?? "").trim();
+        const nome = String(arch.Nome ?? arch.NOME ?? arch.nome ?? "").trim();
+        const full = `${cognome} ${nome}`.trim();
+        if (full) return full;
+        return String(arch.Nominativo ?? arch.Dipendente ?? "").trim();
+      }
+
+      async function loadRosterForPeriod(rep, inizio, fine) {
+        rosterByEmployee = new Map();
+        registryByArchivio = new Map();
+        if (!supabaseClient) return { ids: null, metaById: new Map() };
+
+        try {
+          let q = supabaseClient
+            .from("CICC_Tbl_Dati_Dipendente")
+            .select("IDDipendente,IDReparto,IDArchivio,DA,AL,Visibile,Turnazione,Note");
+          if (rep !== "ALL") {
+            const repNum = Number(rep);
+            if (!Number.isNaN(repNum)) q = q.eq("IDReparto", repNum);
+          }
+          const { data, error } = await q;
+          if (error) throw error;
+
+          const rows = Array.isArray(data) ? data : [];
+          const archIds = new Set();
+
+          for (const r of rows) {
+            const idArch = r.IDArchivio ?? r.idarchivio ?? null;
+            const idDip = r.IDDipendente ?? r.id_dipendente ?? null;
+            const key = idArch !== null && idArch !== undefined ? String(idArch) : (idDip !== null ? String(idDip) : "");
+            if (!key) continue;
+            if (idArch !== null && idArch !== undefined) archIds.add(idArch);
+
+            const activeInPeriod = isRecordActiveInWindow(r, inizio, fine);
+            const visible = isRecordVisible(r);
+
+            const existing = rosterByEmployee.get(key);
+            if (!existing) {
+              rosterByEmployee.set(key, {
+                row: r,
+                activeInPeriod,
+                visible,
+                da: r.DA ? String(r.DA).slice(0, 10) : "",
+                al: r.AL ? String(r.AL).slice(0, 10) : ""
+              });
+            } else {
+              existing.activeInPeriod = existing.activeInPeriod || activeInPeriod;
+              existing.visible = existing.visible || visible;
+            }
+          }
+
+          if (archIds.size > 0) {
+            const idList = Array.from(archIds);
+            const chunkSize = 200;
+            for (let i = 0; i < idList.length; i += chunkSize) {
+              const chunk = idList.slice(i, i + chunkSize);
+              const { data: archData, error: archErr } = await supabaseClient
+                .from("CICC_Tbl_Dati_Archivio_anagrafico")
+                .select("*")
+                .in("IDARCHIVIO", chunk);
+              if (!archErr && Array.isArray(archData)) {
+                for (const a of archData) {
+                  const aid = a.IDARCHIVIO ?? a.IDArchivio ?? a.id_archivio;
+                  if (aid !== null && aid !== undefined) {
+                    registryByArchivio.set(String(aid), a);
+                  }
+                }
+              }
+            }
+          }
+
+          return { rows, rosterByEmployee, registryByArchivio };
+        } catch (err) {
+          console.warn("[CruscottoEquitaRotazione] Roster lookup fallito:", err?.message || err);
+          return { rows: null, rosterByEmployee, registryByArchivio };
+        }
       }
 
       function computeEquityMetrics(entries, days, includeMissioniInRotation) {
@@ -1124,6 +1232,63 @@
         } else {
           computedRows = computeEquityMetrics(entries, days, els.chkPesaMissioni.checked);
         }
+
+        let rosterInfo = { rows: null };
+        if (supabaseClient && !els.chkDemoMode.checked) {
+          rosterInfo = await loadRosterForPeriod(rep, inizio, fine);
+        }
+
+        if (Array.isArray(rosterInfo.rows) && rosterInfo.rows.length > 0) {
+          const soloAttivi = els.chkSoloAttiviPeriodo.checked;
+          const soloVis = els.chkSoloVisibili.checked;
+
+          // Arricchisci i nomi/stati dai dati anagrafici e filtra per periodo (DA, A)
+          const byId = new Map(computedRows.map(r => [String(r.id_dipendente), r]));
+          const filteredRows = [];
+
+          for (const [key, meta] of rosterByEmployee.entries()) {
+            if (soloVis && !meta.visible) continue;
+            if (soloAttivi && !meta.activeInPeriod) continue;
+
+            const arch = registryByArchivio.get(key);
+            const archName = getArchName(arch);
+            const existing = byId.get(key);
+
+            if (existing) {
+              if (archName) existing.dipendente = archName;
+              existing.in_periodo = meta.activeInPeriod;
+              existing.visibile = meta.visible;
+              existing.periodo_da_al = `${meta.da || "—"} → ${meta.al || "—"}`;
+              filteredRows.push(existing);
+            } else {
+              filteredRows.push({
+                id_dipendente: key,
+                dipendente: archName || `Dipendente #${key}`,
+                profilo: "N/D",
+                we_lavorati: 0,
+                max_riposi_seq: 0,
+                riposi_tot: 0,
+                m_cnt: 0,
+                p_cnt: 0,
+                n_cnt: 0,
+                missioni_cnt: 0,
+                assenze_cnt: 0,
+                delta_we: 0, delta_m: 0, delta_p: 0, delta_n: 0, delta_ms: 0, delta_rip: 0,
+                indice_rotazione: 0,
+                stato: "ASSENTE",
+                in_periodo: meta.activeInPeriod,
+                visibile: meta.visible,
+                periodo_da_al: `${meta.da || "—"} → ${meta.al || "—"}`,
+                strip: []
+              });
+            }
+          }
+
+          if (filteredRows.length > 0) {
+            computedRows = filteredRows;
+          }
+        }
+
         renderTable();
 
         const elapsed = Math.round(performance.now() - t0);
@@ -1203,6 +1368,8 @@
 
       els.btnCarica.addEventListener("click", loadEquity);
       els.inpFiltroNome.addEventListener("input", renderTable);
+      els.chkSoloAttiviPeriodo.addEventListener("change", loadEquity);
+      els.chkSoloVisibili.addEventListener("change", loadEquity);
       els.chkSoloSbilanciati.addEventListener("change", renderTable);
       els.chkPesaMissioni.addEventListener("change", loadEquity);
       els.btnExportCsv.addEventListener("click", exportCsv);
