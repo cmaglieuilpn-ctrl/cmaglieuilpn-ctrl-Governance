@@ -472,6 +472,7 @@
     </section>
 
     <section class="panel">
+      <div id="diagBanner" style="display:none; margin-bottom:10px; padding:10px 12px; border-radius:8px; background:#fef3c7; color:#92400e; font-size:0.84rem; border:1px solid #f59e0b;"></div>
       <div class="toolbar">
         <div class="legend">
           <span><span class="badge st-EQUO">EQUO</span> Indice ≥ 80</span>
@@ -1039,7 +1040,7 @@
               p_includi_missioni: els.chkPesaMissioni.checked
             });
 
-            if (!rpcErr && Array.isArray(rpcData) && rpcData.length > 0) {
+            if (!rpcErr && Array.isArray(rpcData)) {
               rpcRows = rpcData;
             } else {
               let query = supabaseClient
@@ -1110,11 +1111,28 @@
 
         const elapsed = Math.round(performance.now() - t0);
         els.timingText.textContent = `Tempo: ${elapsed} ms · Dipendenti: ${computedRows.length}`;
-        els.statusText.textContent = usedDemo
-          ? `Modalità demo attiva${lastErrorMsg ? " — " + lastErrorMsg : " (nessuna vista/RPC trovata o demo forzato)."}`
-          : (rpcRows
-              ? `Dati reali caricati via RPC (${cfg.rpc || "rpc_equita_rotazione"}) per ${inizio} → ${fine}.`
-              : `Dati reali caricati via vista CICC_Qry_Turni_Dipendente per ${inizio} → ${fine}.`);
+        const diagEl = document.getElementById("diagBanner");
+        if (usedDemo) {
+          els.statusText.textContent = `Modalità demo attiva${lastErrorMsg ? " — " + lastErrorMsg : " (demo forzato)."}`;
+          if (diagEl) {
+            diagEl.style.display = "block";
+            diagEl.textContent = `Fallback DEMO attivo: ${lastErrorMsg || "controlla connessione Supabase o RPC"} (reparto=${rep}, finestra=${inizio}..${fine}).`;
+          }
+        } else if (rpcRows && rpcRows.length === 0) {
+          els.statusText.textContent = `RPC (${cfg.rpc || "rpc_equita_rotazione"}) ha restituito 0 righe per ${inizio} → ${fine}.`;
+          if (diagEl) {
+            diagEl.style.display = "block";
+            diagEl.style.background = "#e0f2fe";
+            diagEl.style.color = "#075985";
+            diagEl.style.borderColor = "#38bdf8";
+            diagEl.textContent = `Connessione OK ma nessun record trovato per reparto=${rep} nel periodo ${inizio} → ${fine}. Prova a cambiare mese/finestra o selezionare "Tutti i reparti".`;
+          }
+        } else {
+          if (diagEl) diagEl.style.display = "none";
+          els.statusText.textContent = rpcRows
+            ? `Dati reali caricati via RPC (${cfg.rpc || "rpc_equita_rotazione"}) per ${inizio} → ${fine}.`
+            : `Dati reali caricati via vista CICC_Qry_Turni_Dipendente per ${inizio} → ${fine}.`;
+        }
       }
 
       function exportCsv() {
