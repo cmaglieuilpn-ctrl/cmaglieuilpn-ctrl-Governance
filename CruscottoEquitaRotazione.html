@@ -1112,7 +1112,7 @@
           const sel = selectedId === r.id_dipendente ? "selected" : "";
           return `
             <tr class="${sel}" data-id="${escapeHtml(r.id_dipendente)}">
-              <td><strong>${escapeHtml(r.dipendente)}</strong></td>
+              <td title="${escapeHtml(r.match_info || ("id=" + r.id_dipendente))}"><strong>${escapeHtml(r.dipendente)}</strong></td>
               <td>${escapeHtml((!r.profilo || r.profilo === '0') ? 'N/D' : r.profilo)}</td>
               <td>${escapeHtml(r.periodo_da_al || ((r.da || r.a) ? `${r.da || "—"} → ${r.a || "—"}` : "—"))}</td>
               <td class="num">${r.we_lavorati}</td>
@@ -1152,7 +1152,7 @@
       function renderDetail(p) {
         const profLabel = (!p.profilo || p.profilo === '0' || p.profilo === 'N/D') ? 'Profilo N/D' : p.profilo;
         els.detTitle.textContent = `Dettaglio: ${p.dipendente} (${profLabel}) — Indice ${p.indice_rotazione}/100`;
-        els.detSummary.textContent = `Weekend/festivi: ${p.we_lavorati} · Max riposi consecutivi: ${p.max_riposi_seq} gg · Riposi totali: ${p.riposi_tot}`;
+        els.detSummary.innerHTML = `Weekend/festivi: ${p.we_lavorati} · Max riposi consecutivi: ${p.max_riposi_seq} gg · Riposi totali: ${p.riposi_tot}<br><span style="font-size:0.78rem; color:var(--muted);">Diagnostica match: ${escapeHtml(p.match_info || ("id=" + p.id_dipendente))}</span>`;
 
         const fmtDelta = v => (v > 0 ? `+${v}` : String(v));
         els.detDeltas.innerHTML = `
@@ -1233,7 +1233,61 @@
           entries = generateDemoEntries(days);
         }
 
+      function computeFallbackEquityIndex(row, allRows, includeMissioniInRotation) {
+        const we = Number(row.we_lavorati ?? 0);
+        const maxRip = Number(row.max_riposi_seq ?? 0);
+        const ripTot = Number(row.riposi_tot ?? 0);
+        const mCnt = Number(row.m_cnt ?? 0);
+        const pCnt = Number(row.p_cnt ?? 0);
+        const nCnt = Number(row.n_cnt ?? 0);
+        const msCnt = Number(row.missioni_cnt ?? 0);
+        const assCnt = Number(row.assenze_cnt ?? 0);
+
+        const activePool = (allRows || []).filter(r => (r.m_cnt + r.p_cnt + r.n_cnt + r.missioni_cnt) > 0);
+        const pool = activePool.length ? activePool : [row];
+        const avg = k => pool.reduce((acc, x) => acc + Number(x[k] ?? 0), 0) / pool.length;
+
+        const avgWe = avg("we_lavorati");
+        const avgM = avg("m_cnt");
+        const avgRip = avg("riposi_tot");
+        const avgMs = avg("missioni_cnt");
+
+        const totalWork = mCnt + pCnt + nCnt + (includeMissioniInRotation ? msCnt : 0);
+        const hasShifts = (pCnt + nCnt) > 0;
+
+        let rotScore = 100;
+        if (hasShifts) {
+          const shareM = totalWork ? mCnt / totalWork : 0;
+          const shareP = totalWork ? pCnt / totalWork : 0;
+          const shareN = totalWork ? nCnt / totalWork : 0;
+          const shareMs = totalWork && includeMissioniInRotation ? msCnt / totalWork : 0;
+          const targetShares = includeMissioniInRotation ? [0.35, 0.30, 0.20, 0.15] : [0.42, 0.35, 0.23, 0];
+          const actualShares = [shareM, shareP, shareN, shareMs];
+          const l1Dist = actualShares.reduce((acc, v, i) => acc + Math.abs(v - targetShares[i]), 0);
+          rotScore = Math.max(0, Math.min(100, Math.round((1 - l1Dist * 0.85) * 100)));
+        } else {
+          // Reparto/profilo diurno (P=0, N=0): valuta equilibrio carichi M, riposi e missioni rispetto alla media
+          const mDev = avgM > 0 ? Math.min(1, Math.abs(mCnt - avgM) / avgM) : 0;
+          const ripDev = avgRip > 0 ? Math.min(1, Math.abs(ripTot - avgRip) / avgRip) : 0;
+          const msDev = (includeMissioniInRotation && avgMs > 0) ? Math.min(1, Math.abs(msCnt - avgMs) / avgMs) : 0;
+          rotScore = Math.max(35, Math.min(100, Math.round(100 - (mDev * 35 + ripDev * 25 + msDev * 15))));
+        }
+
+        const wePenalty = avgWe > 0 ? Math.min(30, Math.abs(we - avgWe) * 4.5) : 0;
+        const restPenalty = (totalWork > 0 && maxRip < 2) ? 15 : 0;
+        const absencePenalty = totalWork > 0 ? Math.min(15, Math.round((assCnt / (totalWork + assCnt)) * 25)) : 0;
+        const indice = Math.max(0, Math.min(100, Math.round(rotScore * 0.65 + (100 - wePenalty) * 0.35 - restPenalty - absencePenalty)));
+        const stato = totalWork === 0 ? "ASSENTE" : (indice >= 80 ? "EQUO" : (indice >= 65 ? "LIEVE" : (indice >= 50 ? "SBILANCIATO" : "CRITICO")));
+        return { indice, stato, mode: hasShifts ? "rpc-rotazione" : "fallback-diurno" };
+      }
+
+        let rpcDegenerateFallback = false;
         if (rpcRows) {
+          const sumP = rpcRows.reduce((a, r) => a + Number(r.p_cnt ?? 0), 0);
+          const sumN = rpcRows.reduce((a, r) => a + Number(r.n_cnt ?? 0), 0);
+          const sumWe = rpcRows.reduce((a, r) => a + Number(r.we_lavorati ?? 0), 0);
+          rpcDegenerateFallback = rpcRows.length > 0 && sumP === 0 && sumN === 0 && sumWe === 0;
+
           computedRows = rpcRows.map(r => {
             const we = Number(r.we_lavorati ?? 0);
             const maxRip = Number(r.max_riposi_seq ?? 0);
@@ -1243,7 +1297,7 @@
             const nCnt = Number(r.n_cnt ?? 0);
             const msCnt = Number(r.missioni_cnt ?? 0);
             const assCnt = Number(r.assenze_cnt ?? 0);
-            const idx = Number(r.indice_rotazione ?? 0);
+            const rawIdx = Number(r.indice_rotazione ?? 0);
             return {
               id_dipendente: String(r.id_dipendente ?? r.dipendente),
               dipendente: r.dipendente || "Dipendente",
@@ -1261,11 +1315,25 @@
               assenze_cnt: assCnt,
               delta_we: Number(r.delta_we ?? 0),
               delta_m: 0, delta_p: 0, delta_n: 0, delta_ms: 0, delta_rip: 0,
-              indice_rotazione: idx,
-              stato: r.stato || (idx >= 80 ? "EQUO" : (idx >= 65 ? "LIEVE" : (idx >= 50 ? "SBILANCIATO" : "CRITICO"))),
+              indice_rotazione: rawIdx,
+              stato: r.stato || (rawIdx >= 80 ? "EQUO" : (rawIdx >= 65 ? "LIEVE" : (rawIdx >= 50 ? "SBILANCIATO" : "CRITICO"))),
+              match_info: `RPC id_dipendente=${String(r.id_dipendente ?? r.dipendente)}`,
+              indice_mode: "rpc",
               strip: []
             };
           });
+
+          if (rpcDegenerateFallback) {
+            computedRows = computedRows.map(row => {
+              const fb = computeFallbackEquityIndex(row, computedRows, els.chkPesaMissioni.checked);
+              return {
+                ...row,
+                indice_rotazione: fb.indice,
+                stato: fb.stato,
+                indice_mode: fb.mode
+              };
+            });
+          }
         } else {
           computedRows = computeEquityMetrics(entries, days, els.chkPesaMissioni.checked);
         }
@@ -1305,6 +1373,13 @@
             if (seenOutputKeys.has(outKey)) continue;
             seenOutputKeys.add(outKey);
 
+            const matchVia =
+              byId.get(String(key).trim()) ? `key=${key}` :
+              (idArch && byId.get(String(idArch).trim())) ? `IDArchivio=${idArch}` :
+              (idDip && byId.get(String(idDip).trim())) ? `IDDipendente=${idDip}` :
+              (archName && byName.get(archName.toLowerCase())) ? `nome=${archName}` :
+              "NESSUN MATCH";
+
             if (existing) {
               if (archName) existing.dipendente = archName;
               existing.in_periodo = meta.activeInPeriod;
@@ -1312,6 +1387,7 @@
               existing.da = meta.da || "";
               existing.a = meta.a || "";
               existing.periodo_da_al = `${meta.da || "—"} → ${meta.a || "—"}`;
+              existing.match_info = `Roster key=${key} (arch=${idArch || "-"}, dip=${idDip || "-"}) · ${matchVia} · ${existing.indice_mode || "calc"}`;
               filteredRows.push(existing);
             } else {
               filteredRows.push({
@@ -1334,6 +1410,8 @@
                 da: meta.da || "",
                 a: meta.a || "",
                 periodo_da_al: `${meta.da || "—"} → ${meta.a || "—"}`,
+                match_info: `Roster key=${key} (arch=${idArch || "-"}, dip=${idDip || "-"}) · ${matchVia}`,
+                indice_mode: "assente",
                 strip: []
               });
             }
@@ -1364,9 +1442,20 @@
           }
         } else {
           if (diagEl) diagEl.style.display = "none";
-          els.statusText.textContent = rpcRows
-            ? `Dati reali caricati via RPC (${cfg.rpc || "rpc_equita_rotazione"}) per ${inizio} → ${fine}.`
-            : `Dati reali caricati via vista CICC_Qry_Turni_Dipendente per ${inizio} → ${fine}.`;
+          if (rpcRows && rpcDegenerateFallback) {
+            els.statusText.textContent = `Dati reali via RPC + fallback indice lato client (P=0, N=0, WE=0 rilevati) per ${inizio} → ${fine}.`;
+            if (diagEl) {
+              diagEl.style.display = "block";
+              diagEl.style.background = "#e0f2fe";
+              diagEl.style.color = "#075985";
+              diagEl.style.borderColor = "#38bdf8";
+              diagEl.textContent = `Fallback indice attivo: la RPC ha restituito P=0, N=0 e WE=0 sull'intero periodo (${inizio} → ${fine}). L'indice è stato ricalcolato in modalità diurna/equità; passa il mouse sui nomi o clicca una riga per la chiave di match.`;
+            }
+          } else {
+            els.statusText.textContent = rpcRows
+              ? `Dati reali caricati via RPC (${cfg.rpc || "rpc_equita_rotazione"}) per ${inizio} → ${fine}.`
+              : `Dati reali caricati via vista CICC_Qry_Turni_Dipendente per ${inizio} → ${fine}.`;
+          }
         }
       }
 
