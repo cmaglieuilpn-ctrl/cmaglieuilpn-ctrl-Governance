@@ -947,15 +947,7 @@
 
     function getEmployeeArchivioId(empRow) {
       if (!empRow) return null;
-      const val = empRow.IDArchivio
-        ?? empRow.IDARCHIVIO
-        ?? empRow.idarchivio
-        ?? empRow.CICC_Tbl_Dati_Archivio_anagrafico?.IDARCHIVIO
-        ?? empRow.CICC_Tbl_Dati_Archivio_anagrafico?.IDArchivio
-        ?? empRow.CICC_Tbl_Dati_Archivio_anagrafico?.idarchivio
-        ?? null;
-      if (val === null || val === undefined || String(val).trim() === '') return null;
-      return String(val).trim();
+      return extractArchivioIdFromAny(empRow) || extractArchivioIdFromAny(empRow.CICC_Tbl_Dati_Archivio_anagrafico);
     }
 
     function getSickDaysCountForEmployee(empRow, selectedYear) {
@@ -982,6 +974,64 @@
         return monthMatch[1];
       }
       return els.yearFilter ? els.yearFilter.value : 'ALL';
+    }
+
+    function extractArchivioIdFromAny(obj) {
+      if (!obj || typeof obj !== 'object') return null;
+      const candidates = [
+        obj.IDARCHIVIO, obj.IDArchivio, obj.idarchivio, obj.id_archivio,
+        obj.ID_Archivio, obj.ID_ARCHIVIO
+      ];
+      for (const c of candidates) {
+        if (c !== null && c !== undefined && String(c).trim() !== '') {
+          return String(c).trim();
+        }
+      }
+      for (const [k, v] of Object.entries(obj)) {
+        const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (norm === 'idarchivio' && v !== null && v !== undefined && String(v).trim() !== '') {
+          return String(v).trim();
+        }
+      }
+      return null;
+    }
+
+    function extractTurnoIdFromAny(obj) {
+      if (!obj || typeof obj !== 'object') return null;
+      const candidates = [
+        obj.IDTurno, obj.IDTURNO, obj.idturno, obj.id_turno
+      ];
+      for (const c of candidates) {
+        if (c !== null && c !== undefined && String(c).trim() !== '') {
+          return String(c).trim();
+        }
+      }
+      for (const [k, v] of Object.entries(obj)) {
+        const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (norm === 'idturno' && v !== null && v !== undefined && String(v).trim() !== '') {
+          return String(v).trim();
+        }
+      }
+      return null;
+    }
+
+    function extractDateFromAny(obj) {
+      if (!obj || typeof obj !== 'object') return null;
+      const candidates = [
+        obj.Data, obj.DATA, obj.data, obj.Giorno, obj.giorno
+      ];
+      for (const c of candidates) {
+        const k = extractIsoDateKey(c);
+        if (k) return k;
+      }
+      for (const [k, v] of Object.entries(obj)) {
+        const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if ((norm === 'data' || norm === 'giorno') && v) {
+          const dk = extractIsoDateKey(v);
+          if (dk) return dk;
+        }
+      }
+      return null;
     }
 
     async function fetchSickDaysFromTurnistica(selectedYear, forceRefresh = false) {
@@ -1014,28 +1064,50 @@
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
       const apiKey = SUPABASE_ANON_KEY.trim();
 
-      let dateQuery = '';
-      if (normalizedYear !== 'ALL') {
-        dateQuery = `&Data=gte.${encodeURIComponent(`${normalizedYear}-01-01`)}&Data=lte.${encodeURIComponent(`${normalizedYear}-12-31`)}`;
-      }
-
       const pageSize = 1000;
       let from = 0;
       const map = new Map();
 
-      while (true) {
-        const to = from + pageSize - 1;
-        const url = `${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?select=IDARCHIVIO,Data&IDTurno=eq.1832${dateQuery}&order=Data.asc`;
+      // Prova prima con filtro IDTurno=eq.1832 e Data; se fallisce (es. nome colonna diverso), fallback su select=*
+      const useFallbackSelect = { active: false };
 
-        const res = await fetch(url, {
+      async function fetchChunk(rangeFrom, rangeTo) {
+        const dateQuery = (normalizedYear !== 'ALL' && !useFallbackSelect.active)
+          ? `&Data=gte.${encodeURIComponent(`${normalizedYear}-01-01`)}&Data=lte.${encodeURIComponent(`${normalizedYear}-12-31`)}`
+          : '';
+        const baseQuery = useFallbackSelect.active
+          ? `${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?select=*`
+          : `${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?select=*&IDTurno=eq.1832${dateQuery}`;
+
+        let res = await fetch(baseQuery, {
           headers: {
             'apikey': apiKey,
             'Authorization': `Bearer ${apiKey}`,
             'Accept': 'application/json',
             'Range-Unit': 'items',
-            'Range': `${from}-${to}`
+            'Range': `${rangeFrom}-${rangeTo}`
           }
         });
+
+        if (!res.ok && res.status !== 416 && !useFallbackSelect.active) {
+          console.warn('[CICC] Fallback select=* su CICC_Tbl_Dati_Turnistica per filtro lato client');
+          useFallbackSelect.active = true;
+          res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?select=*`, {
+            headers: {
+              'apikey': apiKey,
+              'Authorization': `Bearer ${apiKey}`,
+              'Accept': 'application/json',
+              'Range-Unit': 'items',
+              'Range': `${rangeFrom}-${rangeTo}`
+            }
+          });
+        }
+        return res;
+      }
+
+      while (true) {
+        const to = from + pageSize - 1;
+        const res = await fetchChunk(from, to);
 
         if (res.status === 416) {
           break;
@@ -1043,6 +1115,7 @@
 
         if (!res.ok) {
           const errBody = await res.json().catch(() => ({}));
+          console.warn('[CICC] Errore fetch CICC_Tbl_Dati_Turnistica:', res.status, errBody);
           throw { status: res.status, body: errBody, table: 'CICC_Tbl_Dati_Turnistica' };
         }
 
@@ -1052,14 +1125,16 @@
         }
 
         for (const r of chunk) {
-          const archId = r.IDARCHIVIO ?? r.IDArchivio ?? r.idarchivio ?? null;
-          const dayKey = extractIsoDateKey(r.Data ?? r.DATA ?? r.data);
-          if (archId === null || archId === undefined || !dayKey) continue;
+          const turnoId = extractTurnoIdFromAny(r);
+          if (turnoId !== '1832') continue;
+
+          const archId = extractArchivioIdFromAny(r);
+          const dayKey = extractDateFromAny(r);
+          if (!archId || !dayKey) continue;
           if (normalizedYear !== 'ALL' && !dayKey.startsWith(`${normalizedYear}-`)) continue;
 
-          const key = String(archId).trim();
-          if (!map.has(key)) map.set(key, new Set());
-          map.get(key).add(dayKey);
+          if (!map.has(archId)) map.set(archId, new Set());
+          map.get(archId).add(dayKey);
         }
 
         if (chunk.length < pageSize) {
@@ -1068,6 +1143,7 @@
         from += pageSize;
       }
 
+      console.debug(`[CICC] Malattia (IDTurno=1832, anno=${normalizedYear}): ${map.size} dipendenti con giorni registrati`);
       state.sickDaysByArchivio = map;
       state.sickDaysYearLoaded = normalizedYear;
     }
