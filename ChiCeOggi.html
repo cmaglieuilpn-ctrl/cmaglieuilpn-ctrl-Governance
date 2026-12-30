@@ -961,7 +961,11 @@
         const rawRows = await res.json();
         const rows = (Array.isArray(rawRows) ? rawRows : []).filter(r => {
           if (!isAssignedOnDate(r, targetIso)) return false;
-          const sedeCandidates = [r.Sede, r.SedeNome]
+          const rowDeptId = normalizeToken(r.IDReparto);
+          if (rowDeptId && deptIdNorm) {
+            return rowDeptId === deptIdNorm;
+          }
+          const sedeCandidates = [r.Sede, r.SedeNome, r.Reparto, r.Descrizione]
             .map(normalizeToken)
             .filter(Boolean);
           return sedeCandidates.some(s => s === deptNameNorm || s === deptIdNorm);
@@ -970,8 +974,8 @@
 
         const elapsed = Math.round(performance.now() - t0);
         setConnectionStatus('ok', 'Connesso');
-        els.loadInfoText.textContent = `${elapsed} ms • ${rows.length} righe`;
-        els.filterSummary.textContent = `Sede: ${deptName} (ID ${deptId}) • ${dateLabel}`;
+        els.loadInfoText.textContent = `${elapsed} ms • ${rows.length} righe` + (collapsedDupes ? ` (${collapsedDupes} duplicati rimossi)` : '');
+        els.filterSummary.textContent = `Reparto: ${deptName} (ID ${deptId}) • ${dateLabel}`;
 
         els.kpiDeptName.textContent = deptName;
         els.kpiDeptMeta.textContent = state.platformId
@@ -985,31 +989,52 @@
         let totalShifts = 0;
         let totalMinutes = 0;
         let presentCount = 0;
+        let collapsedDupes = 0;
 
         for (const r of rows) {
-          const empKey = String(r.IDDipendente ?? r.Matricola ?? `${r.Cognome}_${r.Nome}`);
+          const matNorm = String(r.Matricola ?? '').trim();
+          const nameNorm = `${r.Cognome || ''} ${r.Nome || ''}`.trim().toLowerCase().replace(/\s+/g, ' ');
+          const empKey = matNorm || String(r.IDDipendente ?? '') || nameNorm;
+
+          const ruoloVal = String(r.Ruolo || r.Ruolo1 || '').trim();
           if (!empMap.has(empKey)) {
             empMap.set(empKey, {
               key: empKey,
               cognome: r.Cognome || '',
               nome: r.Nome || '',
-              matricola: r.Matricola || '',
-              ruolo: r.Ruolo || r.Ruolo1 || '',
-              fullName: `${r.Cognome || ''} ${r.Nome || ''}`.trim() || `Matricola ${r.Matricola || empKey}`,
+              matricola: matNorm,
+              ruolo: ruoloVal,
+              fullName: `${r.Cognome || ''} ${r.Nome || ''}`.trim() || `Matricola ${matNorm || empKey}`,
               shifts: []
             });
           }
           const emp = empMap.get(empKey);
-          const sKey = `${empKey}_${r.DataTurno}_${r.IDTurnistica ?? r.IDTurno ?? r.Turno ?? ''}`;
-          if (!seenShift.has(sKey)) {
-            seenShift.add(sKey);
+          if (!emp.ruolo && ruoloVal) emp.ruolo = ruoloVal;
+
+          const abb = String(r.Abb || r.Turno || '').trim();
+          const oraI = formatTime(r.OraInizio);
+          const oraF = formatTime(r.OraFine);
+          const sedeVal = String(r.SedeNome || r.Sede || r.RepartoTurno || r.Reparto || '').trim().toLowerCase();
+          const noteVal = String(r.Note || '').trim().toLowerCase();
+
+          // Deduplica a due livelli: prima per IDTurnistica (se presente), poi per firma turno/orario/sede/note
+          const idTurn = String(r.IDTurnistica ?? '').trim();
+          const sigKey = idTurn
+            ? `${empKey}_${r.DataTurno}_ID_${idTurn}`
+            : `${empKey}_${r.DataTurno}_${abb.toUpperCase()}_${oraI}_${oraF}_${sedeVal}_${noteVal}`;
+          const contentSig = `${empKey}_${r.DataTurno}_${abb.toUpperCase()}_${oraI}_${oraF}_${sedeVal}_${noteVal}`;
+
+          if (!seenShift.has(sigKey) && !seenShift.has(contentSig)) {
+            seenShift.add(sigKey);
+            seenShift.add(contentSig);
             emp.shifts.push(r);
-            const abb = (r.Abb || r.Turno || '').trim();
             if (abb) totalShifts++;
             totalMinutes += Number(r.Minuti) || 0;
             if (abb && !['R', 'RIP', 'SM', 'F', 'FER', 'FE'].includes(abb.toUpperCase())) {
               presentCount++;
             }
+          } else {
+            collapsedDupes++;
           }
         }
 
