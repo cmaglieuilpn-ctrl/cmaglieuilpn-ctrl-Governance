@@ -413,7 +413,7 @@
       <div class="toggles">
         <label class="toggle-item">
           <input type="checkbox" id="chkSoloAttiviPeriodo" checked />
-          Solo dipendenti attivi nel periodo (DA–AL)
+          Solo dipendenti attivi nel periodo (DA–A)
         </label>
         <label class="toggle-item">
           <input type="checkbox" id="chkSoloVisibili" checked />
@@ -821,13 +821,31 @@
         return entries;
       }
 
+      function parseDateField(raw) {
+        if (raw === null || raw === undefined) return "";
+        const s = String(raw).trim();
+        if (!s) return "";
+        // Gestisce ISO YYYY-MM-DD, timestamp o DD/MM/YYYY
+        const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})/);
+        if (isoMatch) return isoMatch[1];
+        const itMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+        if (itMatch) return `${itMatch[3]}-${itMatch[2]}-${itMatch[1]}`;
+        return s.slice(0, 10);
+      }
+
+      function getRowDaA(row) {
+        const daRaw = row?.DA ?? row?.da ?? row?.DataInizio ?? row?.data_inizio ?? null;
+        const aRaw = row?.A ?? row?.a ?? row?.AL ?? row?.al ?? row?.DataFine ?? row?.data_fine ?? null;
+        return {
+          da: parseDateField(daRaw),
+          a: parseDateField(aRaw)
+        };
+      }
+
       function isRecordActiveInWindow(row, inizio, fine) {
-        const startRaw = row?.DA ?? row?.da ?? null;
-        const endRaw = row?.AL ?? row?.al ?? null;
-        const startIso = startRaw ? String(startRaw).slice(0, 10) : "";
-        const endIso = endRaw ? String(endRaw).slice(0, 10) : "";
-        if (startIso && startIso > fine) return false;
-        if (endIso && endIso < inizio) return false;
+        const { da, a } = getRowDaA(row);
+        if (da && da > fine) return false;
+        if (a && a < inizio) return false;
         return true;
       }
 
@@ -854,7 +872,7 @@
         try {
           let q = supabaseClient
             .from("CICC_Tbl_Dati_Dipendente")
-            .select("IDDipendente,IDReparto,IDArchivio,DA,AL,Visibile,Turnazione,Note");
+            .select("*");
           if (rep !== "ALL") {
             const repNum = Number(rep);
             if (!Number.isNaN(repNum)) q = q.eq("IDReparto", repNum);
@@ -874,6 +892,7 @@
 
             const activeInPeriod = isRecordActiveInWindow(r, inizio, fine);
             const visible = isRecordVisible(r);
+            const { da, a } = getRowDaA(r);
 
             const existing = rosterByEmployee.get(key);
             if (!existing) {
@@ -881,12 +900,14 @@
                 row: r,
                 activeInPeriod,
                 visible,
-                da: r.DA ? String(r.DA).slice(0, 10) : "",
-                al: r.AL ? String(r.AL).slice(0, 10) : ""
+                da,
+                a
               });
             } else {
               existing.activeInPeriod = existing.activeInPeriod || activeInPeriod;
               existing.visible = existing.visible || visible;
+              if (da && (!existing.da || da < existing.da)) existing.da = da;
+              if (a && (!existing.a || a > existing.a)) existing.a = a;
             }
           }
 
@@ -1242,23 +1263,31 @@
           const soloAttivi = els.chkSoloAttiviPeriodo.checked;
           const soloVis = els.chkSoloVisibili.checked;
 
-          // Arricchisci i nomi/stati dai dati anagrafici e filtra per periodo (DA, A)
+          // Arricchisci i nomi/stati dai dati anagrafici e filtra per periodo (DA, A) da CICC_Tbl_Dati_Dipendente
           const byId = new Map(computedRows.map(r => [String(r.id_dipendente), r]));
+          const byName = new Map(computedRows.map(r => [String(r.dipendente || "").trim().toLowerCase(), r]));
           const filteredRows = [];
 
           for (const [key, meta] of rosterByEmployee.entries()) {
             if (soloVis && !meta.visible) continue;
             if (soloAttivi && !meta.activeInPeriod) continue;
 
+            const rSrc = meta.row || {};
+            const idDip = rSrc.IDDipendente ?? rSrc.id_dipendente ?? null;
             const arch = registryByArchivio.get(key);
             const archName = getArchName(arch);
-            const existing = byId.get(key);
+            const existing =
+              byId.get(key) ||
+              (idDip !== null && idDip !== undefined ? byId.get(String(idDip)) : null) ||
+              (archName ? byName.get(archName.toLowerCase()) : null);
 
             if (existing) {
               if (archName) existing.dipendente = archName;
               existing.in_periodo = meta.activeInPeriod;
               existing.visibile = meta.visible;
-              existing.periodo_da_al = `${meta.da || "—"} → ${meta.al || "—"}`;
+              existing.da = meta.da || "";
+              existing.a = meta.a || "";
+              existing.periodo_da_al = `${meta.da || "—"} → ${meta.a || "—"}`;
               filteredRows.push(existing);
             } else {
               filteredRows.push({
@@ -1278,7 +1307,9 @@
                 stato: "ASSENTE",
                 in_periodo: meta.activeInPeriod,
                 visibile: meta.visible,
-                periodo_da_al: `${meta.da || "—"} → ${meta.al || "—"}`,
+                da: meta.da || "",
+                a: meta.a || "",
+                periodo_da_al: `${meta.da || "—"} → ${meta.a || "—"}`,
                 strip: []
               });
             }
