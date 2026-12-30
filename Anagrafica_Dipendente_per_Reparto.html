@@ -332,6 +332,19 @@
             Ricerca per dipendente
           </a>
 
+          <a
+            id="searchByMatricolaBtn"
+            href="https://governance-nu-one.vercel.app/TurnoPersonale.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-cyan-50 text-slate-700 hover:text-cyan-700 border border-slate-300 hover:border-cyan-200 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-cyan-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6h10M10 12h10M10 18h10M4 6h.01M4 12h.01M4 18h.01" />
+            </svg>
+            Ricerca per Matricola
+          </a>
+
           <button
             id="cruscottoFerieBtn"
             type="button"
@@ -688,6 +701,7 @@
       fullShiftBtn: document.getElementById('fullShiftBtn'),
       whoIsHereTodayBtn: document.getElementById('whoIsHereTodayBtn'),
       searchByEmployeeBtn: document.getElementById('searchByEmployeeBtn'),
+      searchByMatricolaBtn: document.getElementById('searchByMatricolaBtn'),
       cruscottoFerieBtn: document.getElementById('cruscottoFerieBtn'),
       cruscottoAssenzeBtn: document.getElementById('cruscottoAssenzeBtn'),
       loadingState: document.getElementById('loadingState'),
@@ -2813,6 +2827,22 @@
         e.preventDefault();
       } else {
         showToast('Il browser ha bloccato la nuova finestra: abilita i popup per questo sito');
+      }
+    });
+
+    function openSearchByMatricola() {
+      const targetUrl = 'https://governance-nu-one.vercel.app/TurnoPersonale.html';
+      const newTab = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      if (!newTab) {
+        showToast('Il browser ha bloccato la nuova finestra: abilita i popup per questo sito');
+      }
+      return newTab;
+    }
+
+    els.searchByMatricolaBtn.addEventListener('click', (e) => {
+      const newTab = openSearchByMatricola();
+      if (newTab) {
+        e.preventDefault();
       }
     });
 
