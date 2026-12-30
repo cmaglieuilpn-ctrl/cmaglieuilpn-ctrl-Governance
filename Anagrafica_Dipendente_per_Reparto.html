@@ -405,6 +405,19 @@
             </svg>
             Cruscotto Coperture
           </a>
+
+          <a
+            id="cruscottoEquitaRotazioneBtn"
+            href="https://governance-nu-one.vercel.app/CruscottoEquitaRotazione.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-purple-50 text-slate-700 hover:text-purple-700 border border-slate-300 hover:border-purple-200 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Cruscotto Equita Rotazione
+          </a>
         </div>
       </section>
 
@@ -753,6 +766,7 @@
       cruscottoFerieBtn: document.getElementById('cruscottoFerieBtn'),
       cruscottoAssenzeBtn: document.getElementById('cruscottoAssenzeBtn'),
       cruscottoCopertureBtn: document.getElementById('cruscottoCopertureBtn'),
+      cruscottoEquitaRotazioneBtn: document.getElementById('cruscottoEquitaRotazioneBtn'),
       loadingState: document.getElementById('loadingState'),
       loadingText: document.getElementById('loadingText'),
       emptyState: document.getElementById('emptyState'),
@@ -3112,6 +3126,39 @@
       }
 
       const baseUrl = 'https://governance-nu-one.vercel.app/CruscottoCoperture.html';
+      const queryString = params.toString();
+      const targetUrl = queryString ? `${baseUrl}?${queryString}` : baseUrl;
+
+      const newTab = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      if (newTab) {
+        e.preventDefault();
+      } else {
+        showToast('Il browser ha bloccato la nuova finestra: abilita i popup per questo sito');
+      }
+    });
+
+    els.cruscottoEquitaRotazioneBtn.addEventListener('click', (e) => {
+      const selectedDept = els.departmentSelect.value;
+      const selectedMonth = els.monthYearFilter.value || new Date().toISOString().slice(0, 7);
+
+      try {
+        sessionStorage.setItem(SHARED_DEPT_KEY, selectedDept);
+        localStorage.setItem(SHARED_DEPT_KEY, selectedDept);
+        sessionStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
+        localStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
+      } catch (err) {
+        // Ignora eventuali restrizioni sullo storage
+      }
+
+      const params = new URLSearchParams();
+      if (selectedDept && selectedDept !== 'ALL' && selectedDept !== 'NONE') {
+        params.set('reparto', selectedDept);
+      }
+      if (selectedMonth) {
+        params.set('mese', selectedMonth);
+      }
+
+      const baseUrl = 'https://governance-nu-one.vercel.app/CruscottoEquitaRotazione.html';
       const queryString = params.toString();
       const targetUrl = queryString ? `${baseUrl}?${queryString}` : baseUrl;
 
