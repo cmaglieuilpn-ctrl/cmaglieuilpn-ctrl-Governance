@@ -644,7 +644,7 @@
       departments: [],     // Record da CICC_Tbl_Impostazioni_Reparto
       registry: [],        // Record demo o caricati solo dopo il login
       employees: [],       // Record da CICC_Tbl_Dati_Dipendente + relazioni
-      malattiaCountsByEmployee: {}, // Conteggio record IDTurno=1832 per IDDipendente (su base anno da Mese/Anno)
+      malattiaCountsByEmployee: {}, // Conteggio record IDTurno=1832 per IDArchivio (su base anno da Mese/Anno)
       currentUser: null,   // Utente autenticato ({ account, fullName, idArchivio })
       sortCol: null,       // 'employee' | 'department' | 'shift' | 'period' | 'status' | 'notes' | null
       sortDir: 'asc',      // 'asc' | 'desc'
@@ -1579,7 +1579,7 @@
           if (/^\d{4}$/.test(selectedYearFromMonth)) {
             const startDate = `${selectedYearFromMonth}-01-01`;
             const endDate = `${selectedYearFromMonth}-12-31T23:59:59`;
-            const turnisticaSelect = encodeURIComponent('IDDipendente,IDTurno,Data')
+            const turnisticaSelect = encodeURIComponent('IDArchivio,IDTurno,Data')
               + `&Data=gte.${encodeURIComponent(startDate)}`
               + `&Data=lte.${encodeURIComponent(endDate)}`
               + `&IDTurno=eq.1832`;
@@ -1588,14 +1588,14 @@
               apiKey,
               'CICC_Tbl_Dati_Turnistica',
               turnisticaSelect,
-              'IDDipendente.asc',
+              'IDArchivio.asc',
               (loadedCount) => {
                 setLoading(true, `Caricamento G. Malattia (${selectedYearFromMonth}) in corso... (${loadedCount} record)`);
               }
             );
             for (const tRow of turnisticaRows) {
-              if (Number(tRow.IDTurno) === 1832 && tRow.IDDipendente !== null && tRow.IDDipendente !== undefined) {
-                const key = String(tRow.IDDipendente);
+              if (Number(tRow.IDTurno) === 1832 && tRow.IDArchivio !== null && tRow.IDArchivio !== undefined) {
+                const key = String(tRow.IDArchivio);
                 malattiaCounts[key] = (malattiaCounts[key] || 0) + 1;
               }
             }
@@ -2437,7 +2437,7 @@
           ? `<span class="mt-1 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(empActivity)}</span>`
           : '';
 
-        const malattiaCount = state.malattiaCountsByEmployee[String(row.IDDipendente)] || 0;
+        const malattiaCount = (row.IDArchivio !== null && row.IDArchivio !== undefined) ? (state.malattiaCountsByEmployee[String(row.IDArchivio)] || 0) : 0;
         const malattiaPill = `<div class="mt-1"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">G. Malattia: ${malattiaCount}</span></div>`;
 
         const turnazioneBadge = (row.Turnazione !== null && row.Turnazione !== undefined)
