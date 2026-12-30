@@ -573,6 +573,14 @@
           <span class="text-slate-500 block">Contratto</span>
           <span id="modalContract" class="font-semibold text-slate-800">-</span>
         </div>
+        <div>
+          <span class="text-slate-500 block">Giorni Settimanali</span>
+          <span id="modalWeeklyDays" class="font-semibold text-slate-800">-</span>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Ore Settimanali</span>
+          <span id="modalWeeklyHours" class="font-semibold text-slate-800">-</span>
+        </div>
       </div>
 
       <div>
@@ -1044,6 +1052,68 @@
       for (const [k, v] of Object.entries(arch)) {
         const normalizedKey = k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s_]/g, '');
         if ((normalizedKey === 'contratto' || normalizedKey === 'tipocontratto' || normalizedKey === 'tipologiacontratto') && v !== null && v !== undefined && String(v).trim() !== '') {
+          return String(v).trim();
+        }
+      }
+
+      return null;
+    }
+
+    function getEmployeeWeeklyDaysValue(empRow) {
+      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico;
+      if (!arch) return null;
+
+      const candidateKeys = [
+        'Giorni Settimanali',
+        'GiorniSettimanali',
+        'Giorni_Settimanali',
+        'giorni settimanali',
+        'giorni_settimanali',
+        'giornisettimanali',
+        'GIORNI SETTIMANALI',
+        'GIORNI_SETTIMANALI'
+      ];
+
+      for (const key of candidateKeys) {
+        if (arch[key] !== null && arch[key] !== undefined && String(arch[key]).trim() !== '') {
+          return String(arch[key]).trim();
+        }
+      }
+
+      for (const [k, v] of Object.entries(arch)) {
+        const normalizedKey = k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s_]/g, '');
+        if (normalizedKey === 'giornisettimanali' && v !== null && v !== undefined && String(v).trim() !== '') {
+          return String(v).trim();
+        }
+      }
+
+      return null;
+    }
+
+    function getEmployeeWeeklyHoursValue(empRow) {
+      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico;
+      if (!arch) return null;
+
+      const candidateKeys = [
+        'Ore Settimanali',
+        'OreSettimanali',
+        'Ore_Settimanali',
+        'ore settimanali',
+        'ore_settimanali',
+        'oresettimanali',
+        'ORE SETTIMANALI',
+        'ORE_SETTIMANALI'
+      ];
+
+      for (const key of candidateKeys) {
+        if (arch[key] !== null && arch[key] !== undefined && String(arch[key]).trim() !== '') {
+          return String(arch[key]).trim();
+        }
+      }
+
+      for (const [k, v] of Object.entries(arch)) {
+        const normalizedKey = k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s_]/g, '');
+        if (normalizedKey === 'oresettimanali' && v !== null && v !== undefined && String(v).trim() !== '') {
           return String(v).trim();
         }
       }
@@ -1566,12 +1636,12 @@
       ];
 
       state.registry = [
-        { IDARCHIVIO: 50101, Cognome: 'Rossi', Nome: 'Marco', Matricola: 'MAT-104', 'Attività Lavorativa': 1, Contratto: 'Tempo Indeterminato', password: 'password123' },
-        { IDARCHIVIO: 50102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: 'MAT-118', 'Attività Lavorativa': 2, Contratto: 'Tempo Determinato', password: 'password123' },
-        { IDARCHIVIO: 50108, Cognome: 'Furlan', Nome: 'Luca', Matricola: 'MAT-209', 'Attività Lavorativa': 3, Contratto: 'Somministrazione', password: 'password123' },
-        { IDARCHIVIO: 50115, Cognome: 'Zanetti', Nome: 'Chiara', Matricola: 'MAT-087', 'Attività Lavorativa': 4, Contratto: 'Tempo Determinato', password: 'password123' },
-        { IDARCHIVIO: 50122, Cognome: 'De Luca', Nome: 'Andrea', Matricola: 'MAT-052', 'Attività Lavorativa': null, Contratto: null, password: 'password123' },
-        { IDARCHIVIO: 50130, Cognome: 'Conti', Nome: 'Davide', Matricola: 'MAT-095', 'Attività Lavorativa': 1, Contratto: 'Tempo Indeterminato', password: 'password123' }
+        { IDARCHIVIO: 50101, Cognome: 'Rossi', Nome: 'Marco', Matricola: 'MAT-104', 'Attività Lavorativa': 1, Contratto: 'Tempo Indeterminato', 'Giorni Settimanali': 5, 'Ore Settimanali': 36, password: 'password123' },
+        { IDARCHIVIO: 50102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: 'MAT-118', 'Attività Lavorativa': 2, Contratto: 'Tempo Determinato', 'Giorni Settimanali': 5, 'Ore Settimanali': 30, password: 'password123' },
+        { IDARCHIVIO: 50108, Cognome: 'Furlan', Nome: 'Luca', Matricola: 'MAT-209', 'Attività Lavorativa': 3, Contratto: 'Somministrazione', 'Giorni Settimanali': 6, 'Ore Settimanali': 36, password: 'password123' },
+        { IDARCHIVIO: 50115, Cognome: 'Zanetti', Nome: 'Chiara', Matricola: 'MAT-087', 'Attività Lavorativa': 4, Contratto: 'Tempo Determinato', 'Giorni Settimanali': 4, 'Ore Settimanali': 24, password: 'password123' },
+        { IDARCHIVIO: 50122, Cognome: 'De Luca', Nome: 'Andrea', Matricola: 'MAT-052', 'Attività Lavorativa': null, Contratto: null, 'Giorni Settimanali': null, 'Ore Settimanali': null, password: 'password123' },
+        { IDARCHIVIO: 50130, Cognome: 'Conti', Nome: 'Davide', Matricola: 'MAT-095', 'Attività Lavorativa': 1, Contratto: 'Tempo Indeterminato', 'Giorni Settimanali': 5, 'Ore Settimanali': 36, password: 'password123' }
       ];
 
       state.employees = [
@@ -2137,6 +2207,8 @@
             platYear || '',
             empActivity || '',
             empContract || '',
+            getEmployeeWeeklyDaysValue(row) || '',
+            getEmployeeWeeklyHoursValue(row) || '',
             row.Note || '',
             String(row.IDDipendente || ''),
             String(row.IDArchivio || '')
@@ -2297,6 +2369,8 @@
       els.employeesTableBody.innerHTML = filtered.map(row => {
         const empInfo = getEmployeeDisplayInfo(row);
         const empActivity = getEmployeeActivityValue(row);
+        const empWeeklyDays = getEmployeeWeeklyDaysValue(row);
+        const empWeeklyHours = getEmployeeWeeklyHoursValue(row);
         const deptObj = resolveDepartmentObj(row);
         const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
         const deptPlatform = getDepartmentPlatformValue(deptObj);
@@ -2305,6 +2379,13 @@
         const isVis = row.Visibile === 1 || row.Visibile === true || row.Visibile === -1;
         const activeToday = isRecordActiveToday(row);
         const expired = isRecordExpired(row);
+
+        const weeklyInfoPill = (empWeeklyDays !== null || empWeeklyHours !== null)
+          ? `<div class="mt-1 flex flex-wrap gap-1">
+              ${empWeeklyDays !== null ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">Giorni: ${escapeHtml(empWeeklyDays)}</span>` : ''}
+              ${empWeeklyHours !== null ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">Ore: ${escapeHtml(empWeeklyHours)}</span>` : ''}
+            </div>`
+          : '';
 
         const activityPill = empActivity
           ? `<span class="mt-1 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(empActivity)}</span>`
@@ -2344,6 +2425,7 @@
                 <div class="min-w-0">
                   <div class="font-semibold text-slate-900 truncate" title="${escapeHtml(empInfo.fullName)}">${escapeHtml(empInfo.fullName)}</div>
                   <div class="text-xs text-slate-500 truncate" title="${escapeHtml(empInfo.subtitle)}">${escapeHtml(empInfo.subtitle)}</div>
+                  ${weeklyInfoPill}
                   ${activityPill}
                 </div>
               </div>
@@ -2391,6 +2473,8 @@
       const empInfo = getEmployeeDisplayInfo(row);
       const empActivity = getEmployeeActivityValue(row);
       const empContract = getEmployeeContractValue(row);
+      const empWeeklyDays = getEmployeeWeeklyDaysValue(row);
+      const empWeeklyHours = getEmployeeWeeklyHoursValue(row);
       const deptObj = resolveDepartmentObj(row);
       const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
       const nomeReparto = getDepartmentNomeReparto(deptObj, row.IDReparto);
@@ -2408,6 +2492,8 @@
       document.getElementById('modalVisibility').textContent = isVis ? 'Visibile' : 'Nascosto';
       document.getElementById('modalActivity').textContent = empActivity || 'Non specificata';
       document.getElementById('modalContract').textContent = empContract || 'Non specificato';
+      document.getElementById('modalWeeklyDays').textContent = empWeeklyDays || 'Non specificato';
+      document.getElementById('modalWeeklyHours').textContent = empWeeklyHours || 'Non specificato';
       state.currentModalEmployeeId = row.IDDipendente;
       els.modalNotes.value = row.Note !== null && row.Note !== undefined ? String(row.Note) : '';
       els.modalSaveError.textContent = '';
