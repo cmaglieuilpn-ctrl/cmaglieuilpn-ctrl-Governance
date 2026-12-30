@@ -644,6 +644,7 @@
       departments: [],     // Record da CICC_Tbl_Impostazioni_Reparto
       registry: [],        // Record demo o caricati solo dopo il login
       employees: [],       // Record da CICC_Tbl_Dati_Dipendente + relazioni
+      malattiaCountsByEmployee: {}, // Conteggio record IDTurno=1832 per IDDipendente (su base anno da Mese/Anno)
       currentUser: null,   // Utente autenticato ({ account, fullName, idArchivio })
       sortCol: null,       // 'employee' | 'department' | 'shift' | 'period' | 'status' | 'notes' | null
       sortDir: 'asc',      // 'asc' | 'desc'
@@ -1571,6 +1572,37 @@
           console.debug(`[CICC] Caricati ${employees.length} dipendenti in ${(performance.now() - t0).toFixed(0)} ms`);
         }
 
+        let malattiaCounts = {};
+        if (loadEmployees) {
+          const monthYearVal = els.monthYearFilter ? String(els.monthYearFilter.value || '').trim() : '';
+          const selectedYearFromMonth = monthYearVal.includes('-') ? monthYearVal.split('-')[0].trim() : '';
+          if (/^\d{4}$/.test(selectedYearFromMonth)) {
+            const startDate = `${selectedYearFromMonth}-01-01`;
+            const endDate = `${selectedYearFromMonth}-12-31T23:59:59`;
+            const turnisticaSelect = encodeURIComponent('IDDipendente,IDTurno,Data')
+              + `&Data=gte.${encodeURIComponent(startDate)}`
+              + `&Data=lte.${encodeURIComponent(endDate)}`
+              + `&IDTurno=eq.1832`;
+            const turnisticaRows = await fetchAllRowsPaginated(
+              baseUrl,
+              apiKey,
+              'CICC_Tbl_Dati_Turnistica',
+              turnisticaSelect,
+              'IDDipendente.asc',
+              (loadedCount) => {
+                setLoading(true, `Caricamento G. Malattia (${selectedYearFromMonth}) in corso... (${loadedCount} record)`);
+              }
+            );
+            for (const tRow of turnisticaRows) {
+              if (Number(tRow.IDTurno) === 1832 && tRow.IDDipendente !== null && tRow.IDDipendente !== undefined) {
+                const key = String(tRow.IDDipendente);
+                malattiaCounts[key] = (malattiaCounts[key] || 0) + 1;
+              }
+            }
+          }
+          state.malattiaCountsByEmployee = malattiaCounts;
+        }
+
         state.platforms = platforms;
         state.professions = professions;
         state.departments = departments;
@@ -2405,6 +2437,9 @@
           ? `<span class="mt-1 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(empActivity)}</span>`
           : '';
 
+        const malattiaCount = state.malattiaCountsByEmployee[String(row.IDDipendente)] || 0;
+        const malattiaPill = `<div class="mt-1"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">G. Malattia: ${malattiaCount}</span></div>`;
+
         const turnazioneBadge = (row.Turnazione !== null && row.Turnazione !== undefined)
           ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200">Turno ${escapeHtml(row.Turnazione)}</span>`
           : `<span class="text-xs text-slate-400">—</span>`;
@@ -2441,6 +2476,7 @@
                   <div class="text-xs text-slate-500 truncate" title="${escapeHtml(empInfo.subtitle)}">${escapeHtml(empInfo.subtitle)}</div>
                   ${weeklyInfoPill}
                   ${activityPill}
+                  ${malattiaPill}
                 </div>
               </div>
             </td>
