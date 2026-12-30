@@ -13,6 +13,83 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Modale Nuova Richiesta -->
+  <div id="newRequestModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="newRequestTitle">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-700 mb-1">Turnistica</span>
+          <h3 id="newRequestTitle" class="text-lg font-bold text-slate-900">Nuova richiesta</h3>
+          <p id="newRequestSubtitle" class="text-xs text-slate-500 mt-0.5">Invia una richiesta di ferie, cambio turno o recupero.</p>
+        </div>
+        <button type="button" id="closeRequestModalBtn" aria-label="Chiudi" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="newRequestForm" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="reqTipoSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Tipo richiesta</label>
+            <select id="reqTipoSelect" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="FERIE">Ferie</option>
+              <option value="CAMBIO_TURNO">Cambio turno</option>
+              <option value="RECUPERO">Recupero</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="reqRepartoSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Reparto</label>
+            <select id="reqRepartoSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="reqDataInizio" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Data inizio</label>
+            <input type="date" id="reqDataInizio" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label for="reqDataFine" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Data fine</label>
+            <input type="date" id="reqDataFine" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <div id="reqCambioTurnoFields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="reqTargetAbb" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Sigla turno desiderato</label>
+            <input type="text" id="reqTargetAbb" maxlength="12" placeholder="es. M, P, N, R" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label for="reqControparteArch" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">IDArchivio collega (opz.)</label>
+            <input type="number" id="reqControparteArch" placeholder="es. 50102" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="reqMotivazione" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Motivazione / Note</label>
+          <textarea id="reqMotivazione" rows="3" placeholder="Inserisci eventuali dettagli per il coordinatore..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+
+        <div id="reqFormFeedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="cancelRequestModalBtn" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">
+            Annulla
+          </button>
+          <button type="submit" id="submitRequestBtn" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+            Invia richiesta
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="reqToast" class="hidden fixed bottom-20 md:bottom-5 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg no-print"></div>
+
   <script>
     tailwind.config = {
       theme: {
@@ -322,12 +399,6 @@
               <span id="tableCountBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">
                 0 giorni
               </span>
-              <span id="pubVersionBadge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                Pubblicato
-              </span>
-              <span id="snapshotBadge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300">
-                Snapshot attivo
-              </span>
             </div>
           </div>
 
@@ -370,60 +441,12 @@
         </div>
       </section>
 
-      <!-- Ultime variazioni post-pubblicazione (personale coinvolto) -->
-      <section id="latestPostPubCard" class="hidden bg-white rounded-2xl border border-amber-200 shadow-xs overflow-hidden no-print">
-        <div class="px-4 sm:px-5 py-3 bg-amber-50/70 border-b border-amber-200 flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-2">
-            <h2 class="text-sm font-bold text-amber-950">Ultime variazioni</h2>
-            <span id="latestPostPubCount" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-200 text-amber-950">0</span>
-          </div>
-          <span id="latestPostPubPubMeta" class="text-[11px] font-mono text-amber-800"></span>
-        </div>
-        <div id="latestPostPubList" class="divide-y divide-amber-100 text-xs sm:text-sm"></div>
-      </section>
-
-      <!-- Banner variazioni post-pubblicazione (agganciato all'audit) -->
-      <div id="postPubChangesBanner" class="hidden rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 no-print">
-        <div class="space-y-0.5 min-w-0">
-          <p id="postPubChangesTitle" class="font-bold text-amber-950">Variazioni rilevate dopo la pubblicazione</p>
-          <p id="postPubChangesSummary" class="text-xs text-amber-800 break-words"></p>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button type="button" id="togglePostPubDetailsBtn" class="px-3 py-1.5 rounded-xl bg-amber-200/80 hover:bg-amber-300/80 text-amber-950 text-xs font-semibold cursor-pointer">
-            Dettagli
-          </button>
-          <button type="button" id="dismissPostPubBannerBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-amber-900 hover:bg-amber-200/60 cursor-pointer">
-            Chiudi
-          </button>
-        </div>
-      </div>
-
-      <!-- Pannello dettagli variazioni post-pubblicazione -->
-      <section id="postPubDetailsCard" class="hidden bg-white rounded-2xl border border-amber-200 shadow-xs overflow-hidden no-print">
-        <div class="px-4 sm:px-5 py-2.5 bg-amber-50/70 border-b border-amber-200 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <h3 class="text-xs sm:text-sm font-bold text-amber-950">Confronto con Snapshot di Pubblicazione</h3>
-            <span id="postPubDiffCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-200 text-amber-950">0</span>
-          </div>
-          <span id="postPubSnapshotMeta" class="text-[11px] font-mono text-amber-800"></span>
-        </div>
-        <div id="postPubDetailsList" class="divide-y divide-amber-100 text-xs"></div>
-      </section>
-
-      <!-- Banner novità esiti richieste -->
-      <div id="myRequestsOutcomeBanner" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs sm:text-sm text-emerald-900 flex items-center justify-between gap-3 no-print">
-        <div id="myRequestsOutcomeBannerText" class="font-medium"></div>
-        <button type="button" id="dismissOutcomeBannerBtn" class="text-xs font-semibold underline hover:no-underline cursor-pointer shrink-0">Chiudi</button>
-      </div>
-
       <!-- Le mie richieste inviate -->
       <section id="myRequestsCard" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden no-print">
         <div class="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
             <h2 class="text-sm font-bold text-slate-900">Le mie richieste</h2>
             <span id="myRequestsCountBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">0</span>
-            <span id="myRequestsApprovedBadge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">0 approvate</span>
-            <span id="myRequestsRejectedBadge" class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">0 rifiutate</span>
           </div>
           <button type="button" id="reloadMyRequestsBtn" class="text-xs font-semibold text-brand-700 hover:text-brand-800 cursor-pointer">
             Aggiorna richieste
@@ -742,7 +765,6 @@
       // Card Mobile
       els.mobileCardsContainer.innerHTML = filtered.map(entry => {
         const isToday = entry.iso === todayIso;
-        const isPostPubModified = Boolean(state.postPubModifiedDates && state.postPubModifiedDates.has(entry.iso));
         const borderAccent = isToday
           ? 'border-l-4 border-l-brand-600 bg-brand-50/30'
           : (entry.isSunday ? 'bg-rose-50/30' : (entry.isSaturday ? 'bg-amber-50/20' : 'bg-white'));
@@ -785,7 +807,7 @@
                   ${dayNum}
                 </span>
                 <div>
-                  <p class="text-xs font-bold text-slate-900">${escapeHtml(entry.weekdayFull)} ${isToday ? '<span class="ml-1 text-[10px] font-semibold text-brand-700 bg-brand-100 px-1.5 py-0.5 rounded-full">Oggi</span>' : ''} ${isPostPubModified ? '<span class="ml-1 text-[10px] font-semibold text-amber-900 bg-amber-200 px-1.5 py-0.5 rounded-full">Modificato dopo pubblicazione</span>' : ''}</p>
+                  <p class="text-xs font-bold text-slate-900">${escapeHtml(entry.weekdayFull)} ${isToday ? '<span class="ml-1 text-[10px] font-semibold text-brand-700 bg-brand-100 px-1.5 py-0.5 rounded-full">Oggi</span>' : ''}</p>
                   <p class="text-[11px] font-mono text-slate-500">${entry.dateFormatted}</p>
                 </div>
               </div>
@@ -814,14 +836,10 @@
             </tr>
           `;
         }
-        const isPostPubModified = Boolean(state.postPubModifiedDates && state.postPubModifiedDates.has(entry.iso));
-        const postPubBadge = isPostPubModified
-          ? ' <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-200 text-amber-950">Modificato dopo pubblicazione</span>'
-          : '';
         return entry.items.map(it => `
           <tr class="${rowBg}">
             <td class="px-4 py-2.5 font-mono text-xs text-slate-700 whitespace-nowrap">${entry.dateFormatted}</td>
-            <td class="px-4 py-2.5 text-xs ${entry.isSunday ? 'text-rose-700 font-semibold' : 'text-slate-700'} whitespace-nowrap">${entry.weekdayFull}${postPubBadge}</td>
+            <td class="px-4 py-2.5 text-xs ${entry.isSunday ? 'text-rose-700 font-semibold' : 'text-slate-700'} whitespace-nowrap">${entry.weekdayFull}</td>
             <td class="px-4 py-2.5 whitespace-nowrap">
               <span class="inline-flex items-center px-2 py-0.5 rounded-lg border text-xs font-bold ${it.badgeCls}">
                 ${escapeHtml(it.abb || '—')}
@@ -898,7 +916,6 @@
         if (repName) {
           deptMap.set(String(repId || repName), {
             id: repId,
-            idArchivio: r.IDArchivio ?? r.IDARCHIVIO ?? null,
             name: repName,
             desc: r.Descrizione || '',
             da: daIso,
@@ -1198,11 +1215,6 @@
       submitBtn: document.getElementById('submitRequestBtn'),
       myList: document.getElementById('myRequestsList'),
       myBadge: document.getElementById('myRequestsCountBadge'),
-      approvedBadge: document.getElementById('myRequestsApprovedBadge'),
-      rejectedBadge: document.getElementById('myRequestsRejectedBadge'),
-      outcomeBanner: document.getElementById('myRequestsOutcomeBanner'),
-      outcomeBannerText: document.getElementById('myRequestsOutcomeBannerText'),
-      dismissOutcomeBannerBtn: document.getElementById('dismissOutcomeBannerBtn'),
       reloadBtn: document.getElementById('reloadMyRequestsBtn'),
       toast: document.getElementById('reqToast')
     };
@@ -1270,75 +1282,14 @@
       return 'bg-amber-100 text-amber-800 border-amber-200';
     }
 
-    function getResolvedArchId() {
-      const fromShift = state.shifts?.[0]?.IDArchivio ?? state.shifts?.[0]?.IDARCHIVIO ?? null;
-      if (fromShift !== null && fromShift !== undefined && String(fromShift).trim() !== '') return String(fromShift).trim();
-      const fromAssign = state.assignedDepts?.find(d => d.idArchivio !== null && d.idArchivio !== undefined)?.idArchivio
-        ?? state.employeeInfo?.idArchivio ?? null;
-      if (fromAssign !== null && fromAssign !== undefined && String(fromAssign).trim() !== '') return String(fromAssign).trim();
-      return null;
-    }
-
-    function updateRequestOutcomeBadgesAndNotify(list) {
-      const approved = list.filter(r => String(r.stato || '').toUpperCase() === 'APPROVATA');
-      const rejected = list.filter(r => String(r.stato || '').toUpperCase() === 'RIFIUTATA');
-
-      if (reqModalEls.approvedBadge) {
-        reqModalEls.approvedBadge.textContent = `${approved.length} ${approved.length === 1 ? 'approvata' : 'approvate'}`;
-        reqModalEls.approvedBadge.classList.toggle('hidden', approved.length === 0);
-      }
-      if (reqModalEls.rejectedBadge) {
-        reqModalEls.rejectedBadge.textContent = `${rejected.length} ${rejected.length === 1 ? 'rifiutata' : 'rifiutate'}`;
-        reqModalEls.rejectedBadge.classList.toggle('hidden', rejected.length === 0);
-      }
-
-      const storageKey = `cicc_seen_req_status_${String(state.matricola || '').trim()}`;
-      let prevMap = {};
-      try {
-        prevMap = JSON.parse(localStorage.getItem(storageKey) || '{}') || {};
-      } catch (e) {
-        prevMap = {};
-      }
-
-      const newlyDecided = [];
-      const nextMap = { ...prevMap };
-      for (const r of list) {
-        if (r.id === undefined || r.id === null) continue;
-        const k = String(r.id);
-        const st = String(r.stato || 'IN_ATTESA').toUpperCase();
-        const prevSt = prevMap[k];
-        if ((st === 'APPROVATA' || st === 'RIFIUTATA') && prevSt && prevSt !== st) {
-          newlyDecided.push(r);
-        }
-        nextMap[k] = st;
-      }
-
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(nextMap));
-      } catch (e) {}
-
-      if (newlyDecided.length > 0 && reqModalEls.outcomeBanner && reqModalEls.outcomeBannerText) {
-        const appCnt = newlyDecided.filter(r => String(r.stato).toUpperCase() === 'APPROVATA').length;
-        const rejCnt = newlyDecided.filter(r => String(r.stato).toUpperCase() === 'RIFIUTATA').length;
-        const parts = [];
-        if (appCnt > 0) parts.push(`${appCnt} ${appCnt === 1 ? 'approvata' : 'approvate'}`);
-        if (rejCnt > 0) parts.push(`${rejCnt} ${rejCnt === 1 ? 'rifiutata' : 'rifiutate'}`);
-        const notes = newlyDecided.map(r => r.note_esito).filter(Boolean);
-        reqModalEls.outcomeBannerText.textContent =
-          `Aggiornamento richieste: ${parts.join(' e ')}.` + (notes.length ? ` Note: ${notes.join(' | ')}` : '');
-        reqModalEls.outcomeBanner.classList.remove('hidden');
-        showReqToast(`Richieste aggiornate: ${parts.join(', ')}`);
-      }
-    }
-
     async function loadMyRequests() {
       if (!reqModalEls.myList || !state.matricola) return;
       const { firstIso, lastIso } = getMonthRange(state.selectedPeriod);
-      const archId = getResolvedArchId();
+      const archId = state.shifts[0]?.IDArchivio ?? null;
 
       const filters = [`data_inizio=lte.${lastIso}`, `data_fine=gte.${firstIso}`, 'order=created_at.desc', 'limit=50'];
-      if (archId) {
-        filters.push(`id_archivio=eq.${encodeURIComponent(archId)}`);
+      if (archId !== null && archId !== undefined && String(archId).trim() !== '') {
+        filters.push(`id_archivio=eq.${encodeURIComponent(String(archId).trim())}`);
       } else if (state.employeeInfo?.fullName) {
         filters.push(`dipendente_nome=eq.${encodeURIComponent(String(state.employeeInfo.fullName).trim())}`);
       }
@@ -1356,7 +1307,6 @@
         const rows = await res.json();
         const list = Array.isArray(rows) ? rows : [];
         if (reqModalEls.myBadge) reqModalEls.myBadge.textContent = String(list.length);
-        updateRequestOutcomeBadgesAndNotify(list);
 
         if (!list.length) {
           reqModalEls.myList.innerHTML = `<div class="p-5 text-center text-slate-500 text-xs">Nessuna richiesta inviata per ${escapeHtml(formatPeriodLabel(state.selectedPeriod))}.</div>`;
@@ -1417,14 +1367,11 @@
       }
     }
 
-    window.cancelMyRequest = cancelMyRequest;
-
     reqModalEls.openBtn?.addEventListener('click', openNewRequestModal);
     reqModalEls.mobileBtn?.addEventListener('click', openNewRequestModal);
     reqModalEls.closeBtn?.addEventListener('click', closeNewRequestModal);
     reqModalEls.cancelBtn?.addEventListener('click', closeNewRequestModal);
     reqModalEls.reloadBtn?.addEventListener('click', loadMyRequests);
-    reqModalEls.dismissOutcomeBannerBtn?.addEventListener('click', () => reqModalEls.outcomeBanner?.classList.add('hidden'));
     reqModalEls.tipo?.addEventListener('change', syncRequestTipoFields);
     reqModalEls.modal?.addEventListener('click', (e) => {
       if (e.target === reqModalEls.modal) closeNewRequestModal();
@@ -1496,379 +1443,10 @@
       }
     });
 
-    const postPubEls = {
-      banner: document.getElementById('postPubChangesBanner'),
-      title: document.getElementById('postPubChangesTitle'),
-      summary: document.getElementById('postPubChangesSummary'),
-      toggleBtn: document.getElementById('togglePostPubDetailsBtn'),
-      dismissBtn: document.getElementById('dismissPostPubBannerBtn'),
-      detailsCard: document.getElementById('postPubDetailsCard'),
-      diffCountBadge: document.getElementById('postPubDiffCountBadge'),
-      snapshotMeta: document.getElementById('postPubSnapshotMeta'),
-      detailsList: document.getElementById('postPubDetailsList'),
-      snapshotBadge: document.getElementById('snapshotBadge')
-    };
-
-    function getSnapshotStorageKey(matricola, ym) {
-      return `cicc_pub_snapshot_${String(matricola || '').trim()}_${String(ym || '').trim()}`;
-    }
-
-    function buildShiftSignatureMap(shiftRows) {
-      const map = {};
-      for (const s of (Array.isArray(shiftRows) ? shiftRows : [])) {
-        if (!s || !s.DataTurno) continue;
-        const dateIso = String(s.DataTurno).slice(0, 10);
-        const abb = String(s.Abb || s.Turno || '').trim();
-        const oraI = formatTime(s.OraInizio);
-        const oraF = formatTime(s.OraFine);
-        const mins = Number(s.Minuti) || 0;
-        const note = String(s.Note || '').trim();
-        const ruolo = String(s.Ruolo || s.Ruolo1 || '').trim();
-        const sede = String(s.SedeNome || s.RepartoTurno || s.Reparto || '').trim();
-        const key = `${dateIso}__${s.IDTurnistica ?? s.IDTurno ?? abb}`;
-        map[key] = {
-          data: dateIso,
-          abb,
-          orario: (oraI || oraF) ? `${oraI}-${oraF}` : '',
-          minuti: mins,
-          note,
-          ruolo,
-          sede
-        };
-      }
-      return map;
-    }
-
-    function savePublicationSnapshot(matricola, ym, shiftRows, sourceLabel = 'auto') {
-      if (!matricola || !ym) return null;
-      const snap = {
-        matricola: String(matricola).trim(),
-        periodo: String(ym).trim(),
-        savedAt: new Date().toISOString(),
-        source: sourceLabel,
-        shifts: buildShiftSignatureMap(shiftRows)
-      };
-      try {
-        localStorage.setItem(getSnapshotStorageKey(matricola, ym), JSON.stringify(snap));
-      } catch (e) {}
-      return snap;
-    }
-
-    function loadPublicationSnapshot(matricola, ym) {
-      try {
-        const raw = localStorage.getItem(getSnapshotStorageKey(matricola, ym));
-        if (!raw) return null;
-        return JSON.parse(raw);
-      } catch (e) {
-        return null;
-      }
-    }
-
-    state.postPubModifiedDates = new Set();
-
-    async function fetchPublicationRecord(deptIds, ym) {
-      const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
-      const validIds = (deptIds || []).map(x => Number(x)).filter(n => Number.isFinite(n) && n > 0);
-      if (validIds.length === 0) return null;
-      const inList = validIds.join(',');
-      const url = `${baseUrl}/rest/v1/cicc_turni_pubblicazioni?select=*&mese=eq.${encodeURIComponent(ym)}&id_reparto=in.(${inList})&order=pubblicato_il.desc&limit=1`;
-      try {
-        const res = await fetch(url, {
-          headers: {
-            'apikey': SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-            'Accept': 'application/json'
-          }
-        });
-        if (!res.ok) return null;
-        const rows = await res.json();
-        return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    async function fetchAuditChangesForPeriod(matricola, ym, sinceIso) {
-      const deptIds = (state.assignedDepts || []).map(d => d.id).filter(Boolean);
-      const pubRec = await fetchPublicationRecord(deptIds, ym);
-      const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
-      const { firstIso, lastIso } = getMonthRange(ym);
-
-      const headers = {
-        'apikey': SUPABASE_ANON_KEY,
-        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-        'Accept': 'application/json'
-      };
-
-      // 1) Vista ufficiale post-pubblicazione
-      try {
-        const params = [
-          'select=*',
-          `mese=eq.${encodeURIComponent(ym)}`,
-          'order=created_at.desc',
-          'limit=100'
-        ];
-        if (deptIds.length > 0) {
-          params.push(`id_reparto=in.(${deptIds.map(Number).join(',')})`);
-        }
-        if (pubRec?.pubblicato_il) {
-          params.push(`created_at=gt.${encodeURIComponent(pubRec.pubblicato_il)}`);
-        }
-        const url = `${baseUrl}/rest/v1/cicc_vw_variazioni_post_pubblicazione?${params.join('&')}`;
-        const res = await fetch(url, { headers });
-        if (res.ok) {
-          const rows = await res.json();
-          if (Array.isArray(rows)) {
-            const mine = rows.filter(r =>
-              !r.matricola || String(r.matricola).trim() === String(matricola).trim()
-            );
-            return { table: 'cicc_vw_variazioni_post_pubblicazione', rows: mine, pubRec };
-          }
-        }
-      } catch (e) {}
-
-      // 2) Fallback su tabella audit
-      const effectiveSince = pubRec?.pubblicato_il || sinceIso;
-      const params = [
-        'select=*',
-        `data_turno=gte.${firstIso}`,
-        `data_turno=lte.${lastIso}`,
-        'order=created_at.desc',
-        'limit=100'
-      ];
-      if (deptIds.length > 0) {
-        params.push(`id_reparto=in.(${deptIds.map(Number).join(',')})`);
-      }
-      if (effectiveSince) {
-        params.push(`created_at=gt.${encodeURIComponent(effectiveSince)}`);
-      }
-      for (const tbl of ['cicc_audit_turnistica', 'CICC_Audit_Turnistica']) {
-        try {
-          const res = await fetch(`${baseUrl}/rest/v1/${tbl}?${params.join('&')}`, { headers });
-          if (res.ok) {
-            const rows = await res.json();
-            if (Array.isArray(rows)) {
-              const mine = rows.filter(r =>
-                !r.matricola || String(r.matricola).trim() === String(matricola).trim()
-              );
-              return { table: tbl, rows: mine, pubRec };
-            }
-          }
-        } catch (e) {}
-      }
-      return { table: null, rows: [], pubRec };
-    }
-
-    function computeSnapshotDiffs(prevMap, currMap) {
-      const diffs = [];
-      const allKeys = new Set([...Object.keys(prevMap || {}), ...Object.keys(currMap || {})]);
-      for (const k of allKeys) {
-        const prev = prevMap?.[k] || null;
-        const curr = currMap?.[k] || null;
-        if (!prev && curr) {
-          diffs.push({ type: 'AGGIUNTO', data: curr.data, detail: `Turno ${curr.abb || '—'} (${curr.orario || '—'})` });
-        } else if (prev && !curr) {
-          diffs.push({ type: 'RIMOSSO', data: prev.data, detail: `Era ${prev.abb || '—'} (${prev.orario || '—'})` });
-        } else if (prev && curr) {
-          const changes = [];
-          if (prev.abb !== curr.abb) changes.push(`Turno: ${prev.abb || '—'} → ${curr.abb || '—'}`);
-          if (prev.orario !== curr.orario) changes.push(`Orario: ${prev.orario || '—'} → ${curr.orario || '—'}`);
-          if (prev.note !== curr.note) changes.push(`Note: "${prev.note || '—'}" → "${curr.note || '—'}"`);
-          if (prev.sede !== curr.sede) changes.push(`Sede: ${prev.sede || '—'} → ${curr.sede || '—'}`);
-          if (changes.length > 0) {
-            diffs.push({ type: 'MODIFICATO', data: curr.data, detail: changes.join(' • ') });
-          }
-        }
-      }
-      diffs.sort((a, b) => String(a.data).localeCompare(String(b.data)));
-      return diffs;
-    }
-
-    function renderLatestPostPubList(pubRec, auditRows, diffs) {
-      const card = document.getElementById('latestPostPubCard');
-      const countEl = document.getElementById('latestPostPubCount');
-      const metaEl = document.getElementById('latestPostPubPubMeta');
-      const listEl = document.getElementById('latestPostPubList');
-      if (!card || !listEl) return;
-
-      const entries = [];
-      for (const a of (auditRows || [])) {
-        const dIso = String(a.data_turno || a.DataTurno || '').slice(0, 10);
-        const op = String(a.operazione || a.azione || 'MODIFICA').toUpperCase();
-        const oldAbb = a.old_abb || a.old_data?.Abb || '';
-        const newAbb = a.new_abb || a.new_data?.Abb || '';
-        const desc = (oldAbb || newAbb) ? `${oldAbb || '—'} → ${newAbb || '—'}` : (a.dettaglio || a.note || 'Variazione turno');
-        entries.push({
-          date: dIso,
-          tag: op,
-          desc,
-          actor: a.actor_name || a.pubblicato_da || '',
-          ts: a.created_at ? new Date(a.created_at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''
-        });
-      }
-      for (const d of (diffs || [])) {
-        entries.push({
-          date: d.data,
-          tag: d.type,
-          desc: d.detail,
-          actor: 'Snapshot locale',
-          ts: ''
-        });
-      }
-
-      if (entries.length === 0) {
-        card.classList.add('hidden');
-        return;
-      }
-
-      if (countEl) countEl.textContent = String(entries.length);
-      if (metaEl) {
-        metaEl.textContent = pubRec
-          ? `Pubblicato v${pubRec.versione || 1} • ${new Date(pubRec.pubblicato_il).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
-          : 'Confronto snapshot';
-      }
-
-      listEl.innerHTML = entries.slice(0, 20).map(e => `
-        <div class="px-4 sm:px-5 py-2.5 flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">${escapeHtml(e.tag)}</span>
-              <span class="font-mono text-xs text-slate-700">${escapeHtml(e.date || '—')}</span>
-              <span class="text-xs font-semibold text-slate-900">${escapeHtml(e.desc)}</span>
-            </div>
-            ${(e.actor || e.ts) ? `<p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml([e.actor, e.ts].filter(Boolean).join(' • '))}</p>` : ''}
-          </div>
-        </div>
-      `).join('');
-
-      card.classList.remove('hidden');
-    }
-
-    async function evaluatePostPublicationSnapshot(matricola, ym, shiftRows) {
-      const existingSnap = loadPublicationSnapshot(matricola, ym);
-      const currMap = buildShiftSignatureMap(shiftRows);
-
-      if (!existingSnap) {
-        savePublicationSnapshot(matricola, ym, shiftRows, 'initial');
-      }
-
-      const auditRes = await fetchAuditChangesForPeriod(matricola, ym, existingSnap?.savedAt);
-      const auditRows = Array.isArray(auditRes.rows) ? auditRes.rows : [];
-      const pubRec = auditRes.pubRec || null;
-
-      const pubBadge = document.getElementById('pubVersionBadge');
-      if (pubBadge) {
-        if (pubRec) {
-          const dtLabel = new Date(pubRec.pubblicato_il).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-          pubBadge.textContent = `Pubblicato v${pubRec.versione || 1} (${dtLabel})`;
-          pubBadge.classList.remove('hidden');
-        } else {
-          pubBadge.classList.add('hidden');
-        }
-      }
-
-      const diffs = existingSnap ? computeSnapshotDiffs(existingSnap.shifts, currMap) : [];
-
-      const modDates = new Set();
-      for (const a of auditRows) {
-        const dIso = String(a.data_turno || a.DataTurno || '').slice(0, 10);
-        if (dIso) modDates.add(dIso);
-      }
-      for (const d of diffs) {
-        if (d.data) modDates.add(d.data);
-      }
-
-      const datesChanged = modDates.size !== state.postPubModifiedDates.size ||
-        Array.from(modDates).some(d => !state.postPubModifiedDates.has(d));
-      state.postPubModifiedDates = modDates;
-      if (datesChanged && state.dayEntries?.length) {
-        renderEntries();
-      }
-
-      renderLatestPostPubList(pubRec, auditRows, diffs);
-
-      const totalChanges = diffs.length + auditRows.length;
-      if (totalChanges === 0) {
-        postPubEls.banner?.classList.add('hidden');
-        postPubEls.detailsCard?.classList.add('hidden');
-        return;
-      }
-
-      const savedDateLabel = existingSnap?.savedAt
-        ? new Date(existingSnap.savedAt).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-        : 'pubblicazione';
-
-      if (postPubEls.snapshotBadge) {
-        postPubEls.snapshotBadge.textContent = `Snapshot ${savedDateLabel}`;
-        postPubEls.snapshotBadge.classList.remove('hidden');
-      }
-      if (postPubEls.diffCountBadge) {
-        postPubEls.diffCountBadge.textContent = String(totalChanges);
-      }
-      if (postPubEls.snapshotMeta) {
-        postPubEls.snapshotMeta.textContent = auditRes.table
-          ? `Fonte: ${auditRes.table}`
-          : `Confronto snap: ${savedDateLabel}`;
-      }
-
-      const parts = [];
-      if (diffs.length > 0) parts.push(`${diffs.length} ${diffs.length === 1 ? 'variazione griglia' : 'variazioni griglia'}`);
-      if (auditRows.length > 0) parts.push(`${auditRows.length} ${auditRows.length === 1 ? 'evento audit' : 'eventi audit'}`);
-
-      if (postPubEls.summary) {
-        postPubEls.summary.textContent = `${parts.join(' e ')} dopo la pubblicazione/snapshot.`;
-      }
-
-      const detailItems = [];
-      for (const d of diffs) {
-        detailItems.push(`
-          <div class="px-4 py-2.5 flex items-start justify-between gap-3">
-            <div class="min-w-0">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 mr-1.5">${escapeHtml(d.type)}</span>
-              <span class="font-mono text-xs text-slate-700">${escapeHtml(d.data || '')}</span>
-              <p class="text-xs text-slate-600 mt-0.5 break-words">${escapeHtml(d.detail)}</p>
-            </div>
-          </div>
-        `);
-      }
-      for (const a of auditRows) {
-        const aDate = String(a.data_turno || a.DataTurno || a.created_at || '').slice(0, 10);
-        const aActor = a.actor_name || a.pubblicato_da || '';
-        const aDesc = a.operazione || a.azione || 'Aggiornamento turnistica';
-        detailItems.push(`
-          <div class="px-4 py-2.5 flex items-start justify-between gap-3 bg-amber-50/30">
-            <div class="min-w-0">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-white mr-1.5">AUDIT</span>
-              <span class="font-mono text-xs text-slate-700">${escapeHtml(aDate)}</span>
-              <p class="text-xs text-slate-700 mt-0.5 break-words">${escapeHtml(String(aDesc))}${aActor ? ` • <span class="text-slate-500">${escapeHtml(String(aActor))}</span>` : ''}</p>
-            </div>
-          </div>
-        `);
-      }
-
-      if (postPubEls.detailsList) {
-        postPubEls.detailsList.innerHTML = detailItems.join('');
-      }
-
-      postPubEls.banner?.classList.remove('hidden');
-    }
-
-    postPubEls.toggleBtn?.addEventListener('click', () => {
-      postPubEls.detailsCard?.classList.toggle('hidden');
-    });
-    postPubEls.dismissBtn?.addEventListener('click', () => {
-      if (state.matricola && state.selectedPeriod) {
-        savePublicationSnapshot(state.matricola, state.selectedPeriod, state.shifts, 'acknowledged');
-      }
-      postPubEls.banner?.classList.add('hidden');
-      postPubEls.detailsCard?.classList.add('hidden');
-    });
-
     const _origRenderData = renderData;
     renderData = function(matricola, ym, shiftRows, assignmentRows, elapsedMs) {
       _origRenderData(matricola, ym, shiftRows, assignmentRows, elapsedMs);
       loadMyRequests();
-      evaluatePostPublicationSnapshot(matricola, ym, state.shifts);
     };
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -1876,83 +1454,5 @@
       els.matricolaInput.focus();
     });
   </script>
-
-  <!-- Modale Nuova Richiesta -->
-  <div id="newRequestModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="newRequestTitle">
-    <div class="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-700 mb-1">Turnistica</span>
-          <h3 id="newRequestTitle" class="text-lg font-bold text-slate-900">Nuova richiesta</h3>
-          <p id="newRequestSubtitle" class="text-xs text-slate-500 mt-0.5">Invia una richiesta di ferie, cambio turno o recupero.</p>
-        </div>
-        <button type="button" id="closeRequestModalBtn" aria-label="Chiudi" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <form id="newRequestForm" class="space-y-3.5">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="reqTipoSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Tipo richiesta</label>
-            <select id="reqTipoSelect" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option value="FERIE">Ferie</option>
-              <option value="CAMBIO_TURNO">Cambio turno</option>
-              <option value="RECUPERO">Recupero</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="reqRepartoSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Reparto</label>
-            <select id="reqRepartoSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="reqDataInizio" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Data inizio</label>
-            <input type="date" id="reqDataInizio" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-          <div>
-            <label for="reqDataFine" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Data fine</label>
-            <input type="date" id="reqDataFine" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-        </div>
-
-        <div id="reqCambioTurnoFields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="reqTargetAbb" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Sigla turno desiderato</label>
-            <input type="text" id="reqTargetAbb" maxlength="12" placeholder="es. M, P, N, R" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-          <div>
-            <label for="reqControparteArch" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">IDArchivio collega (opz.)</label>
-            <input type="number" id="reqControparteArch" placeholder="es. 50102" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-        </div>
-
-        <div>
-          <label for="reqMotivazione" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Motivazione / Note</label>
-          <textarea id="reqMotivazione" rows="3" placeholder="Inserisci eventuali dettagli per il coordinatore..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
-        </div>
-
-        <div id="reqFormFeedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs"></div>
-
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" id="cancelRequestModalBtn" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">
-            Annulla
-          </button>
-          <button type="submit" id="submitRequestBtn" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
-            Invia richiesta
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Toast -->
-  <div id="reqToast" class="hidden fixed bottom-20 md:bottom-5 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg no-print"></div>
-
 </body>
 </html>
