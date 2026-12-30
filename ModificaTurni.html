@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Modifica Turni</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -29,164 +29,254 @@
     };
   </script>
   <style>
+    /* Mobile-first: scorrimento naturale della pagina su smartphone */
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100%;
-      overflow: hidden;
+      min-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
-    .matrix-scroll::-webkit-scrollbar { height: 10px; width: 10px; }
-    .matrix-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
-    .matrix-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    .matrix-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    .calendar-scroll { overflow-y: scroll; overflow-x: auto; scrollbar-gutter: stable; }
-    .calendar-scroll::-webkit-scrollbar { width: 11px; height: 10px; }
-    .calendar-scroll::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 9999px; }
-    .calendar-scroll::-webkit-scrollbar-thumb { background: #64748b; border-radius: 9999px; border: 2px solid #e2e8f0; }
-    .calendar-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Desktop: layout a 4 colonne fisse con scroll indipendente */
     @media (min-width: 1024px) {
+      html, body {
+        height: 100%;
+        overflow: hidden;
+      }
       .modal-4col-grid {
         display: grid;
         grid-template-columns: minmax(320px, 380px) minmax(0, 1fr) minmax(300px, 360px) minmax(220px, 260px);
         grid-template-rows: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+      .panel-desktop-scroll {
+        height: 100%;
+        min-height: 0;
+        overflow-y: auto;
+      }
+    }
+
+    /* Scrollbar personalizzate */
+    .matrix-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .matrix-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+    .matrix-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .matrix-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .calendar-scroll::-webkit-scrollbar { width: 9px; height: 8px; }
+    .calendar-scroll::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 9999px; }
+    .calendar-scroll::-webkit-scrollbar-thumb { background: #64748b; border-radius: 9999px; border: 2px solid #e2e8f0; }
+    .calendar-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Eliminazione troncamenti automatici: il testo va a capo in modo pulito */
+    .no-truncate {
+      white-space: normal !important;
+      overflow: visible !important;
+      text-overflow: unset !important;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    /* Miglioramento touch su smartphone */
+    @media (max-width: 1023px) {
+      button, select, input {
+        min-height: 40px;
       }
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans antialiased w-screen h-screen overflow-hidden m-0 p-0">
+<body class="bg-slate-100 text-slate-800 font-sans antialiased w-full min-h-screen lg:h-screen m-0 p-0">
 
-  <div id="shiftCellModal" class="w-full h-full flex flex-col bg-white overflow-hidden">
-    <div class="w-full h-full flex flex-col overflow-hidden">
+  <div id="shiftCellModal" class="w-full min-h-screen lg:h-full flex flex-col bg-white lg:overflow-hidden">
+    <div class="w-full flex-1 flex flex-col lg:h-full lg:overflow-hidden">
 
-      <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="clearCellShiftBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer">Svuota cella</button>
-          <button type="button" id="cancelCellModalBtn" class="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">Annulla</button>
-          <button type="submit" form="shiftCellForm" id="saveCellShiftBtn" class="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">Salva</button>
+      <!-- HEADER: sticky su smartphone per avere sempre Salva/Annulla a portata di mano -->
+      <header class="sticky top-0 lg:static shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex flex-col gap-2.5 z-30 shadow-sm lg:shadow-none">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
+            <button type="button" id="clearCellShiftBtn" class="flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer no-truncate">Svuota cella</button>
+            <button type="button" id="cancelCellModalBtn" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer no-truncate">Annulla</button>
+            <button type="submit" form="shiftCellForm" id="saveCellShiftBtn" class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer no-truncate">Salva</button>
+          </div>
+          <div class="flex items-center gap-2 ml-auto">
+            <span id="dateEuropeanLabel" class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-300 select-none no-truncate text-center">—</span>
+            <button type="button" id="closeCellModalBtnDesktop" class="inline-flex p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0" title="Chiudi">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          </div>
         </div>
 
-        <nav class="flex flex-wrap items-center justify-end gap-1.5">
-          <span id="dateEuropeanLabel" class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-300 whitespace-nowrap select-none">—</span>
-          <button type="button" id="createMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer">Crea Mese</button>
-          <button type="button" id="deleteMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition cursor-pointer">Elimina Mese</button>
-          <button type="button" id="addShiftWholeMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition cursor-pointer">Turno Tutto il mese</button>
-          <button type="button" id="addShiftSelectedWeekBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer">Turno settimana</button>
-          <button type="button" id="addRoleWholeMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs transition cursor-pointer">Ruolo tutto il mese</button>
-          <button type="button" id="addRoleSelectedWeekBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-cyan-600 hover:bg-cyan-700 text-white shadow-xs transition cursor-pointer">Ruolo settimana</button>
-          <button type="button" id="addRole1WholeMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-violet-600 hover:bg-violet-700 text-white shadow-xs transition cursor-pointer">Ruolo1 tutto il mese</button>
-          <button type="button" id="addRole1SelectedWeekBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-fuchsia-600 hover:bg-fuchsia-700 text-white shadow-xs transition cursor-pointer">Ruolo1 settimana</button>
-          <button type="button" id="closeCellModalBtnDesktop" class="ml-1 inline-flex p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0" title="Chiudi">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-          </button>
+        <!-- Pulsanti azioni rapide: griglia comoda su mobile, flex inline su desktop -->
+        <nav class="grid grid-cols-2 sm:grid-cols-4 lg:flex lg:flex-wrap lg:justify-end gap-1.5">
+          <button type="button" id="createMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-2 lg:py-1.5 rounded-xl lg:rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer no-truncate text-center">Crea Mese</button>
+          <button type="button" id="deleteMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-2 lg:py-1.5 rounded-xl lg:rounded-lg text-[11px] font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition cursor-pointer no-truncate text-center">Elimina Mese</button>
+          <button type="button" id="addShiftWholeMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-2 lg:py-1.5 rounded-xl lg:rounded-lg text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition cursor-pointer no-truncate text-center">Turno Tutto il mese</button>
+          <button type="button" id="addShiftSelectedWeekBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-2 lg:py-1.5 rounded-xl lg:rounded-lg text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer no-truncate text-center">Turno settimana</button>
+          <button type="button" id="addRoleWholeMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-2 lg:py-1.5 rounded-xl lg:rounded-lg text-[11px] font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs transition cursor-pointer no-truncate text-center">Ruolo tutto il mese</button>
+          <button type="button" id="addRoleSelectedWeekBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-2 lg:py-1.5 rounded-xl lg:rounded-lg text-[11px] font-semibold bg-cyan-600 hover:bg-cyan-700 text-white shadow-xs transition cursor-pointer no-truncate text-center">Ruolo settimana</button>
+          <button type="button" id="addRole1WholeMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-2 lg:py-1.5 rounded-xl lg:rounded-lg text-[11px] font-semibold bg-violet-600 hover:bg-violet-700 text-white shadow-xs transition cursor-pointer no-truncate text-center">Ruolo1 tutto il mese</button>
+          <button type="button" id="addRole1SelectedWeekBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-2 lg:py-1.5 rounded-xl lg:rounded-lg text-[11px] font-semibold bg-fuchsia-600 hover:bg-fuchsia-700 text-white shadow-xs transition cursor-pointer no-truncate text-center">Ruolo1 settimana</button>
         </nav>
       </header>
 
-      <div class="modal-4col-grid flex-1 min-h-0 flex flex-col lg:grid overflow-hidden">
-        <div class="w-full h-full min-h-0 p-4 sm:p-5 flex flex-col gap-4 overflow-y-auto matrix-scroll bg-white">
-          <div class="space-y-2 shrink-0">
+      <!-- MAIN CONTAINER: impilato verticalmente con altezza automatica su smartphone, 4 colonne su desktop -->
+      <div class="modal-4col-grid flex-1 flex flex-col lg:grid lg:min-h-0">
+
+        <!-- COLONNA 1: DATI DIPENDENTE E FORM -->
+        <section class="w-full p-4 sm:p-5 flex flex-col gap-4 bg-white panel-desktop-scroll matrix-scroll border-b lg:border-b-0 border-slate-200">
+          <div class="space-y-2.5 shrink-0">
             <div class="min-w-0">
-              <h3 id="cellModalTitle" class="text-base font-bold text-slate-900">Modifica Turni</h3>
-              <p id="cellModalSubtitle" class="text-xs text-slate-500 mt-0.5">—</p>
+              <h3 id="cellModalTitle" class="text-base sm:text-lg font-bold text-slate-900 no-truncate">Modifica Turni</h3>
+              <p id="cellModalSubtitle" class="text-xs text-slate-500 mt-0.5 no-truncate">—</p>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" id="prevEmployeeBtn" class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 text-xs font-semibold text-slate-700 transition cursor-pointer">Prec.</button>
-              <span id="employeeNavCounter" class="px-2 text-[11px] font-mono font-semibold text-slate-500 shrink-0">— / —</span>
-              <button type="button" id="nextEmployeeBtn" class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 text-xs font-semibold text-slate-700 transition cursor-pointer">Succ.</button>
+            <div class="flex items-center gap-2">
+              <button type="button" id="prevEmployeeBtn" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 text-xs font-semibold text-slate-700 transition cursor-pointer">◀ Prec.</button>
+              <span id="employeeNavCounter" class="px-2.5 text-xs font-mono font-semibold text-slate-600 shrink-0">— / —</span>
+              <button type="button" id="nextEmployeeBtn" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 text-xs font-semibold text-slate-700 transition cursor-pointer">Succ. ▶</button>
             </div>
           </div>
 
           <form id="shiftCellForm" class="space-y-4">
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              <div><label for="cellShiftId1Input" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">ID1</label><input type="text" id="cellShiftId1Input" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600" /></div>
-              <div><label for="cellShiftIdTurnisticaInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">IDTurnistica</label><input type="text" id="cellShiftIdTurnisticaInput" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600" /></div>
-              <div><label for="cellShiftIdTurnoInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">IDTurno</label><input type="text" id="cellShiftIdTurnoInput" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600" /></div>
-              <div><label for="cellShiftRepartoInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Reparto</label><input type="text" id="cellShiftRepartoInput" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-medium text-slate-700" /></div>
-              <div><label for="cellShiftSedeInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Sede</label><input type="text" id="cellShiftSedeInput" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-medium text-slate-700" /></div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+              <div>
+                <label for="cellShiftId1Input" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1 no-truncate">ID1</label>
+                <input type="text" id="cellShiftId1Input" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600" />
+              </div>
+              <div>
+                <label for="cellShiftIdTurnisticaInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1 no-truncate">IDTurnistica</label>
+                <input type="text" id="cellShiftIdTurnisticaInput" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600" />
+              </div>
+              <div>
+                <label for="cellShiftIdTurnoInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1 no-truncate">IDTurno</label>
+                <input type="text" id="cellShiftIdTurnoInput" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600" />
+              </div>
+              <div>
+                <label for="cellShiftRepartoInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1 no-truncate">Reparto</label>
+                <input type="text" id="cellShiftRepartoInput" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-medium text-slate-700" />
+              </div>
+              <div class="col-span-2 sm:col-span-1">
+                <label for="cellShiftSedeInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1 no-truncate">Sede</label>
+                <input type="text" id="cellShiftSedeInput" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-medium text-slate-700" />
+              </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div><label for="cellShiftAbbInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Abb</label><input type="text" id="cellShiftAbbInput" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm font-mono font-semibold text-slate-700" /></div>
-              <div class="sm:col-span-2"><label for="cellShiftCodeInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Codice / Valore Turno</label><input type="text" id="cellShiftCodeInput" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" /></div>
+              <div>
+                <label for="cellShiftAbbInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5 no-truncate">Abb</label>
+                <input type="text" id="cellShiftAbbInput" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm font-mono font-semibold text-slate-700" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="cellShiftCodeInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5 no-truncate">Codice / Valore Turno</label>
+                <input type="text" id="cellShiftCodeInput" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div><label for="cellShiftRuoloInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Ruolo</label><input type="text" id="cellShiftRuoloInput" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" /></div>
-              <div><label for="cellShiftRuolo1Input" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Ruolo 1</label><input type="text" id="cellShiftRuolo1Input" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" /></div>
+              <div>
+                <label for="cellShiftRuoloInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5 no-truncate">Ruolo</label>
+                <input type="text" id="cellShiftRuoloInput" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+              <div>
+                <label for="cellShiftRuolo1Input" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5 no-truncate">Ruolo 1</label>
+                <input type="text" id="cellShiftRuolo1Input" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
             </div>
-            <div><label for="cellShiftNoteInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Nota Turno (opzionale)</label><input type="text" id="cellShiftNoteInput" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" /></div>
+            <div>
+              <label for="cellShiftNoteInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5 no-truncate">Nota Turno (opzionale)</label>
+              <textarea id="cellShiftNoteInput" rows="2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"></textarea>
+            </div>
           </form>
-        </div>
+        </section>
 
-        <div id="calendarMonthPanel" class="w-full h-full min-h-0 min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col overflow-hidden">
+        <!-- COLONNA 2: CALENDARIO MENSILE (autoridimensionato su smartphone) -->
+        <section id="calendarMonthPanel" class="w-full min-w-0 border-b lg:border-b-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col lg:h-full lg:min-h-0 lg:overflow-hidden">
           <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
-              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Calendario mensile</h4>
-              <p id="calendarMonthMeta" class="text-[11px] text-slate-500">Mese di riferimento • IDArchivio</p>
+              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider no-truncate">Calendario mensile</h4>
+              <p id="calendarMonthMeta" class="text-[11px] text-slate-500 no-truncate">Mese di riferimento • IDArchivio</p>
             </div>
-            <span id="calendarMonthCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-700 border border-brand-200 shrink-0">0</span>
+            <span id="calendarMonthCountBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-700 border border-brand-200 shrink-0">0</span>
           </div>
-          <div class="px-3 py-2.5 border-b border-slate-200 bg-white shrink-0 space-y-2">
-            <div class="flex items-center gap-1.5">
-              <button type="button" id="prevCalendarMonthBtn" class="inline-flex items-center justify-center w-8 h-8 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0">&lt;</button>
-              <select id="calendarMonthSelect" class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800"></select>
-              <button type="button" id="nextCalendarMonthBtn" class="inline-flex items-center justify-center w-8 h-8 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0">&gt;</button>
+          <div class="px-3 py-2.5 border-b border-slate-200 bg-white shrink-0">
+            <div class="flex items-center gap-2">
+              <button type="button" id="prevCalendarMonthBtn" class="inline-flex items-center justify-center w-10 h-10 lg:w-8 lg:h-8 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0 font-bold">&lt;</button>
+              <select id="calendarMonthSelect" class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 lg:py-1.5 text-xs font-semibold text-slate-800"></select>
+              <button type="button" id="nextCalendarMonthBtn" class="inline-flex items-center justify-center w-10 h-10 lg:w-8 lg:h-8 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0 font-bold">&gt;</button>
             </div>
           </div>
-          <div class="flex-1 min-h-0 overflow-y-auto overflow-x-auto calendar-scroll">
-            <div class="w-full text-left text-xs min-w-[260px]">
-              <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[minmax(72px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)] font-semibold items-start">
-                <div class="px-2.5 py-2">Data</div>
-                <div class="px-2.5 py-2">Turno</div>
-                <div class="px-2.5 py-2">Ruolo</div>
-                <div class="px-2.5 py-2">Ruolo1</div>
+          <!-- Nessuna altezza fissa su mobile: si espande in base al numero di righe -->
+          <div class="w-full h-auto lg:flex-1 lg:min-h-0 lg:overflow-y-auto overflow-x-auto calendar-scroll">
+            <div class="w-full text-left text-xs">
+              <div class="lg:sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[minmax(68px,0.9fr)_minmax(60px,1fr)_minmax(60px,1fr)_minmax(60px,1fr)] font-semibold items-start">
+                <div class="px-2.5 py-2.5 no-truncate">Data</div>
+                <div class="px-2.5 py-2.5 no-truncate">Turno</div>
+                <div class="px-2.5 py-2.5 no-truncate">Ruolo</div>
+                <div class="px-2.5 py-2.5 no-truncate">Ruolo1</div>
               </div>
               <div id="calendarMonthListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div id="turniConfPanel" class="w-full h-full min-h-0 min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col overflow-hidden">
-          <div class="px-3 pt-2.5 pb-2 border-b border-slate-200 bg-white shrink-0">
+        <!-- COLONNA 3: ELENCO TURNI / RUOLO / RUOLO1 (autoridimensionato su smartphone) -->
+        <section id="turniConfPanel" class="w-full min-w-0 border-b lg:border-b-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col lg:h-full lg:min-h-0 lg:overflow-hidden">
+          <div class="px-3 pt-3 pb-2.5 border-b border-slate-200 bg-white shrink-0">
             <div class="grid grid-cols-3 gap-1.5" role="tablist">
-              <button type="button" id="tabBtnTurno" data-col3-tab="turno" role="tab" aria-selected="true" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 text-white border border-brand-600">Turno</button>
-              <button type="button" id="tabBtnRuolo" data-col3-tab="ruolo" role="tab" aria-selected="false" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">Ruolo</button>
-              <button type="button" id="tabBtnRuolo1" data-col3-tab="ruolo1" role="tab" aria-selected="false" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">Ruolo1</button>
+              <button type="button" id="tabBtnTurno" data-col3-tab="turno" role="tab" aria-selected="true" class="px-2.5 py-2 lg:py-1.5 rounded-xl text-xs font-semibold bg-brand-600 text-white border border-brand-600 no-truncate">Turno</button>
+              <button type="button" id="tabBtnRuolo" data-col3-tab="ruolo" role="tab" aria-selected="false" class="px-2.5 py-2 lg:py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 no-truncate">Ruolo</button>
+              <button type="button" id="tabBtnRuolo1" data-col3-tab="ruolo1" role="tab" aria-selected="false" class="px-2.5 py-2 lg:py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 no-truncate">Ruolo1</button>
             </div>
           </div>
-          <div id="col3TurnoView" class="flex-1 min-h-0 flex flex-col overflow-hidden">
-            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
-              <div><h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Turni</h4><p id="turniConfMeta" class="text-[11px] text-slate-500">Clicca una riga</p></div>
-              <span id="turniConfCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">0</span>
-            </div>
-            <div id="turniConfListTbody" class="flex-1 min-h-0 overflow-y-auto matrix-scroll divide-y divide-slate-200/80 bg-white"></div>
-          </div>
-          <div id="col3RuoloView" class="hidden flex-1 min-h-0 flex-col overflow-hidden">
-            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
-              <div><h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Ruolo</h4><p id="ruoloListMeta" class="text-[11px] text-slate-500">Abilitato = -1</p></div>
-              <span id="ruoloListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">0</span>
-            </div>
-            <div id="ruoloListTbody" class="flex-1 min-h-0 overflow-y-auto matrix-scroll divide-y divide-slate-200/80 bg-white"></div>
-          </div>
-          <div id="col3Ruolo1View" class="hidden flex-1 min-h-0 flex-col overflow-hidden">
-            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
-              <div><h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Ruolo1</h4><p id="ruolo1ListMeta" class="text-[11px] text-slate-500">Abilitato = -1</p></div>
-              <span id="ruolo1ListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">0</span>
-            </div>
-            <div id="ruolo1ListTbody" class="flex-1 min-h-0 overflow-y-auto matrix-scroll divide-y divide-slate-200/80 bg-white"></div>
-          </div>
-        </div>
 
-        <div class="w-full h-full min-h-0 min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col overflow-hidden">
-          <div class="px-4 py-3 border-b border-slate-200 bg-white shrink-0">
-            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Reparti (Abilitati)</h4>
-            <p class="text-[11px] text-slate-500">Clicca per filtrare Elenco Turni</p>
+          <div id="col3TurnoView" class="w-full h-auto lg:flex-1 lg:min-h-0 flex flex-col lg:overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
+              <div class="min-w-0">
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider no-truncate">Elenco Turni</h4>
+                <p id="turniConfMeta" class="text-[11px] text-slate-500 no-truncate">Tocca o clicca una riga</p>
+              </div>
+              <span id="turniConfCountBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
+            </div>
+            <div id="turniConfListTbody" class="w-full h-auto lg:flex-1 lg:min-h-0 lg:overflow-y-auto matrix-scroll divide-y divide-slate-200/80 bg-white"></div>
           </div>
-          <div id="repartiModalListTbody" class="flex-1 min-h-0 overflow-y-auto matrix-scroll divide-y divide-slate-200/80 bg-white"></div>
-        </div>
+
+          <div id="col3RuoloView" class="hidden w-full h-auto lg:flex-1 lg:min-h-0 flex-col lg:overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
+              <div class="min-w-0">
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider no-truncate">Elenco Ruolo</h4>
+                <p id="ruoloListMeta" class="text-[11px] text-slate-500 no-truncate">Abilitato = -1</p>
+              </div>
+              <span id="ruoloListCountBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
+            </div>
+            <div id="ruoloListTbody" class="w-full h-auto lg:flex-1 lg:min-h-0 lg:overflow-y-auto matrix-scroll divide-y divide-slate-200/80 bg-white"></div>
+          </div>
+
+          <div id="col3Ruolo1View" class="hidden w-full h-auto lg:flex-1 lg:min-h-0 flex-col lg:overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
+              <div class="min-w-0">
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider no-truncate">Elenco Ruolo1</h4>
+                <p id="ruolo1ListMeta" class="text-[11px] text-slate-500 no-truncate">Abilitato = -1</p>
+              </div>
+              <span id="ruolo1ListCountBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
+            </div>
+            <div id="ruolo1ListTbody" class="w-full h-auto lg:flex-1 lg:min-h-0 lg:overflow-y-auto matrix-scroll divide-y divide-slate-200/80 bg-white"></div>
+          </div>
+        </section>
+
+        <!-- COLONNA 4: REPARTI ABILITATI (autoridimensionato su smartphone) -->
+        <section class="w-full min-w-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col lg:h-full lg:min-h-0 lg:overflow-hidden pb-8 lg:pb-0">
+          <div class="px-4 py-3 border-b border-slate-200 bg-white shrink-0">
+            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider no-truncate">Reparti (Abilitati)</h4>
+            <p class="text-[11px] text-slate-500 no-truncate">Tocca per filtrare Elenco Turni</p>
+          </div>
+          <div id="repartiModalListTbody" class="w-full h-auto lg:flex-1 lg:min-h-0 lg:overflow-y-auto matrix-scroll divide-y divide-slate-200/80 bg-white"></div>
+        </section>
+
       </div>
     </div>
   </div>
 
-  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg">Messaggio</div>
+  <div id="toast" class="hidden fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg no-truncate text-center sm:text-left">Messaggio</div>
 
   <script>
     const SUPABASE_URL = 'https://iruibthbogiktggdzrjh.supabase.co';
@@ -548,10 +638,18 @@
       if (!filtered.length) { els.turniConfListTbody.innerHTML = '<div class="px-3 py-6 text-center text-slate-400">Nessun turno</div>'; return; }
       els.turniConfListTbody.innerHTML = filtered.map(item => {
         const isSel = String(selectedIdTurno).trim() === item.idTurno && (!selectedSede || String(selectedSede).trim() === item.sede);
-        return `<div class="${isSel ? 'bg-brand-50 text-brand-900 font-semibold' : 'text-slate-700 hover:bg-slate-50'} cursor-pointer grid grid-cols-[54px_46px_minmax(110px,1fr)_52px_56px_56px] items-start" data-id-turno="${escapeHtml(item.idTurno)}" data-sede="${escapeHtml(item.sede)}" data-turno="${escapeHtml(item.turno)}" data-abb="${escapeHtml(item.abb)}">
-          <div class="px-2 py-1.5 font-mono">${escapeHtml(item.idTurno || '—')}</div><div class="px-2 py-1.5">${escapeHtml(item.sede || '—')}</div>
-          <div class="px-2 py-1.5">${escapeHtml(item.turno || '—')}</div><div class="px-2 py-1.5 font-mono font-semibold">${escapeHtml(item.abb || '—')}</div>
-          <div class="px-1.5 py-1.5 text-center font-mono">${escapeHtml(item.oraInizio || '—')}</div><div class="px-1.5 py-1.5 text-center font-mono">${escapeHtml(item.oraFine || '—')}</div>
+        return `<div class="${isSel ? 'bg-brand-50 text-brand-900 font-semibold border-l-4 border-brand-600' : 'text-slate-700 hover:bg-slate-50 border-l-4 border-transparent'} cursor-pointer p-3 lg:px-2 lg:py-1.5 transition" data-id-turno="${escapeHtml(item.idTurno)}" data-sede="${escapeHtml(item.sede)}" data-turno="${escapeHtml(item.turno)}" data-abb="${escapeHtml(item.abb)}">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 no-truncate">
+              <span class="font-mono font-bold text-brand-700 bg-brand-50 px-1.5 py-0.5 rounded">${escapeHtml(item.abb || '—')}</span>
+              <span class="font-semibold no-truncate">${escapeHtml(item.turno || '—')}</span>
+            </div>
+            <span class="font-mono text-[11px] text-slate-500 shrink-0">${escapeHtml(item.oraInizio || '—')} - ${escapeHtml(item.oraFine || '—')}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 mt-1 text-[11px] text-slate-500 font-mono">
+            <span>IDTurno: ${escapeHtml(item.idTurno || '—')}</span>
+            <span>Sede: ${escapeHtml(item.sede || '—')}</span>
+          </div>
         </div>`;
       }).join('');
     }
@@ -566,20 +664,23 @@
       tbodyEl.innerHTML = list.map(r => {
         const abb = String(r.Abbreviazione ?? '').trim(), desc = String(r.Descrizione ?? '').trim();
         const isSel = sel && (abb.toLowerCase() === sel || desc.toLowerCase() === sel);
-        return `<div class="${isSel ? activeCls : 'text-slate-700 hover:bg-slate-50'} cursor-pointer grid grid-cols-[96px_minmax(120px,1fr)] items-start" ${attr}="${escapeHtml(abb)}">
-          <div class="px-3 py-2 font-mono font-semibold">${escapeHtml(abb || '—')}</div><div class="px-3 py-2">${escapeHtml(desc || '—')}</div>
+        return `<div class="${isSel ? activeCls : 'text-slate-700 hover:bg-slate-50'} cursor-pointer grid grid-cols-[minmax(80px,auto)_1fr] gap-2 items-start px-3 py-2.5 lg:py-2" ${attr}="${escapeHtml(abb)}">
+          <div class="font-mono font-semibold text-xs no-truncate">${escapeHtml(abb || '—')}</div>
+          <div class="text-xs no-truncate">${escapeHtml(desc || '—')}</div>
         </div>`;
       }).join('');
     }
-    function populateRuoloList(v = '', s = '') { renderRuoloListbox(els.ruoloListTbody, els.ruoloListMeta, els.ruoloListCountBadge, v, s, 'bg-brand-50 text-brand-900 font-semibold', 'data-ruolo-val'); }
-    function populateRuolo1List(v = '', s = '') { renderRuoloListbox(els.ruolo1ListTbody, els.ruolo1ListMeta, els.ruolo1ListCountBadge, v, s, 'bg-indigo-50 text-indigo-900 font-semibold', 'data-ruolo1-val'); }
+    function populateRuoloList(v = '', s = '') { renderRuoloListbox(els.ruoloListTbody, els.ruoloListMeta, els.ruoloListCountBadge, v, s, 'bg-brand-50 text-brand-900 font-semibold border-l-4 border-brand-600', 'data-ruolo-val'); }
+    function populateRuolo1List(v = '', s = '') { renderRuoloListbox(els.ruolo1ListTbody, els.ruolo1ListMeta, els.ruolo1ListCountBadge, v, s, 'bg-indigo-50 text-indigo-900 font-semibold border-l-4 border-indigo-600', 'data-ruolo1-val'); }
     function populateRepartiModalList(selectedSede = '') {
       const sorted = getFilteredRepartiAbilitati();
       const sel = resolveActiveRepartoIdForTurniConf(selectedSede).id.toLowerCase();
       els.repartiModalListTbody.innerHTML = sorted.map(d => {
         const idStr = String(d.ID ?? '').trim(), lbl = getDepartmentLabel(d, idStr);
-        return `<div class="${sel && idStr.toLowerCase() === sel ? 'bg-indigo-50 text-indigo-900 font-semibold' : 'text-slate-700 hover:bg-slate-50'} cursor-pointer grid grid-cols-[64px_minmax(120px,1fr)] items-start" data-reparto-id="${escapeHtml(idStr)}">
-          <div class="px-3 py-1.5 font-mono">${escapeHtml(idStr)}</div><div class="px-3 py-1.5">${escapeHtml(lbl)}</div>
+        const isSel = sel && idStr.toLowerCase() === sel;
+        return `<div class="${isSel ? 'bg-indigo-50 text-indigo-900 font-semibold border-l-4 border-indigo-600' : 'text-slate-700 hover:bg-slate-50 border-l-4 border-transparent'} cursor-pointer grid grid-cols-[minmax(52px,auto)_1fr] gap-2 items-start px-3 py-2.5 lg:py-1.5" data-reparto-id="${escapeHtml(idStr)}">
+          <div class="font-mono text-xs no-truncate">${escapeHtml(idStr)}</div>
+          <div class="text-xs no-truncate">${escapeHtml(lbl)}</div>
         </div>`;
       }).join('');
     }
@@ -588,7 +689,7 @@
       for (const k of ['turno','ruolo','ruolo1']) {
         document.getElementById('col3' + k[0].toUpperCase() + k.slice(1) + 'View').classList.toggle('hidden', k !== tab);
         const btn = document.getElementById('tabBtn' + k[0].toUpperCase() + k.slice(1));
-        btn.className = k === tab ? 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 text-white border border-brand-600' : 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200';
+        btn.className = k === tab ? 'px-2.5 py-2 lg:py-1.5 rounded-xl text-xs font-semibold bg-brand-600 text-white border border-brand-600 no-truncate' : 'px-2.5 py-2 lg:py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 no-truncate';
       }
       const sede = els.cellShiftSedeInput.value || '';
       if (tab === 'ruolo') populateRuoloList(els.cellShiftRuoloInput.value || '', sede);
@@ -624,11 +725,11 @@
         const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
         const isWknd = m ? [0,6].includes(new Date(Date.UTC(+m[1], +m[2]-1, +m[3])).getUTCDay()) : false;
         const isRed = shouldSkipExistingShiftIdTurno(r);
-        return `<div class="${isSel ? (isWknd ? 'bg-pink-200' : 'bg-brand-50') : (isWknd ? 'bg-pink-100' : 'hover:bg-slate-50')} ${isRed ? 'text-red-600' : 'text-slate-700'} ${isSel ? 'font-semibold' : ''} cursor-pointer grid grid-cols-[minmax(72px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)] items-start" data-cal-index="${idx}" data-id-turnistica="${escapeHtml(idT)}" data-iso-date="${escapeHtml(iso)}">
-          <div class="px-2.5 py-1.5 font-mono">${escapeHtml(formatDateDddDd(r.DataTurno ?? r.Data ?? iso))}</div>
-          <div class="px-2.5 py-1.5 font-semibold">${escapeHtml(getShiftCode(r) || extractRawAbbFromRow(r) || '—')}</div>
-          <div class="px-2.5 py-1.5">${escapeHtml(getShiftRuolo(r) || '—')}</div>
-          <div class="px-2.5 py-1.5">${escapeHtml(getShiftRuolo1(r) || '—')}</div>
+        return `<div class="${isSel ? (isWknd ? 'bg-pink-200 border-l-4 border-pink-600' : 'bg-brand-50 border-l-4 border-brand-600') : (isWknd ? 'bg-pink-100 border-l-4 border-transparent' : 'hover:bg-slate-50 border-l-4 border-transparent')} ${isRed ? 'text-red-600' : 'text-slate-700'} ${isSel ? 'font-semibold' : ''} cursor-pointer grid grid-cols-[minmax(68px,0.9fr)_minmax(60px,1fr)_minmax(60px,1fr)_minmax(60px,1fr)] items-start" data-cal-index="${idx}" data-id-turnistica="${escapeHtml(idT)}" data-iso-date="${escapeHtml(iso)}">
+          <div class="px-2 py-2 lg:py-1.5 font-mono no-truncate">${escapeHtml(formatDateDddDd(r.DataTurno ?? r.Data ?? iso))}</div>
+          <div class="px-2 py-2 lg:py-1.5 font-semibold no-truncate">${escapeHtml(getShiftCode(r) || extractRawAbbFromRow(r) || '—')}</div>
+          <div class="px-2 py-2 lg:py-1.5 no-truncate">${escapeHtml(getShiftRuolo(r) || '—')}</div>
+          <div class="px-2 py-2 lg:py-1.5 no-truncate">${escapeHtml(getShiftRuolo1(r) || '—')}</div>
         </div>`;
       }).join('');
     }
@@ -1452,7 +1553,7 @@
       bindModAction('addRole1WholeMonthBtn', () => applyRoleFieldToRange('Ruolo1', 'month'), 'Aggiornamento Ruolo1...', 'Errore Aggiornamento Ruolo1 (Mese)');
       bindModAction('addRole1SelectedWeekBtn', () => applyRoleFieldToRange('Ruolo1', 'week'), 'Aggiornamento Ruolo1...', 'Errore Aggiornamento Ruolo1 (Settimana)');
 
-            els.clearCellShiftBtn.addEventListener('click', async () => {
+      els.clearCellShiftBtn.addEventListener('click', async () => {
         if (!state.editingCell) return;
         try { await persistShiftCell('', '', '', '', '', '', { clearOnly: true }); } catch (err) { showToast(err.message); }
       });
