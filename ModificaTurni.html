@@ -29,6 +29,13 @@
     };
   </script>
   <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
     .matrix-scroll::-webkit-scrollbar { height: 10px; width: 10px; }
     .matrix-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
     .matrix-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
@@ -42,41 +49,42 @@
       .modal-4col-grid {
         display: grid;
         grid-template-columns: minmax(320px, 380px) minmax(0, 1fr) minmax(300px, 360px) minmax(220px, 260px);
-        grid-template-rows: auto;
+        grid-template-rows: 100%;
       }
     }
   </style>
 </head>
-<body class="bg-slate-900/50 text-slate-800 font-sans antialiased min-h-screen flex items-start justify-center p-2 sm:p-4">
+<body class="bg-slate-100 text-slate-800 font-sans antialiased w-screen h-screen overflow-hidden m-0 p-0">
 
-  <div id="shiftCellModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-start justify-center overflow-y-auto p-2 sm:p-4">
-    <div class="bg-white rounded-2xl w-full max-w-[112rem] shadow-2xl border border-slate-200 flex flex-col">
+  <div id="shiftCellModal" class="w-full h-full flex flex-col bg-white overflow-hidden">
+    <div class="w-full h-full flex flex-col overflow-hidden">
 
-      <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
+      <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="clearCellShiftBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer">Svuota cella</button>
-          <button type="button" id="cancelCellModalBtn" class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">Annulla</button>
-          <button type="submit" form="shiftCellForm" id="saveCellShiftBtn" class="px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">Salva</button>
+          <button type="button" id="clearCellShiftBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer">Svuota cella</button>
+          <button type="button" id="cancelCellModalBtn" class="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">Annulla</button>
+          <button type="submit" form="shiftCellForm" id="saveCellShiftBtn" class="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">Salva</button>
         </div>
 
         <nav class="flex flex-wrap items-center justify-end gap-1.5">
-          <button type="button" id="createMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer">Crea Mese</button>
-          <button type="button" id="deleteMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition cursor-pointer">Elimina Mese</button>
-          <button type="button" id="addShiftWholeMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition cursor-pointer">Turno Tutto il mese</button>
-          <button type="button" id="addShiftSelectedWeekBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer">Turno settimana</button>
-          <button type="button" id="addRoleWholeMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs transition cursor-pointer">Ruolo tutto il mese</button>
-          <button type="button" id="addRoleSelectedWeekBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-cyan-600 hover:bg-cyan-700 text-white shadow-xs transition cursor-pointer">Ruolo settimana</button>
-          <button type="button" id="addRole1WholeMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-violet-600 hover:bg-violet-700 text-white shadow-xs transition cursor-pointer">Ruolo1 tutto il mese</button>
-          <button type="button" id="addRole1SelectedWeekBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-fuchsia-600 hover:bg-fuchsia-700 text-white shadow-xs transition cursor-pointer">Ruolo1 settimana</button>
-          <button type="button" id="closeCellModalBtnDesktop" class="ml-1 inline-flex p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0" title="Chiudi">
+          <span id="dateEuropeanLabel" class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-300 whitespace-nowrap select-none">—</span>
+          <button type="button" id="createMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer">Crea Mese</button>
+          <button type="button" id="deleteMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition cursor-pointer">Elimina Mese</button>
+          <button type="button" id="addShiftWholeMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition cursor-pointer">Turno Tutto il mese</button>
+          <button type="button" id="addShiftSelectedWeekBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer">Turno settimana</button>
+          <button type="button" id="addRoleWholeMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs transition cursor-pointer">Ruolo tutto il mese</button>
+          <button type="button" id="addRoleSelectedWeekBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-cyan-600 hover:bg-cyan-700 text-white shadow-xs transition cursor-pointer">Ruolo settimana</button>
+          <button type="button" id="addRole1WholeMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-violet-600 hover:bg-violet-700 text-white shadow-xs transition cursor-pointer">Ruolo1 tutto il mese</button>
+          <button type="button" id="addRole1SelectedWeekBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-fuchsia-600 hover:bg-fuchsia-700 text-white shadow-xs transition cursor-pointer">Ruolo1 settimana</button>
+          <button type="button" id="closeCellModalBtnDesktop" class="ml-1 inline-flex p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0" title="Chiudi">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </nav>
       </header>
 
-      <div class="modal-4col-grid flex flex-col lg:grid">
-        <div class="w-full min-h-0 p-4 sm:p-5 flex flex-col gap-4 lg:overflow-y-auto matrix-scroll shrink-0 lg:shrink">
-          <div class="space-y-2">
+      <div class="modal-4col-grid flex-1 min-h-0 flex flex-col lg:grid overflow-hidden">
+        <div class="w-full h-full min-h-0 p-4 sm:p-5 flex flex-col gap-4 overflow-y-auto matrix-scroll bg-white">
+          <div class="space-y-2 shrink-0">
             <div class="min-w-0">
               <h3 id="cellModalTitle" class="text-base font-bold text-slate-900">Modifica Turni</h3>
               <p id="cellModalSubtitle" class="text-xs text-slate-500 mt-0.5">—</p>
@@ -108,7 +116,7 @@
           </form>
         </div>
 
-        <div id="calendarMonthPanel" class="w-full min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col">
+        <div id="calendarMonthPanel" class="w-full h-full min-h-0 min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col overflow-hidden">
           <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
               <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Calendario mensile</h4>
@@ -123,9 +131,9 @@
               <button type="button" id="nextCalendarMonthBtn" class="inline-flex items-center justify-center w-8 h-8 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0">&gt;</button>
             </div>
           </div>
-          <div class="overflow-x-auto">
+          <div class="flex-1 min-h-0 overflow-y-auto overflow-x-auto calendar-scroll">
             <div class="w-full text-left text-xs min-w-[260px]">
-              <div class="bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[minmax(72px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)] font-semibold items-start">
+              <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[minmax(72px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)] font-semibold items-start">
                 <div class="px-2.5 py-2">Data</div>
                 <div class="px-2.5 py-2">Turno</div>
                 <div class="px-2.5 py-2">Ruolo</div>
@@ -136,7 +144,7 @@
           </div>
         </div>
 
-        <div id="turniConfPanel" class="w-full min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col">
+        <div id="turniConfPanel" class="w-full h-full min-h-0 min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col overflow-hidden">
           <div class="px-3 pt-2.5 pb-2 border-b border-slate-200 bg-white shrink-0">
             <div class="grid grid-cols-3 gap-1.5" role="tablist">
               <button type="button" id="tabBtnTurno" data-col3-tab="turno" role="tab" aria-selected="true" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 text-white border border-brand-600">Turno</button>
@@ -144,35 +152,35 @@
               <button type="button" id="tabBtnRuolo1" data-col3-tab="ruolo1" role="tab" aria-selected="false" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">Ruolo1</button>
             </div>
           </div>
-          <div id="col3TurnoView" class="flex flex-col">
-            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2">
+          <div id="col3TurnoView" class="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
               <div><h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Turni</h4><p id="turniConfMeta" class="text-[11px] text-slate-500">Clicca una riga</p></div>
               <span id="turniConfCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">0</span>
             </div>
-            <div id="turniConfListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
+            <div id="turniConfListTbody" class="flex-1 min-h-0 overflow-y-auto matrix-scroll divide-y divide-slate-200/80 bg-white"></div>
           </div>
-          <div id="col3RuoloView" class="hidden flex flex-col">
-            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2">
+          <div id="col3RuoloView" class="hidden flex-1 min-h-0 flex-col overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
               <div><h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Ruolo</h4><p id="ruoloListMeta" class="text-[11px] text-slate-500">Abilitato = -1</p></div>
               <span id="ruoloListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">0</span>
             </div>
-            <div id="ruoloListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
+            <div id="ruoloListTbody" class="flex-1 min-h-0 overflow-y-auto matrix-scroll divide-y divide-slate-200/80 bg-white"></div>
           </div>
-          <div id="col3Ruolo1View" class="hidden flex flex-col">
-            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2">
+          <div id="col3Ruolo1View" class="hidden flex-1 min-h-0 flex-col overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
               <div><h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Ruolo1</h4><p id="ruolo1ListMeta" class="text-[11px] text-slate-500">Abilitato = -1</p></div>
               <span id="ruolo1ListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">0</span>
             </div>
-            <div id="ruolo1ListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
+            <div id="ruolo1ListTbody" class="flex-1 min-h-0 overflow-y-auto matrix-scroll divide-y divide-slate-200/80 bg-white"></div>
           </div>
         </div>
 
-        <div class="w-full min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col">
-          <div class="px-4 py-3 border-b border-slate-200 bg-white">
+        <div class="w-full h-full min-h-0 min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 bg-white shrink-0">
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Reparti (Abilitati)</h4>
             <p class="text-[11px] text-slate-500">Clicca per filtrare Elenco Turni</p>
           </div>
-          <div id="repartiModalListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
+          <div id="repartiModalListTbody" class="flex-1 min-h-0 overflow-y-auto matrix-scroll divide-y divide-slate-200/80 bg-white"></div>
         </div>
       </div>
     </div>
@@ -200,6 +208,7 @@
 
     const els = {
       shiftCellModal: document.getElementById('shiftCellModal'),
+      dateEuropeanLabel: document.getElementById('dateEuropeanLabel'),
       cellModalTitle: document.getElementById('cellModalTitle'),
       cellModalSubtitle: document.getElementById('cellModalSubtitle'),
       shiftCellForm: document.getElementById('shiftCellForm'),
@@ -256,6 +265,24 @@
       return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
     }
     function normalizeSupabaseBaseUrl(u) { return String(u || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, ''); }
+
+    function formatEuropeanDate(raw) {
+      const m = String(raw ?? '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return '—';
+      const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+      if (Number.isNaN(dt.getTime())) return '—';
+      const weekday = dt.toLocaleDateString('it-IT', { weekday: 'long', timeZone: 'UTC' });
+      const day = dt.getUTCDate();
+      const month = dt.toLocaleDateString('it-IT', { month: 'long', timeZone: 'UTC' });
+      const year = dt.getUTCFullYear();
+      const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+      return `${cap(weekday)} ${day} ${cap(month)} ${year}`;
+    }
+
+    function updateDateEuropeanLabel(isoDate) {
+      if (!els.dateEuropeanLabel) return;
+      els.dateEuropeanLabel.textContent = formatEuropeanDate(isoDate);
+    }
 
     function readInheritedContext() {
       const params = new URLSearchParams(window.location.search);
@@ -619,6 +646,7 @@
       const giorni = record?.['Giorni Settimanali'] ?? fallbackEmp?.CICC_Tbl_Dati_Archivio_anagrafico?.['Giorni Settimanali'] ?? '—';
       els.cellModalTitle.textContent = empName;
       els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDArchivio: ${fallbackArchId} • Giorni Settimanali: ${giorni}`;
+      updateDateEuropeanLabel(isoDate);
       els.cellShiftId1Input.value = String(id1Val);
       els.cellShiftIdTurnisticaInput.value = String(idTurnVal);
       els.cellShiftIdTurnoInput.value = String(idTurnoVal);
@@ -834,6 +862,7 @@
       state.currentUser = ctx.inheritedUser;
       state.transmittedDept = ctx.inheritedDept;
       state.transmittedMonth = ctx.inheritedMonth;
+      updateDateEuropeanLabel(ctx.isoDateParam || `${state.transmittedMonth}-01`);
       populateCalendarMonthSelect(ctx.inheritedMonth);
 
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
