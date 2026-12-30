@@ -49,17 +49,24 @@
       width: 10px;
     }
     @media (max-width: 640px) {
+      header .flex-wrap {
+        gap: 6px !important;
+      }
+      header button {
+        padding: 6px 10px !important;
+        font-size: 11px !important;
+      }
       .emp-col {
-        width: 138px !important;
-        min-width: 138px !important;
-        max-width: 138px !important;
-        padding-left: 8px !important;
-        padding-right: 8px !important;
+        width: 126px !important;
+        min-width: 126px !important;
+        max-width: 126px !important;
+        padding-left: 6px !important;
+        padding-right: 6px !important;
       }
       .matrix-scroll col.col-emp {
-        width: 138px !important;
-        min-width: 138px !important;
-        max-width: 138px !important;
+        width: 126px !important;
+        min-width: 126px !important;
+        max-width: 126px !important;
       }
       .matrix-scroll col.col-day {
         width: 52px !important;
@@ -182,12 +189,12 @@
           Modifica Turno
         </button>
 
-        <div class="inline-flex items-center gap-1.5">
+        <div class="inline-flex items-center gap-1.5 flex-wrap">
           <button type="button" id="openModificaTurnoDipendenteBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition cursor-pointer" title="Seleziona un dipendente nella griglia e apri ModificaTurni.html">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
             </svg>
-            Modifia Turno dipendente selezionato
+            Modifica Turno dipendente selezionato
           </button>
           <span id="selectedEmployeeBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200" title="Dipendente attualmente selezionato">
             Nessun dipendente
@@ -537,7 +544,7 @@
       turniConfViewRows: [],
       dataCache: new Map(),
       selectedEmployee: null,
-      employeeSortDir: 'turnazione' // 'turnazione' | 'asc' | 'desc'
+      employeeSortDir: 'turnazione'
     };
 
     const els = {
@@ -730,33 +737,21 @@
 
     async function loadAllDepartments(baseUrl, apiKey) {
       try {
-        const rows = await fetchPaginated(
-          baseUrl,
-          apiKey,
-          'CICC_Tbl_Impostazioni_Reparto',
-          'select=*&order=ID.asc'
-        );
+        const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Impostazioni_Reparto', 'select=*&order=ID.asc');
         if (Array.isArray(rows) && rows.length > 0) {
           state.departmentsList = rows;
           populateDepartmentSelect(rows, state.transmittedDept);
           return rows;
         }
       } catch (e) {}
-
       try {
-        const rowsFallback = await fetchPaginated(
-          baseUrl,
-          apiKey,
-          'CICC_Tbl_Impostazioni_Reparto',
-          'select=*'
-        );
+        const rowsFallback = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Impostazioni_Reparto', 'select=*');
         if (Array.isArray(rowsFallback) && rowsFallback.length > 0) {
           state.departmentsList = rowsFallback;
           populateDepartmentSelect(rowsFallback, state.transmittedDept);
           return rowsFallback;
         }
       } catch (e) {}
-
       return [];
     }
 
@@ -775,7 +770,6 @@
 
     function readInheritedContext() {
       const params = new URLSearchParams(window.location.search);
-
       let inheritedUser = null;
       const authParam = params.get('auth');
       if (authParam) {
@@ -787,7 +781,6 @@
           }
         } catch (e) {}
       }
-
       if (!inheritedUser) {
         for (const key of [SHARED_AUTH_KEY, SESSION_USER_KEY]) {
           try {
@@ -803,7 +796,6 @@
           } catch (e) {}
         }
       }
-
       let inheritedDemo = false;
       if (params.get('demo') === '1') {
         inheritedDemo = true;
@@ -816,7 +808,6 @@
           }
         } catch (e) {}
       }
-
       let inheritedDept = 'ALL';
       const deptParam = params.get('reparto');
       if (deptParam && deptParam.trim() !== '') {
@@ -831,7 +822,6 @@
           }
         } catch (e) {}
       }
-
       let inheritedMonth = '';
       const monthParam = params.get('mese');
       if (monthParam && /^\d{4}-\d{2}$/.test(monthParam.trim())) {
@@ -846,11 +836,9 @@
           }
         } catch (e) {}
       }
-
       if (!inheritedMonth) {
         inheritedMonth = new Date().toISOString().slice(0, 7);
       }
-
       return { inheritedUser, inheritedDemo, inheritedDept, inheritedMonth };
     }
 
@@ -881,7 +869,6 @@
       els.connectionText.textContent = label;
       els.connectionBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border';
       els.connectionDot.className = 'w-2 h-2 rounded-full';
-
       if (mode === 'connected') {
         els.connectionBadge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
         els.connectionDot.classList.add('bg-emerald-500');
@@ -1078,7 +1065,6 @@
       const monthIndex = Number(mStr) - 1;
       const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
       const weekdayShort = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
-
       const days = [];
       for (let d = 1; d <= daysInMonth; d++) {
         const dt = new Date(year, monthIndex, d);
@@ -1127,10 +1113,8 @@
       const month = Number(mStr);
       const monthStart = new Date(year, month - 1, 1, 0, 0, 0, 0);
       const monthEnd = new Date(year, month, 0, 23, 59, 59, 999);
-
       const start = empRow.DA ? new Date(empRow.DA) : null;
       const end = empRow.AL ? new Date(empRow.AL) : null;
-
       if (start && !Number.isNaN(start.getTime())) {
         start.setHours(0, 0, 0, 0);
         if (start > monthEnd) return false;
@@ -1179,13 +1163,11 @@
       const normalizedAccount = normalizeAccountPart(accountInput);
       const inputPassword = String(passwordInput ?? '');
       if (!normalizedAccount || !inputPassword) return null;
-
       if (state.isDemo) {
         return inputPassword === 'password123'
           ? { account: normalizedAccount, fullName: normalizedAccount }
           : null;
       }
-
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
       const apiKey = SUPABASE_ANON_KEY.trim();
       const res = await fetch(`${baseUrl}/rest/v1/rpc/cicc_verifica_login`, {
@@ -1198,16 +1180,13 @@
         },
         body: JSON.stringify({ p_account: normalizedAccount, p_password: inputPassword })
       });
-
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({}));
         throw new Error(errBody?.message || `Errore RPC (${res.status}) durante il login.`);
       }
-
       const data = await res.json();
       const row = Array.isArray(data) ? data[0] : data;
       if (!row || !row.ok) return null;
-
       const acc = String(row.account || normalizedAccount).trim();
       const cognome = String(row.cognome || '').trim();
       const nome = String(row.nome || '').trim();
@@ -1223,7 +1202,6 @@
           localStorage.setItem(SESSION_USER_KEY, raw);
           localStorage.setItem(SHARED_AUTH_KEY, raw);
         } catch (e) {}
-
         els.userBadgeText.textContent = `${state.currentUser.fullName} (${state.currentUser.account})`;
         els.userBadge.classList.remove('hidden');
         els.openLoginBtn.classList.add('hidden');
@@ -1236,7 +1214,6 @@
           localStorage.removeItem(SESSION_USER_KEY);
           localStorage.removeItem(SHARED_AUTH_KEY);
         } catch (e) {}
-
         els.userBadge.classList.add('hidden');
         els.openLoginBtn.classList.remove('hidden');
         els.logoutBtn.classList.add('hidden');
@@ -1261,7 +1238,6 @@
       const pageSize = 1000;
       let from = 0;
       let rows = [];
-
       while (true) {
         const to = from + pageSize - 1;
         const url = `${baseUrl}/rest/v1/${tableName}?${queryParams}`;
@@ -1274,20 +1250,17 @@
             'Range': `${from}-${to}`
           }
         });
-
         if (res.status === 416) break;
         if (!res.ok) {
           const errBody = await res.json().catch(() => ({}));
           throw { status: res.status, body: errBody, table: tableName };
         }
-
         const chunk = await res.json();
         if (!Array.isArray(chunk) || chunk.length === 0) break;
         rows = rows.concat(chunk);
         if (chunk.length < pageSize) break;
         from += pageSize;
       }
-
       return rows;
     }
 
@@ -1328,19 +1301,17 @@
       if (!row || typeof row !== 'object') return { oraInizio: '', oraFine: '' };
       let oraInizio = '';
       let oraFine = '';
-
       const startKeys = [
         'OraInizio', 'orainizio', 'ORAINIZIO', 'Ora_Inizio', 'ora_inizio',
         'Inizio', 'inizio', 'INIZIO', 'Dalle', 'dalle', 'DALLE',
         'OraInizioTurno', 'orainizioturno', 'Start', 'start'
       ];
       const endKeys = [
-        'OraFine', 'orafine', 'ORAFINE', 'Ora_Fine', 'orario_fine',
-        'OrarioFine', 'orariofine', 'ORARIOFINE', 'Ora_Fine', 'ora_fine',
+        'OraFine', 'orafine', 'ORAFINE', 'Ora_Fine', 'ora_fine',
+        'OrarioFine', 'orariofine', 'ORARIOFINE', 'Orario_Fine', 'orario_fine',
         'Fine', 'fine', 'FINE', 'Alle', 'alle', 'ALLE',
         'OraFineTurno', 'orafineturno', 'End', 'end'
       ];
-
       for (const k of startKeys) {
         if (row[k] !== null && row[k] !== undefined && String(row[k]).trim() !== '') {
           oraInizio = formatTimeValue(row[k]);
@@ -1353,7 +1324,6 @@
           break;
         }
       }
-
       if (!oraInizio || !oraFine) {
         for (const [k, v] of Object.entries(row)) {
           if (v === null || v === undefined || String(v).trim() === '') continue;
@@ -1366,7 +1336,6 @@
           }
         }
       }
-
       return { oraInizio, oraFine };
     }
 
@@ -1420,7 +1389,6 @@
       const rawOraInizio = r.OraInizio ?? r.orainizio ?? r.ORAINIZIO ?? '';
       const rawOraFine = r.OraFine ?? r.orafine ?? r.ORAFINE ?? '';
       const mins = extractMinutesFromRow(r);
-
       const rawReparto = r.Reparto ?? r.reparto ?? r.REPARTO ?? r.IDReparto ?? r.idreparto ?? '';
       return {
         idTurno: rawIdTurno === null || rawIdTurno === undefined ? '' : String(rawIdTurno).trim(),
@@ -1444,9 +1412,7 @@
       for (const q of attempts) {
         try {
           const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Impostazioni_Conf_Turni_Sede', q);
-          if (Array.isArray(rows)) {
-            return rows;
-          }
+          if (Array.isArray(rows)) return rows;
         } catch (e) {}
       }
       return [];
@@ -1457,7 +1423,6 @@
       const legendByAbb = new Map();
       const confList = [];
       const seenConfKeys = new Set();
-
       const rows = await fetchTurniConfSedeRows(baseUrl, apiKey);
 
       for (const r of rows) {
@@ -1469,7 +1434,6 @@
             confList.push(normItem);
           }
         }
-
         const mins = extractMinutesFromRow(r);
         const abbVal = extractRawAbbFromRow(r);
         const descVal = extractLegendDescriptionFromRow(r);
@@ -1479,26 +1443,21 @@
           const normAbb = abbVal.toUpperCase();
           if (!legendByAbb.has(normAbb)) {
             legendByAbb.set(normAbb, {
-            abb: abbVal,
-            descrizione: descVal || abbVal,
-            oraInizio,
-            oraFine,
-            minuti: mins,
-            Reparto: r.Reparto ?? r.reparto ?? r.REPARTO ?? r.IDReparto ?? null
-          });
+              abb: abbVal,
+              descrizione: descVal || abbVal,
+              oraInizio,
+              oraFine,
+              minuti: mins,
+              Reparto: r.Reparto ?? r.reparto ?? r.REPARTO ?? r.IDReparto ?? null
+            });
           } else {
             const existing = legendByAbb.get(normAbb);
-            if ((!existing.descrizione || existing.descrizione === existing.abb) && descVal) {
-              existing.descrizione = descVal;
-            }
+            if ((!existing.descrizione || existing.descrizione === existing.abb) && descVal) existing.descrizione = descVal;
             if (!existing.oraInizio && oraInizio) existing.oraInizio = oraInizio;
             if (!existing.oraFine && oraFine) existing.oraFine = oraFine;
-            if ((existing.minuti === null || existing.minuti === undefined) && mins !== null) {
-              existing.minuti = mins;
-            }
+            if ((existing.minuti === null || existing.minuti === undefined) && mins !== null) existing.minuti = mins;
           }
         }
-
         if (mins === null) continue;
         for (const [key, val] of Object.entries(r)) {
           if (val === null || val === undefined) continue;
@@ -1507,9 +1466,7 @@
           const strVal = String(val).trim();
           if (!strVal) continue;
           const norm = strVal.toUpperCase();
-          if (!map.has(norm)) {
-            map.set(norm, mins);
-          }
+          if (!map.has(norm)) map.set(norm, mins);
         }
       }
 
@@ -1537,13 +1494,7 @@
       try {
         const res = await fetch(
           `${baseUrl}/rest/v1/CICC_Tbl_Impostazioni_Reparto?select=ID,Reparto,Descrizione,Piattaforma&ID=eq.${encodeURIComponent(deptFilter)}&limit=1`,
-          {
-            headers: {
-              'apikey': apiKey,
-              'Authorization': `Bearer ${apiKey}`,
-              'Accept': 'application/json'
-            }
-          }
+          { headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json' } }
         );
         if (!res.ok) return null;
         const arr = await res.json();
@@ -1554,35 +1505,25 @@
     }
 
     async function loadMissionsDataFromSupabase(baseUrl, apiKey, deptFilter, deptObj, firstIso, lastIso, mainEmployees) {
-      if (deptFilter === 'ALL' || deptFilter === 'NONE') {
-        return { missionEmployees: [], missionShifts: [] };
-      }
-
+      if (deptFilter === 'ALL' || deptFilter === 'NONE') return { missionEmployees: [], missionShifts: [] };
       const deptTokens = getDepartmentMatchTokens(deptObj, deptFilter);
-      if (deptTokens.size === 0) {
-        return { missionEmployees: [], missionShifts: [] };
-      }
+      if (deptTokens.size === 0) return { missionEmployees: [], missionShifts: [] };
 
       const nextMonthDate = new Date(`${lastIso}T00:00:00Z`);
       nextMonthDate.setUTCDate(nextMonthDate.getUTCDate() + 1);
       const nextIso = nextMonthDate.toISOString().slice(0, 10);
 
       const mainArchIds = new Set(
-        mainEmployees
-          .map(e => getEmployeeShiftKey(e))
-          .filter(id => id !== null && id !== undefined)
-          .map(id => String(id))
+        mainEmployees.map(e => getEmployeeShiftKey(e)).filter(id => id !== null && id !== undefined).map(id => String(id))
       );
 
       const missionSelectCols = encodeURIComponent('ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,Cognome,Nome,Matricola');
       const numericDeptId = /^-?\d+$/.test(String(deptFilter || '').trim()) ? String(deptFilter).trim() : null;
-
       let candidateRows = [];
+
       try {
         let viewQuery = `select=${missionSelectCols}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}`;
-        if (numericDeptId !== null) {
-          viewQuery += `&Sede=eq.${encodeURIComponent(numericDeptId)}`;
-        }
+        if (numericDeptId !== null) viewQuery += `&Sede=eq.${encodeURIComponent(numericDeptId)}`;
         const viewRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', viewQuery);
         candidateRows = viewRows.filter(r => {
           const idArch = getShiftEmployeeId(r);
@@ -1590,9 +1531,7 @@
           if (idArch === null || !iso || iso < firstIso || iso > lastIso) return false;
           if (mainArchIds.has(String(idArch))) return false;
           if (numericDeptId !== null) return true;
-          const sedeId = r.Sede ?? r.sede ?? null;
-          const sedeNome = r.SedeNome ?? r.sedenome ?? '';
-          return doesSedeMatchDepartment(sedeId, deptTokens) || doesSedeMatchDepartment(sedeNome, deptTokens);
+          return doesSedeMatchDepartment(r.Sede ?? r.sede ?? null, deptTokens) || doesSedeMatchDepartment(r.SedeNome ?? r.sedenome ?? '', deptTokens);
         });
       } catch (e) {
         candidateRows = [];
@@ -1602,14 +1541,11 @@
         let rawMissionShifts = [];
         try {
           let shiftQuery = `select=ID1,ID,IDArchivio,Data,Sede,IDTurno,Turno,Raggruppamento,Ruolo,Ruolo1,Note&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
-          if (numericDeptId !== null) {
-            shiftQuery += `&Sede=eq.${encodeURIComponent(numericDeptId)}`;
-          }
+          if (numericDeptId !== null) shiftQuery += `&Sede=eq.${encodeURIComponent(numericDeptId)}`;
           rawMissionShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', shiftQuery);
         } catch (e) {
           rawMissionShifts = [];
         }
-
         candidateRows = rawMissionShifts.filter(s => {
           const idArch = getShiftEmployeeId(s);
           const iso = getShiftDateIso(s);
@@ -1629,7 +1565,6 @@
         const dedupKey = `${String(idArch)}_${iso}_${String(turnId)}`;
         if (seenShiftKeys.has(dedupKey)) continue;
         seenShiftKeys.add(dedupKey);
-
         const rawTurno = String(s.Turno ?? s.turno ?? '').trim();
         const rawAbb = extractRawAbbFromRow(s) || rawTurno;
         const { oraInizio, oraFine } = extractLegendTimesFromRow(s);
@@ -1653,24 +1588,14 @@
         });
       }
 
-      const missionArchIds = Array.from(
-        new Set(filteredMissionShifts.map(s => String(getShiftEmployeeId(s))))
-      );
-
-      if (missionArchIds.length === 0) {
-        return { missionEmployees: [], missionShifts: [] };
-      }
+      const missionArchIds = Array.from(new Set(filteredMissionShifts.map(s => String(getShiftEmployeeId(s)))));
+      if (missionArchIds.length === 0) return { missionEmployees: [], missionShifts: [] };
 
       const archIdList = missionArchIds.map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
       const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto,"Giorni Settimanali"');
       let archRows = [];
       try {
-        archRows = await fetchPaginated(
-          baseUrl,
-          apiKey,
-          'CICC_Tbl_Dati_Archivio_anagrafico',
-          `select=${archSelect}&IDARCHIVIO=in.(${archIdList.join(',')})`
-        );
+        archRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Archivio_anagrafico', `select=${archSelect}&IDARCHIVIO=in.(${archIdList.join(',')})`);
       } catch (e) {
         archRows = [];
       }
@@ -1678,8 +1603,7 @@
       const archMap = new Map(archRows.map(a => [String(a.IDARCHIVIO ?? a.idarchivio), a]));
       const missionEmployees = missionArchIds.map(archId => {
         const viewMatch = candidateRows.find(r => String(getShiftEmployeeId(r)) === archId);
-        const archFromDb = archMap.get(archId);
-        const arch = archFromDb || (viewMatch ? {
+        const arch = archMap.get(archId) || (viewMatch ? {
           IDARCHIVIO: archId,
           Cognome: viewMatch.Cognome ?? '',
           Nome: viewMatch.Nome ?? '',
@@ -1697,20 +1621,14 @@
         };
       });
 
-      return {
-        missionEmployees,
-        missionShifts: filteredMissionShifts
-      };
+      return { missionEmployees, missionShifts: filteredMissionShifts };
     }
 
     async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
       const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
       let viewQuery = `select=${unifiedSelectCols}&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&or=(DataTurno.is.null,and(DataTurno.gte.${firstIso},DataTurno.lte.${lastIso}))&order=IDDipendente.asc`;
-      if (deptFilter === 'NONE') {
-        viewQuery += '&IDReparto=is.null';
-      } else if (deptFilter !== 'ALL') {
-        viewQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
-      }
+      if (deptFilter === 'NONE') viewQuery += '&IDReparto=is.null';
+      else if (deptFilter !== 'ALL') viewQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
 
       const viewRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', viewQuery);
       const empMap = new Map();
@@ -1720,15 +1638,9 @@
 
       for (const r of viewRows) {
         if (!isEmployeeActiveInMonth(r, monthStr)) continue;
-
         if (!deptObj && r.IDReparto !== null && r.IDReparto !== undefined) {
-          deptObj = {
-            ID: r.IDReparto,
-            Reparto: r.Reparto ?? r.Descrizione ?? null,
-            Descrizione: r.Descrizione ?? null
-          };
+          deptObj = { ID: r.IDReparto, Reparto: r.Reparto ?? r.Descrizione ?? null, Descrizione: r.Descrizione ?? null };
         }
-
         const archId = r.IDArchivio ?? r.IDARCHIVIO;
         const empKey = String(r.IDDipendente ?? archId);
         if (!empMap.has(empKey)) {
@@ -1751,7 +1663,6 @@
             }
           });
         }
-
         const rawDate = r.DataTurno ?? r.Data ?? null;
         if (rawDate) {
           const iso = String(rawDate).trim().slice(0, 10);
@@ -1760,7 +1671,6 @@
             const dedupKey = `${String(archId)}_${iso}_${shiftPk ?? ''}`;
             if (seenShiftKeys.has(dedupKey)) continue;
             seenShiftKeys.add(dedupKey);
-
             const rawTurno = String(r.Turno ?? r.turno ?? '').trim();
             const rawAbb = extractRawAbbFromRow(r) || rawTurno;
             const { oraInizio, oraFine } = extractLegendTimesFromRow(r);
@@ -1785,17 +1695,11 @@
           }
         }
       }
-
-      return {
-        deptObj,
-        employees: Array.from(empMap.values()),
-        shifts: shiftsList
-      };
+      return { deptObj, employees: Array.from(empMap.values()), shifts: shiftsList };
     }
 
     async function enrichEmployeesWithArchivioGiorniSettimanali(baseUrl, apiKey, employeesList) {
       if (!Array.isArray(employeesList) || employeesList.length === 0) return;
-
       const missingArchIds = Array.from(new Set(
         employeesList
           .filter(emp => {
@@ -1807,18 +1711,11 @@
           .filter(id => id !== null && id !== undefined)
           .map(id => String(id))
       ));
-
       if (missingArchIds.length === 0) return;
-
       const archIdList = missingArchIds.map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
       const archSelect = encodeURIComponent('IDARCHIVIO,"Giorni Settimanali"');
       try {
-        const archRows = await fetchPaginated(
-          baseUrl,
-          apiKey,
-          'CICC_Tbl_Dati_Archivio_anagrafico',
-          `select=${archSelect}&IDARCHIVIO=in.(${archIdList.join(',')})`
-        );
+        const archRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Archivio_anagrafico', `select=${archSelect}&IDARCHIVIO=in.(${archIdList.join(',')})`);
         const giorniByArchId = new Map();
         for (const a of archRows) {
           const aid = a.IDARCHIVIO ?? a.idarchivio;
@@ -1842,7 +1739,6 @@
       const t0 = performance.now();
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
       const apiKey = SUPABASE_ANON_KEY.trim();
-
       const deptFilter = state.transmittedDept;
       const { monthStr, firstIso, lastIso } = getMonthDays(state.transmittedMonth);
       const cacheKey = `${String(deptFilter)}|${monthStr}`;
@@ -1885,34 +1781,7 @@
             loadDepartmentInfo(baseUrl, apiKey, deptFilter),
             loadConTurniMinutesMap(baseUrl, apiKey)
           ]);
-
           await enrichEmployeesWithArchivioGiorniSettimanali(baseUrl, apiKey, unified.employees);
-
-          const missingTurnazione = unified.employees.some(e => e.Turnazione === undefined || e.Turnazione === null);
-          if (missingTurnazione && unified.employees.length > 0) {
-            try {
-              let dipTurnQuery = `select=IDDipendente,IDArchivio,Turnazione&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}`;
-              if (deptFilter === 'NONE') {
-                dipTurnQuery += '&IDReparto=is.null';
-              } else if (deptFilter !== 'ALL') {
-                dipTurnQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
-              }
-              const dipTurnRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Dipendente', dipTurnQuery);
-              const byDipId = new Map();
-              const byArchId = new Map();
-              for (const d of dipTurnRows) {
-                const tVal = d.Turnazione ?? d.turnazione ?? null;
-                if (d.IDDipendente !== null && d.IDDipendente !== undefined) byDipId.set(String(d.IDDipendente), tVal);
-                if (d.IDArchivio !== null && d.IDArchivio !== undefined) byArchId.set(String(d.IDArchivio), tVal);
-              }
-              for (const emp of unified.employees) {
-                if (emp.Turnazione === undefined || emp.Turnazione === null) {
-                  const found = byDipId.get(String(emp.IDDipendente)) ?? byArchId.get(String(emp.IDArchivio)) ?? null;
-                  emp.Turnazione = found;
-                }
-              }
-            } catch (e) {}
-          }
           const resolvedDeptObj = unified.deptObj || fallbackDeptObj;
 
           state.departmentObj = resolvedDeptObj;
@@ -1930,15 +1799,7 @@
           els.loadTimingText.textContent = `Griglia: ${mainElapsedMs} ms`;
           setConnectionStatus('connected', `Connesso (Vista) • ${unified.shifts.length} turni`);
 
-          const missions = await loadMissionsDataFromSupabase(
-            baseUrl,
-            apiKey,
-            deptFilter,
-            resolvedDeptObj,
-            firstIso,
-            lastIso,
-            unified.employees
-          );
+          const missions = await loadMissionsDataFromSupabase(baseUrl, apiKey, deptFilter, resolvedDeptObj, firstIso, lastIso, unified.employees);
           state.missionEmployees = missions.missionEmployees;
           state.missionShifts = missions.missionShifts;
 
@@ -1953,7 +1814,6 @@
             turniConfList: confTurniRes.confList || [],
             turniConfViewRows: confTurniRes.viewRows || []
           });
-
           renderAllMatrices();
           const totalElapsedMs = Math.round(performance.now() - t0);
           els.loadTimingText.textContent = `Vista unificata: ${totalElapsedMs} ms`;
@@ -1965,16 +1825,11 @@
         }
 
         setLoading(true, 'Caricamento dalle tabelle...');
-
         const deptPromise = loadDepartmentInfo(baseUrl, apiKey, deptFilter);
-
         const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto,"Giorni Settimanali"');
         let empQuery = `select=IDDipendente,IDReparto,IDArchivio,DA,AL,Visibile,Turnazione,CICC_Tbl_Dati_Archivio_anagrafico(${archSelect})&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&order=IDDipendente.asc`;
-        if (deptFilter === 'NONE') {
-          empQuery += '&IDReparto=is.null';
-        } else if (deptFilter !== 'ALL') {
-          empQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
-        }
+        if (deptFilter === 'NONE') empQuery += '&IDReparto=is.null';
+        else if (deptFilter !== 'ALL') empQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
 
         const [deptObj, rawEmployees, confTurniResFallback] = await Promise.all([
           deptPromise,
@@ -1982,31 +1837,17 @@
           loadConTurniMinutesMap(baseUrl, apiKey)
         ]);
 
-        const filteredEmployees = rawEmployees.filter(emp =>
-          isEmployeeActiveInMonth(emp, monthStr)
-        );
-
-        const allowedArchIds = new Set(
-          filteredEmployees
-            .map(e => getEmployeeShiftKey(e))
-            .filter(id => id !== null && id !== undefined)
-            .map(id => String(id))
-        );
+        const filteredEmployees = rawEmployees.filter(emp => isEmployeeActiveInMonth(emp, monthStr));
+        const allowedArchIds = new Set(filteredEmployees.map(e => getEmployeeShiftKey(e)).filter(id => id !== null && id !== undefined).map(id => String(id)));
 
         let filteredShifts = [];
         if (allowedArchIds.size > 0) {
-          const archIdList = Array.from(allowedArchIds)
-            .map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
-
+          const archIdList = Array.from(allowedArchIds).map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
           const nextMonthDate = new Date(`${lastIso}T00:00:00Z`);
           nextMonthDate.setUTCDate(nextMonthDate.getUTCDate() + 1);
           const nextIso = nextMonthDate.toISOString().slice(0, 10);
-
           let shiftQuery = `select=*&Data=gte.${firstIso}T00:00:00Z&Data=lt.${nextIso}T00:00:00Z`;
-          if (archIdList.length > 0 && archIdList.length <= 200) {
-            shiftQuery += `&IDArchivio=in.(${archIdList.join(',')})`;
-          }
-
+          if (archIdList.length > 0 && archIdList.length <= 200) shiftQuery += `&IDArchivio=in.(${archIdList.join(',')})`;
           const rawShifts = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Turnistica', shiftQuery);
           filteredShifts = rawShifts.filter(s => {
             const idArch = getShiftEmployeeId(s);
@@ -2026,19 +1867,9 @@
         state.turniConfViewRows = confTurniResFallback.viewRows || [];
 
         renderAllMatrices();
-        const mainElapsedMs = Math.round(performance.now() - t0);
-        els.loadTimingText.textContent = `Griglia: ${mainElapsedMs} ms`;
         setConnectionStatus('connected', `Connesso • ${filteredShifts.length} turni`);
 
-        const missions = await loadMissionsDataFromSupabase(
-          baseUrl,
-          apiKey,
-          deptFilter,
-          deptObj,
-          firstIso,
-          lastIso,
-          filteredEmployees
-        );
+        const missions = await loadMissionsDataFromSupabase(baseUrl, apiKey, deptFilter, deptObj, firstIso, lastIso, filteredEmployees);
         state.missionEmployees = missions.missionEmployees;
         state.missionShifts = missions.missionShifts;
 
@@ -2053,7 +1884,6 @@
           turniConfList: confTurniResFallback.confList || [],
           turniConfViewRows: confTurniResFallback.viewRows || []
         });
-
         renderAllMatrices();
         const elapsedMs = Math.round(performance.now() - t0);
         els.loadTimingText.textContent = `Caricato in ${elapsedMs} ms`;
@@ -2071,150 +1901,36 @@
       const t0 = performance.now();
       hideError();
       state.isDemo = true;
-
       const deptFilter = state.transmittedDept;
       const { monthStr, days } = getMonthDays(state.transmittedMonth);
-
       const allDemoDepts = [
         { ID: 1, NomeReparto: 'Produzione Linea A', Piattaforma: 'Piattaforma Nord', Abilitato: -1 },
         { ID: 2, NomeReparto: 'Logistica e Magazzino', Piattaforma: 'Piattaforma Sud', Abilitato: -1 }
       ];
-
       state.departmentsList = allDemoDepts;
       populateDepartmentSelect(allDemoDepts, deptFilter);
       populateMonthSelect(monthStr);
-
       state.departmentObj = (deptFilter !== 'ALL' && deptFilter !== 'NONE')
         ? (allDemoDepts.find(d => String(d.ID) === String(deptFilter)) || { ID: deptFilter, NomeReparto: `Reparto #${deptFilter}` })
         : null;
-
       const allDemoEmployees = [
-        {
-          IDDipendente: 101,
-          IDReparto: 1,
-          IDArchivio: 50101,
-          Turnazione: 2,
-          DA: '2026-01-01',
-          AL: '2027-12-31',
-          Visibile: 1,
-          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50101, Cognome: 'Rossi', Nome: 'Marco', Matricola: 'MAT-104', 'Attività Lavorativa': 'Operaio Specializzato', Contratto: 'Tempo Indeterminato', 'Giorni Settimanali': 6 }
-        },
-        {
-          IDDipendente: 102,
-          IDReparto: 1,
-          IDArchivio: 50102,
-          Turnazione: 1,
-          DA: '2026-01-01',
-          AL: null,
-          Visibile: 1,
-          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: 'MAT-118', 'Attività Lavorativa': 'Addetto Produzione', Contratto: 'Tempo Determinato', 'Giorni Settimanali': 5 }
-        },
-        {
-          IDDipendente: 103,
-          IDReparto: 2,
-          IDArchivio: 50108,
-          Turnazione: 3,
-          DA: '2026-01-01',
-          AL: null,
-          Visibile: 1,
-          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50108, Cognome: 'Furlan', Nome: 'Luca', Matricola: 'MAT-209', 'Attività Lavorativa': 'Magazziniere', Contratto: 'Somministrazione', 'Giorni Settimanali': 6 }
-        },
-        {
-          IDDipendente: 104,
-          IDReparto: 1,
-          IDArchivio: 50109,
-          Turnazione: 4,
-          DA: '2026-01-01',
-          AL: null,
-          Visibile: 0,
-          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50109, Cognome: 'Conti', Nome: 'Giulia', Matricola: 'MAT-142', 'Attività Lavorativa': 'Addetto Controllo', Contratto: 'Tempo Indeterminato', 'Giorni Settimanali': 5 }
-        }
+        { IDDipendente: 101, IDReparto: 1, IDArchivio: 50101, Turnazione: 2, DA: '2026-01-01', AL: '2027-12-31', Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50101, Cognome: 'Rossi', Nome: 'Marco', Matricola: 'MAT-104', 'Attività Lavorativa': 'Operaio Specializzato', Contratto: 'Tempo Indeterminato', 'Giorni Settimanali': 6 } },
+        { IDDipendente: 102, IDReparto: 1, IDArchivio: 50102, Turnazione: 1, DA: '2026-01-01', AL: null, Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: 'MAT-118', 'Attività Lavorativa': 'Addetto Produzione', Contratto: 'Tempo Determinato', 'Giorni Settimanali': 5 } }
       ];
-
-      state.employees = allDemoEmployees.filter(emp => {
-        if (deptFilter === 'NONE') return emp.IDReparto === null || emp.IDReparto === undefined;
-        if (deptFilter !== 'ALL') return String(emp.IDReparto) === String(deptFilter);
-        return isEmployeeActiveInMonth(emp, monthStr);
-      });
-
+      state.employees = allDemoEmployees.filter(emp => deptFilter === 'ALL' ? isEmployeeActiveInMonth(emp, monthStr) : String(emp.IDReparto) === String(deptFilter));
       const patternA = ['M', 'M', 'P', 'P', 'N', 'R', 'R'];
       const generatedShifts = [];
       let idCounter = 1;
-
       for (const emp of state.employees) {
         days.forEach((dInfo, idx) => {
           const demoTurno = patternA[(idx + emp.IDDipendente) % patternA.length];
-          generatedShifts.push({
-            ID1: 60000 + idCounter,
-            ID: idCounter++,
-            IDArchivio: emp.IDArchivio,
-            Data: dInfo.iso,
-            Sede: getDepartmentLabel(state.departmentObj, emp.IDReparto),
-            Turno: demoTurno,
-            Abb: demoTurno,
-            Raggruppamento: demoTurno === 'R' ? 'A' : '',
-            Ruolo: idx % 5 === 0 ? 'Mis' : '',
-            Ruolo1: '',
-            Note: ''
-          });
+          generatedShifts.push({ ID1: 60000 + idCounter, ID: idCounter++, IDArchivio: emp.IDArchivio, Data: dInfo.iso, Sede: getDepartmentLabel(state.departmentObj, emp.IDReparto), Turno: demoTurno, Abb: demoTurno, Raggruppamento: demoTurno === 'R' ? 'A' : '', Ruolo: idx % 5 === 0 ? 'Mis' : '', Ruolo1: '', Note: '' });
         });
       }
-
       state.shifts = generatedShifts;
-      state.turniMinutesMap = new Map([
-        ['M', 420],
-        ['P', 420],
-        ['N', 600],
-        ['R', 0],
-        ['F', 360]
-      ]);
-      state.turniLegendList = [
-        { abb: 'M', descrizione: 'Mattina', oraInizio: '07:00', oraFine: '14:00', minuti: 420 },
-        { abb: 'P', descrizione: 'Pomeriggio', oraInizio: '14:00', oraFine: '21:00', minuti: 420 },
-        { abb: 'N', descrizione: 'Notte', oraInizio: '21:00', oraFine: '07:00', minuti: 600 },
-        { abb: 'R', descrizione: 'Riposo settimanale', oraInizio: '', oraFine: '', minuti: 0 },
-        { abb: 'F', descrizione: 'Ferie', oraInizio: '', oraFine: '', minuti: 360 }
-      ];
-      state.turniConfList = [
-        { idTurno: '1', turno: 'Mattina', abb: 'M', oraInizio: '07:00', oraFine: '14:00', minuti: 420 },
-        { idTurno: '2', turno: 'Pomeriggio', abb: 'P', oraInizio: '14:00', oraFine: '21:00', minuti: 420 },
-        { idTurno: '3', turno: 'Notte', abb: 'N', oraInizio: '21:00', oraFine: '07:00', minuti: 600 },
-        { idTurno: '4', turno: 'Riposo settimanale', abb: 'R', oraInizio: '', oraFine: '', minuti: 0 },
-        { idTurno: '5', turno: 'Ferie', abb: 'F', oraInizio: '', oraFine: '', minuti: 360 }
-      ];
-
-      if (deptFilter !== 'ALL' && deptFilter !== 'NONE') {
-        const deptLabel = getDepartmentLabel(state.departmentObj, deptFilter);
-        const demoMissionEmp = {
-          IDDipendente: 'MIS-50250',
-          IDReparto: deptFilter,
-          IDArchivio: 50250,
-          CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50250, Cognome: 'De Luca', Nome: 'Sara', Matricola: 'MAT-330', 'Attività Lavorativa': 'Supporto Esterno', Contratto: 'Tempo Indeterminato', 'Giorni Settimanali': 5 }
-        };
-        state.missionEmployees = [demoMissionEmp];
-        state.missionShifts = days
-          .filter((_, idx) => idx % 4 === 1)
-          .map((dInfo, idx) => ({
-            ID1: 70000 + idx,
-            ID: 9000 + idx,
-            IDArchivio: 50250,
-            Data: dInfo.iso,
-            Sede: deptLabel,
-            Turno: 'M',
-            Abb: 'M',
-            Raggruppamento: '',
-            Ruolo: 'Mis',
-            Ruolo1: '',
-            Note: 'Missione in reparto'
-          }));
-      } else {
-        state.missionEmployees = [];
-        state.missionShifts = [];
-      }
-
+      state.turniMinutesMap = new Map([['M', 420], ['P', 420], ['N', 600], ['R', 0], ['F', 360]]);
       renderAllMatrices();
-      const elapsedMs = Math.round(performance.now() - t0);
-      els.loadTimingText.textContent = `Demo in ${elapsedMs} ms`;
+      els.loadTimingText.textContent = `Demo in ${Math.round(performance.now() - t0)} ms`;
       setConnectionStatus('demo', 'Modalità Demo attiva');
     }
 
@@ -2227,23 +1943,14 @@
     function compareByTurnazioneAsc(a, b) {
       const tA = getEmployeeTurnazione(a);
       const tB = getEmployeeTurnazione(b);
-
-      if (tA === null && tB === null) {
-        return getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
-      }
+      if (tA === null && tB === null) return getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
       if (tA === null) return 1;
       if (tB === null) return -1;
-
       const numA = Number(String(tA).replace(',', '.'));
       const numB = Number(String(tB).replace(',', '.'));
-      if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) {
-        return numA - numB;
-      }
-
+      if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) return numA - numB;
       const strCmp = String(tA).localeCompare(String(tB), 'it', { numeric: true, sensitivity: 'base' });
-      if (strCmp !== 0) return strCmp;
-
-      return getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
+      return strCmp !== 0 ? strCmp : getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
     }
 
     function getShiftIdTurno(shiftRow) {
@@ -2255,48 +1962,25 @@
 
     function getShiftRowMinutes(shiftRow, turniMinutesMap) {
       if (!shiftRow) return 0;
-
       const viewMin = shiftRow.Minuti ?? shiftRow.minuti ?? shiftRow.MINUTI;
-      if (viewMin !== null && viewMin !== undefined && String(viewMin).trim() !== '') {
-        return parseMinutesValue(viewMin);
-      }
-
+      if (viewMin !== null && viewMin !== undefined && String(viewMin).trim() !== '') return parseMinutesValue(viewMin);
       if (!turniMinutesMap || turniMinutesMap.size === 0) return 0;
       const idTurnoVal = getShiftIdTurno(shiftRow);
       if (idTurnoVal !== null) {
         const normId = idTurnoVal.toUpperCase();
         if (turniMinutesMap.has(normId)) return turniMinutesMap.get(normId);
-        const compactId = normId.replace(/\s+/g, '');
-        if (turniMinutesMap.has(compactId)) return turniMinutesMap.get(compactId);
       }
-
       const abbVal = getShiftAbb(shiftRow);
-      if (abbVal) {
-        const normAbb = abbVal.toUpperCase();
-        if (turniMinutesMap.has(normAbb)) return turniMinutesMap.get(normAbb);
-      }
-
+      if (abbVal && turniMinutesMap.has(abbVal.toUpperCase())) return turniMinutesMap.get(abbVal.toUpperCase());
       return 0;
     }
 
     function getEmployeeWorkCycleDays(empRow) {
       const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || {};
-      const raw = arch['Giorni Settimanali']
-        ?? arch['Giorni settimanali']
-        ?? arch['giorni settimanali']
-        ?? arch.GiorniSettimanali
-        ?? arch.giorni_settimanali
-        ?? empRow?.['Giorni Settimanali']
-        ?? null;
-
-      if (raw === null || raw === undefined || String(raw).trim() === '') {
-        return 6;
-      }
-
+      const raw = arch['Giorni Settimanali'] ?? arch['Giorni settimanali'] ?? arch.GiorniSettimanali ?? arch.giorni_settimanali ?? empRow?.['Giorni Settimanali'] ?? null;
+      if (raw === null || raw === undefined || String(raw).trim() === '') return 6;
       const num = typeof raw === 'number' ? raw : Number(String(raw).trim().replace(',', '.'));
-      if (num === 5) return 5;
-      if (num === 6) return 6;
-      return 6;
+      return num === 5 ? 5 : 6;
     }
 
     function cycleEmployeeSort() {
@@ -2304,48 +1988,29 @@
       const idx = order.indexOf(state.employeeSortDir || 'turnazione');
       state.employeeSortDir = order[(idx + 1) % order.length];
       renderAllMatrices();
-      const labels = {
-        turnazione: 'Ordine: Turnazione (predefinito)',
-        asc: 'Dipendente: A → Z',
-        desc: 'Dipendente: Z → A'
-      };
+      const labels = { turnazione: 'Ordine: Turnazione (predefinito)', asc: 'Dipendente: A → Z', desc: 'Dipendente: Z → A' };
       showToast(labels[state.employeeSortDir] || 'Ordinamento aggiornato');
     }
 
     function compareEmployeesForMatrix(a, b, sortByTurnazione = false) {
       const dir = state.employeeSortDir || 'turnazione';
-      if (dir === 'asc') {
-        return getEmployeeName(a).localeCompare(getEmployeeName(b), 'it', { sensitivity: 'base' });
-      }
-      if (dir === 'desc') {
-        return getEmployeeName(b).localeCompare(getEmployeeName(a), 'it', { sensitivity: 'base' });
-      }
-      return sortByTurnazione
-        ? compareByTurnazioneAsc(a, b)
-        : getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
+      if (dir === 'asc') return getEmployeeName(a).localeCompare(getEmployeeName(b), 'it', { sensitivity: 'base' });
+      if (dir === 'desc') return getEmployeeName(b).localeCompare(getEmployeeName(a), 'it', { sensitivity: 'base' });
+      return sortByTurnazione ? compareByTurnazioneAsc(a, b) : getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
     }
 
     function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false, includeHoursCol = false, dueMinutesByCycle = null, preferAbbOverTurno = false, showRoles = true) {
       const shiftMap = new Map();
       const daySet = new Set(days.map(d => d.iso));
-
       for (const s of shiftsList) {
         const keyId = getShiftEmployeeId(s);
         const iso = getShiftDateIso(s);
         if (keyId === null || !iso || !daySet.has(iso)) continue;
         shiftMap.set(`${String(keyId)}_${iso}`, s);
       }
-
-      const sortedEmployees = [...employeesList].sort((a, b) =>
-        compareEmployeesForMatrix(a, b, sortByTurnazione)
-      );
-
-      const due6 = typeof dueMinutesByCycle === 'number'
-        ? dueMinutesByCycle
-        : (dueMinutesByCycle?.totalMinutes6d ?? 0);
-      const due5 = typeof dueMinutesByCycle === 'number'
-        ? dueMinutesByCycle
-        : (dueMinutesByCycle?.totalMinutes5d ?? due6);
+      const sortedEmployees = [...employeesList].sort((a, b) => compareEmployeesForMatrix(a, b, sortByTurnazione));
+      const due6 = typeof dueMinutesByCycle === 'number' ? dueMinutesByCycle : (dueMinutesByCycle?.totalMinutes6d ?? 0);
+      const due5 = typeof dueMinutesByCycle === 'number' ? dueMinutesByCycle : (dueMinutesByCycle?.totalMinutes5d ?? due6);
 
       const empColWidthPx = 220;
       const dayColWidthPx = 68;
@@ -2372,28 +2037,13 @@
             </button>
           </th>
           ${days.map(d => {
-            const weekendCls = d.isSunday
-              ? 'bg-rose-50 text-rose-700'
-              : (d.isWeekend ? 'bg-amber-50 text-amber-800' : 'bg-slate-50 text-slate-700');
-            return `
-              <th scope="col" style="width: ${dayColWidthPx}px;" class="day-col sticky top-0 z-20 px-1 py-2 text-center border-b border-r border-slate-200/80 w-[68px] min-w-[68px] max-w-[68px] ${weekendCls}">
-                <div class="text-[10px] font-medium uppercase leading-none">${escapeHtml(d.weekday)}</div>
-                <div class="text-xs font-bold mt-1 leading-none">${d.day}</div>
-              </th>
-            `;
+            const weekendCls = d.isSunday ? 'bg-rose-50 text-rose-700' : (d.isWeekend ? 'bg-amber-50 text-amber-800' : 'bg-slate-50 text-slate-700');
+            return `<th scope="col" style="width: ${dayColWidthPx}px;" class="day-col sticky top-0 z-20 px-1 py-2 text-center border-b border-r border-slate-200/80 w-[68px] min-w-[68px] max-width-[68px] ${weekendCls}"><div class="text-[10px] font-medium uppercase leading-none">${escapeHtml(d.weekday)}</div><div class="text-xs font-bold mt-1 leading-none">${d.day}</div></th>`;
           }).join('')}
-          <th scope="col" style="width: ${totColWidthPx}px;" class="tot-col sticky top-0 z-20 px-3 py-3 text-center text-xs font-semibold text-slate-700 uppercase tracking-wider w-[68px] min-w-[68px] max-w-[68px] bg-slate-100 border-b border-r border-slate-200">
-            Tot.
-          </th>
-          ${includeHoursCol ? `
-            <th scope="col" style="width: ${hoursColWidthPx}px;" class="hours-col sticky top-0 z-20 px-3 py-3 text-center text-xs font-semibold text-indigo-800 uppercase tracking-wider w-[88px] min-w-[88px] max-w-[88px] bg-indigo-50/90 border-b border-slate-200">
-              Tot. Ore
-            </th>
-          ` : `
-            <th scope="col" aria-hidden="true" style="width: ${hoursColWidthPx}px;" class="hours-col sticky top-0 z-10 px-3 py-3 text-center text-xs font-semibold text-slate-300 uppercase tracking-wider w-[88px] min-w-[88px] max-w-[88px] bg-slate-50/60 border-b border-slate-200">
-              —
-            </th>
-          `}
+          <th scope="col" style="width: ${totColWidthPx}px;" class="tot-col sticky top-0 z-20 px-3 py-3 text-center text-xs font-semibold text-slate-700 uppercase tracking-wider w-[68px] min-w-[68px] max-width-[68px] bg-slate-100 border-b border-r border-slate-200">Tot.</th>
+          ${includeHoursCol
+            ? `<th scope="col" style="width: ${hoursColWidthPx}px;" class="hours-col sticky top-0 z-20 px-3 py-3 text-center text-xs font-semibold text-indigo-800 uppercase tracking-wider w-[88px] min-w-[88px] max-width-[88px] bg-indigo-50/90 border-b border-slate-200">Tot. Ore</th>`
+            : `<th scope="col" aria-hidden="true" style="width: ${hoursColWidthPx}px;" class="hours-col sticky top-0 z-10 px-3 py-3 text-center text-xs font-semibold text-slate-300 uppercase tracking-wider w-[88px] min-w-[88px] max-width-[88px] bg-slate-50/60 border-b border-slate-200">—</th>`}
         </tr>
       `;
 
@@ -2418,282 +2068,103 @@
           const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
           const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
-          const hasShiftVal = Boolean(rawGridVal);
-          if (hasShiftVal) {
+          if (rawGridVal) {
             rowShiftTotal++;
-            if (includeHoursCol) {
-              rowMinutesTotal += getShiftRowMinutes(shiftRow, state.turniMinutesMap);
-            }
+            if (includeHoursCol) rowMinutesTotal += getShiftRowMinutes(shiftRow, state.turniMinutesMap);
           }
-
           const badgeCls = getShiftBadgeClass(displayGridVal, raggruppamento);
-          const colBg = isRaggruppamentoA
-            ? 'bg-white text-red-600'
-            : (d.isSunday ? 'bg-rose-50/35' : (d.isWeekend ? 'bg-amber-50/25' : ''));
+          const colBg = isRaggruppamentoA ? 'bg-white text-red-600' : (d.isSunday ? 'bg-rose-50/35' : (d.isWeekend ? 'bg-amber-50/25' : ''));
           const ruoloDesc = [ruolo ? `Ruolo: ${ruolo}` : '', ruolo1 ? `Ruolo 1: ${ruolo1}` : ''].filter(Boolean).join(' • ');
           const titleAttr = `${empName} • ${d.iso}${abb ? ` • Abb: ${abb}` : ''}${code ? ` • Turno: ${code}` : (!abb ? ' • Nessun turno' : '')}${ruoloDesc ? ` • ${ruoloDesc}` : ''}${note ? ` (${note})` : ''} — Clicca per modificare`;
-
           const ruoloBadgeCls = getRuoloBadgeClass(ruolo, isRaggruppamentoA, false);
           const ruolo1BadgeCls = getRuoloBadgeClass(ruolo1, isRaggruppamentoA, true);
-
           const rolesLineHtml = (showRoles && (ruolo || ruolo1))
-            ? `<div class="mt-0.5 flex flex-col items-center gap-0.5 leading-none max-w-[46px] sm:max-w-[60px]">
-                 ${ruolo ? `<span class="px-1 py-0.5 rounded ${ruoloBadgeCls} text-[9px] font-medium truncate max-w-full" title="Ruolo: ${escapeHtml(ruolo)}">${escapeHtml(ruolo)}</span>` : ''}
-                 ${ruolo1 ? `<span class="px-1 py-0.5 rounded ${ruolo1BadgeCls} text-[9px] font-medium truncate max-w-full" title="Ruolo 1: ${escapeHtml(ruolo1)}">${escapeHtml(ruolo1)}</span>` : ''}
-               </div>`
+            ? `<div class="mt-0.5 flex flex-col items-center gap-0.5 leading-none max-w-[46px] sm:max-w-[60px]">${ruolo ? `<span class="px-1 py-0.5 rounded ${ruoloBadgeCls} text-[9px] font-medium truncate max-w-full">${escapeHtml(ruolo)}</span>` : ''}${ruolo1 ? `<span class="px-1 py-0.5 rounded ${ruolo1BadgeCls} text-[9px] font-medium truncate max-w-full">${escapeHtml(ruolo1)}</span>` : ''}</div>`
             : '';
 
-          return `
-            <td style="width: ${dayColWidthPx}px;" data-raggruppamento="${escapeHtml(raggruppamento)}" class="day-col p-1 text-center border-r border-slate-100 align-top w-[68px] min-w-[68px] max-w-[68px] ${colBg}">
-              <div class="flex flex-col items-center">
-                <button
-                  type="button"
-                  data-emp-id="${escapeHtml(idDip)}"
-                  data-arch-id="${escapeHtml(shiftKey)}"
-                  data-iso-date="${escapeHtml(d.iso)}"
-                  data-raggruppamento="${escapeHtml(raggruppamento)}"
-                  title="${escapeHtml(titleAttr)}"
-                  class="min-w-[36px] px-1.5 h-7 rounded-lg border text-[11px] font-bold inline-flex items-center justify-center transition cursor-pointer ${badgeCls}"
-                >
-                  ${displayGridVal ? escapeHtml(displayGridVal) : '·'}
-                </button>
-                <span class="hidden" data-field="Raggruppamento">${escapeHtml(raggruppamento)}</span>
-                ${rolesLineHtml}
-              </div>
-            </td>
-          `;
+          return `<td style="width: ${dayColWidthPx}px;" data-raggruppamento="${escapeHtml(raggruppamento)}" class="day-col p-1 text-center border-r border-slate-100 align-top w-[68px] min-w-[68px] max-width-[68px] ${colBg}"><div class="flex flex-col items-center"><button type="button" data-emp-id="${escapeHtml(idDip)}" data-arch-id="${escapeHtml(shiftKey)}" data-iso-date="${escapeHtml(d.iso)}" data-raggruppamento="${escapeHtml(raggruppamento)}" title="${escapeHtml(titleAttr)}" class="min-w-[36px] px-1.5 h-7 rounded-lg border text-[11px] font-bold inline-flex items-center justify-center transition cursor-pointer touch-manipulation ${badgeCls}">${displayGridVal ? escapeHtml(displayGridVal) : '·'}</button>${rolesLineHtml}</div></td>`;
         }).join('');
 
         const isUnderDue = includeHoursCol && rowMinutesTotal < empDueMinutes;
-        const diffMinutes = rowMinutesTotal - empDueMinutes;
-        const diffFormatted = formatMinutesToHoursAndMinutes(diffMinutes);
-        const dueFormatted = formatMinutesToHoursAndMinutes(empDueMinutes);
+        const diffFormatted = formatMinutesToHoursAndMinutes(rowMinutesTotal - empDueMinutes);
+        const rowCls = isUnderDue ? (workCycleDays === 5 ? 'bg-rose-100/80 hover:bg-rose-100 border-l-4 border-l-rose-600 transition' : 'bg-amber-100/75 hover:bg-amber-100 border-l-4 border-l-amber-600 transition') : 'hover:bg-slate-50/70 transition';
+        const stickyNameCls = isUnderDue ? (workCycleDays === 5 ? 'sticky left-0 z-10 bg-rose-100/95 px-4 py-2.5 border-r border-rose-300 sticky-col-shadow' : 'sticky left-0 z-10 bg-amber-100/90 px-4 py-2.5 border-r border-amber-300 sticky-col-shadow') : 'sticky left-0 z-10 bg-white px-4 py-2.5 border-r border-slate-200 sticky-col-shadow';
+        const deficitBadgeCls = workCycleDays === 5 ? 'bg-rose-700 text-white' : 'bg-amber-700 text-white';
 
-        const rowCls = isUnderDue
-          ? (workCycleDays === 5
-              ? 'bg-rose-100/80 hover:bg-rose-100 border-l-4 border-l-rose-600 transition'
-              : 'bg-amber-100/75 hover:bg-amber-100 border-l-4 border-l-amber-600 transition')
-          : 'hover:bg-slate-50/70 transition';
-
-        const stickyNameCls = isUnderDue
-          ? (workCycleDays === 5
-              ? 'sticky left-0 z-10 bg-rose-100/95 px-4 py-2.5 border-r border-rose-300 sticky-col-shadow'
-              : 'sticky left-0 z-10 bg-amber-100/90 px-4 py-2.5 border-r border-amber-300 sticky-col-shadow')
-          : 'sticky left-0 z-10 bg-white px-4 py-2.5 border-r border-slate-200 sticky-col-shadow';
-
-        const deficitBadgeCls = workCycleDays === 5
-          ? 'bg-rose-700 text-white'
-          : 'bg-amber-700 text-white';
-
-        const totCellCls = isUnderDue
-          ? (workCycleDays === 5
-              ? 'px-3 py-2.5 text-center font-bold text-rose-900 bg-rose-200/70 border-r border-rose-300'
-              : 'px-3 py-2.5 text-center font-bold text-amber-950 bg-amber-200/70 border-r border-amber-300')
-          : 'px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70 border-r border-slate-200/70';
-
-        const hoursCellCls = isUnderDue
-          ? (workCycleDays === 5
-              ? 'px-3 py-2.5 text-center font-bold text-rose-800 bg-rose-200/80 whitespace-nowrap'
-              : 'px-3 py-2.5 text-center font-bold text-amber-900 bg-amber-200/80 whitespace-nowrap')
-          : 'px-3 py-2.5 text-center font-bold text-indigo-700 bg-indigo-50/40 whitespace-nowrap';
-
-        const hoursTitle = isUnderDue
-          ? `Deficit orario (${workCycleDays} gg): ${diffFormatted} rispetto a ${dueFormatted} dovute • ${rowMinutesTotal} min svolti`
-          : `Debito orario (${workCycleDays} gg) raggiunto (${diffMinutes >= 0 ? '+' : ''}${diffFormatted} vs ${dueFormatted}) • ${rowMinutesTotal} min svolti`;
-
-        return `
-          <tr data-emp-id="${escapeHtml(idDip)}" data-arch-id="${escapeHtml(shiftKey)}" data-under-due="${isUnderDue ? '1' : '0'}" data-work-cycle="${workCycleDays}" class="${rowCls}">
-            <td data-select-emp="1" style="width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col ${stickyNameCls} cursor-pointer w-[220px] min-w-[220px] max-w-[220px]">
-              <div class="flex items-center justify-between gap-1.5">
-                <span class="font-semibold ${isUnderDue ? (workCycleDays === 5 ? 'text-rose-950' : 'text-amber-950') : 'text-slate-900'} text-xs truncate max-w-[82px] sm:max-w-[140px]" title="${escapeHtml(empName)}">${escapeHtml(empName)}</span>
-                <div class="flex items-center gap-1 shrink-0">
-                  <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold ${workCycleDays === 5 ? 'bg-slate-800 text-white' : 'bg-indigo-100 text-indigo-800'}" title="Profilo orario su ${workCycleDays} giorni lavorativi">${workCycleDays}gg</span>
-                  ${isUnderDue ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold ${deficitBadgeCls}" title="${escapeHtml(hoursTitle)}">${escapeHtml(diffFormatted)}</span>` : ''}
-                </div>
-              </div>
-              <div class="text-[10px] sm:text-[11px] ${isUnderDue ? (workCycleDays === 5 ? 'text-rose-800/90' : 'text-amber-900/90') : 'text-slate-500'} truncate max-w-[120px] sm:max-w-[190px]" title="${escapeHtml(empSub)}">${escapeHtml(empSub)}</div>
-            </td>
-            ${cellsHtml}
-            <td style="width: ${totColWidthPx}px;" class="tot-col ${totCellCls} w-[68px] min-w-[68px] max-w-[68px]">
-              ${rowShiftTotal}
-            </td>
-            ${includeHoursCol ? `
-              <td style="width: ${hoursColWidthPx}px;" class="hours-col ${hoursCellCls} w-[88px] min-w-[88px] max-w-[88px]" title="${escapeHtml(hoursTitle)}">
-                ${escapeHtml(formatMinutesToHoursAndMinutes(rowMinutesTotal))}
-              </td>
-            ` : `
-              <td aria-hidden="true" style="width: ${hoursColWidthPx}px;" class="hours-col px-3 py-2.5 text-center text-slate-300 bg-slate-50/40 w-[88px] min-w-[88px] max-w-[88px]">
-                —
-              </td>
-            `}
-          </tr>
-        `;
+        return `<tr data-emp-id="${escapeHtml(idDip)}" data-arch-id="${escapeHtml(shiftKey)}" data-under-due="${isUnderDue ? '1' : '0'}" data-work-cycle="${workCycleDays}" class="${rowCls}"><td data-select-emp="1" style="width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col ${stickyNameCls} cursor-pointer w-[220px] min-w-[220px] max-w-[220px]"><div class="flex items-center justify-between gap-1.5"><span class="font-semibold text-slate-900 text-xs break-words leading-tight">${escapeHtml(empName)}</span><div class="flex items-center gap-1 shrink-0"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold ${workCycleDays === 5 ? 'bg-slate-800 text-white' : 'bg-indigo-100 text-indigo-800'}">${workCycleDays}gg</span>${isUnderDue ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold ${deficitBadgeCls}">${escapeHtml(diffFormatted)}</span>` : ''}</div></div><div class="text-[10px] sm:text-[11px] text-slate-500 truncate max-w-[120px] sm:max-w-[190px]">${escapeHtml(empSub)}</div></td>${cellsHtml}<td style="width: ${totColWidthPx}px;" class="tot-col px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70 border-r border-slate-200/70 w-[68px] min-w-[68px] max-width-[68px]">${rowShiftTotal}</td>${includeHoursCol ? `<td style="width: ${hoursColWidthPx}px;" class="hours-col px-3 py-2.5 text-center font-bold text-indigo-700 bg-indigo-50/40 whitespace-nowrap w-[88px] min-w-[88px] max-width-[88px]">${escapeHtml(formatMinutesToHoursAndMinutes(rowMinutesTotal))}</td>` : `<td aria-hidden="true" style="width: ${hoursColWidthPx}px;" class="hours-col px-3 py-2.5 text-center text-slate-300 bg-slate-50/40 w-[88px] min-w-[88px] max-width-[88px]">—</td>`}</tr>`;
       }).join('');
 
       return { sortedEmployees, colgroupHtml, theadHtml, tbodyHtml };
     }
 
     const WEEKLY_HOURS_SANITARY = 36;
-
     function getEasterSunday(year) {
-      const a = year % 19;
-      const b = Math.floor(year / 100);
-      const c = year % 100;
-      const d = Math.floor(b / 4);
-      const e = b % 4;
-      const f = Math.floor((b + 8) / 25);
-      const g = Math.floor((b - f + 1) / 3);
-      const h = (19 * a + b - d - g + 15) % 30;
-      const i = Math.floor(c / 4);
-      const k = c % 4;
-      const l = (32 + 2 * e + 2 * i - h - k) % 7;
-      const m = Math.floor((a + 11 * h + 22 * l) / 451);
-      const month = Math.floor((h + l - 7 * m + 114) / 31);
-      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      const a = year % 19, b = Math.floor(year / 100), c = year % 100, d = Math.floor(b / 4), e = b % 4;
+      const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
       return new Date(Date.UTC(year, month - 1, day));
     }
-
     function getItalianNationalHolidays(year) {
-      const holidays = new Map();
-      const fixedHolidays = [
-        ['01-01', 'Capodanno'],
-        ['01-06', 'Epifania'],
-        ['04-25', 'Festa della Liberazione'],
-        ['05-01', 'Festa dei Lavoratori'],
-        ['06-02', 'Festa della Repubblica'],
-        ['08-15', 'Ferragosto'],
-        ['11-01', 'Tutti i Santi'],
-        ['12-08', 'Immacolata Concezione'],
-        ['12-25', 'Natale'],
-        ['12-26', 'Santo Stefano']
-      ];
-
-      for (const [mmdd, label] of fixedHolidays) {
-        holidays.set(`${year}-${mmdd}`, label);
-      }
-
+      const holidays = new Map([
+        [`${year}-01-01`, 'Capodanno'], [`${year}-01-06`, 'Epifania'], [`${year}-04-25`, 'Liberazione'],
+        [`${year}-05-01`, 'Festa dei Lavoratori'], [`${year}-06-02`, 'Repubblica'], [`${year}-08-15`, 'Ferragosto'],
+        [`${year}-11-01`, 'Tutti i Santi'], [`${year}-12-08`, 'Immacolata'], [`${year}-12-25`, 'Natale'], [`${year}-12-26`, 'Santo Stefano']
+      ]);
       const easter = getEasterSunday(year);
-      const easterIso = easter.toISOString().slice(0, 10);
-      holidays.set(easterIso, 'Pasqua');
-
-      const easterMonday = new Date(easter.getTime() + 24 * 60 * 60 * 1000);
-      const easterMondayIso = easterMonday.toISOString().slice(0, 10);
-      holidays.set(easterMondayIso, 'Lunedì dell\'Angelo (Pasquetta)');
-
+      holidays.set(easter.toISOString().slice(0, 10), 'Pasqua');
+      holidays.set(new Date(easter.getTime() + 86400000).toISOString().slice(0, 10), 'Pasquetta');
       return holidays;
     }
-
     function calculateMonthlyDueHours(year, monthIndex, days, weeklyHours = WEEKLY_HOURS_SANITARY) {
       const holidaysMap = getItalianNationalHolidays(year);
-      const dailyMinutes6d = (weeklyHours * 60) / 6;
-      const dailyMinutes5d = (weeklyHours * 60) / 5;
-
-      let workingDays6d = 0;
-      let workingDays5d = 0;
-      let holidaysInMonth = [];
-
+      let workingDays6d = 0, workingDays5d = 0, holidaysInMonth = [];
       for (const d of days) {
-        const holidayName = holidaysMap.get(d.iso) || null;
-        if (holidayName) {
-          holidaysInMonth.push({ iso: d.iso, day: d.day, weekday: d.weekday, name: holidayName });
-        }
-        if (!d.isSunday && !holidayName) {
-          workingDays6d++;
-        }
-        if (!d.isWeekend && !holidayName) {
-          workingDays5d++;
-        }
+        const h = holidaysMap.get(d.iso) || null;
+        if (h) holidaysInMonth.push({ iso: d.iso, day: d.day, weekday: d.weekday, name: h });
+        if (!d.isSunday && !h) workingDays6d++;
+        if (!d.isWeekend && !h) workingDays5d++;
       }
-
-      const totalMinutes6d = Math.round(workingDays6d * dailyMinutes6d);
-      const totalMinutes5d = Math.round(workingDays5d * dailyMinutes5d);
-
-      return {
-        totalMinutes: totalMinutes6d,
-        totalMinutes6d,
-        totalMinutes5d,
-        formatted: formatMinutesToHoursAndMinutes(totalMinutes6d),
-        formatted6d: formatMinutesToHoursAndMinutes(totalMinutes6d),
-        formatted5d: formatMinutesToHoursAndMinutes(totalMinutes5d),
-        workingWeekdays: workingDays6d,
-        workingDays6d,
-        workingDays5d,
-        holidaysInMonth,
-        weeklyHours
-      };
+      const totalMinutes6d = Math.round(workingDays6d * (weeklyHours * 60) / 6);
+      const totalMinutes5d = Math.round(workingDays5d * (weeklyHours * 60) / 5);
+      return { totalMinutes6d, totalMinutes5d, formatted6d: formatMinutesToHoursAndMinutes(totalMinutes6d), formatted5d: formatMinutesToHoursAndMinutes(totalMinutes5d), workingDays6d, workingDays5d, holidaysInMonth };
     }
 
     function renderAllMatrices() {
       setLoading(false);
       if (!state.currentUser) return;
-
       const deptFilter = state.transmittedDept;
       const { year, monthIndex, monthStr, days } = getMonthDays(state.transmittedMonth);
       const monthLabel = new Date(year, monthIndex, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
 
-      if (deptFilter === 'ALL') {
-        els.kpiDeptName.textContent = 'Tutti i reparti';
-        els.kpiDeptSub.textContent = 'IDReparto: Tutti';
-      } else if (deptFilter === 'NONE') {
-        els.kpiDeptName.textContent = 'Senza reparto assegnato';
-        els.kpiDeptSub.textContent = 'IDReparto: NULL';
-      } else {
-        els.kpiDeptName.textContent = getDepartmentLabel(state.departmentObj, deptFilter);
-        els.kpiDeptSub.textContent = `IDReparto: ${deptFilter}`;
-      }
+      if (deptFilter === 'ALL') { els.kpiDeptName.textContent = 'Tutti i reparti'; els.kpiDeptSub.textContent = 'IDReparto: Tutti'; }
+      else if (deptFilter === 'NONE') { els.kpiDeptName.textContent = 'Senza reparto assegnato'; els.kpiDeptSub.textContent = 'IDReparto: NULL'; }
+      else { els.kpiDeptName.textContent = getDepartmentLabel(state.departmentObj, deptFilter); els.kpiDeptSub.textContent = `IDReparto: ${deptFilter}`; }
 
-      if (Array.isArray(state.departmentsList) && state.departmentsList.length > 0) {
-        populateDepartmentSelect(state.departmentsList, deptFilter);
-      } else if (els.kpiDeptSelect) {
-        els.kpiDeptSelect.value = String(deptFilter);
-      }
+      if (Array.isArray(state.departmentsList) && state.departmentsList.length > 0) populateDepartmentSelect(state.departmentsList, deptFilter);
+      else if (els.kpiDeptSelect) els.kpiDeptSelect.value = String(deptFilter);
 
       els.kpiMonthLabel.textContent = monthLabel;
-      if (els.kpiMonthSelect) {
-        els.kpiMonthSelect.value = monthStr;
-      }
+      if (els.kpiMonthSelect) els.kpiMonthSelect.value = monthStr;
       els.kpiDaysCount.textContent = `${days.length} giorni nel mese`;
 
       const visibleFilteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter));
-
       const daySet = new Set(days.map(d => d.iso));
-      const empKeySet = new Set(
-        visibleFilteredEmployees
-          .map(e => getEmployeeShiftKey(e))
-          .filter(k => k !== null && k !== undefined)
-          .map(k => String(k))
-      );
+      const empKeySet = new Set(visibleFilteredEmployees.map(e => getEmployeeShiftKey(e)).filter(k => k !== null && k !== undefined).map(k => String(k)));
       let assignedShiftsCount = 0;
-
       for (const s of state.shifts) {
         const keyId = getShiftEmployeeId(s);
         const iso = getShiftDateIso(s);
-        if (keyId === null || !iso || !daySet.has(iso)) continue;
-        if (empKeySet.has(String(keyId)) && (getShiftCode(s) || getShiftAbb(s))) {
-          assignedShiftsCount++;
-        }
+        if (keyId && iso && daySet.has(iso) && empKeySet.has(String(keyId)) && (getShiftCode(s) || getShiftAbb(s))) assignedShiftsCount++;
       }
 
       const dueHoursInfo = calculateMonthlyDueHours(year, monthIndex, days, WEEKLY_HOURS_SANITARY);
       const mainBuilt = buildMatrixMarkup(visibleFilteredEmployees, state.shifts, days, true, true, dueHoursInfo, true);
 
       els.kpiEmployeesCount.textContent = mainBuilt.sortedEmployees.length;
-      els.kpiEmployeesSub.textContent = `Nel perimetro trasmesso`;
-      const holidayNamesText = dueHoursInfo.holidaysInMonth.length > 0
-        ? dueHoursInfo.holidaysInMonth.map(h => `${h.day} ${h.weekday} (${h.name})`).join(', ')
-        : 'nessuna festivita infrasettimanale';
-
       els.kpiShiftsCount.textContent = assignedShiftsCount;
       els.kpiShiftsSub.textContent = `Turni valorizzati in ${monthLabel}`;
-      els.kpiDueHours.innerHTML = `
-        <div class="text-sm sm:text-base font-bold text-amber-700 leading-snug">
-          6 gg (${dueHoursInfo.workingDays6d}): ${escapeHtml(dueHoursInfo.formatted6d)}
-        </div>
-        <div class="text-sm sm:text-base font-bold text-indigo-700 leading-snug">
-          5 gg (${dueHoursInfo.workingDays5d}): ${escapeHtml(dueHoursInfo.formatted5d)}
-        </div>
-      `;
-      els.kpiDueHours.title = `Base ${WEEKLY_HOURS_SANITARY}h/sett • Settimana 6 gg (${dueHoursInfo.workingDays6d} gg lav.): ${dueHoursInfo.formatted6d} • Settimana 5 gg (${dueHoursInfo.workingDays5d} gg lav.): ${dueHoursInfo.formatted5d} • Festivita: ${holidayNamesText}`;
+      els.kpiDueHours.innerHTML = `<div class="text-sm sm:text-base font-bold text-amber-700 leading-snug">6 gg (${dueHoursInfo.workingDays6d}): ${escapeHtml(dueHoursInfo.formatted6d)}</div><div class="text-sm sm:text-base font-bold text-indigo-700 leading-snug">5 gg (${dueHoursInfo.workingDays5d}): ${escapeHtml(dueHoursInfo.formatted5d)}</div>`;
       els.kpiDueHoursSub.textContent = `${dueHoursInfo.holidaysInMonth.length} festivita nel mese`;
 
       const visLabel = state.visibileFilter === '-1' ? 'Solo Visibili (-1)' : (state.visibileFilter === 'NOT_-1' ? 'Solo Non visibili (≠ -1)' : 'Tutti');
@@ -2702,8 +2173,6 @@
       if (mainBuilt.sortedEmployees.length === 0) {
         els.matrixWrapper.classList.add('hidden');
         els.emptyState.classList.remove('hidden');
-        els.emptyTitle.textContent = 'Nessun dipendente nel perimetro selezionato';
-        els.emptySubtitle.textContent = 'Non risultano dipendenti attivi per il reparto e il mese selezionati.';
       } else {
         els.emptyState.classList.add('hidden');
         els.matrixWrapper.classList.remove('hidden');
@@ -2719,11 +2188,9 @@
         els.missionsSection.classList.add('hidden');
       } else {
         els.missionsSection.classList.remove('hidden');
-        const deptName = els.kpiDeptName.textContent;
-        els.missionsSubtitle.textContent = `Turni con Sede corrispondente a "${deptName}" in ${monthLabel}`;
+        els.missionsSubtitle.textContent = `Turni con Sede corrispondente a "${els.kpiDeptName.textContent}" in ${monthLabel}`;
         const activeMissionShifts = state.missionShifts.filter(s => getShiftAbb(s));
         els.missionsCountBadge.textContent = `${activeMissionShifts.length} ${activeMissionShifts.length === 1 ? 'turno' : 'turni'}`;
-
         const missionsBuilt = buildMatrixMarkup(state.missionEmployees, state.missionShifts, days, false, false, 0, true, true);
         if (missionsBuilt.sortedEmployees.length === 0) {
           els.missionsMatrixWrapper.classList.add('hidden');
@@ -2745,779 +2212,38 @@
         const sensitiveKeys = ['apikey', 'api_key', 'key', 'token', 'access_token', 'auth', 'supabase_key', 'anon_key'];
         let modified = false;
         for (const k of Array.from(url.searchParams.keys())) {
-          if (sensitiveKeys.includes(k.toLowerCase())) {
-            url.searchParams.delete(k);
-            modified = true;
-          }
+          if (sensitiveKeys.includes(k.toLowerCase())) { url.searchParams.delete(k); modified = true; }
         }
-        if (url.hash) {
-          const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
-          let hashModified = false;
-          for (const k of Array.from(hashParams.keys())) {
-            if (sensitiveKeys.includes(k.toLowerCase())) {
-              hashParams.delete(k);
-              hashModified = true;
-            }
-          }
-          if (hashModified) {
-            const newHash = hashParams.toString();
-            url.hash = newHash ? `#${newHash}` : '';
-            modified = true;
-          }
-        }
-        if (modified && window.history && typeof window.history.replaceState === 'function') {
-          window.history.replaceState({}, document.title, url.pathname + (url.search ? url.search : '') + (url.hash ? url.hash : ''));
+        if (modified && window.history?.replaceState) {
+          window.history.replaceState({}, document.title, url.pathname + (url.search || '') + (url.hash || ''));
         }
       } catch (e) {}
     }
 
-    function normalizeRepartoValue(val) {
-      if (val === null || val === undefined) return '';
-      return String(val).trim().toLowerCase();
-    }
-
-    function getTargetRepartoTokens() {
-      const tokens = new Set();
-      const deptFilter = state.transmittedDept;
-      if (deptFilter && deptFilter !== 'ALL' && deptFilter !== 'NONE') {
-        tokens.add(normalizeRepartoValue(deptFilter));
-      }
-      const deptObj = state.departmentObj;
-      if (deptObj) {
-        if (deptObj.ID !== null && deptObj.ID !== undefined) {
-          tokens.add(normalizeRepartoValue(deptObj.ID));
-        }
-        const keys = ['Reparto', 'reparto', 'REPARTO', 'NomeReparto', 'nomereparto', 'Descrizione', 'Nome'];
-        for (const k of keys) {
-          if (deptObj[k] !== null && deptObj[k] !== undefined && String(deptObj[k]).trim() !== '') {
-            tokens.add(normalizeRepartoValue(deptObj[k]));
-          }
-        }
-      }
-      return tokens;
-    }
-
-    function doesRowRepartoMatchTransmitted(row) {
-      const deptFilter = state.transmittedDept;
-      if (!deptFilter || deptFilter === 'ALL') return true;
-      const tokens = getTargetRepartoTokens();
-      if (tokens.size === 0) return false;
-
-      const candidateVals = [];
-      if (row && typeof row === 'object') {
-        for (const k of ['Reparto', 'reparto', 'REPARTO', 'IDReparto', 'idreparto', 'Sede', 'sede', 'SEDE']) {
-          if (row[k] !== null && row[k] !== undefined && String(row[k]).trim() !== '') {
-            candidateVals.push(String(row[k]).trim());
-          }
-        }
-      }
-      return candidateVals.some(v => tokens.has(normalizeRepartoValue(v)));
-    }
-
-    function buildPdfLegendItems(usedShiftsList) {
-      const deptFilter = state.transmittedDept;
-      const filterByReparto = Boolean(deptFilter && deptFilter !== 'ALL');
-
-      const configuredMap = new Map();
-      for (const item of (state.turniLegendList || [])) {
-        if (!item || !item.abb) continue;
-        if (filterByReparto && !doesRowRepartoMatchTransmitted(item)) continue;
-        configuredMap.set(String(item.abb).trim().toUpperCase(), item);
-      }
-
-      const confRowsSource = Array.isArray(state.turniConfViewRows) && state.turniConfViewRows.length > 0
-        ? state.turniConfViewRows
-        : (state.turniConfList || []);
-      if (filterByReparto && confRowsSource.length > 0) {
-        const hasRepartoField = confRowsSource.some(r =>
-          r && (
-            r.Reparto !== undefined || r.reparto !== undefined || r.REPARTO !== undefined ||
-            r.IDReparto !== undefined || r.idreparto !== undefined
-          )
-        );
-        if (hasRepartoField) {
-          configuredMap.clear();
-          for (const r of confRowsSource) {
-            if (!doesRowRepartoMatchTransmitted(r)) continue;
-            const normItem = normalizeTurniConfRow(r);
-            const abb = normItem?.abb || extractRawAbbFromRow(r);
-            if (!abb) continue;
-            const key = abb.toUpperCase();
-            if (!configuredMap.has(key)) {
-              configuredMap.set(key, {
-                abb,
-                descrizione: normItem?.turno || extractLegendDescriptionFromRow(r) || abb,
-                oraInizio: normItem?.oraInizio || '',
-                oraFine: normItem?.oraFine || '',
-                minuti: normItem?.minuti ?? null
-              });
-            }
-          }
-        }
-      }
-
-      const legendMap = new Map();
-
-      for (const s of usedShiftsList) {
-        if (filterByReparto && !doesRowRepartoMatchTransmitted(s)) continue;
-        const abb = getShiftAbb(s);
-        const code = getShiftCode(s);
-        const keySource = abb || code;
-        if (!keySource) continue;
-        const norm = keySource.toUpperCase();
-
-        const rowTimes = extractLegendTimesFromRow(s);
-        const conf = configuredMap.get(norm) || (code ? configuredMap.get(code.toUpperCase()) : null);
-        const oraInizio = rowTimes.oraInizio || conf?.oraInizio || '';
-        const oraFine = rowTimes.oraFine || conf?.oraFine || '';
-        const mins = conf?.minuti ?? getShiftRowMinutes(s, state.turniMinutesMap);
-
-        if (!legendMap.has(norm)) {
-          let desc = conf?.descrizione || '';
-          if (!desc || desc.toUpperCase() === norm) {
-            if (code && code.toUpperCase() !== norm) {
-              desc = code;
-            } else {
-              const fallbackDescriptions = {
-                M: 'Mattina',
-                P: 'Pomeriggio',
-                N: 'Notte',
-                R: 'Riposo',
-                RIP: 'Riposo',
-                SM: 'Smonto notte',
-                S: 'Smonto',
-                F: 'Ferie',
-                FER: 'Ferie',
-                FE: 'Ferie'
-              };
-              desc = fallbackDescriptions[norm] || code || abb;
-            }
-          }
-          legendMap.set(norm, {
-            abb: abb || code,
-            descrizione: desc,
-            oraInizio,
-            oraFine,
-            minuti: mins
-          });
-        } else {
-          const existing = legendMap.get(norm);
-          if (!existing.oraInizio && oraInizio) existing.oraInizio = oraInizio;
-          if (!existing.oraFine && oraFine) existing.oraFine = oraFine;
-          if ((existing.minuti === null || existing.minuti === undefined) && mins !== null) {
-            existing.minuti = mins;
-          }
-        }
-      }
-
-      for (const [norm, conf] of configuredMap.entries()) {
-        if (!legendMap.has(norm)) {
-          legendMap.set(norm, {
-            abb: conf.abb,
-            descrizione: conf.descrizione || conf.abb,
-            oraInizio: conf.oraInizio || '',
-            oraFine: conf.oraFine || '',
-            minuti: conf.minuti
-          });
-        }
-      }
-
-      return Array.from(legendMap.values())
-        .filter(item => item.oraInizio && String(item.oraInizio).trim() !== '')
-        .sort((a, b) =>
-          a.abb.localeCompare(b.abb, 'it', { numeric: true, sensitivity: 'base' })
-        );
-    }
-
-    const PDF_LOGO_URL = 'https://raw.githubusercontent.com/cmaglieuilpn-ctrl/cmaglieuilpn-ctrl-Governance/main/WhatsApp%20Image%202026-12-15%20at%2013.31.44.jpeg';
-    const PDF_LOGO_FALLBACK_URL = 'https://github.com/cmaglieuilpn-ctrl/cmaglieuilpn-ctrl-Governance/raw/main/WhatsApp%20Image%202026-12-15%20at%2013.31.44.jpeg';
-
-    function imageToDataUrl(srcUrl, useCrossOrigin = true) {
-      return new Promise((resolve) => {
-        try {
-          const img = new Image();
-          if (useCrossOrigin) {
-            img.crossOrigin = 'anonymous';
-          }
-          img.onload = () => {
-            try {
-              const canvas = document.createElement('canvas');
-              canvas.width = img.naturalWidth || img.width;
-              canvas.height = img.naturalHeight || img.height;
-              const ctx = canvas.getContext('2d');
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(0, 0, canvas.width, canvas.height);
-              ctx.drawImage(img, 0, 0);
-              resolve({
-                dataUrl: canvas.toDataURL('image/jpeg', 0.92),
-                width: canvas.width,
-                height: canvas.height
-              });
-            } catch (e) {
-              resolve(null);
-            }
-          };
-          img.onerror = () => resolve(null);
-          img.src = srcUrl;
-        } catch (e) {
-          resolve(null);
-        }
-      });
-    }
-
-    async function loadPdfLogoDataUrl(url) {
-      const urlsToTry = [url, PDF_LOGO_FALLBACK_URL].filter(Boolean);
-
-      for (const candidateUrl of urlsToTry) {
-        try {
-          const res = await fetch(candidateUrl, { mode: 'cors', cache: 'no-cache' });
-          if (res.ok) {
-            const blob = await res.blob();
-            const rawDataUrl = await new Promise((resolve) => {
-              const reader = new FileReader();
-              reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
-              reader.onerror = () => resolve(null);
-              reader.readAsDataURL(blob);
-            });
-            if (rawDataUrl) {
-              const converted = await imageToDataUrl(rawDataUrl, false);
-              if (converted) return converted;
-            }
-          }
-        } catch (e) {}
-
-        const direct = await imageToDataUrl(candidateUrl, true);
-        if (direct) return direct;
-      }
-
-      return null;
-    }
-
-    async function exportShiftsToPdf() {
-      if (!state.currentUser) {
-        openLoginModal();
-        return;
-      }
-
-      const jspdfNs = window.jspdf;
-      if (!jspdfNs || typeof jspdfNs.jsPDF !== 'function') {
-        showToast('Libreria PDF non disponibile, avvio stampa browser...');
-        window.print();
-        return;
-      }
-
-      const deptFilter = state.transmittedDept;
-      const { year, monthIndex, monthStr, days } = getMonthDays(state.transmittedMonth);
-      const monthLabel = new Date(year, monthIndex, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
-      const deptLabel = deptFilter === 'ALL'
-        ? 'Tutti i reparti'
-        : (deptFilter === 'NONE' ? 'Senza reparto assegnato' : getDepartmentLabel(state.departmentObj, deptFilter));
-
-      const visibleFilteredEmployees = state.employees
-        .filter(e => matchesVisibileFilter(e, state.visibileFilter))
-        .sort((a, b) => compareEmployeesForMatrix(a, b, true));
-
-      if (visibleFilteredEmployees.length === 0 && state.missionEmployees.length === 0) {
-        showToast('Nessun turno da esportare per il reparto e mese selezionati');
-        return;
-      }
-
-      const dueHoursInfo = calculateMonthlyDueHours(year, monthIndex, days, WEEKLY_HOURS_SANITARY);
-      const daySet = new Set(days.map(d => d.iso));
-
-      const shiftMap = new Map();
-      for (const s of state.shifts) {
-        const keyId = getShiftEmployeeId(s);
-        const iso = getShiftDateIso(s);
-        if (keyId === null || !iso || !daySet.has(iso)) continue;
-        shiftMap.set(`${String(keyId)}_${iso}`, s);
-      }
-
-      const { jsPDF } = jspdfNs;
-      const doc = new jsPDF({
-        orientation: 'landscape',
-        unit: 'mm',
-        format: 'a4'
-      });
-
-      const pageWidth = doc.internal.pageSize.getWidth();
-      const pageHeight = doc.internal.pageSize.getHeight();
-      const marginX = 8;
-      const nowStr = new Date().toLocaleString('it-IT', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-
-      const logoObj = await loadPdfLogoDataUrl(PDF_LOGO_URL);
-      doc.setFillColor(30, 58, 138);
-      doc.rect(marginX, 7, pageWidth - marginX * 2, 14, 'F');
-
-      let headerTextX = marginX + 3;
-      if (logoObj && logoObj.dataUrl) {
-        const maxLogoH = 11.5;
-        const maxLogoW = 28;
-        const ratio = (logoObj.width && logoObj.height) ? (logoObj.width / logoObj.height) : 1;
-        let logoH = maxLogoH;
-        let logoW = logoH * ratio;
-        if (logoW > maxLogoW) {
-          logoW = maxLogoW;
-          logoH = logoW / ratio;
-        }
-        const logoX = marginX + 2;
-        const logoY = 7 + (14 - logoH) / 2;
-        doc.setFillColor(255, 255, 255);
-        doc.rect(logoX - 0.5, logoY - 0.5, logoW + 1, logoH + 1, 'F');
-        doc.addImage(logoObj.dataUrl, 'JPEG', logoX, logoY, logoW, logoH);
-        headerTextX = logoX + logoW + 4;
-      }
-
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.text(`Turnistica Mensile • ${deptLabel}`, headerTextX, 13);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      const capitalizedMonth = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
-      doc.text(
-        `Periodo: ${capitalizedMonth}   |   Ore dovute: 6gg ${dueHoursInfo.formatted6d} / 5gg ${dueHoursInfo.formatted5d}   |   Generato il ${nowStr}`,
-        headerTextX,
-        18.5
-      );
-
-      const headRow = [
-        'Dipendente',
-        ...days.map(d => `${d.weekday.slice(0, 2)}\n${d.day}`),
-        'Tot.',
-        'Ore'
-      ];
-
-      const bodyRows = visibleFilteredEmployees.map(emp => {
-        const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
-        const empName = getEmployeeName(emp);
-        const workCycleDays = getEmployeeWorkCycleDays(emp);
-        const empDueMinutes = workCycleDays === 5 ? dueHoursInfo.totalMinutes5d : dueHoursInfo.totalMinutes6d;
-
-        let rowShiftTotal = 0;
-        let rowMinutesTotal = 0;
-
-        const dayCells = days.map(d => {
-          const s = shiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
-          if (!s) return '';
-          const abb = getShiftAbb(s);
-          const code = getShiftCode(s);
-          const rag = getShiftRaggruppamento(s).toUpperCase();
-          const rawVal = abb || code;
-          const val = rag === 'A' ? 'A' : rawVal;
-          if (rawVal) {
-            rowShiftTotal++;
-            rowMinutesTotal += getShiftRowMinutes(s, state.turniMinutesMap);
-          }
-          const ruolo = getShiftRuolo(s);
-          const ruolo1 = getShiftRuolo1(s);
-          const extraRoles = [ruolo, ruolo1].filter(Boolean).join('\n');
-          return extraRoles ? `${val}\n${extraRoles}` : val;
-        });
-
-        const isUnderDue = rowMinutesTotal < empDueMinutes;
-        return {
-          _isUnderDue: isUnderDue,
-          _workCycleDays: workCycleDays,
-          cells: [
-            `${empName} (${workCycleDays}gg)`,
-            ...dayCells,
-            String(rowShiftTotal),
-            formatMinutesToHoursAndMinutes(rowMinutesTotal)
-          ]
-        };
-      });
-
-      const usableWidth = pageWidth - marginX * 2;
-      const empColWidth = 38;
-      const totColWidth = 8.5;
-      const oreColWidth = 13.5;
-      const dayColWidth = (usableWidth - empColWidth - totColWidth - oreColWidth) / days.length;
-
-      const columnStyles = {
-        0: { cellWidth: empColWidth, halign: 'left', fontStyle: 'bold' },
-        [days.length + 1]: { cellWidth: totColWidth, halign: 'center', fontStyle: 'bold' },
-        [days.length + 2]: { cellWidth: oreColWidth, halign: 'center', fontStyle: 'bold' }
-      };
-      days.forEach((d, idx) => {
-        columnStyles[idx + 1] = { cellWidth: dayColWidth, halign: 'center' };
-      });
-
-      let currentY = 23;
-
-      if (bodyRows.length > 0) {
-        doc.autoTable({
-          startY: currentY,
-          margin: { left: marginX, right: marginX, bottom: 10 },
-          head: [headRow],
-          body: bodyRows.map(r => r.cells),
-          theme: 'grid',
-          styles: {
-            font: 'helvetica',
-            fontSize: 6.3,
-            cellPadding: { top: 1.1, right: 0.5, bottom: 1.1, left: 0.5 },
-            lineColor: [203, 213, 225],
-            lineWidth: 0.15,
-            textColor: [30, 41, 59],
-            valign: 'middle',
-            overflow: 'linebreak'
-          },
-          headStyles: {
-            fillColor: [241, 245, 249],
-            textColor: [15, 23, 42],
-            fontStyle: 'bold',
-            fontSize: 6.2,
-            halign: 'center'
-          },
-          columnStyles,
-          didParseCell: (data) => {
-            if (data.section === 'head') {
-              const colIdx = data.column.index;
-              if (colIdx >= 1 && colIdx <= days.length) {
-                const dInfo = days[colIdx - 1];
-                if (dInfo?.isSunday) {
-                  data.cell.styles.fillColor = [254, 226, 226];
-                  data.cell.styles.textColor = [185, 28, 28];
-                } else if (dInfo?.isWeekend) {
-                  data.cell.styles.fillColor = [254, 243, 199];
-                  data.cell.styles.textColor = [146, 64, 14];
-                }
-              }
-              return;
-            }
-
-            if (data.section === 'body') {
-              const rowMeta = bodyRows[data.row.index];
-              const colIdx = data.column.index;
-
-              if (rowMeta?._isUnderDue && (colIdx === 0 || colIdx >= days.length + 1)) {
-                data.cell.styles.fillColor = rowMeta._workCycleDays === 5 ? [254, 226, 226] : [254, 243, 199];
-              }
-
-              if (colIdx >= 1 && colIdx <= days.length) {
-                const dInfo = days[colIdx - 1];
-                const emp = visibleFilteredEmployees[data.row.index];
-                const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
-                const s = shiftMap.get(`${String(shiftKey)}_${dInfo.iso}`) || null;
-                const rag = s ? getShiftRaggruppamento(s).toUpperCase() : '';
-                const code = s ? (getShiftAbb(s) || getShiftCode(s)).toUpperCase() : '';
-
-                if (rag === 'A') {
-                  data.cell.styles.textColor = [220, 38, 38];
-                  data.cell.styles.fontStyle = 'bold';
-                } else if (['R', 'RIP', 'SM', 'S'].includes(code)) {
-                  data.cell.styles.fillColor = [254, 249, 195];
-                  data.cell.styles.textColor = [133, 77, 14];
-                } else if (['F', 'FER', 'FE'].includes(code)) {
-                  data.cell.styles.fillColor = [209, 250, 229];
-                  data.cell.styles.textColor = [6, 95, 70];
-                } else if (dInfo?.isSunday) {
-                  data.cell.styles.fillColor = [255, 241, 242];
-                } else if (dInfo?.isWeekend) {
-                  data.cell.styles.fillColor = [255, 251, 235];
-                }
-
-                const rVal = s ? getShiftRuolo(s).trim().toLowerCase() : '';
-                const r1Val = s ? getShiftRuolo1(s).trim().toLowerCase() : '';
-                if (rVal === 'mis' || r1Val === 'mis') {
-                  data.cell.styles.fillColor = [186, 230, 253];
-                  data.cell.styles.textColor = [12, 74, 110];
-                }
-              }
-            }
-          }
-        });
-
-        currentY = doc.lastAutoTable.finalY + 5;
-      }
-
-      const sortedMissionsEmp = [...state.missionEmployees].sort((a, b) =>
-        getEmployeeName(a).localeCompare(getEmployeeName(b), 'it')
-      );
-
-      if (deptFilter !== 'ALL' && deptFilter !== 'NONE' && sortedMissionsEmp.length > 0) {
-        if (currentY > pageHeight - 35) {
-          doc.addPage();
-          currentY = 12;
-        }
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9);
-        doc.setTextColor(146, 64, 14);
-        doc.text(`Missioni in ${deptLabel} (${capitalizedMonth})`, marginX, currentY);
-        currentY += 2.5;
-
-        const missionShiftMap = new Map();
-        for (const s of state.missionShifts) {
-          const keyId = getShiftEmployeeId(s);
-          const iso = getShiftDateIso(s);
-          if (keyId === null || !iso || !daySet.has(iso)) continue;
-          missionShiftMap.set(`${String(keyId)}_${iso}`, s);
-        }
-
-        const missionHead = ['Dipendente (Missione)', ...days.map(d => `${d.weekday.slice(0, 2)}\n${d.day}`), 'Tot.'];
-        const missionBody = sortedMissionsEmp.map(emp => {
-          const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
-          let count = 0;
-          const cells = days.map(d => {
-            const s = missionShiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
-            if (!s) return '';
-            const abb = getShiftAbb(s);
-            const code = getShiftCode(s);
-            const rag = getShiftRaggruppamento(s).toUpperCase();
-            const rawVal = abb || code;
-            const val = rag === 'A' ? 'A' : rawVal;
-            if (rawVal) count++;
-            const ruolo = getShiftRuolo(s);
-            const ruolo1 = getShiftRuolo1(s);
-            const extraRoles = [ruolo, ruolo1].filter(Boolean).join('\n');
-            return extraRoles ? `${val}\n${extraRoles}` : val;
-          });
-          return [getEmployeeName(emp), ...cells, String(count)];
-        });
-
-        const mEmpWidth = empColWidth;
-        const mDayWidth = dayColWidth;
-        const mTotWidth = usableWidth - mEmpWidth - (mDayWidth * days.length);
-        const mColStyles = {
-          0: { cellWidth: mEmpWidth, halign: 'left', fontStyle: 'bold' },
-          [days.length + 1]: { cellWidth: mTotWidth, halign: 'center', fontStyle: 'bold' }
-        };
-        days.forEach((_, idx) => {
-          mColStyles[idx + 1] = { cellWidth: mDayWidth, halign: 'center' };
-        });
-
-        doc.autoTable({
-          startY: currentY,
-          margin: { left: marginX, right: marginX, bottom: 10 },
-          head: [missionHead],
-          body: missionBody,
-          theme: 'grid',
-          styles: {
-            font: 'helvetica',
-            fontSize: 6.2,
-            cellPadding: { top: 1, right: 0.5, bottom: 1, left: 0.5 },
-            lineColor: [203, 213, 225],
-            lineWidth: 0.15,
-            textColor: [30, 41, 59],
-            valign: 'middle'
-          },
-          headStyles: {
-            fillColor: [254, 243, 199],
-            textColor: [120, 53, 15],
-            fontStyle: 'bold',
-            halign: 'center'
-          },
-          columnStyles: mColStyles,
-          didParseCell: (data) => {
-            if (data.section === 'body') {
-              const colIdx = data.column.index;
-              if (colIdx >= 1 && colIdx <= days.length) {
-                const dInfo = days[colIdx - 1];
-                const emp = sortedMissionsEmp[data.row.index];
-                const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
-                const s = missionShiftMap.get(`${String(shiftKey)}_${dInfo.iso}`) || null;
-                const rag = s ? getShiftRaggruppamento(s).toUpperCase() : '';
-                const code = s ? (getShiftAbb(s) || getShiftCode(s)).toUpperCase() : '';
-
-                if (rag === 'A') {
-                  data.cell.styles.textColor = [220, 38, 38];
-                  data.cell.styles.fontStyle = 'bold';
-                } else if (['R', 'RIP', 'SM', 'S'].includes(code)) {
-                  data.cell.styles.fillColor = [254, 249, 195];
-                  data.cell.styles.textColor = [133, 77, 14];
-                } else if (['F', 'FER', 'FE'].includes(code)) {
-                  data.cell.styles.fillColor = [209, 250, 229];
-                  data.cell.styles.textColor = [6, 95, 70];
-                } else if (dInfo?.isSunday) {
-                  data.cell.styles.fillColor = [255, 241, 242];
-                } else if (dInfo?.isWeekend) {
-                  data.cell.styles.fillColor = [255, 251, 235];
-                }
-
-                const rVal = s ? getShiftRuolo(s).trim().toLowerCase() : '';
-                const r1Val = s ? getShiftRuolo1(s).trim().toLowerCase() : '';
-                if (rVal === 'mis' || r1Val === 'mis') {
-                  data.cell.styles.fillColor = [186, 230, 253];
-                  data.cell.styles.textColor = [12, 74, 110];
-                  data.cell.styles.fontStyle = 'bold';
-                }
-              }
-            }
-          }
-        });
-
-        currentY = doc.lastAutoTable.finalY + 5;
-      }
-
-      const allDisplayedShifts = [
-        ...state.shifts.filter(s => daySet.has(getShiftDateIso(s))),
-        ...state.missionShifts.filter(s => daySet.has(getShiftDateIso(s)))
-      ];
-      const legendItems = buildPdfLegendItems(allDisplayedShifts);
-
-      if (legendItems.length > 0) {
-        if (currentY > pageHeight - 32) {
-          doc.addPage();
-          currentY = 12;
-        }
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9);
-        doc.setTextColor(15, 23, 42);
-        doc.text('Legenda Turni', marginX, currentY);
-        currentY += 2.5;
-
-        const colsCount = 2;
-        const rowsPerCol = Math.ceil(legendItems.length / colsCount);
-        const legendRows = [];
-
-        for (let r = 0; r < rowsPerCol; r++) {
-          const rowCells = [];
-          for (let c = 0; c < colsCount; c++) {
-            const item = legendItems[c * rowsPerCol + r];
-            if (item) {
-              const durLabel = (item.minuti !== null && item.minuti !== undefined && item.minuti > 0)
-                ? ` (${formatMinutesToHoursAndMinutes(item.minuti)})`
-                : '';
-              rowCells.push(
-                item.abb,
-                `${item.descrizione}${durLabel}`,
-                item.oraInizio || '—',
-                item.oraFine || '—'
-              );
-            } else {
-              rowCells.push('', '', '', '');
-            }
-          }
-          legendRows.push(rowCells);
-        }
-
-        const groupWidth = usableWidth / colsCount;
-        const abbW = 14;
-        const timeW = 18;
-        const descW = groupWidth - abbW - (timeW * 2);
-
-        doc.autoTable({
-          startY: currentY,
-          margin: { left: marginX, right: marginX, bottom: 10 },
-          head: [['Abb', 'Descrizione', 'Ora Inizio', 'Orario Fine', 'Abb', 'Descrizione', 'Ora Inizio', 'Orario Fine']],
-          body: legendRows,
-          theme: 'grid',
-          styles: {
-            font: 'helvetica',
-            fontSize: 6.8,
-            cellPadding: { top: 1.1, right: 1.5, bottom: 1.1, left: 1.5 },
-            lineColor: [203, 213, 225],
-            lineWidth: 0.15,
-            textColor: [30, 41, 59],
-            valign: 'middle'
-          },
-          headStyles: {
-            fillColor: [226, 232, 240],
-            textColor: [15, 23, 42],
-            fontStyle: 'bold',
-            fontSize: 7,
-            halign: 'center'
-          },
-          columnStyles: {
-            0: { cellWidth: abbW, halign: 'center', fontStyle: 'bold', fillColor: [248, 250, 252] },
-            1: { cellWidth: descW, halign: 'left' },
-            2: { cellWidth: timeW, halign: 'center' },
-            3: { cellWidth: timeW, halign: 'center' },
-            4: { cellWidth: abbW, halign: 'center', fontStyle: 'bold', fillColor: [248, 250, 252] },
-            5: { cellWidth: descW, halign: 'left' },
-            6: { cellWidth: timeW, halign: 'center' },
-            7: { cellWidth: timeW, halign: 'center' }
-          }
-        });
-      }
-
-      const totalPages = doc.internal.getNumberOfPages();
-      for (let p = 1; p <= totalPages; p++) {
-        doc.setPage(p);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(7);
-        doc.setTextColor(100, 116, 139);
-        doc.text(
-          `Turnistica • ${deptLabel} • ${capitalizedMonth}`,
-          marginX,
-          pageHeight - 4
-        );
-        doc.text(
-          `Pagina ${p} di ${totalPages}`,
-          pageWidth - marginX,
-          pageHeight - 4,
-          { align: 'right' }
-        );
-      }
-
-      const safeDeptSlug = deptLabel
-        .replace(/[\\/:*?"<>|]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim() || 'Reparto';
-
-      const safeMonthSlug = capitalizedMonth
-        .replace(/[\\/:*?"<>|]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim() || monthStr;
-
-      doc.save(`${safeDeptSlug}-${safeMonthSlug}.pdf`);
-      showToast('PDF turni e legenda scaricato');
-    }
-
     function shiftMonthStr(monthStr, deltaMonths) {
-      const base = /^\d{4}-\d{2}$/.test(monthStr || '')
-        ? monthStr
-        : new Date().toISOString().slice(0, 7);
+      const base = /^\d{4}-\d{2}$/.test(monthStr || '') ? monthStr : new Date().toISOString().slice(0, 7);
       const [yStr, mStr] = base.split('-');
       const dt = new Date(Date.UTC(Number(yStr), Number(mStr) - 1 + deltaMonths, 1));
-      const y = dt.getUTCFullYear();
-      const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
-      return `${y}-${m}`;
+      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
     }
 
     async function stepTransmittedMonth(deltaMonths) {
-      const currentMonth = state.transmittedMonth || new Date().toISOString().slice(0, 7);
-      const newMonth = shiftMonthStr(currentMonth, deltaMonths);
+      const newMonth = shiftMonthStr(state.transmittedMonth, deltaMonths);
       state.transmittedMonth = newMonth;
       populateMonthSelect(newMonth);
       persistSelectedFilters(state.transmittedDept, newMonth);
-      if (!state.currentUser) {
-        openLoginModal();
-        return;
-      }
-      if (state.isDemo) {
-        loadDemoTransmittedData();
-      } else {
-        await loadTransmittedDataFromSupabase(false);
-      }
+      if (!state.currentUser) { openLoginModal(); return; }
+      if (state.isDemo) loadDemoTransmittedData();
+      else await loadTransmittedDataFromSupabase(false);
       showToast('Filtro periodo aggiornato');
     }
 
     function selectEmployeeForEdit(idDipendente, archId = '', sourceTable = 'main') {
       const pool = sourceTable === 'missions' ? state.missionEmployees : state.employees;
-      const emp = pool.find(e => String(e.IDDipendente) === String(idDipendente))
-        || state.employees.find(e => String(e.IDDipendente) === String(idDipendente))
-        || state.missionEmployees.find(e => String(e.IDDipendente) === String(idDipendente));
-
+      const emp = pool.find(e => String(e.IDDipendente) === String(idDipendente)) || state.employees.find(e => String(e.IDDipendente) === String(idDipendente)) || state.missionEmployees.find(e => String(e.IDDipendente) === String(idDipendente));
       const resolvedArch = String(archId || (emp ? getEmployeeShiftKey(emp) : '') || idDipendente || '').trim();
       if (!idDipendente && !resolvedArch) return;
-
-      state.selectedEmployee = {
-        idDipendente: String(idDipendente ?? '').trim(),
-        archId: resolvedArch,
-        name: emp ? getEmployeeName(emp) : `IDArchivio ${resolvedArch}`,
-        sourceTable
-      };
-
+      state.selectedEmployee = { idDipendente: String(idDipendente ?? '').trim(), archId: resolvedArch, name: emp ? getEmployeeName(emp) : `IDArchivio ${resolvedArch}`, sourceTable };
       highlightSelectedEmployeeRows();
       updateModificaDipendenteButtonLabel();
     }
@@ -3525,7 +2251,6 @@
     function highlightSelectedEmployeeRows() {
       const selId = state.selectedEmployee?.idDipendente || '';
       const selArch = state.selectedEmployee?.archId || '';
-
       document.querySelectorAll('tr[data-emp-id]').forEach(tr => {
         const match = Boolean((selId && tr.dataset.empId === selId) || (selArch && tr.dataset.archId === selArch));
         tr.classList.toggle('ring-2', match);
@@ -3539,80 +2264,35 @@
       const btn = els.openModificaTurnoDipendenteBtn;
       const badge = els.selectedEmployeeBadge;
       const name = state.selectedEmployee?.name || '';
-
-      if (btn) {
-        btn.title = name
-          ? `Apre ModificaTurni.html per ${name}`
-          : 'Seleziona un dipendente nella griglia e apri ModificaTurni.html';
-      }
-
+      if (btn) btn.title = name ? `Apre ModificaTurni.html per ${name}` : 'Seleziona un dipendente nella griglia e apri ModificaTurni.html';
       if (badge) {
         if (name) {
           badge.textContent = name;
           badge.title = `Dipendente selezionato: ${name}`;
-          badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-900 border border-sky-300 max-w-[220px] truncate';
+          badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-900 border border-sky-300 max-w-[175px] sm:max-w-[220px] truncate';
         } else {
           badge.textContent = 'Nessun dipendente';
-          badge.title = 'Nessun dipendente selezionato';
           badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200';
         }
       }
     }
 
-    function getSelectedEmployeeIdentifierForModal() {
-      const activeDept = (els.kpiDeptSelect && els.kpiDeptSelect.value) ? els.kpiDeptSelect.value : state.transmittedDept;
-      const activeMonth = (els.kpiMonthSelect && /^\d{4}-\d{2}$/.test(els.kpiMonthSelect.value))
-        ? els.kpiMonthSelect.value
-        : state.transmittedMonth;
-
-      if (state.selectedEmployee) {
-        return {
-          reparto: activeDept,
-          mese: activeMonth,
-          idDipendente: state.selectedEmployee.idDipendente || '',
-          archId: state.selectedEmployee.archId || ''
-        };
-      }
-
-      return { reparto: activeDept, mese: activeMonth, idDipendente: '', archId: '' };
-    }
-
     function openModificaTurniPage(includeSelectedEmployee = false) {
       const targetUrl = new URL('https://governance-nu-one.vercel.app/ModificaTurni.html');
       const params = new URLSearchParams(window.location.search);
-
-      const activeDept = (els.kpiDeptSelect && els.kpiDeptSelect.value)
-        ? els.kpiDeptSelect.value
-        : (params.get('reparto') || state.transmittedDept || 'ALL');
-      const activeMonth = (els.kpiMonthSelect && /^\d{4}-\d{2}$/.test(els.kpiMonthSelect.value))
-        ? els.kpiMonthSelect.value
-        : (params.get('mese') || state.transmittedMonth || '');
-
-      if (activeDept !== undefined && activeDept !== null && String(activeDept).trim() !== '') {
-        targetUrl.searchParams.set('reparto', String(activeDept).trim());
-      }
-      if (activeMonth && /^\d{4}-\d{2}$/.test(String(activeMonth).trim())) {
-        targetUrl.searchParams.set('mese', String(activeMonth).trim());
-      }
-
-      if (includeSelectedEmployee) {
-        const sel = getSelectedEmployeeIdentifierForModal();
-        if (sel.idDipendente) {
-          targetUrl.searchParams.set('idDipendente', sel.idDipendente);
-        }
-        if (sel.archId) {
-          targetUrl.searchParams.set('archId', sel.archId);
-          targetUrl.searchParams.set('idArchivio', sel.archId);
-        }
-        if (!sel.idDipendente && !sel.archId) {
-          showToast('Nessun dipendente selezionato: apertura con soli filtri reparto e mese');
+      const activeDept = (els.kpiDeptSelect?.value) || params.get('reparto') || state.transmittedDept || 'ALL';
+      const activeMonth = (els.kpiMonthSelect && /^\d{4}-\d{2}$/.test(els.kpiMonthSelect.value)) ? els.kpiMonthSelect.value : state.transmittedMonth || '';
+      if (activeDept) targetUrl.searchParams.set('reparto', String(activeDept).trim());
+      if (activeMonth) targetUrl.searchParams.set('mese', String(activeMonth).trim());
+      if (includeSelectedEmployee && state.selectedEmployee) {
+        if (state.selectedEmployee.idDipendente) targetUrl.searchParams.set('idDipendente', state.selectedEmployee.idDipendente);
+        if (state.selectedEmployee.archId) {
+          targetUrl.searchParams.set('archId', state.selectedEmployee.archId);
+          targetUrl.searchParams.set('idArchivio', state.selectedEmployee.archId);
         }
       }
-
       const newTab = window.open(targetUrl.toString(), '_blank', 'noopener,noreferrer');
-      if (newTab) {
-        newTab.opener = null;
-      }
+      if (newTab) newTab.opener = null;
     }
 
     function bindUiEvents() {
@@ -3620,35 +2300,19 @@
       els.gateLoginBtn?.addEventListener('click', openLoginModal);
       els.closeLoginModalBtn?.addEventListener('click', closeLoginModal);
       els.cancelLoginBtn?.addEventListener('click', closeLoginModal);
-
-      els.loginModal?.addEventListener('click', (e) => {
-        if (e.target === els.loginModal) closeLoginModal();
-      });
-
+      els.loginModal?.addEventListener('click', (e) => { if (e.target === els.loginModal) closeLoginModal(); });
       els.loginForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         els.loginErrorBox.classList.add('hidden');
-        const account = els.loginAccountInput.value.trim();
-        const password = els.loginPasswordInput.value;
-
         els.submitLoginBtn.disabled = true;
         els.submitLoginBtn.textContent = 'Verifica...';
-
         try {
-          const user = await verifyLoginViaRpc(account, password);
-          if (!user) {
-            els.loginErrorBox.textContent = 'Credenziali non valide.';
-            els.loginErrorBox.classList.remove('hidden');
-            return;
-          }
-
+          const user = await verifyLoginViaRpc(els.loginAccountInput.value.trim(), els.loginPasswordInput.value);
+          if (!user) { els.loginErrorBox.textContent = 'Credenziali non valide.'; els.loginErrorBox.classList.remove('hidden'); return; }
           closeLoginModal();
           setLoggedUser(user);
-          if (state.isDemo) {
-            loadDemoTransmittedData();
-          } else {
-            await loadTransmittedDataFromSupabase(true);
-          }
+          if (state.isDemo) loadDemoTransmittedData();
+          else await loadTransmittedDataFromSupabase(true);
         } catch (err) {
           els.loginErrorBox.textContent = err?.message || 'Errore durante la verifica delle credenziali.';
           els.loginErrorBox.classList.remove('hidden');
@@ -3657,98 +2321,39 @@
           els.submitLoginBtn.textContent = 'Accedi';
         }
       });
-
       els.logoutBtn?.addEventListener('click', () => {
-        state.employees = [];
-        state.shifts = [];
-        state.missionEmployees = [];
-        state.missionShifts = [];
-        state.dataCache.clear();
-        hideError();
-        setLoggedUser(null);
-        setConnectionStatus('idle', 'Disconnesso');
-        showToast('Disconnessione effettuata');
+        state.employees = []; state.shifts = []; state.missionEmployees = []; state.missionShifts = [];
+        state.dataCache.clear(); hideError(); setLoggedUser(null); setConnectionStatus('idle', 'Disconnesso');
       });
-
       els.kpiDeptSelect?.addEventListener('change', async (e) => {
-        const newDept = e.target.value;
-        state.transmittedDept = newDept;
-        persistSelectedFilters(newDept, state.transmittedMonth);
-        if (!state.currentUser) {
-          openLoginModal();
-          return;
-        }
-        if (state.isDemo) {
-          loadDemoTransmittedData();
-        } else {
-          await loadTransmittedDataFromSupabase(false);
-        }
-        showToast(`Filtro reparto aggiornato`);
+        state.transmittedDept = e.target.value;
+        persistSelectedFilters(state.transmittedDept, state.transmittedMonth);
+        if (!state.currentUser) { openLoginModal(); return; }
+        if (state.isDemo) loadDemoTransmittedData();
+        else await loadTransmittedDataFromSupabase(false);
       });
-
-      els.prevKpiMonthBtn?.addEventListener('click', async () => {
-        await stepTransmittedMonth(-1);
-      });
-
-      els.nextKpiMonthBtn?.addEventListener('click', async () => {
-        await stepTransmittedMonth(1);
-      });
-
+      els.prevKpiMonthBtn?.addEventListener('click', () => stepTransmittedMonth(-1));
+      els.nextKpiMonthBtn?.addEventListener('click', () => stepTransmittedMonth(1));
       els.kpiMonthSelect?.addEventListener('change', async (e) => {
-        const newMonth = e.target.value;
-        state.transmittedMonth = newMonth;
-        persistSelectedFilters(state.transmittedDept, newMonth);
-        if (!state.currentUser) {
-          openLoginModal();
-          return;
-        }
-        if (state.isDemo) {
-          loadDemoTransmittedData();
-        } else {
-          await loadTransmittedDataFromSupabase(false);
-        }
-        showToast(`Filtro periodo aggiornato`);
+        state.transmittedMonth = e.target.value;
+        persistSelectedFilters(state.transmittedDept, state.transmittedMonth);
+        if (!state.currentUser) { openLoginModal(); return; }
+        if (state.isDemo) loadDemoTransmittedData();
+        else await loadTransmittedDataFromSupabase(false);
       });
-
-      els.openModificaTurniBtn?.addEventListener('click', () => {
-        openModificaTurniPage(false);
-      });
-
-      els.openModificaTurnoDipendenteBtn?.addEventListener('click', () => {
-        openModificaTurniPage(true);
-      });
-
+      els.openModificaTurniBtn?.addEventListener('click', () => openModificaTurniPage(false));
+      els.openModificaTurnoDipendenteBtn?.addEventListener('click', () => openModificaTurniPage(true));
       els.refreshDataBtn?.addEventListener('click', async () => {
-        if (!state.currentUser) {
-          openLoginModal();
-          return;
-        }
-        if (state.isDemo) {
-          loadDemoTransmittedData();
-        } else {
-          await loadTransmittedDataFromSupabase(true);
-        }
+        if (!state.currentUser) { openLoginModal(); return; }
+        if (state.isDemo) loadDemoTransmittedData();
+        else await loadTransmittedDataFromSupabase(true);
         showToast('Dati aggiornati');
       });
-
-      els.exportPdfBtn?.addEventListener('click', async () => {
-        await exportShiftsToPdf();
-      });
-
-      els.visibileFilterSelect?.addEventListener('change', (e) => {
-        state.visibileFilter = e.target.value;
-        renderAllMatrices();
-      });
-
+      els.exportPdfBtn?.addEventListener('click', () => window.print());
+      els.visibileFilterSelect?.addEventListener('change', (e) => { state.visibileFilter = e.target.value; renderAllMatrices(); });
       els.copySqlBtn?.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(els.sqlHintCode.textContent);
-          showToast('Query SQL copiata negli appunti');
-        } catch (e) {
-          showToast('Impossibile copiare automaticamente');
-        }
+        try { await navigator.clipboard.writeText(els.sqlHintCode.textContent); showToast('Query SQL copiata'); } catch (e) {}
       });
-
       const bindRowSelection = (tbodyEl, sourceTable) => {
         tbodyEl?.addEventListener('click', (e) => {
           if (e.target.closest('button[data-iso-date]')) return;
@@ -3762,66 +2367,41 @@
       };
       bindRowSelection(els.matrixTbody, 'main');
       bindRowSelection(els.missionsTbody, 'missions');
-
       els.matrixTbody?.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-iso-date]');
         if (!btn) return;
         selectEmployeeForEdit(btn.dataset.empId, btn.dataset.archId || '', 'main');
         openModificaTurniPage(true);
       });
-
       els.missionsTbody?.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-iso-date]');
         if (!btn) return;
         selectEmployeeForEdit(btn.dataset.empId, btn.dataset.archId || '', 'missions');
         openModificaTurniPage(true);
       });
-
       const bindHeaderSort = (theadEl) => {
         theadEl?.addEventListener('click', (e) => {
-          const btn = e.target.closest('button[data-sort-employee="1"]');
-          if (!btn) return;
-          cycleEmployeeSort();
+          if (e.target.closest('button[data-sort-employee="1"]')) cycleEmployeeSort();
         });
       };
       bindHeaderSort(els.matrixThead);
       bindHeaderSort(els.missionsThead);
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          if (!els.loginModal.classList.contains('hidden')) closeLoginModal();
-        }
-      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !els.loginModal.classList.contains('hidden')) closeLoginModal(); });
     }
 
     async function initApp() {
       sanitizeSensitiveUrlParams();
       bindUiEvents();
-
       const { inheritedUser, inheritedDemo, inheritedDept, inheritedMonth } = readInheritedContext();
       state.isDemo = inheritedDemo;
       state.transmittedDept = inheritedDept;
       state.transmittedMonth = inheritedMonth;
       populateMonthSelect(inheritedMonth);
       populateDepartmentSelect([], inheritedDept);
-
-      if (state.inheritedFromUrlOrStorage) {
-        els.inheritedContextPill.classList.remove('hidden');
-      }
-
-      if (!inheritedUser) {
-        setLoggedUser(null);
-        setConnectionStatus('idle', 'Login richiesto');
-        return;
-      }
-
+      if (state.inheritedFromUrlOrStorage) els.inheritedContextPill.classList.remove('hidden');
+      if (!inheritedUser) { setLoggedUser(null); setConnectionStatus('idle', 'Login richiesto'); return; }
       setLoggedUser(inheritedUser);
-
-      if (state.isDemo) {
-        loadDemoTransmittedData();
-        return;
-      }
-
+      if (state.isDemo) { loadDemoTransmittedData(); return; }
       await loadTransmittedDataFromSupabase();
     }
 
