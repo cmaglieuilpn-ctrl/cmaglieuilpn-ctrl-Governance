@@ -392,6 +392,19 @@
             </svg>
             Cruscotto Assenze
           </a>
+
+          <a
+            id="cruscottoCopertureBtn"
+            href="https://governance-nu-one.vercel.app/CruscottoCoperture.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-300 hover:border-brand-200 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Cruscotto Coperture
+          </a>
         </div>
       </section>
 
@@ -739,6 +752,7 @@
       searchByMatricolaBtn: document.getElementById('searchByMatricolaBtn'),
       cruscottoFerieBtn: document.getElementById('cruscottoFerieBtn'),
       cruscottoAssenzeBtn: document.getElementById('cruscottoAssenzeBtn'),
+      cruscottoCopertureBtn: document.getElementById('cruscottoCopertureBtn'),
       loadingState: document.getElementById('loadingState'),
       loadingText: document.getElementById('loadingText'),
       emptyState: document.getElementById('emptyState'),
@@ -3065,6 +3079,39 @@
       }
 
       const baseUrl = 'https://governance-nu-one.vercel.app/CruscottoAssenze.html';
+      const queryString = params.toString();
+      const targetUrl = queryString ? `${baseUrl}?${queryString}` : baseUrl;
+
+      const newTab = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      if (newTab) {
+        e.preventDefault();
+      } else {
+        showToast('Il browser ha bloccato la nuova finestra: abilita i popup per questo sito');
+      }
+    });
+
+    els.cruscottoCopertureBtn.addEventListener('click', (e) => {
+      const selectedDept = els.departmentSelect.value;
+      const selectedMonth = els.monthYearFilter.value || new Date().toISOString().slice(0, 7);
+
+      try {
+        sessionStorage.setItem(SHARED_DEPT_KEY, selectedDept);
+        localStorage.setItem(SHARED_DEPT_KEY, selectedDept);
+        sessionStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
+        localStorage.setItem(SHARED_MONTH_KEY, selectedMonth);
+      } catch (err) {
+        // Ignora eventuali restrizioni sullo storage
+      }
+
+      const params = new URLSearchParams();
+      if (selectedDept && selectedDept !== 'ALL' && selectedDept !== 'NONE') {
+        params.set('reparto', selectedDept);
+      }
+      if (selectedMonth) {
+        params.set('mese', selectedMonth);
+      }
+
+      const baseUrl = 'https://governance-nu-one.vercel.app/CruscottoCoperture.html';
       const queryString = params.toString();
       const targetUrl = queryString ? `${baseUrl}?${queryString}` : baseUrl;
 
