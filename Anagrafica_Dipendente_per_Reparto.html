@@ -934,17 +934,6 @@
     // FUNZIONI DI UTILITÀ PER ESTRAZIONE CAMPI, DATE E MALATTIA (IDTurno=1832)
     // =========================================================================
 
-    function isDeptEnabled(dept) {
-      if (!dept) return false;
-      const v = dept.Abilitato ?? dept.abilitato ?? dept.ABILITATO;
-      if (v === undefined || v === null) return true;
-      if (typeof v === 'boolean') return v;
-      const n = Number(v);
-      if (!Number.isNaN(n)) return n === -1 || n === 1;
-      const s = String(v).trim().toLowerCase();
-      return s === 'true' || s === '1' || s === '-1';
-    }
-
     function normalizeSupabaseBaseUrl(rawUrl) {
       return String(rawUrl || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
     }
@@ -1784,7 +1773,11 @@
 
         if (needEmployees) {
           const t0 = performance.now();
-          const empSelect = encodeURIComponent('*,CICC_Tbl_Dati_Archivio_anagrafico(*),CICC_Tbl_Impostazioni_Reparto(*)');
+          const selectedDept = els.departmentSelect ? els.departmentSelect.value : 'ALL';
+          const deptFilterQuery = (selectedDept && selectedDept !== 'ALL' && selectedDept !== 'NONE')
+            ? `&IDReparto=eq.${encodeURIComponent(selectedDept)}`
+            : '';
+          const empSelect = encodeURIComponent('*,CICC_Tbl_Dati_Archivio_anagrafico(*),CICC_Tbl_Impostazioni_Reparto(*)') + deptFilterQuery;
           employees = await fetchAllRowsPaginated(
             baseUrl,
             apiKey,
@@ -2043,10 +2036,12 @@
         els.yearFilter.appendChild(optNone);
       }
 
-      if (currentVal && [...els.yearFilter.options].some(o => o.value === currentVal)) {
+      if (currentVal && currentVal !== 'ALL' && [...els.yearFilter.options].some(o => o.value === currentVal)) {
         els.yearFilter.value = currentVal;
+      } else if ([...els.yearFilter.options].some(o => o.value === '2024')) {
+        els.yearFilter.value = '2024';
       } else {
-        els.yearFilter.value = 'ALL';
+        els.yearFilter.value = [...els.yearFilter.options].some(o => o.value === '2024') ? '2024' : 'ALL';
       }
     }
 
@@ -2120,84 +2115,62 @@
     }
 
     function populatePlatformDropdown() {
-      const currentVal = String(els.platformFilter.value || 'ALL');
+      const currentVal = els.platformFilter.value;
       const selectedYear = getEffectiveSickDaysYear();
       const idArchivio = getUserIdArchivio();
 
       els.platformFilter.innerHTML = '<option value="ALL">Tutte le piattaforme</option>';
 
+      if (!state.currentUser || idArchivio === null) {
+        els.platformFilter.value = 'ALL';
+        return;
+      }
+
       const deptCountsByPlatform = new Map();
       for (const dept of state.departments) {
-        if (!isDeptEnabled(dept)) continue;
+        const enabledVal = dept?.Abilitato ?? dept?.abilitato ?? dept?.ABILITATO;
+        if (Number(enabledVal) !== -1) continue;
         const plat = getDepartmentPlatformValue(dept);
         if (plat !== null) {
-          const k = String(plat).trim();
-          deptCountsByPlatform.set(k, (deptCountsByPlatform.get(k) || 0) + 1);
+          deptCountsByPlatform.set(plat, (deptCountsByPlatform.get(plat) || 0) + 1);
         }
       }
 
       const uniquePlatforms = new Map();
-      const useUserPlatforms = Array.isArray(state.userPlatforms) && state.userPlatforms.length > 0 && idArchivio !== null;
+      for (const row of state.userPlatforms) {
+        const rowArch = row.IDArchivio ?? row.idarchivio ?? row.IDARCHIVIO ?? null;
+        if (rowArch !== null && String(rowArch) !== String(idArchivio)) continue;
 
-      if (useUserPlatforms) {
-        for (const row of state.userPlatforms) {
-          const rowArch = row.IDArchivio ?? row.idarchivio ?? row.IDARCHIVIO ?? null;
-          if (rowArch !== null && String(rowArch).trim() !== String(idArchivio).trim()) continue;
+        const pid = row.IDPiattaforma ?? row.idpiattaforma ?? row.IDPIATTAFORMA ?? null;
+        const nomeVista = row.piattaforma ?? row.Piattaforma ?? row.PIATTAFORMA ?? null;
+        const key = pid !== null && pid !== undefined && String(pid).trim() !== ''
+          ? String(pid).trim()
+          : (nomeVista ? String(nomeVista).trim() : null);
 
-          const pid = row.IDPiattaforma ?? row.idpiattaforma ?? row.IDPIATTAFORMA ?? null;
-          const nomeVista = row.piattaforma ?? row.Piattaforma ?? row.PIATTAFORMA ?? null;
-          const key = pid !== null && pid !== undefined && String(pid).trim() !== ''
-            ? String(pid).trim()
-            : (nomeVista ? String(nomeVista).trim() : null);
-          if (!key) continue;
+        if (!key) continue;
 
-          const resolvedId = pid !== null && pid !== undefined && String(pid).trim() !== ''
-            ? String(pid).trim()
-            : (state.platforms.find(p => String(p.Piattaforma || '').trim() === String(nomeVista || '').trim())?.IDPiattaforma ?? key);
+        const resolvedId = pid !== null && pid !== undefined && String(pid).trim() !== ''
+          ? String(pid).trim()
+          : (state.platforms.find(p => String(p.Piattaforma || '').trim() === String(nomeVista || '').trim())?.IDPiattaforma ?? key);
 
-          const resolvedKey = String(resolvedId).trim();
-          const pYear = getPlatformYearById(resolvedKey);
-          const matchesYear = selectedYear === 'ALL'
-            ? true
-            : (selectedYear === 'NONE' ? pYear === null : pYear === selectedYear);
-          if (!matchesYear) continue;
+        const pYear = getPlatformYearById(resolvedId);
+        const matchesYear = selectedYear === 'ALL'
+          ? true
+          : (selectedYear === 'NONE' ? pYear === null : pYear === selectedYear);
 
-          const displayName = (nomeVista && String(nomeVista).trim() !== '')
-            ? String(nomeVista).trim()
-            : getPlatformDisplayName(resolvedKey);
+        if (!matchesYear) continue;
 
-          if (!uniquePlatforms.has(resolvedKey)) {
-            uniquePlatforms.set(resolvedKey, {
-              id: resolvedKey,
-              name: displayName,
-              year: pYear,
-              deptCount: deptCountsByPlatform.get(resolvedKey) || 0
-            });
-          }
-        }
-      }
+        const displayName = (nomeVista && String(nomeVista).trim() !== '')
+          ? String(nomeVista).trim()
+          : getPlatformDisplayName(resolvedId);
 
-      // Fallback sicuro: se la vista per l'utente è vuota o non ha righe per l'anno, mostra le piattaforme censite
-      if (uniquePlatforms.size === 0 && Array.isArray(state.platforms) && state.platforms.length > 0) {
-        for (const p of state.platforms) {
-          const pid = p.IDPiattaforma ?? p.idpiattaforma ?? p.IDPIATTAFORMA ?? p.ID ?? null;
-          if (pid === null || pid === undefined || String(pid).trim() === '') continue;
-          const key = String(pid).trim();
-          const pYear = getPlatformYearValue(p);
-          const matchesYear = selectedYear === 'ALL'
-            ? true
-            : (selectedYear === 'NONE' ? pYear === null : pYear === selectedYear);
-          if (!matchesYear) continue;
-
-          const name = String(p.Piattaforma ?? p.piattaforma ?? p.Nome ?? `IDPiattaforma ${key}`).trim();
-          if (!uniquePlatforms.has(key)) {
-            uniquePlatforms.set(key, {
-              id: key,
-              name,
-              year: pYear,
-              deptCount: deptCountsByPlatform.get(key) || 0
-            });
-          }
+        if (!uniquePlatforms.has(String(resolvedId))) {
+          uniquePlatforms.set(String(resolvedId), {
+            id: String(resolvedId),
+            name: displayName,
+            year: pYear,
+            deptCount: deptCountsByPlatform.get(String(resolvedId)) || 0
+          });
         }
       }
 
@@ -2213,7 +2186,7 @@
         els.platformFilter.appendChild(opt);
       }
 
-      if ([...els.platformFilter.options].some(o => String(o.value) === currentVal)) {
+      if ([...els.platformFilter.options].some(o => o.value === currentVal)) {
         els.platformFilter.value = currentVal;
       } else {
         els.platformFilter.value = 'ALL';
@@ -2226,14 +2199,15 @@
       const selectedPlatform = els.platformFilter ? els.platformFilter.value : 'ALL';
 
       const visibleDepartments = state.departments.filter(dept => {
-        if (!isDeptEnabled(dept)) return false;
+        const enabledVal = dept?.Abilitato ?? dept?.abilitato ?? dept?.ABILITATO;
+        if (Number(enabledVal) !== -1) return false;
 
         const deptPlat = getDepartmentPlatformValue(dept);
 
         if (selectedPlatform === 'NONE') {
           if (deptPlat !== null) return false;
         } else if (selectedPlatform !== 'ALL') {
-          if (String(deptPlat) !== String(selectedPlatform)) return false;
+          if (deptPlat !== selectedPlatform) return false;
         }
 
         if (selectedYear !== 'ALL') {
