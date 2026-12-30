@@ -974,7 +974,6 @@
 
         const elapsed = Math.round(performance.now() - t0);
         setConnectionStatus('ok', 'Connesso');
-        els.loadInfoText.textContent = `${elapsed} ms • ${rows.length} righe` + (collapsedDupes ? ` (${collapsedDupes} duplicati rimossi)` : '');
         els.filterSummary.textContent = `Reparto: ${deptName} (ID ${deptId}) • ${dateLabel}`;
 
         els.kpiDeptName.textContent = deptName;
@@ -1040,6 +1039,7 @@
 
         const employees = Array.from(empMap.values()).map((emp, idx) => ({ ...emp, _idx: idx }));
         state.employeesMatrix = employees;
+        els.loadInfoText.textContent = `${elapsed} ms • ${rows.length} righe` + (collapsedDupes ? ` (${collapsedDupes} duplicati rimossi)` : '');
 
         els.kpiEmployeesCount.textContent = String(employees.length);
         els.kpiTodayCount.textContent = `In servizio: ${presentCount}`;
