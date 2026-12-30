@@ -163,6 +163,131 @@
         font-size: 9px !important;
       }
     }
+    .audit-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 60;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .audit-backdrop[hidden] {
+      display: none;
+    }
+    .audit-drawer {
+      width: min(860px, 100vw);
+      height: 100%;
+      background: #fff;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      box-shadow: -8px 0 28px rgba(15, 23, 42, 0.2);
+    }
+    .audit-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 16px 20px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .audit-title {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+    .audit-subtitle {
+      font-size: 0.85rem;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .audit-close {
+      border: 0;
+      background: transparent;
+      font-size: 1.25rem;
+      cursor: pointer;
+      color: #334155;
+      padding: 2px 6px;
+    }
+    .audit-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 20px;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
+      align-items: center;
+    }
+    .audit-input {
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      font-size: 0.85rem;
+    }
+    .audit-btn {
+      padding: 6px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: #1e293b;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .audit-btn:hover {
+      background: #f1f5f9;
+    }
+    .audit-status {
+      padding: 8px 20px;
+      font-size: 0.82rem;
+      color: #334155;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .audit-body {
+      flex: 1;
+      overflow: auto;
+      padding: 0 20px 20px;
+    }
+    .audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .audit-table th,
+    .audit-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+      text-align: left;
+    }
+    .audit-table th {
+      position: sticky;
+      top: 0;
+      background: #fff;
+      z-index: 1;
+    }
+    .audit-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 0.72rem;
+    }
+    .audit-badge--INSERT { background: #dcfce7; color: #166534; }
+    .audit-badge--UPDATE { background: #fef9c3; color: #854d0e; }
+    .audit-badge--DELETE { background: #fee2e2; color: #991b1b; }
+    .audit-diff {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    @media print {
+      #auditDrawerBackdrop,
+      #openAuditDrawerBtn {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
@@ -206,6 +331,13 @@
             Nessun dipendente
           </span>
         </div>
+
+        <button type="button" id="openAuditDrawerBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer" title="Apre lo storico modifiche (Audit Trail) su Supabase">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Storico modifiche
+        </button>
 
         <button type="button" id="refreshDataBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -514,6 +646,53 @@
         </div>
       </form>
     </div>
+  </div>
+
+  <!-- Drawer / Modale Audit Trail -->
+  <div id="auditDrawerBackdrop" class="audit-backdrop" hidden onclick="handleAuditBackdropClick(event)">
+    <aside id="auditDrawer" class="audit-drawer" role="dialog" aria-modal="true" aria-labelledby="auditDrawerTitle">
+      <div class="audit-header">
+        <div>
+          <h3 id="auditDrawerTitle" class="audit-title">Storico modifiche (Audit Trail)</h3>
+          <div id="auditDrawerSubtitle" class="audit-subtitle">Seleziona un dipendente e un mese</div>
+        </div>
+        <button type="button" class="audit-close" aria-label="Chiudi" onclick="closeAuditDrawer()">✕</button>
+      </div>
+
+      <div class="audit-filters">
+        <select id="auditOpFilter" class="audit-input" onchange="renderAuditRows()">
+          <option value="">Tutte le operazioni</option>
+          <option value="INSERT">INSERT</option>
+          <option value="UPDATE">UPDATE</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+
+        <select id="auditDayFilter" class="audit-input" onchange="renderAuditRows()">
+          <option value="">Tutti i giorni del mese</option>
+        </select>
+
+        <button type="button" class="audit-btn" onclick="refreshAuditDrawer()">Aggiorna</button>
+        <button type="button" class="audit-btn" onclick="exportAuditCsv()">CSV</button>
+      </div>
+
+      <div id="auditStatusBar" class="audit-status">Pronto.</div>
+
+      <div class="audit-body">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>Quando</th>
+              <th>Op.</th>
+              <th>Giorno</th>
+              <th>Operatore</th>
+              <th>Campi</th>
+              <th>Prima → Dopo</th>
+            </tr>
+          </thead>
+          <tbody id="auditTableBody"></tbody>
+        </table>
+      </div>
+    </aside>
   </div>
 
   <!-- Toast -->
@@ -2410,6 +2589,215 @@
       if (state.isDemo) { loadDemoTransmittedData(); return; }
       await loadTransmittedDataFromSupabase();
     }
+
+    const auditState = { rows: [], loading: false };
+    const AUDIT_WATCHED_FIELDS = ['IDTurno', 'Turno', 'Ruolo', 'Ruolo1', 'Sede', 'Reparto', 'Note'];
+
+    function handleAuditBackdropClick(e) {
+      if (e.target && e.target.id === 'auditDrawerBackdrop') closeAuditDrawer();
+    }
+
+    function openAuditDrawer() {
+      const backdrop = document.getElementById('auditDrawerBackdrop');
+      if (!backdrop) return;
+      backdrop.hidden = false;
+      refreshAuditDrawer();
+    }
+
+    function closeAuditDrawer() {
+      const backdrop = document.getElementById('auditDrawerBackdrop');
+      if (backdrop) backdrop.hidden = true;
+    }
+
+    function formatAuditDateTime(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString('it-IT', {
+        timeZone: 'Europe/Rome',
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+
+    function buildAuditDiffText(row) {
+      const oldV = row.old_values || {};
+      const newV = row.new_values || {};
+      if (row.operation === 'INSERT') {
+        const parts = AUDIT_WATCHED_FIELDS
+          .filter(k => newV[k] !== null && newV[k] !== undefined && String(newV[k]) !== '')
+          .map(k => `${k}: ${newV[k]}`);
+        return parts.join(' · ') || '(record inserito)';
+      }
+      if (row.operation === 'DELETE') {
+        const parts = AUDIT_WATCHED_FIELDS
+          .filter(k => oldV[k] !== null && oldV[k] !== undefined && String(oldV[k]) !== '')
+          .map(k => `${k}: ${oldV[k]}`);
+        return parts.join(' · ') || '(record eliminato)';
+      }
+      const fields = Array.isArray(row.changed_fields) && row.changed_fields.length
+        ? row.changed_fields
+        : Object.keys({ ...oldV, ...newV });
+      const diffs = [];
+      for (const k of fields) {
+        if (k === 'Timestep') continue;
+        const a = oldV[k] ?? '';
+        const b = newV[k] ?? '';
+        if (String(a) !== String(b)) diffs.push(`${k}: "${a}" → "${b}"`);
+      }
+      return diffs.join('\n') || '(nessuna differenza rilevante)';
+    }
+
+    function populateAuditDayFilter(monthStr) {
+      const sel = document.getElementById('auditDayFilter');
+      if (!sel) return;
+      const current = sel.value;
+      const { days } = getMonthDays(monthStr);
+      const opts = ['<option value="">Tutti i giorni del mese</option>'];
+      for (const d of days) {
+        opts.push(`<option value="${d.iso}">${String(d.day).padStart(2, '0')}/${monthStr.slice(5, 7)}</option>`);
+      }
+      sel.innerHTML = opts.join('');
+      if ([...sel.options].some(o => o.value === current)) sel.value = current;
+    }
+
+    async function fetchAuditTrailForEmployeeMonth(archId, monthStr, limit = 200) {
+      const archClean = String(archId ?? '').trim();
+      if (!archClean || state.isDemo) return [];
+      const { firstIso, lastIso } = getMonthDays(monthStr);
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const url =
+        `${baseUrl}/rest/v1/cicc_audit_turnistica` +
+        `?select=id,created_at,operation,id1,id_record,id_archivio,data_turno,reparto,sede,operatore_id,actor_account,actor_name,changed_fields,old_values,new_values` +
+        `&id_archivio=eq.${encodeURIComponent(archClean)}` +
+        `&data_turno=gte.${firstIso}&data_turno=lte.${lastIso}` +
+        `&order=created_at.desc&limit=${limit}`;
+      const res = await fetch(url, {
+        headers: {
+          'apikey': apiKey,
+          'Authorization': `Bearer ${apiKey}`,
+          'Accept': 'application/json'
+        }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    async function refreshAuditDrawer() {
+      const statusEl = document.getElementById('auditStatusBar');
+      const subEl = document.getElementById('auditDrawerSubtitle');
+      const empId = state?.selectedEmployee?.archId || state?.selectedEmployee?.idDipendente || '';
+      const monthStr = (els.kpiMonthSelect && /^\d{4}-\d{2}$/.test(els.kpiMonthSelect.value))
+        ? els.kpiMonthSelect.value
+        : (state?.transmittedMonth || new Date().toISOString().slice(0, 7));
+
+      populateAuditDayFilter(monthStr);
+
+      if (!empId) {
+        if (subEl) subEl.textContent = `Mese ${monthStr} — nessun dipendente selezionato`;
+        if (statusEl) statusEl.textContent = 'Seleziona un dipendente nella griglia per caricare lo storico.';
+        auditState.rows = [];
+        renderAuditRows();
+        return;
+      }
+
+      if (state.isDemo) {
+        if (subEl) subEl.textContent = `${state.selectedEmployee?.name || empId} · Mese ${monthStr}`;
+        if (statusEl) statusEl.textContent = 'Storico non disponibile in modalità Demo.';
+        auditState.rows = [];
+        renderAuditRows();
+        return;
+      }
+
+      if (subEl) subEl.textContent = `${state.selectedEmployee?.name || `IDArchivio ${empId}`} · Mese ${monthStr}`;
+      if (statusEl) statusEl.textContent = 'Caricamento storico in corso...';
+      auditState.loading = true;
+      try {
+        const rows = await fetchAuditTrailForEmployeeMonth(empId, monthStr, 200);
+        auditState.rows = Array.isArray(rows) ? rows : [];
+        renderAuditRows();
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Errore lettura audit: ${err?.message || err}`;
+      } finally {
+        auditState.loading = false;
+      }
+    }
+
+    function getFilteredAuditRows() {
+      const op = document.getElementById('auditOpFilter')?.value || '';
+      const day = document.getElementById('auditDayFilter')?.value || '';
+      return auditState.rows.filter(r => {
+        if (op && r.operation !== op) return false;
+        if (day && String(r.data_turno || '').slice(0, 10) !== day) return false;
+        return true;
+      });
+    }
+
+    function renderAuditRows() {
+      const tbody = document.getElementById('auditTableBody');
+      const statusEl = document.getElementById('auditStatusBar');
+      if (!tbody) return;
+      const filtered = getFilteredAuditRows();
+      if (statusEl) statusEl.textContent = `Eventi visualizzati: ${filtered.length} (su ${auditState.rows.length} caricati)`;
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:18px;">Nessuna modifica trovata con i filtri correnti.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(r => {
+        const op = escapeHtml(r.operation || '');
+        const actor = escapeHtml(r.actor_name || r.actor_account || r.operatore_id || '-');
+        const fields = escapeHtml((r.changed_fields || []).filter(f => f !== 'Timestep').join(', ') || '-');
+        const diff = escapeHtml(buildAuditDiffText(r));
+        const day = escapeHtml(r.data_turno || '-');
+        return `
+          <tr>
+            <td>${escapeHtml(formatAuditDateTime(r.created_at))}</td>
+            <td><span class="audit-badge audit-badge--${op}">${op}</span></td>
+            <td>${day}</td>
+            <td>${actor}</td>
+            <td>${fields}</td>
+            <td><div class="audit-diff">${diff}</div></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportAuditCsv() {
+      const filtered = getFilteredAuditRows();
+      if (!filtered.length) return;
+      const headers = ['created_at', 'operation', 'id1', 'id_record', 'id_archivio', 'data_turno', 'operatore', 'changed_fields', 'diff'];
+      const csvEscape = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
+      const lines = [
+        headers.join(';'),
+        ...filtered.map(r => [
+          r.created_at,
+          r.operation,
+          r.id1,
+          r.id_record,
+          r.id_archivio,
+          r.data_turno,
+          r.actor_name || r.actor_account || r.operatore_id || '',
+          (r.changed_fields || []).join('|'),
+          buildAuditDiffText(r).replace(/\n/g, ' / ')
+        ].map(csvEscape).join(';'))
+      ];
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `audit_turnistica_${state?.selectedEmployee?.archId || 'all'}_${state?.transmittedMonth || 'mese'}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('openAuditDrawerBtn')?.addEventListener('click', openAuditDrawer);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.getElementById('auditDrawerBackdrop')?.hidden) closeAuditDrawer();
+    });
 
     initApp();
   </script>
