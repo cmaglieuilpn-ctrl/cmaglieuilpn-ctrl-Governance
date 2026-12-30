@@ -252,12 +252,36 @@
             <label for="monthYearFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
               Mese / Anno
             </label>
-            <input
-              type="month"
-              id="monthYearFilter"
-              title="Filtra dipendenti attivi nel mese/anno selezionato"
-              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-            />
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                id="prevMonthBtn"
+                title="Mese precedente"
+                aria-label="Mese precedente"
+                class="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <input
+                type="month"
+                id="monthYearFilter"
+                title="Filtra dipendenti attivi nel mese/anno selezionato"
+                class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+              <button
+                type="button"
+                id="nextMonthBtn"
+                title="Mese successivo"
+                aria-label="Mese successivo"
+                class="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -644,7 +668,6 @@
       departments: [],     // Record da CICC_Tbl_Impostazioni_Reparto
       registry: [],        // Record demo o caricati solo dopo il login
       employees: [],       // Record da CICC_Tbl_Dati_Dipendente + relazioni
-      malattiaCountsByEmployee: {}, // Conteggio record IDTurno=1832 per IDArchivio (su base anno da Mese/Anno)
       currentUser: null,   // Utente autenticato ({ account, fullName, idArchivio })
       sortCol: null,       // 'employee' | 'department' | 'shift' | 'period' | 'status' | 'notes' | null
       sortDir: 'asc',      // 'asc' | 'desc'
@@ -694,6 +717,8 @@
       visibilityFilter: document.getElementById('visibilityFilter'),
       activeStatusFilter: document.getElementById('activeStatusFilter'),
       monthYearFilter: document.getElementById('monthYearFilter'),
+      prevMonthBtn: document.getElementById('prevMonthBtn'),
+      nextMonthBtn: document.getElementById('nextMonthBtn'),
       activeFilterSummary: document.getElementById('activeFilterSummary'),
       applyFiltersBtn: document.getElementById('applyFiltersBtn'),
       resetSortBtn: document.getElementById('resetSortBtn'),
@@ -1572,37 +1597,6 @@
           console.debug(`[CICC] Caricati ${employees.length} dipendenti in ${(performance.now() - t0).toFixed(0)} ms`);
         }
 
-        let malattiaCounts = {};
-        if (loadEmployees) {
-          const monthYearVal = els.monthYearFilter ? String(els.monthYearFilter.value || '').trim() : '';
-          const selectedYearFromMonth = monthYearVal.includes('-') ? monthYearVal.split('-')[0].trim() : '';
-          if (/^\d{4}$/.test(selectedYearFromMonth)) {
-            const startDate = `${selectedYearFromMonth}-01-01`;
-            const endDate = `${selectedYearFromMonth}-12-31T23:59:59`;
-            const turnisticaSelect = encodeURIComponent('IDArchivio,IDTurno,Data')
-              + `&Data=gte.${encodeURIComponent(startDate)}`
-              + `&Data=lte.${encodeURIComponent(endDate)}`
-              + `&IDTurno=eq.1832`;
-            const turnisticaRows = await fetchAllRowsPaginated(
-              baseUrl,
-              apiKey,
-              'CICC_Tbl_Dati_Turnistica',
-              turnisticaSelect,
-              'IDArchivio.asc',
-              (loadedCount) => {
-                setLoading(true, `Caricamento G. Malattia (${selectedYearFromMonth}) in corso... (${loadedCount} record)`);
-              }
-            );
-            for (const tRow of turnisticaRows) {
-              if (Number(tRow.IDTurno) === 1832 && tRow.IDArchivio !== null && tRow.IDArchivio !== undefined) {
-                const key = String(tRow.IDArchivio);
-                malattiaCounts[key] = (malattiaCounts[key] || 0) + 1;
-              }
-            }
-          }
-          state.malattiaCountsByEmployee = malattiaCounts;
-        }
-
         state.platforms = platforms;
         state.professions = professions;
         state.departments = departments;
@@ -2437,9 +2431,6 @@
           ? `<span class="mt-1 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(empActivity)}</span>`
           : '';
 
-        const malattiaCount = (row.IDArchivio !== null && row.IDArchivio !== undefined) ? (state.malattiaCountsByEmployee[String(row.IDArchivio)] || 0) : 0;
-        const malattiaPill = `<div class="mt-1"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">G. Malattia: ${malattiaCount}</span></div>`;
-
         const turnazioneBadge = (row.Turnazione !== null && row.Turnazione !== undefined)
           ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200">Turno ${escapeHtml(row.Turnazione)}</span>`
           : `<span class="text-xs text-slate-400">—</span>`;
@@ -2476,7 +2467,6 @@
                   <div class="text-xs text-slate-500 truncate" title="${escapeHtml(empInfo.subtitle)}">${escapeHtml(empInfo.subtitle)}</div>
                   ${weeklyInfoPill}
                   ${activityPill}
-                  ${malattiaPill}
                 </div>
               </div>
             </td>
@@ -2715,6 +2705,26 @@
     els.visibilityFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
     els.activeStatusFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
     els.monthYearFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
+
+    function shiftMonthYear(delta) {
+      let year, month;
+      const val = els.monthYearFilter.value;
+      if (val && /^\d{4}-\d{2}$/.test(val)) {
+        [year, month] = val.split('-').map(Number);
+      } else {
+        const now = new Date();
+        year = now.getFullYear();
+        month = now.getMonth() + 1;
+      }
+      const d = new Date(year, month - 1 + delta, 1);
+      const nextYear = d.getFullYear();
+      const nextMonth = String(d.getMonth() + 1).padStart(2, '0');
+      els.monthYearFilter.value = `${nextYear}-${nextMonth}`;
+      els.monthYearFilter.dispatchEvent(new Event('change'));
+    }
+
+    els.prevMonthBtn.addEventListener('click', () => shiftMonthYear(-1));
+    els.nextMonthBtn.addEventListener('click', () => shiftMonthYear(1));
 
     els.applyFiltersBtn.addEventListener('click', async () => {
       state.hasAppliedFilter = true;
