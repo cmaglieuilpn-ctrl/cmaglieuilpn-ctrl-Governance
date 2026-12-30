@@ -43,14 +43,14 @@
         </div>
         <div>
           <span class="font-bold text-slate-900 text-base sm:text-lg tracking-tight block leading-none">Governance Personale Sanitario</span>
-          <span class="text-[11px] font-medium text-slate-500">Piattaforma Integrata Anagrafica & Turnistica</span>
+          <span class="text-[11px] font-medium text-slate-500">Piattaforma Integrata Anagrafica, Turnistica & Self-Service</span>
         </div>
       </div>
 
       <div class="flex items-center gap-3">
         <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
           <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          Sistema Online
+          Sistema Online • v2.0
         </span>
         <a
           href="https://governance-nu-one.vercel.app/Anagrafica_Dipendente_per_Reparto.html"
@@ -75,15 +75,15 @@
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-blue-200">
             <span>Gestione Operativa Prestazioni & Turni</span>
             <span>•</span>
-            <span>Versione 1.4</span>
+            <span>Versione 2.0</span>
           </div>
 
           <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
-            Pianificazione e controllo del personale sanitario in un unico ambiente.
+            Pianificazione, editing e consultazione turni in un unico ecosistema.
           </h1>
 
           <p class="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
-            Dalla gestione delle assegnazioni per reparto alla matrice mensile dei turni: una web application connessa in tempo reale a Supabase per semplificare il coordinamento operativo.
+            Dalla gestione anagrafica per reparto alla griglia mensile con calcolo ore dovute e missioni, fino alle applicazioni mobile-first per la consultazione personale ed esportazione PDF.
           </p>
 
           <div class="flex flex-wrap items-center gap-4 pt-2">
@@ -100,10 +100,10 @@
             </a>
 
             <a
-              href="#avanzamento"
+              href="#moduli"
               class="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-medium text-sm border border-white/15 transition"
             >
-              Vedi stato avanzamento
+              Accesso rapido moduli
             </a>
           </div>
         </div>
@@ -150,13 +150,122 @@
   <!-- Main Content -->
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-16 flex-1">
 
+    <!-- Sezione Accesso Rapido Moduli -->
+    <section id="moduli" class="space-y-6">
+      <div class="max-w-2xl">
+        <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Accesso Diretto</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Moduli Operativi del Portale</h2>
+        <p class="text-sm sm:text-base text-slate-600 mt-2">
+          Apri direttamente l'ambiente di lavoro per coordinatori o gli strumenti rapidi di consultazione turni.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- Modulo 1: Anagrafica -->
+        <a
+          href="https://governance-nu-one.vercel.app/Anagrafica_Dipendente_per_Reparto.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md hover:border-brand-300 transition flex flex-col justify-between gap-4"
+        >
+          <div class="space-y-3">
+            <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 group-hover:text-brand-700 transition">Anagrafica per Reparto</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Filtri per reparto, profilo e periodo di validità (DA/AL) con apertura diretta della turnistica.
+            </p>
+          </div>
+          <span class="text-xs font-semibold text-brand-600 inline-flex items-center gap-1">
+            Apri modulo
+            <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+          </span>
+        </a>
+
+        <!-- Modulo 2: Griglia Turnistica -->
+        <a
+          href="https://governance-nu-one.vercel.app/Turno.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md hover:border-indigo-300 transition flex flex-col justify-between gap-4"
+        >
+          <div class="space-y-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 group-hover:text-indigo-700 transition">Griglia Turni & Missioni</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Matrice mensile, calcolo automatico ore dovute (5/6 gg + festivi), turni in missione e stampa orizzontale.
+            </p>
+          </div>
+          <span class="text-xs font-semibold text-indigo-600 inline-flex items-center gap-1">
+            Apri griglia
+            <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+          </span>
+        </a>
+
+        <!-- Modulo 3: TurnoPersonale (Matricola) -->
+        <a
+          href="https://governance-nu-one.vercel.app/TurnoPersonale.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md hover:border-emerald-300 transition flex flex-col justify-between gap-4"
+        >
+          <div class="space-y-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition">Turno Personale</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              App mobile-first per dipendenti: accesso rapido tramite Matricola, filtri giornalieri ed esportazione PDF.
+            </p>
+          </div>
+          <span class="text-xs font-semibold text-emerald-600 inline-flex items-center gap-1">
+            Consulta turni
+            <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+          </span>
+        </a>
+
+        <!-- Modulo 4: Ricerca Dipendente -->
+        <a
+          href="https://governance-nu-one.vercel.app/RicercaDipendente.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md hover:border-sky-300 transition flex flex-col justify-between gap-4"
+        >
+          <div class="space-y-3">
+            <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 group-hover:text-sky-700 transition">Ricerca Dipendente</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Ricerca immediata dei turni per Cognome e Nome con vista card mobile, tabella desktop e PDF.
+            </p>
+          </div>
+          <span class="text-xs font-semibold text-sky-600 inline-flex items-center gap-1">
+            Cerca per nome
+            <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+          </span>
+        </a>
+      </div>
+    </section>
+
     <!-- Sezione Funzioni del Progetto -->
     <section id="funzioni" class="space-y-8">
       <div class="max-w-2xl">
         <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Funzionalità Principali</span>
         <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Cosa permette di fare la piattaforma</h2>
         <p class="text-sm sm:text-base text-slate-600 mt-2">
-          Moduli progettati per coprire l'intero ciclo operativo del personale: anagrafica, assegnazione ai reparti e turnistica mensile.
+          Strumenti integrati su Supabase per coprire anagrafica, pianificazione turni, editing massivo e consultazione self-service.
         </p>
       </div>
 
@@ -168,9 +277,9 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
           </div>
-          <h3 class="text-base font-bold text-slate-900">Anagrafica & Assegnazione Reparti</h3>
+          <h3 class="text-base font-bold text-slate-900">Anagrafica & Griglia Turnistica</h3>
           <p class="text-sm text-slate-600 leading-relaxed">
-            Consultazione e filtro del personale per reparto, profilo professionale, tipologia contrattuale, periodo di validità (DA/AL) e stato attivo.
+            Filtro per reparto, stato <em>Visibile</em> e mese, con intestazioni fisse allo scorrimento, ordinamento per Turnazione o A-Z e sezione dedicata ai turni in Missione.
           </p>
         </div>
 
@@ -178,12 +287,12 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs hover:shadow-md transition space-y-3">
           <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
-          <h3 class="text-base font-bold text-slate-900">Griglia Turnistica Mensile</h3>
+          <h3 class="text-base font-bold text-slate-900">Calcolo Ore Dovute (5/6 gg) & Festività</h3>
           <p class="text-sm text-slate-600 leading-relaxed">
-            Matrice interattiva con intestazione dei giorni e colonna nominativi bloccati allo scorrimento, evidenza di weekend/festivi e calcolo automatico dei totali.
+            Calcolo automatico del monte ore mensile atteso su base 36h/settimana con riconoscimento festività nazionali italiane ed evidenza cromatica di eventuali deficit orari.
           </p>
         </div>
 
@@ -194,9 +303,9 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
             </svg>
           </div>
-          <h3 class="text-base font-bold text-slate-900">Editing Turni, Ruoli e Note</h3>
+          <h3 class="text-base font-bold text-slate-900">Editor Avanzato & Azioni Massive</h3>
           <p class="text-sm text-slate-600 leading-relaxed">
-            Modifica rapida della singola cella con inserimento del codice turno, doppio livello di ruolo operativo (Ruolo / Ruolo 1), annotazioni e salvataggio su database.
+            Interfaccia <strong>ModificaTurni</strong> a 4 colonne (desktop) e impilata (mobile) con Crea/Elimina Mese e assegnazione rapida di Turno, Ruolo e Ruolo1 su settimana o mese intero.
           </p>
         </div>
 
@@ -207,9 +316,9 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
           </div>
-          <h3 class="text-base font-bold text-slate-900">Vista SQL Unificata ad Alte Prestazioni</h3>
+          <h3 class="text-base font-bold text-slate-900">Vista SQL Unificata & Cache</h3>
           <p class="text-sm text-slate-600 leading-relaxed">
-            Caricamento ottimizzato tramite vista <span class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">CICC_Vw_Turnistica_Griglia</span> con fallback automatico sulle tabelle base e paginazione completa.
+            Caricamento rapido tramite <span class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">CICC_Vw_Turnistica_Griglia</span>, cache in memoria per reparto/mese e fallback automatico sulle tabelle base.
           </p>
         </div>
 
@@ -230,12 +339,12 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs hover:shadow-md transition space-y-3">
           <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
           </div>
-          <h3 class="text-base font-bold text-slate-900">Indicatori KPI & Legenda Raggruppamenti</h3>
+          <h3 class="text-base font-bold text-slate-900">Self-Service Mobile & Export PDF</h3>
           <p class="text-sm text-slate-600 leading-relaxed">
-            Riepilogo immediato di reparto, mese, personale in servizio e turni valorizzati, con distinzione cromatica per tipologia di turno e raggruppamento assenze.
+            Consultazione per matricola o nominativo con barra azioni mobile, filtri rapidi (solo turni, missioni, weekend) e generazione immediata di prospetti mensili in PDF.
           </p>
         </div>
       </div>
@@ -247,15 +356,15 @@
         <div>
           <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Roadmap & Stato Sviluppo</span>
           <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Avanzamento dei Lavori</h2>
-          <p class="text-sm text-slate-600 mt-1">Stato attuale dei moduli rilasciati e delle prossime evoluzioni pianificate.</p>
+          <p class="text-sm text-slate-600 mt-1">Tutti i moduli operativi principali sono attivi e collegati in produzione.</p>
         </div>
-        <div class="flex items-center gap-3 bg-brand-50 px-4 py-2.5 rounded-2xl border border-brand-100">
+        <div class="flex items-center gap-3 bg-emerald-50 px-4 py-2.5 rounded-2xl border border-emerald-200">
           <div class="text-right">
-            <span class="text-xs font-medium text-slate-500 block">Completamento Core</span>
-            <span class="text-lg font-extrabold text-brand-700">85%</span>
+            <span class="text-xs font-medium text-emerald-700 block">Completamento Core</span>
+            <span class="text-lg font-extrabold text-emerald-700">100%</span>
           </div>
-          <div class="w-24 h-2.5 bg-brand-200 rounded-full overflow-hidden">
-            <div class="bg-brand-600 h-full rounded-full" style="width: 85%"></div>
+          <div class="w-24 h-2.5 bg-emerald-200 rounded-full overflow-hidden">
+            <div class="bg-emerald-600 h-full rounded-full" style="width: 100%"></div>
           </div>
         </div>
       </div>
@@ -268,11 +377,11 @@
           </div>
           <div class="space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="font-bold text-slate-900 text-sm">1. Struttura Database & Autenticazione</h3>
+              <h3 class="font-bold text-slate-900 text-sm">1. Database, RPC Login & Anagrafica</h3>
               <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Completato</span>
             </div>
             <p class="text-xs text-slate-600 leading-relaxed">
-              Integrazione tabelle anagrafiche, reparti, turnistica su Supabase, login RPC e sanitizzazione automatica dei parametri dall'URL.
+              Integrazione Supabase, sanitizzazione URL, sessione condivisa e filtri multipli su reparti abilitati e periodi di assegnazione.
             </p>
           </div>
         </div>
@@ -284,11 +393,11 @@
           </div>
           <div class="space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="font-bold text-slate-900 text-sm">2. Modulo Anagrafica per Reparto</h3>
+              <h3 class="font-bold text-slate-900 text-sm">2. Griglia Turni, Ore Dovute & Missioni</h3>
               <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Completato</span>
             </div>
             <p class="text-xs text-slate-600 leading-relaxed">
-              Filtri multipli su reparto, periodo e stato, con trasmissione diretta del contesto operativo verso la griglia turnistica.
+              Matrice con colonne fisse, calcolo ore dovute (5/6 gg + festività nazionali), sezione dedicata ai turni in sede e stampa orizzontale.
             </p>
           </div>
         </div>
@@ -300,27 +409,27 @@
           </div>
           <div class="space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="font-bold text-slate-900 text-sm">3. Matrice Turni & Intestazioni Bloccate</h3>
+              <h3 class="font-bold text-slate-900 text-sm">3. Editor ModificaTurni & Operazioni Massive</h3>
               <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Completato</span>
             </div>
             <p class="text-xs text-slate-600 leading-relaxed">
-              Griglia mensile con riga giorni e colonna dipendenti fisse allo scroll, gestione abbreviazioni, raggruppamento assenze e modale CRUD turni/ruoli.
+              Interfaccia responsive con Crea/Elimina Mese, assegnazione massiva di Turno/Ruolo/Ruolo1 su settimana o mese intero e salto automatico assenze protette.
             </p>
           </div>
         </div>
 
         <!-- Milestone 4 -->
-        <div class="flex items-start gap-4 p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80">
-          <div class="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5 font-bold text-xs">
-            ⟳
+        <div class="flex items-start gap-4 p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80">
+          <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 font-bold text-xs">
+            ✓
           </div>
           <div class="space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="font-bold text-slate-900 text-sm">4. Riepilogo Ore, Coperture & Export</h3>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">In Corso</span>
+              <h3 class="font-bold text-slate-900 text-sm">4. Consultazione Dipendenti & Export PDF</h3>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Completato</span>
             </div>
             <p class="text-xs text-slate-600 leading-relaxed">
-              Conteggio automatico presenze giornaliere per fascia oraria/ruolo, verifica coperture minime di sportello ed esportazione prospetti mensili.
+              Rilasciati <strong>TurnoPersonale.html</strong> (ricerca per matricola) e <strong>RicercaDipendente.html</strong> (cognome e nome) con vista mobile e PDF A4.
             </p>
           </div>
         </div>
@@ -329,22 +438,32 @@
       <!-- Call to Action Finale -->
       <div class="rounded-2xl bg-slate-900 text-white p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
         <div class="space-y-1 text-center sm:text-left">
-          <h3 class="text-lg sm:text-xl font-bold">Pronto a consultare o aggiornare i dati del personale?</h3>
+          <h3 class="text-lg sm:text-xl font-bold">Pronto a gestire turni, missioni e anagrafiche?</h3>
           <p class="text-xs sm:text-sm text-slate-300">
-            Accedi direttamente al modulo Anagrafica per Reparto in una nuova finestra del browser.
+            Accedi al modulo principale Anagrafica per Reparto o consulta direttamente i turni mensili.
           </p>
         </div>
-        <a
-          href="https://governance-nu-one.vercel.app/Anagrafica_Dipendente_per_Reparto.html"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm sm:text-base shadow-lg transition shrink-0"
-        >
-          <span>Entra</span>
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-          </svg>
-        </a>
+        <div class="flex flex-wrap items-center justify-center gap-3 shrink-0">
+          <a
+            href="https://governance-nu-one.vercel.app/TurnoPersonale.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/15 transition"
+          >
+            Turno Personale
+          </a>
+          <a
+            href="https://governance-nu-one.vercel.app/Anagrafica_Dipendente_per_Reparto.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm sm:text-base shadow-lg transition"
+          >
+            <span>Entra nel Portale</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </a>
+        </div>
       </div>
     </section>
 
@@ -354,7 +473,7 @@
   <footer class="bg-white border-t border-slate-200 py-6 mt-auto">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
       <div>Sistema di Governance Operativa & Turnistica Personale Sanitario</div>
-      <div class="font-mono text-slate-400">index.html • Rilascio 2026</div>
+      <div class="font-mono text-slate-400">index.html • v2.0 • Rilascio 2026</div>
     </div>
   </footer>
 
