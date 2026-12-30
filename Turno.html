@@ -470,7 +470,8 @@
       turniConfList: [],
       turniConfViewRows: [],
       dataCache: new Map(),
-      selectedEmployee: null
+      selectedEmployee: null,
+      employeeSortDir: 'turnazione' // 'turnazione' | 'asc' | 'desc'
     };
 
     const els = {
@@ -2232,6 +2233,32 @@
       return 6;
     }
 
+    function cycleEmployeeSort() {
+      const order = ['turnazione', 'asc', 'desc'];
+      const idx = order.indexOf(state.employeeSortDir || 'turnazione');
+      state.employeeSortDir = order[(idx + 1) % order.length];
+      renderAllMatrices();
+      const labels = {
+        turnazione: 'Ordine: Turnazione (predefinito)',
+        asc: 'Dipendente: A → Z',
+        desc: 'Dipendente: Z → A'
+      };
+      showToast(labels[state.employeeSortDir] || 'Ordinamento aggiornato');
+    }
+
+    function compareEmployeesForMatrix(a, b, sortByTurnazione = false) {
+      const dir = state.employeeSortDir || 'turnazione';
+      if (dir === 'asc') {
+        return getEmployeeName(a).localeCompare(getEmployeeName(b), 'it', { sensitivity: 'base' });
+      }
+      if (dir === 'desc') {
+        return getEmployeeName(b).localeCompare(getEmployeeName(a), 'it', { sensitivity: 'base' });
+      }
+      return sortByTurnazione
+        ? compareByTurnazioneAsc(a, b)
+        : getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
+    }
+
     function buildMatrixMarkup(employeesList, shiftsList, days, sortByTurnazione = false, includeHoursCol = false, dueMinutesByCycle = null, preferAbbOverTurno = false, showRoles = true) {
       const shiftMap = new Map();
       const daySet = new Set(days.map(d => d.iso));
@@ -2244,9 +2271,7 @@
       }
 
       const sortedEmployees = [...employeesList].sort((a, b) =>
-        sortByTurnazione
-          ? compareByTurnazioneAsc(a, b)
-          : getEmployeeName(a).localeCompare(getEmployeeName(b), 'it')
+        compareEmployeesForMatrix(a, b, sortByTurnazione)
       );
 
       const due6 = typeof dueMinutesByCycle === 'number'
@@ -2272,8 +2297,13 @@
 
       const theadHtml = `
         <tr>
-          <th scope="col" style="width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col sticky top-0 left-0 z-30 bg-slate-100 px-4 py-3 text-xs font-semibold text-slate-700 uppercase tracking-wider w-[220px] min-w-[220px] max-w-[220px] border-b border-r border-slate-200 sticky-col-shadow">
-            Dipendente
+          <th scope="col" style="width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col sticky top-0 left-0 z-30 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 uppercase tracking-wider w-[220px] min-w-[220px] max-w-[220px] border-b border-r border-slate-200 sticky-col-shadow">
+            <button type="button" data-sort-employee="1" title="Clicca per ordinare: Turnazione → A-Z → Z-A" class="w-full flex items-center justify-between gap-1.5 text-left text-xs font-semibold text-slate-700 hover:text-brand-700 uppercase tracking-wider cursor-pointer focus:outline-none">
+              <span>Dipendente</span>
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-white/80 border border-slate-300 text-[10px] font-mono text-slate-600">
+                ${state.employeeSortDir === 'asc' ? '▲ A-Z' : (state.employeeSortDir === 'desc' ? '▼ Z-A' : '⇅ Turn.')}
+              </span>
+            </button>
           </th>
           ${days.map(d => {
             const weekendCls = d.isSunday
@@ -2919,7 +2949,7 @@
 
       const visibleFilteredEmployees = state.employees
         .filter(e => matchesVisibileFilter(e, state.visibileFilter))
-        .sort((a, b) => compareByTurnazioneAsc(a, b));
+        .sort((a, b) => compareEmployeesForMatrix(a, b, true));
 
       if (visibleFilteredEmployees.length === 0 && state.missionEmployees.length === 0) {
         showToast('Nessun turno da esportare per il reparto e mese selezionati');
@@ -3680,6 +3710,16 @@
         selectEmployeeForEdit(btn.dataset.empId, btn.dataset.archId || '', 'missions');
         openModificaTurniPage(true);
       });
+
+      const bindHeaderSort = (theadEl) => {
+        theadEl?.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-sort-employee="1"]');
+          if (!btn) return;
+          cycleEmployeeSort();
+        });
+      };
+      bindHeaderSort(els.matrixThead);
+      bindHeaderSort(els.missionsThead);
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
