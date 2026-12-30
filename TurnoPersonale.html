@@ -13,6 +13,83 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Modale Nuova Richiesta -->
+  <div id="newRequestModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="newRequestTitle">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-700 mb-1">Turnistica</span>
+          <h3 id="newRequestTitle" class="text-lg font-bold text-slate-900">Nuova richiesta</h3>
+          <p id="newRequestSubtitle" class="text-xs text-slate-500 mt-0.5">Invia una richiesta di ferie, cambio turno o recupero.</p>
+        </div>
+        <button type="button" id="closeRequestModalBtn" aria-label="Chiudi" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="newRequestForm" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="reqTipoSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Tipo richiesta</label>
+            <select id="reqTipoSelect" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="FERIE">Ferie</option>
+              <option value="CAMBIO_TURNO">Cambio turno</option>
+              <option value="RECUPERO">Recupero</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="reqRepartoSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Reparto</label>
+            <select id="reqRepartoSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="reqDataInizio" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Data inizio</label>
+            <input type="date" id="reqDataInizio" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label for="reqDataFine" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Data fine</label>
+            <input type="date" id="reqDataFine" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <div id="reqCambioTurnoFields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="reqTargetAbb" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Sigla turno desiderato</label>
+            <input type="text" id="reqTargetAbb" maxlength="12" placeholder="es. M, P, N, R" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label for="reqControparteArch" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">IDArchivio collega (opz.)</label>
+            <input type="number" id="reqControparteArch" placeholder="es. 50102" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="reqMotivazione" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Motivazione / Note</label>
+          <textarea id="reqMotivazione" rows="3" placeholder="Inserisci eventuali dettagli per il coordinatore..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+
+        <div id="reqFormFeedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="cancelRequestModalBtn" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">
+            Annulla
+          </button>
+          <button type="submit" id="submitRequestBtn" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+            Invia richiesta
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="reqToast" class="hidden fixed bottom-20 md:bottom-5 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg no-print"></div>
+
   <script>
     tailwind.config = {
       theme: {
@@ -113,6 +190,11 @@
       #desktopTableWrapper {
         display: block !important;
       }
+      #newRequestModal,
+      #openRequestModalBtn,
+      #mobileRequestBtn {
+        display: none !important;
+      }
     }
   </style>
 </head>
@@ -140,6 +222,13 @@
           <span id="connectionDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
           <span id="connectionText">Pronto</span>
         </span>
+
+        <button type="button" id="openRequestModalBtn" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition cursor-pointer min-h-[38px]">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Nuova richiesta
+        </button>
 
         <button type="button" id="refreshBtn" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer min-h-[38px]">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -351,12 +440,35 @@
           </table>
         </div>
       </section>
+
+      <!-- Le mie richieste inviate -->
+      <section id="myRequestsCard" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden no-print">
+        <div class="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-slate-900">Le mie richieste</h2>
+            <span id="myRequestsCountBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">0</span>
+          </div>
+          <button type="button" id="reloadMyRequestsBtn" class="text-xs font-semibold text-brand-700 hover:text-brand-800 cursor-pointer">
+            Aggiorna richieste
+          </button>
+        </div>
+        <div id="myRequestsList" class="divide-y divide-slate-100 text-xs sm:text-sm">
+          <div class="p-5 text-center text-slate-500 text-xs">Nessuna richiesta caricata per il periodo.</div>
+        </div>
+      </section>
     </div>
   </main>
 
   <!-- Barra azioni fissa in basso su Smartphone -->
   <nav id="mobileBottomBar" class="hidden md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-lg safe-bottom-bar no-print">
-    <div class="grid grid-cols-3 gap-1.5 px-2.5 pt-2">
+    <div class="grid grid-cols-4 gap-1 px-2 pt-2">
+      <button type="button" id="mobileRequestBtn" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold text-white bg-brand-600 hover:bg-brand-700 active:bg-brand-800 cursor-pointer min-h-[48px]">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        Richiesta
+      </button>
+
       <button type="button" id="mobileRefreshBtn" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-700 hover:bg-slate-100 active:bg-slate-200 cursor-pointer min-h-[48px]">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -1082,6 +1194,261 @@
 
     els.logoutBtn.addEventListener('click', exitDashboard);
     els.mobileLogoutBtn.addEventListener('click', exitDashboard);
+
+    const reqModalEls = {
+      modal: document.getElementById('newRequestModal'),
+      openBtn: document.getElementById('openRequestModalBtn'),
+      mobileBtn: document.getElementById('mobileRequestBtn'),
+      closeBtn: document.getElementById('closeRequestModalBtn'),
+      cancelBtn: document.getElementById('cancelRequestModalBtn'),
+      form: document.getElementById('newRequestForm'),
+      subtitle: document.getElementById('newRequestSubtitle'),
+      tipo: document.getElementById('reqTipoSelect'),
+      reparto: document.getElementById('reqRepartoSelect'),
+      dataInizio: document.getElementById('reqDataInizio'),
+      dataFine: document.getElementById('reqDataFine'),
+      cambioFields: document.getElementById('reqCambioTurnoFields'),
+      targetAbb: document.getElementById('reqTargetAbb'),
+      controparteArch: document.getElementById('reqControparteArch'),
+      motivazione: document.getElementById('reqMotivazione'),
+      feedback: document.getElementById('reqFormFeedback'),
+      submitBtn: document.getElementById('submitRequestBtn'),
+      myList: document.getElementById('myRequestsList'),
+      myBadge: document.getElementById('myRequestsCountBadge'),
+      reloadBtn: document.getElementById('reloadMyRequestsBtn'),
+      toast: document.getElementById('reqToast')
+    };
+
+    function showReqToast(msg) {
+      if (!reqModalEls.toast) return;
+      reqModalEls.toast.textContent = msg;
+      reqModalEls.toast.classList.remove('hidden');
+      clearTimeout(showReqToast._t);
+      showReqToast._t = setTimeout(() => reqModalEls.toast.classList.add('hidden'), 2800);
+    }
+
+    function syncRequestTipoFields() {
+      const isCambio = reqModalEls.tipo?.value === 'CAMBIO_TURNO';
+      reqModalEls.cambioFields?.classList.toggle('hidden', !isCambio);
+    }
+
+    function populateRequestDepartments() {
+      const sel = reqModalEls.reparto;
+      if (!sel) return;
+      const depts = Array.isArray(state.assignedDepts) ? state.assignedDepts : [];
+      if (depts.length === 0) {
+        const fallbackId = state.shifts[0]?.IDReparto ?? '';
+        sel.innerHTML = `<option value="${escapeHtml(fallbackId)}">${escapeHtml(fallbackId ? `Reparto #${fallbackId}` : 'Reparto predefinito')}</option>`;
+        return;
+      }
+      sel.innerHTML = depts.map(d => {
+        const val = String(d.id ?? '');
+        const label = d.name || (val ? `Reparto #${val}` : 'Reparto');
+        return `<option value="${escapeHtml(val)}">${escapeHtml(label)}</option>`;
+      }).join('');
+    }
+
+    function openNewRequestModal() {
+      if (!state.matricola) return;
+      const { firstIso, lastIso } = getMonthRange(state.selectedPeriod);
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const defaultDate = (todayIso >= firstIso && todayIso <= lastIso) ? todayIso : firstIso;
+
+      reqModalEls.form?.reset();
+      reqModalEls.feedback?.classList.add('hidden');
+      reqModalEls.tipo.value = 'FERIE';
+      syncRequestTipoFields();
+      populateRequestDepartments();
+      reqModalEls.dataInizio.value = defaultDate;
+      reqModalEls.dataFine.value = defaultDate;
+
+      const empName = state.employeeInfo?.fullName || `Matricola ${state.matricola}`;
+      if (reqModalEls.subtitle) {
+        reqModalEls.subtitle.textContent = `${empName} • Matricola ${state.matricola}`;
+      }
+      reqModalEls.modal?.classList.remove('hidden');
+      setTimeout(() => reqModalEls.tipo?.focus(), 40);
+    }
+
+    function closeNewRequestModal() {
+      reqModalEls.modal?.classList.add('hidden');
+    }
+
+    function getRequestStatusBadge(stato) {
+      const s = String(stato || 'IN_ATTESA');
+      if (s === 'APPROVATA') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      if (s === 'RIFIUTATA') return 'bg-rose-100 text-rose-800 border-rose-200';
+      if (s === 'ANNULLATA') return 'bg-slate-200 text-slate-700 border-slate-300';
+      return 'bg-amber-100 text-amber-800 border-amber-200';
+    }
+
+    async function loadMyRequests() {
+      if (!reqModalEls.myList || !state.matricola) return;
+      const { firstIso, lastIso } = getMonthRange(state.selectedPeriod);
+      const archId = state.shifts[0]?.IDArchivio ?? null;
+
+      const filters = [`data_inizio=lte.${lastIso}`, `data_fine=gte.${firstIso}`, 'order=created_at.desc', 'limit=50'];
+      if (archId !== null && archId !== undefined && String(archId).trim() !== '') {
+        filters.push(`id_archivio=eq.${encodeURIComponent(String(archId).trim())}`);
+      } else {
+        filters.push(`matricola=eq.${encodeURIComponent(String(state.matricola).trim())}`);
+      }
+
+      const url = `${SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/cicc_richieste_turnistica?select=*&${filters.join('&')}`;
+      try {
+        const res = await fetch(url, {
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Accept': 'application/json'
+          }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rows = await res.json();
+        const list = Array.isArray(rows) ? rows : [];
+        if (reqModalEls.myBadge) reqModalEls.myBadge.textContent = String(list.length);
+
+        if (!list.length) {
+          reqModalEls.myList.innerHTML = `<div class="p-5 text-center text-slate-500 text-xs">Nessuna richiesta inviata per ${escapeHtml(formatPeriodLabel(state.selectedPeriod))}.</div>`;
+          return;
+        }
+
+        reqModalEls.myList.innerHTML = list.map(r => {
+          const periodo = r.data_inizio === r.data_fine ? r.data_inizio : `${r.data_inizio} → ${r.data_fine}`;
+          const stato = String(r.stato || 'IN_ATTESA');
+          const badgeCls = getRequestStatusBadge(stato);
+          const extra = [
+            r.target_turno_abb ? `Turno: ${r.target_turno_abb}` : '',
+            r.motivazione || '',
+            r.note_esito ? `Esito: ${r.note_esito}` : ''
+          ].filter(Boolean).join(' • ');
+
+          const cancelBtn = stato === 'IN_ATTESA'
+            ? `<button type="button" onclick="cancelMyRequest(${Number(r.id)})" class="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">Annulla</button>`
+            : '';
+
+          return `
+            <div class="px-4 sm:px-5 py-3 flex items-start justify-between gap-3">
+              <div class="min-w-0 space-y-0.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-slate-900 text-xs sm:text-sm">${escapeHtml(r.tipo || '')}</span>
+                  <span class="text-xs font-mono text-slate-600">${escapeHtml(periodo)}</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-semibold ${badgeCls}">${escapeHtml(stato)}</span>
+                </div>
+                ${extra ? `<p class="text-xs text-slate-500 break-words">${escapeHtml(extra)}</p>` : ''}
+              </div>
+              <div class="shrink-0">${cancelBtn}</div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        reqModalEls.myList.innerHTML = `<div class="p-4 text-center text-rose-600 text-xs">Errore caricamento richieste: ${escapeHtml(err?.message || err)}</div>`;
+      }
+    }
+
+    async function cancelMyRequest(requestId) {
+      const url = `${SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/cicc_richieste_turnistica?id=eq.${Number(requestId)}&stato=eq.IN_ATTESA`;
+      try {
+        const res = await fetch(url, {
+          method: 'PATCH',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify({ stato: 'ANNULLATA' })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showReqToast('Richiesta annullata');
+        await loadMyRequests();
+      } catch (err) {
+        showReqToast(`Errore annullamento: ${err?.message || err}`);
+      }
+    }
+
+    reqModalEls.openBtn?.addEventListener('click', openNewRequestModal);
+    reqModalEls.mobileBtn?.addEventListener('click', openNewRequestModal);
+    reqModalEls.closeBtn?.addEventListener('click', closeNewRequestModal);
+    reqModalEls.cancelBtn?.addEventListener('click', closeNewRequestModal);
+    reqModalEls.reloadBtn?.addEventListener('click', loadMyRequests);
+    reqModalEls.tipo?.addEventListener('change', syncRequestTipoFields);
+    reqModalEls.modal?.addEventListener('click', (e) => {
+      if (e.target === reqModalEls.modal) closeNewRequestModal();
+    });
+
+    reqModalEls.form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dStart = reqModalEls.dataInizio.value;
+      const dEnd = reqModalEls.dataFine.value;
+      if (!dStart || !dEnd || dEnd < dStart) {
+        reqModalEls.feedback.className = 'rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700';
+        reqModalEls.feedback.textContent = 'La data di fine deve essere uguale o successiva alla data di inizio.';
+        reqModalEls.feedback.classList.remove('hidden');
+        return;
+      }
+
+      const refRow = state.shifts[0] || {};
+      const archId = refRow.IDArchivio ?? null;
+      const repRaw = reqModalEls.reparto.value;
+      const repId = repRaw && /^-?\d+$/.test(repRaw) ? Number(repRaw) : null;
+      const tipo = reqModalEls.tipo.value;
+      const targetAbb = tipo === 'CAMBIO_TURNO' ? (reqModalEls.targetAbb.value.trim().toUpperCase() || null) : null;
+      const controparte = tipo === 'CAMBIO_TURNO' && reqModalEls.controparteArch.value.trim()
+        ? Number(reqModalEls.controparteArch.value.trim())
+        : null;
+
+      const payload = {
+        id_archivio: archId !== null ? Number(archId) : null,
+        matricola: String(state.employeeInfo?.matricola || state.matricola).trim(),
+        dipendente_nome: state.employeeInfo?.fullName || `Matricola ${state.matricola}`,
+        id_reparto: repId,
+        tipo,
+        data_inizio: dStart,
+        data_fine: dEnd,
+        target_turno_abb: targetAbb,
+        id_archivio_controparte: controparte,
+        motivazione: reqModalEls.motivazione.value.trim() || null,
+        stato: 'IN_ATTESA'
+      };
+
+      reqModalEls.submitBtn.disabled = true;
+      reqModalEls.submitBtn.textContent = 'Invio...';
+      reqModalEls.feedback.classList.add('hidden');
+
+      try {
+        const res = await fetch(`${SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/cicc_richieste_turnistica`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody?.message || `HTTP ${res.status}`);
+        }
+        closeNewRequestModal();
+        showReqToast('Richiesta inviata in attesa di approvazione');
+        await loadMyRequests();
+      } catch (err) {
+        reqModalEls.feedback.className = 'rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700';
+        reqModalEls.feedback.textContent = `Errore invio: ${err?.message || err}`;
+        reqModalEls.feedback.classList.remove('hidden');
+      } finally {
+        reqModalEls.submitBtn.disabled = false;
+        reqModalEls.submitBtn.textContent = 'Invia richiesta';
+      }
+    });
+
+    const _origRenderData = renderData;
+    renderData = function(matricola, ym, shiftRows, assignmentRows, elapsedMs) {
+      _origRenderData(matricola, ym, shiftRows, assignmentRows, elapsedMs);
+      loadMyRequests();
+    };
 
     window.addEventListener('DOMContentLoaded', () => {
       populatePeriodSelects();
