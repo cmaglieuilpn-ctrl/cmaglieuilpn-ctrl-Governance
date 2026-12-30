@@ -276,6 +276,10 @@
     .audit-badge--INSERT { background: #dcfce7; color: #166534; }
     .audit-badge--UPDATE { background: #fef9c3; color: #854d0e; }
     .audit-badge--DELETE { background: #fee2e2; color: #991b1b; }
+    .audit-badge--IN_ATTESA { background: #fef9c3; color: #854d0e; }
+    .audit-badge--APPROVATA { background: #dcfce7; color: #166534; }
+    .audit-badge--RIFIUTATA { background: #fee2e2; color: #991b1b; }
+    .audit-badge--ANNULLATA { background: #e2e8f0; color: #334155; }
     .audit-diff {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.76rem;
@@ -284,7 +288,9 @@
     }
     @media print {
       #auditDrawerBackdrop,
-      #openAuditDrawerBtn {
+      #openAuditDrawerBtn,
+      #requestsDrawerBackdrop,
+      #openRequestsDrawerBtn {
         display: none !important;
       }
     }
@@ -337,6 +343,14 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           Storico modifiche
+        </button>
+
+        <button type="button" id="openRequestsDrawerBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition cursor-pointer" title="Apre il pannello approvazioni richieste ferie, cambi turno e recuperi">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Richieste</span>
+          <span id="pendingRequestsBadge" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold bg-emerald-700 text-white">0</span>
         </button>
 
         <button type="button" id="refreshDataBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
@@ -690,6 +704,61 @@
             </tr>
           </thead>
           <tbody id="auditTableBody"></tbody>
+        </table>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Drawer / Modale Pannello Approvazioni Richieste -->
+  <div id="requestsDrawerBackdrop" class="audit-backdrop" hidden onclick="handleRequestsBackdropClick(event)">
+    <aside id="requestsDrawer" class="audit-drawer" role="dialog" aria-modal="true" aria-labelledby="requestsDrawerTitle">
+      <div class="audit-header">
+        <div>
+          <h3 id="requestsDrawerTitle" class="audit-title">Approvazione richieste turnistica</h3>
+          <div id="requestsDrawerSubtitle" class="audit-subtitle">Ferie, cambi turno e recuperi</div>
+        </div>
+        <button type="button" class="audit-close" aria-label="Chiudi" onclick="closeRequestsDrawer()">✕</button>
+      </div>
+
+      <div class="audit-filters">
+        <select id="reqStatusFilter" class="audit-input" onchange="renderRequestsRows()">
+          <option value="IN_ATTESA">In attesa</option>
+          <option value="">Tutti gli stati</option>
+          <option value="APPROVATA">Approvate</option>
+          <option value="RIFIUTATA">Rifiutate</option>
+          <option value="ANNULLATA">Annullate</option>
+        </select>
+
+        <select id="reqTipoFilter" class="audit-input" onchange="renderRequestsRows()">
+          <option value="">Tutti i tipi</option>
+          <option value="FERIE">Ferie</option>
+          <option value="CAMBIO_TURNO">Cambio turno</option>
+          <option value="RECUPERO">Recupero</option>
+        </select>
+
+        <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+          <input type="checkbox" id="reqApplyGridCheckbox" checked />
+          Applica turno/note in griglia
+        </label>
+
+        <button type="button" class="audit-btn" onclick="loadRequestsDrawer()">Aggiorna</button>
+      </div>
+
+      <div id="requestsStatusBar" class="audit-status">Pronto.</div>
+
+      <div class="audit-body">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>Dipendente</th>
+              <th>Tipo</th>
+              <th>Periodo</th>
+              <th>Dettagli / Note</th>
+              <th>Stato</th>
+              <th>Azioni</th>
+            </tr>
+          </thead>
+          <tbody id="requestsTableBody"></tbody>
         </table>
       </div>
     </aside>
@@ -2368,6 +2437,9 @@
       }
       highlightSelectedEmployeeRows();
       updateModificaDipendenteButtonLabel();
+      if (state.currentUser && !state.isDemo) {
+        loadRequestsDrawer(true);
+      }
 
       if (deptFilter === 'ALL' || deptFilter === 'NONE') {
         els.missionsSection.classList.add('hidden');
@@ -2793,6 +2865,190 @@
       a.click();
       URL.revokeObjectURL(url);
     }
+
+    const reqState = { rows: [], loading: false };
+
+    function handleRequestsBackdropClick(e) {
+      if (e.target && e.target.id === 'requestsDrawerBackdrop') closeRequestsDrawer();
+    }
+
+    function openRequestsDrawer() {
+      const backdrop = document.getElementById('requestsDrawerBackdrop');
+      if (!backdrop) return;
+      backdrop.hidden = false;
+      loadRequestsDrawer();
+    }
+
+    function closeRequestsDrawer() {
+      const backdrop = document.getElementById('requestsDrawerBackdrop');
+      if (backdrop) backdrop.hidden = true;
+    }
+
+    function updateRequestsBadge(rows) {
+      const badge = document.getElementById('pendingRequestsBadge');
+      if (!badge) return;
+      const pendingCount = (Array.isArray(rows) ? rows : []).filter(r => r.stato === 'IN_ATTESA').length;
+      badge.textContent = String(pendingCount);
+    }
+
+    async function loadRequestsDrawer(silentBadgeOnly = false) {
+      const statusEl = document.getElementById('requestsStatusBar');
+      const subEl = document.getElementById('requestsDrawerSubtitle');
+      const monthStr = (els.kpiMonthSelect && /^\d{4}-\d{2}$/.test(els.kpiMonthSelect.value))
+        ? els.kpiMonthSelect.value
+        : (state.transmittedMonth || new Date().toISOString().slice(0, 7));
+      const { firstIso, lastIso } = getMonthDays(monthStr);
+
+      if (!silentBadgeOnly && subEl) {
+        subEl.textContent = `Reparto: ${els.kpiDeptName?.textContent || state.transmittedDept} · Mese ${monthStr}`;
+      }
+
+      if (state.isDemo) {
+        reqState.rows = [];
+        updateRequestsBadge([]);
+        if (!silentBadgeOnly && statusEl) statusEl.textContent = 'Richieste non disponibili in modalità Demo.';
+        if (!silentBadgeOnly) renderRequestsRows();
+        return;
+      }
+
+      reqState.loading = true;
+      if (!silentBadgeOnly && statusEl) statusEl.textContent = 'Caricamento richieste...';
+
+      try {
+        const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+        const apiKey = SUPABASE_ANON_KEY.trim();
+        let url = `${baseUrl}/rest/v1/cicc_richieste_turnistica`
+          + `?select=*`
+          + `&data_inizio=lte.${lastIso}&data_fine=gte.${firstIso}`
+          + `&order=created_at.desc&limit=300`;
+
+        if (state.transmittedDept && state.transmittedDept !== 'ALL' && state.transmittedDept !== 'NONE') {
+          url += `&id_reparto=eq.${encodeURIComponent(String(state.transmittedDept))}`;
+        }
+
+        const res = await fetch(url, {
+          headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json' }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        reqState.rows = Array.isArray(data) ? data : [];
+        updateRequestsBadge(reqState.rows);
+        if (!silentBadgeOnly) renderRequestsRows();
+      } catch (err) {
+        if (!silentBadgeOnly && statusEl) {
+          statusEl.textContent = `Errore lettura richieste: ${err?.message || err}`;
+        }
+      } finally {
+        reqState.loading = false;
+      }
+    }
+
+    function renderRequestsRows() {
+      const tbody = document.getElementById('requestsTableBody');
+      const statusEl = document.getElementById('requestsStatusBar');
+      if (!tbody) return;
+
+      const stFilter = document.getElementById('reqStatusFilter')?.value ?? '';
+      const tipoFilter = document.getElementById('reqTipoFilter')?.value ?? '';
+
+      const filtered = reqState.rows.filter(r => {
+        if (stFilter && r.stato !== stFilter) return false;
+        if (tipoFilter && r.tipo !== tipoFilter) return false;
+        return true;
+      });
+
+      if (statusEl) {
+        statusEl.textContent = `Richieste visualizzate: ${filtered.length} (su ${reqState.rows.length} nel mese)`;
+      }
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:18px;">Nessuna richiesta con i filtri correnti.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const periodo = r.data_inizio === r.data_fine ? r.data_inizio : `${r.data_inizio} → ${r.data_fine}`;
+        const extra = [
+          r.target_turno_abb ? `Turno: ${r.target_turno_abb}` : '',
+          r.id_archivio_controparte ? `Cambio con Arch: ${r.id_archivio_controparte}` : '',
+          r.motivazione || '',
+          r.note_esito ? `Esito: ${r.note_esito}` : '',
+          r.applicata_in_griglia ? 'Applicata in griglia' : ''
+        ].filter(Boolean).join(' · ');
+
+        const statoRaw = String(r.stato || 'IN_ATTESA');
+        const badgeCls = ['IN_ATTESA', 'APPROVATA', 'RIFIUTATA', 'ANNULLATA'].includes(statoRaw)
+          ? `audit-badge--${statoRaw}`
+          : 'audit-badge--UPDATE';
+
+        const actionsHtml = statoRaw === 'IN_ATTESA'
+          ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">
+               <button type="button" class="audit-btn" onclick="decideRequest(${Number(r.id)}, 'APPROVATA')">Approva</button>
+               <button type="button" class="audit-btn" onclick="decideRequest(${Number(r.id)}, 'RIFIUTATA')">Rifiuta</button>
+             </div>`
+          : `<span style="color:#64748b;font-size:0.75rem;">${escapeHtml(r.deciso_da_nome || r.deciso_da_account || '-')}</span>`;
+
+        return `
+          <tr>
+            <td><strong>${escapeHtml(r.dipendente_nome || `Arch ${r.id_archivio}`)}</strong></td>
+            <td>${escapeHtml(r.tipo || '')}</td>
+            <td>${escapeHtml(periodo)}</td>
+            <td><div class="audit-diff">${escapeHtml(extra || '-')}</div></td>
+            <td><span class="audit-badge ${badgeCls}">${escapeHtml(statoRaw)}</span></td>
+            <td>${actionsHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function decideRequest(requestId, nuovoStato) {
+      const note = window.prompt(
+        nuovoStato === 'APPROVATA' ? 'Eventuale nota di approvazione (opzionale):' : 'Motivo del rifiuto:',
+        ''
+      );
+      if (note === null) return;
+
+      const applyGrid = Boolean(document.getElementById('reqApplyGridCheckbox')?.checked) && nuovoStato === 'APPROVATA';
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+
+      try {
+        const res = await fetch(`${baseUrl}/rest/v1/rpc/cicc_decide_richiesta_turnistica`, {
+          method: 'POST',
+          headers: {
+            'apikey': apiKey,
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            p_richiesta_id: Number(requestId),
+            p_nuovo_stato: nuovoStato,
+            p_actor_account: state.currentUser?.account || '',
+            p_actor_name: state.currentUser?.fullName || '',
+            p_note_esito: note,
+            p_applica_in_griglia: applyGrid
+          })
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody?.message || `HTTP ${res.status}`);
+        }
+        showToast(nuovoStato === 'APPROVATA' ? 'Richiesta approvata' : 'Richiesta rifiutata');
+        await loadRequestsDrawer(false);
+        if (applyGrid) {
+          state.dataCache.clear();
+          await loadTransmittedDataFromSupabase(true);
+        }
+      } catch (err) {
+        showToast(`Errore decisione: ${err?.message || err}`);
+      }
+    }
+
+    document.getElementById('openRequestsDrawerBtn')?.addEventListener('click', openRequestsDrawer);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.getElementById('requestsDrawerBackdrop')?.hidden) closeRequestsDrawer();
+    });
 
     document.getElementById('openAuditDrawerBtn')?.addEventListener('click', openAuditDrawer);
     document.addEventListener('keydown', (e) => {
