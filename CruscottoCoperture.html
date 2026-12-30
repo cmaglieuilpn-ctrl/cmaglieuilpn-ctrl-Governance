@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cruscotto Coperture — Fasce & Sportelli</title>
+  <title>Cruscotto Coperture v5 — Fasce &amp; Sportelli</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -359,7 +359,7 @@
     <header class="topbar">
       <div class="title-group">
         <h1>Cruscotto Coperture — Fasce &amp; Sportelli</h1>
-        <p id="subtitle">Verifica presidi giornalieri (Mattina, Pomeriggio, Notte), missioni, assenze e anomalie</p>
+        <p id="subtitle">Verifica presidi giornalieri (Mattina, Pomeriggio, Notte), missioni, assenze, anomalie e dettaglio nominativo</p>
       </div>
       <nav class="nav-links">
         <a class="btn" id="linkTurno" href="Turno.html">Griglia Turni</a>
@@ -424,8 +424,12 @@
             <input type="password" id="cfgKey" placeholder="eyJ..." />
           </div>
           <div class="field">
-            <label for="cfgRpc">Nome RPC</label>
+            <label for="cfgRpc">Nome RPC Coperture</label>
             <input type="text" id="cfgRpc" value="rpc_cruscotto_coperture" />
+          </div>
+          <div class="field">
+            <label for="cfgRpcDetail">Nome RPC Dettaglio</label>
+            <input type="text" id="cfgRpcDetail" value="rpc_dettaglio_fascia_giorno" />
           </div>
           <div class="field">
             <label>&nbsp;</label>
@@ -516,7 +520,8 @@
       const defaultCfg = {
         url: window.__SUPABASE_URL__ || localStorage.getItem("SUPABASE_URL") || localStorage.getItem("supabase_url") || SUPABASE_URL,
         key: window.__SUPABASE_ANON_KEY__ || localStorage.getItem("SUPABASE_ANON_KEY") || localStorage.getItem("supabase_anon_key") || SUPABASE_ANON_KEY,
-        rpc: "rpc_cruscotto_coperture"
+        rpc: "rpc_cruscotto_coperture",
+        rpcDetail: "rpc_dettaglio_fascia_giorno"
       };
 
       let cfg = { ...defaultCfg };
@@ -543,6 +548,7 @@
         cfgUrl: document.getElementById("cfgUrl"),
         cfgKey: document.getElementById("cfgKey"),
         cfgRpc: document.getElementById("cfgRpc"),
+        cfgRpcDetail: document.getElementById("cfgRpcDetail"),
         btnSaveConfig: document.getElementById("btnSaveConfig"),
         matrixHead: document.getElementById("matrixHead"),
         matrixBody: document.getElementById("matrixBody"),
@@ -570,6 +576,7 @@
         els.cfgUrl.value = cfg.url;
         els.cfgKey.value = cfg.key;
         els.cfgRpc.value = cfg.rpc || "rpc_cruscotto_coperture";
+        els.cfgRpcDetail.value = cfg.rpcDetail || "rpc_dettaglio_fascia_giorno";
 
         if (!cfg.url || !cfg.key) {
           els.chkDemoMode.checked = true;
@@ -800,7 +807,7 @@
             els.matrixBody.querySelectorAll(".cell-btn").forEach(b => b.classList.remove("selected"));
             btn.classList.add("selected");
             const r = map.get(key);
-            if (r) renderDetail(r);
+            if (r) loadCellDetail(r);
           });
         });
       }
@@ -828,6 +835,77 @@
         els.btnOpenModifica.href = `ModificaTurni.html?${q.toString()}`;
       }
 
+      function generateDemoDetail(r) {
+        const rep = r.nome_reparto || "Reparto";
+        return [
+          { cognome: "Rossi", nome: "Elena", macro_profilo: "INF", codice_turno: r.fascia[0], raggruppamento: r.fascia[0], categoria: "PRESENTE", is_missione: false, note: "" },
+          { cognome: "Bianchi", nome: "Marco", macro_profilo: "OSS", codice_turno: r.fascia[0], raggruppamento: r.fascia[0], categoria: "PRESENTE", is_missione: false, note: "" },
+          { cognome: "Conti", nome: "Giulia", macro_profilo: "AMM", codice_turno: "M1", raggruppamento: "M", categoria: "PRESENTE", is_missione: r.missioni_tot > 0, note: rep },
+          { cognome: "Ferri", nome: "Luca", macro_profilo: "INF", codice_turno: "MAL", raggruppamento: "A", categoria: "ASSENZA", is_missione: false, note: "Assenza demo" }
+        ];
+      }
+
+      async function loadCellDetail(r) {
+        renderDetail(r);
+
+        const rpcDetailName = cfg.rpcDetail || "rpc_dettaglio_fascia_giorno";
+        els.detailMovimenti.insertAdjacentHTML(
+          "beforeend",
+          `<li id="detailLoading">Caricamento elenco nominativo (${escapeHtml(rpcDetailName)})...</li>`
+        );
+
+        let list = [];
+        try {
+          if (supabaseClient && !els.chkDemoMode.checked) {
+            const { data, error } = await supabaseClient.rpc(rpcDetailName, {
+              p_reparto: Number(r.id_reparto || els.selReparto.value),
+              p_giorno: r.data_giorno,
+              p_fascia: r.fascia
+            });
+            if (error) throw error;
+            list = data || [];
+          } else {
+            list = generateDemoDetail(r);
+          }
+        } catch (err) {
+          document.getElementById("detailLoading")?.remove();
+          els.detailMovimenti.insertAdjacentHTML(
+            "beforeend",
+            `<li>Errore elenco nominativo: ${escapeHtml(err.message)}</li>`
+          );
+          return;
+        }
+
+        document.getElementById("detailLoading")?.remove();
+
+        const presenti = list.filter(x => x.categoria === "PRESENTE" && !x.is_missione);
+        const missioni = list.filter(x => Boolean(x.is_missione));
+        const assenze  = list.filter(x => x.categoria === "ASSENZA");
+        const anomalie = list.filter(x => x.categoria === "ANOMALIA");
+
+        const fmt = arr => arr.length
+          ? arr.map(x => {
+              const sigla = x.codice_turno || x.raggruppamento || "-";
+              const nota = x.note ? ` [${escapeHtml(x.note)}]` : "";
+              return `${escapeHtml(x.cognome || "")} ${escapeHtml(x.nome || "")} (${escapeHtml(x.macro_profilo || "ALTRO")} · ${escapeHtml(sigla)})${nota}`;
+            }).join(", ")
+          : "nessuno";
+
+        const existingNom = document.getElementById("detailNominativiPresenti");
+        if (existingNom) existingNom.remove();
+
+        els.detailProfili.insertAdjacentHTML(
+          "beforeend",
+          `<li id="detailNominativiPresenti"><strong>Nominativi presenti (${presenti.length}):</strong> ${fmt(presenti)}</li>`
+        );
+
+        els.detailMovimenti.innerHTML = `
+          <li>Missioni / fuori sede (${missioni.length}): <strong>${fmt(missioni)}</strong></li>
+          <li>Assenze (${assenze.length}): <strong>${fmt(assenze)}</strong></li>
+          <li>Anomalie (${anomalie.length}): <strong>${fmt(anomalie)}</strong></li>
+        `;
+      }
+
       function syncNavLinks(repartoId, mese) {
         const q = new URLSearchParams({ reparto: String(repartoId), mese: String(mese) }).toString();
         els.linkTurno.href = `Turno.html?${q}`;
@@ -841,8 +919,7 @@
           headers.join(";"),
           ...currentRows.map(row => headers.map(h => JSON.stringify(row[h] ?? "")).join(";"))
         ];
-        const blob = new Blob([lines.join("
-")], { type: "text/csv;charset=utf-8;" });
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
@@ -865,7 +942,8 @@
         cfg = {
           url: els.cfgUrl.value.trim(),
           key: els.cfgKey.value.trim(),
-          rpc: els.cfgRpc.value.trim() || "rpc_cruscotto_coperture"
+          rpc: els.cfgRpc.value.trim() || "rpc_cruscotto_coperture",
+          rpcDetail: els.cfgRpcDetail.value.trim() || "rpc_dettaglio_fascia_giorno"
         };
         localStorage.setItem(STORAGE_CFG, JSON.stringify(cfg));
         initSupabase();
