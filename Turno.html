@@ -57,11 +57,17 @@
         font-size: 11px !important;
       }
       .emp-col {
-        width: 126px !important;
-        min-width: 126px !important;
-        max-width: 126px !important;
+        width: 132px !important;
+        min-width: 132px !important;
+        max-width: 132px !important;
         padding-left: 6px !important;
         padding-right: 6px !important;
+        overflow: hidden !important;
+      }
+      .matrix-scroll col.col-emp {
+        width: 132px !important;
+        min-width: 132px !important;
+        max-width: 132px !important;
       }
       .matrix-scroll col.col-emp {
         width: 126px !important;
@@ -2091,7 +2097,7 @@
         const stickyNameCls = isUnderDue ? (workCycleDays === 5 ? 'sticky left-0 z-10 bg-rose-100/95 px-4 py-2.5 border-r border-rose-300 sticky-col-shadow' : 'sticky left-0 z-10 bg-amber-100/90 px-4 py-2.5 border-r border-amber-300 sticky-col-shadow') : 'sticky left-0 z-10 bg-white px-4 py-2.5 border-r border-slate-200 sticky-col-shadow';
         const deficitBadgeCls = workCycleDays === 5 ? 'bg-rose-700 text-white' : 'bg-amber-700 text-white';
 
-        return `<tr data-emp-id="${escapeHtml(idDip)}" data-arch-id="${escapeHtml(shiftKey)}" data-under-due="${isUnderDue ? '1' : '0'}" data-work-cycle="${workCycleDays}" class="${rowCls}"><td data-select-emp="1" style="width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col ${stickyNameCls} cursor-pointer w-[220px] min-w-[220px] max-w-[220px]"><div class="flex items-center justify-between gap-1.5"><span class="font-semibold text-slate-900 text-xs break-words leading-tight">${escapeHtml(empName)}</span><div class="flex items-center gap-1 shrink-0"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold ${workCycleDays === 5 ? 'bg-slate-800 text-white' : 'bg-indigo-100 text-indigo-800'}">${workCycleDays}gg</span>${isUnderDue ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold ${deficitBadgeCls}">${escapeHtml(diffFormatted)}</span>` : ''}</div></div><div class="text-[10px] sm:text-[11px] text-slate-500 truncate max-w-[120px] sm:max-w-[190px]">${escapeHtml(empSub)}</div></td>${cellsHtml}<td style="width: ${totColWidthPx}px;" class="tot-col px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70 border-r border-slate-200/70 w-[68px] min-w-[68px] max-width-[68px]">${rowShiftTotal}</td>${includeHoursCol ? `<td style="width: ${hoursColWidthPx}px;" class="hours-col px-3 py-2.5 text-center font-bold text-indigo-700 bg-indigo-50/40 whitespace-nowrap w-[88px] min-w-[88px] max-width-[88px]">${escapeHtml(formatMinutesToHoursAndMinutes(rowMinutesTotal))}</td>` : `<td aria-hidden="true" style="width: ${hoursColWidthPx}px;" class="hours-col px-3 py-2.5 text-center text-slate-300 bg-slate-50/40 w-[88px] min-w-[88px] max-width-[88px]">—</td>`}</tr>`;
+        return `<tr data-emp-id="${escapeHtml(idDip)}" data-arch-id="${escapeHtml(shiftKey)}" data-under-due="${isUnderDue ? '1' : '0'}" data-work-cycle="${workCycleDays}" class="${rowCls}"><td data-select-emp="1" style="width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col ${stickyNameCls} cursor-pointer w-[220px] min-w-[220px] max-w-[220px] overflow-hidden"><div class="flex flex-col gap-1 min-w-0 max-w-full"><span class="font-semibold text-slate-900 text-[11px] sm:text-xs break-words leading-tight min-w-0">${escapeHtml(empName)}</span><div class="flex flex-wrap items-center gap-1"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold leading-none ${workCycleDays === 5 ? 'bg-slate-800 text-white' : 'bg-indigo-100 text-indigo-800'}">${workCycleDays}gg</span>${isUnderDue ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold leading-none ${deficitBadgeCls}">${escapeHtml(diffFormatted)}</span>` : ''}</div><div class="text-[10px] sm:text-[11px] text-slate-500 truncate max-w-full">${escapeHtml(empSub)}</div></div></td>${cellsHtml}<td style="width: ${totColWidthPx}px;" class="tot-col px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70 border-r border-slate-200/70 w-[68px] min-w-[68px] max-width-[68px]">${rowShiftTotal}</td>${includeHoursCol ? `<td style="width: ${hoursColWidthPx}px;" class="hours-col px-3 py-2.5 text-center font-bold text-indigo-700 bg-indigo-50/40 whitespace-nowrap w-[88px] min-w-[88px] max-width-[88px]">${escapeHtml(formatMinutesToHoursAndMinutes(rowMinutesTotal))}</td>` : `<td aria-hidden="true" style="width: ${hoursColWidthPx}px;" class="hours-col px-3 py-2.5 text-center text-slate-300 bg-slate-50/40 w-[88px] min-w-[88px] max-width-[88px]">—</td>`}</tr>`;
       }).join('');
 
       return { sortedEmployees, colgroupHtml, theadHtml, tbodyHtml };
