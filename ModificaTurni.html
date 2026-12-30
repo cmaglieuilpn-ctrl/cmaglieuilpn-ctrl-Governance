@@ -29,42 +29,15 @@
     };
   </script>
   <style>
-    .matrix-scroll::-webkit-scrollbar {
-      height: 10px;
-      width: 10px;
-    }
-    .matrix-scroll::-webkit-scrollbar-track {
-      background: #f1f5f9;
-      border-radius: 9999px;
-    }
-    .matrix-scroll::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
-    }
-    .matrix-scroll::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
-    }
-    .calendar-scroll {
-      overflow-y: scroll;
-      overflow-x: auto;
-      scrollbar-gutter: stable;
-    }
-    .calendar-scroll::-webkit-scrollbar {
-      width: 11px;
-      height: 10px;
-    }
-    .calendar-scroll::-webkit-scrollbar-track {
-      background: #e2e8f0;
-      border-radius: 9999px;
-    }
-    .calendar-scroll::-webkit-scrollbar-thumb {
-      background: #64748b;
-      border-radius: 9999px;
-      border: 2px solid #e2e8f0;
-    }
-    .calendar-scroll::-webkit-scrollbar-thumb:hover {
-      background: #475569;
-    }
+    .matrix-scroll::-webkit-scrollbar { height: 10px; width: 10px; }
+    .matrix-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+    .matrix-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .matrix-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .calendar-scroll { overflow-y: scroll; overflow-x: auto; scrollbar-gutter: stable; }
+    .calendar-scroll::-webkit-scrollbar { width: 11px; height: 10px; }
+    .calendar-scroll::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 9999px; }
+    .calendar-scroll::-webkit-scrollbar-thumb { background: #64748b; border-radius: 9999px; border: 2px solid #e2e8f0; }
+    .calendar-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
     @media (min-width: 1024px) {
       .modal-4col-grid {
         display: grid;
@@ -76,127 +49,32 @@
 </head>
 <body class="bg-slate-900/50 text-slate-800 font-sans antialiased min-h-screen flex items-start justify-center p-2 sm:p-4">
 
-  <!-- Modale Modifica Cella Turno -->
   <div id="shiftCellModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-start justify-center overflow-y-auto p-2 sm:p-4">
     <div class="bg-white rounded-2xl w-full max-w-[112rem] shadow-2xl border border-slate-200 flex flex-col">
 
-      <!-- Barra Menu Superiore -->
       <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
-        <!-- Sinistra: Svuota cella, Annulla, Salva -->
         <div class="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            id="clearCellShiftBtn"
-            class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
-          >
-            Svuota cella
-          </button>
-          <button
-            type="button"
-            id="cancelCellModalBtn"
-            class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer"
-          >
-            Annulla
-          </button>
-          <button
-            type="submit"
-            form="shiftCellForm"
-            id="saveCellShiftBtn"
-            class="px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
-          >
-            Salva
-          </button>
+          <button type="button" id="clearCellShiftBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer">Svuota cella</button>
+          <button type="button" id="cancelCellModalBtn" class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">Annulla</button>
+          <button type="submit" form="shiftCellForm" id="saveCellShiftBtn" class="px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">Salva</button>
         </div>
 
-        <!-- Destra: Menu azioni massive (ex pulsanti di sinistra) + Chiudi -->
         <nav class="flex flex-wrap items-center justify-end gap-1.5">
-          <button
-            type="button"
-            id="createMonthBtn"
-            class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
-            title="Crea i record del mese in CICC_Tbl_Dati_Turnistica (IDTurno 1841 feriali, 1839 sab/dom)"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            Crea Mese
-          </button>
-          <button
-            type="button"
-            id="deleteMonthBtn"
-            class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition cursor-pointer"
-            title="Elimina i record del mese selezionato per l'IDArchivio selezionato in CICC_Tbl_Dati_Turnistica"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-            Elimina Mese
-          </button>
-          <button
-            type="button"
-            id="addShiftWholeMonthBtn"
-            class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition cursor-pointer"
-            title="Aggiorna tutti i giorni del mese selezionato con IDTurno, Sede, Ruolo, Ruolo1 e Nota attuali"
-          >
-            Turno Tutto il mese
-          </button>
-          <button
-            type="button"
-            id="addShiftSelectedWeekBtn"
-            class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer"
-            title="Aggiorna solo la settimana (Lun-Dom) della data selezionata con IDTurno, Sede, Ruolo, Ruolo1 e Nota attuali"
-          >
-            Turno settimana
-          </button>
-          <button
-            type="button"
-            id="addRoleWholeMonthBtn"
-            class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs transition cursor-pointer"
-            title="Aggiorna il campo Ruolo su tutti i giorni del mese selezionato"
-          >
-            Ruolo tutto il mese
-          </button>
-          <button
-            type="button"
-            id="addRoleSelectedWeekBtn"
-            class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-cyan-600 hover:bg-cyan-700 text-white shadow-xs transition cursor-pointer"
-            title="Aggiorna il campo Ruolo solo sulla settimana (Lun-Dom) selezionata"
-          >
-            Ruolo settimana
-          </button>
-          <button
-            type="button"
-            id="addRole1WholeMonthBtn"
-            class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-violet-600 hover:bg-violet-700 text-white shadow-xs transition cursor-pointer"
-            title="Aggiorna il campo Ruolo1 su tutti i giorni del mese selezionato"
-          >
-            Ruolo1 tutto il mese
-          </button>
-          <button
-            type="button"
-            id="addRole1SelectedWeekBtn"
-            class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-fuchsia-600 hover:bg-fuchsia-700 text-white shadow-xs transition cursor-pointer"
-            title="Aggiorna il campo Ruolo1 solo sulla settimana (Lun-Dom) selezionata"
-          >
-            Ruolo1 settimana
-          </button>
-          <button
-            type="button"
-            id="closeCellModalBtnDesktop"
-            class="ml-1 inline-flex p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
-            title="Chiudi"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+          <button type="button" id="createMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer">Crea Mese</button>
+          <button type="button" id="deleteMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition cursor-pointer">Elimina Mese</button>
+          <button type="button" id="addShiftWholeMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition cursor-pointer">Turno Tutto il mese</button>
+          <button type="button" id="addShiftSelectedWeekBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer">Turno settimana</button>
+          <button type="button" id="addRoleWholeMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-xs transition cursor-pointer">Ruolo tutto il mese</button>
+          <button type="button" id="addRoleSelectedWeekBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-cyan-600 hover:bg-cyan-700 text-white shadow-xs transition cursor-pointer">Ruolo settimana</button>
+          <button type="button" id="addRole1WholeMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-violet-600 hover:bg-violet-700 text-white shadow-xs transition cursor-pointer">Ruolo1 tutto il mese</button>
+          <button type="button" id="addRole1SelectedWeekBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-fuchsia-600 hover:bg-fuchsia-700 text-white shadow-xs transition cursor-pointer">Ruolo1 settimana</button>
+          <button type="button" id="closeCellModalBtnDesktop" class="ml-1 inline-flex p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0" title="Chiudi">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </nav>
       </header>
 
-      <!-- Contenitore 4 Colonne Responsive con DIV -->
       <div class="modal-4col-grid flex flex-col lg:grid">
-
-        <!-- Prima Colonna: Form di modifica -->
         <div class="w-full min-h-0 p-4 sm:p-5 flex flex-col gap-4 lg:overflow-y-auto matrix-scroll shrink-0 lg:shrink">
           <div class="space-y-2">
             <div class="min-w-0">
@@ -204,168 +82,32 @@
               <p id="cellModalSubtitle" class="text-xs text-slate-500 mt-0.5">—</p>
             </div>
             <div class="flex items-center gap-1.5">
-              <button
-                type="button"
-                id="prevEmployeeBtn"
-                class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 transition cursor-pointer"
-                title="Dipendente precedente (lista filtrata)"
-                aria-label="Dipendente precedente"
-              >
-                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-                </svg>
-                Prec.
-              </button>
+              <button type="button" id="prevEmployeeBtn" class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 text-xs font-semibold text-slate-700 transition cursor-pointer">Prec.</button>
               <span id="employeeNavCounter" class="px-2 text-[11px] font-mono font-semibold text-slate-500 shrink-0">— / —</span>
-              <button
-                type="button"
-                id="nextEmployeeBtn"
-                class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 transition cursor-pointer"
-                title="Dipendente successivo (lista filtrata)"
-                aria-label="Dipendente successivo"
-              >
-                Succ.
-                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
+              <button type="button" id="nextEmployeeBtn" class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 text-xs font-semibold text-slate-700 transition cursor-pointer">Succ.</button>
             </div>
           </div>
 
           <form id="shiftCellForm" class="space-y-4">
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              <div>
-                <label for="cellShiftId1Input" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  ID1
-                </label>
-                <input
-                  type="text"
-                  id="cellShiftId1Input"
-                  readonly
-                  placeholder="—"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600 focus:outline-none cursor-default"
-                  title="Valore ID1 del record in CICC_Tbl_Dati_Turnistica"
-                />
-              </div>
-              <div>
-                <label for="cellShiftIdTurnisticaInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  IDTurnistica
-                </label>
-                <input
-                  type="text"
-                  id="cellShiftIdTurnisticaInput"
-                  readonly
-                  placeholder="—"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600 focus:outline-none cursor-default"
-                  title="Chiave univoca presa dalla vista CICC_Vw_Turnistica_Griglia"
-                />
-              </div>
-              <div>
-                <label for="cellShiftIdTurnoInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  IDTurno
-                </label>
-                <input
-                  type="text"
-                  id="cellShiftIdTurnoInput"
-                  readonly
-                  placeholder="—"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600 focus:outline-none cursor-default"
-                  title="Valore IDTurno da salvare in CICC_Tbl_Dati_Turnistica"
-                />
-              </div>
-              <div>
-                <label for="cellShiftRepartoInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Reparto
-                </label>
-                <input
-                  type="text"
-                  id="cellShiftRepartoInput"
-                  readonly
-                  placeholder="—"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-medium text-slate-700 focus:outline-none cursor-default"
-                  title="Valore Reparto del turno/dipendente"
-                />
-              </div>
-              <div>
-                <label for="cellShiftSedeInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Sede
-                </label>
-                <input
-                  type="text"
-                  id="cellShiftSedeInput"
-                  readonly
-                  placeholder="—"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-medium text-slate-700 focus:outline-none cursor-default"
-                  title="Valore Sede da salvare in CICC_Tbl_Dati_Turnistica"
-                />
-              </div>
+              <div><label for="cellShiftId1Input" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">ID1</label><input type="text" id="cellShiftId1Input" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600" /></div>
+              <div><label for="cellShiftIdTurnisticaInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">IDTurnistica</label><input type="text" id="cellShiftIdTurnisticaInput" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600" /></div>
+              <div><label for="cellShiftIdTurnoInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">IDTurno</label><input type="text" id="cellShiftIdTurnoInput" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600" /></div>
+              <div><label for="cellShiftRepartoInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Reparto</label><input type="text" id="cellShiftRepartoInput" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-medium text-slate-700" /></div>
+              <div><label for="cellShiftSedeInput" class="block text-[11px] font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Sede</label><input type="text" id="cellShiftSedeInput" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-medium text-slate-700" /></div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label for="cellShiftAbbInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Abb
-                </label>
-                <input
-                  type="text"
-                  id="cellShiftAbbInput"
-                  readonly
-                  placeholder="—"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm font-mono font-semibold text-slate-700 focus:outline-none cursor-default"
-                  title="Valore Abb dalla vista CICC_Vw_Turnistica_Griglia"
-                />
-              </div>
-              <div class="sm:col-span-2">
-                <label for="cellShiftCodeInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Codice / Valore Turno
-                </label>
-                <input
-                  type="text"
-                  id="cellShiftCodeInput"
-                  placeholder="es. M, P, N, R, F, 1, 2... (vuoto per rimuovere)"
-                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  title="Valore Turno visualizzato nel modale"
-                />
-              </div>
+              <div><label for="cellShiftAbbInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Abb</label><input type="text" id="cellShiftAbbInput" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm font-mono font-semibold text-slate-700" /></div>
+              <div class="sm:col-span-2"><label for="cellShiftCodeInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Codice / Valore Turno</label><input type="text" id="cellShiftCodeInput" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" /></div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="cellShiftRuoloInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Ruolo
-                </label>
-                <input
-                  type="text"
-                  id="cellShiftRuoloInput"
-                  placeholder="Inserisci Ruolo..."
-                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                />
-              </div>
-              <div>
-                <label for="cellShiftRuolo1Input" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Ruolo 1
-                </label>
-                <input
-                  type="text"
-                  id="cellShiftRuolo1Input"
-                  placeholder="Inserisci Ruolo 1..."
-                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                />
-              </div>
+              <div><label for="cellShiftRuoloInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Ruolo</label><input type="text" id="cellShiftRuoloInput" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" /></div>
+              <div><label for="cellShiftRuolo1Input" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Ruolo 1</label><input type="text" id="cellShiftRuolo1Input" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" /></div>
             </div>
-            <div>
-              <label for="cellShiftNoteInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Nota Turno (opzionale)
-              </label>
-              <input
-                type="text"
-                id="cellShiftNoteInput"
-                placeholder="Eventuale annotazione..."
-                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-              />
-            </div>
+            <div><label for="cellShiftNoteInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Nota Turno (opzionale)</label><input type="text" id="cellShiftNoteInput" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" /></div>
           </form>
         </div>
 
-        <!-- Seconda Colonna: Calendario mensile (basato su DIV) -->
         <div id="calendarMonthPanel" class="w-full min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col">
           <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
@@ -374,220 +116,85 @@
             </div>
             <span id="calendarMonthCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-700 border border-brand-200 shrink-0">0</span>
           </div>
-          <div class="px-3 py-2.5 border-b border-slate-200 bg-white shrink-0 space-y-2" break-words">
-            <div>
-              <label for="calendarMonthSelect" class="block text-[10px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
-                Mese e anno
-              </label>
-              <div class="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  id="prevCalendarMonthBtn"
-                  class="inline-flex items-center justify-center w-8 h-8 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0"
-                  title="Mese precedente"
-                  aria-label="Mese precedente"
-                >
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-                  </svg>
-                </button>
-                <select
-                  id="calendarMonthSelect"
-                  class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
-                  title="Seleziona mese e anno per aggiornare il calendario mensile"
-                ></select>
-                <button
-                  type="button"
-                  id="nextCalendarMonthBtn"
-                  class="inline-flex items-center justify-center w-8 h-8 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0"
-                  title="Mese successivo"
-                  aria-label="Mese successivo"
-                >
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                  </svg>
-                </button>
-              </div>
+          <div class="px-3 py-2.5 border-b border-slate-200 bg-white shrink-0 space-y-2">
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="prevCalendarMonthBtn" class="inline-flex items-center justify-center w-8 h-8 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0">&lt;</button>
+              <select id="calendarMonthSelect" class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800"></select>
+              <button type="button" id="nextCalendarMonthBtn" class="inline-flex items-center justify-center w-8 h-8 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0">&gt;</button>
             </div>
           </div>
           <div class="overflow-x-auto">
             <div class="w-full text-left text-xs min-w-[260px]">
               <div class="bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[minmax(72px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)] font-semibold items-start">
-                <div class="px-2.5 py-2" break-words">Data</div>
-                <div class="px-2.5 py-2" break-words">Turno</div>
-                <div class="px-2.5 py-2" break-words">Ruolo</div>
-                <div class="px-2.5 py-2" break-words">Ruolo1</div>
+                <div class="px-2.5 py-2">Data</div>
+                <div class="px-2.5 py-2">Turno</div>
+                <div class="px-2.5 py-2">Ruolo</div>
+                <div class="px-2.5 py-2">Ruolo1</div>
               </div>
               <div id="calendarMonthListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
             </div>
           </div>
         </div>
 
-        <!-- Terza Colonna: Caselle di Riepilogo (Turno / Ruolo / Ruolo1) basate su DIV -->
         <div id="turniConfPanel" class="w-full min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col">
           <div class="px-3 pt-2.5 pb-2 border-b border-slate-200 bg-white shrink-0">
-            <div class="grid grid-cols-3 gap-1.5" role="tablist" aria-label="Elenco riepilogo">
-              <button
-                type="button"
-                id="tabBtnTurno"
-                data-col3-tab="turno"
-                role="tab"
-                aria-selected="true"
-                class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 text-white border border-brand-600 shadow-xs transition cursor-pointer"
-              >
-                Turno
-              </button>
-              <button
-                type="button"
-                id="tabBtnRuolo"
-                data-col3-tab="ruolo"
-                role="tab"
-                aria-selected="false"
-                class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer"
-              >
-                Ruolo
-              </button>
-              <button
-                type="button"
-                id="tabBtnRuolo1"
-                data-col3-tab="ruolo1"
-                role="tab"
-                aria-selected="false"
-                class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer"
-              >
-                Ruolo1
-              </button>
+            <div class="grid grid-cols-3 gap-1.5" role="tablist">
+              <button type="button" id="tabBtnTurno" data-col3-tab="turno" role="tab" aria-selected="true" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 text-white border border-brand-600">Turno</button>
+              <button type="button" id="tabBtnRuolo" data-col3-tab="ruolo" role="tab" aria-selected="false" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">Ruolo</button>
+              <button type="button" id="tabBtnRuolo1" data-col3-tab="ruolo1" role="tab" aria-selected="false" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">Ruolo1</button>
             </div>
           </div>
-
-          <!-- Pannello 1: Elenco Turni -->
           <div id="col3TurnoView" class="flex flex-col">
-            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0" break-words">
-              <div class="min-w-0">
-                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Turni</h4>
-                <p id="turniConfMeta" class="text-[11px] text-slate-500">Clicca una riga per compilare IDTurno, Sede, Turno e Abb</p>
-              </div>
-              <span id="turniConfCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2">
+              <div><h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Turni</h4><p id="turniConfMeta" class="text-[11px] text-slate-500">Clicca una riga</p></div>
+              <span id="turniConfCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">0</span>
             </div>
-            <div class="overflow-x-auto">
-              <div class="w-full text-left text-xs min-w-[320px]">
-                <div class="bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[54px_46px_minmax(110px,1fr)_52px_56px_56px] font-semibold items-start">
-                  <div class="px-2 py-2" break-words">IDTurno</div>
-                  <div class="px-2 py-2" break-words">Sede</div>
-                  <div class="px-2 py-2" break-words">Turno</div>
-                  <div class="px-2 py-2" break-words">Abb</div>
-                  <div class="px-1.5 py-2 text-center" break-words">Inizio</div>
-                  <div class="px-1.5 py-2 text-center" break-words">Fine</div>
-                </div>
-                <div id="turniConfListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
-              </div>
-            </div>
+            <div id="turniConfListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
           </div>
-
-          <!-- Pannello 2: Elenco Ruolo -->
           <div id="col3RuoloView" class="hidden flex flex-col">
-            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0" break-words">
-              <div class="min-w-0">
-                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Ruolo</h4>
-                <p id="ruoloListMeta" class="text-[11px] text-slate-500">Abilitato = -1 • Reparto = ID Reparti (Abilitati)</p>
-              </div>
-              <span id="ruoloListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2">
+              <div><h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Ruolo</h4><p id="ruoloListMeta" class="text-[11px] text-slate-500">Abilitato = -1</p></div>
+              <span id="ruoloListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">0</span>
             </div>
-            <div class="overflow-x-auto">
-              <div class="w-full text-left text-xs">
-                <div class="bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[96px_minmax(120px,1fr)] font-semibold items-start">
-                  <div class="px-3 py-2" break-words">Abbrev.</div>
-                  <div class="px-3 py-2" break-words">Descrizione</div>
-                </div>
-                <div id="ruoloListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
-              </div>
-            </div>
+            <div id="ruoloListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
           </div>
-
-          <!-- Pannello 3: Elenco Ruolo1 -->
           <div id="col3Ruolo1View" class="hidden flex flex-col">
-            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0" break-words">
-              <div class="min-w-0">
-                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Ruolo1</h4>
-                <p id="ruolo1ListMeta" class="text-[11px] text-slate-500">Abilitato = -1 • Reparto = ID Reparti (Abilitati)</p>
-              </div>
-              <span id="ruolo1ListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2">
+              <div><h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Ruolo1</h4><p id="ruolo1ListMeta" class="text-[11px] text-slate-500">Abilitato = -1</p></div>
+              <span id="ruolo1ListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">0</span>
             </div>
-            <div class="overflow-x-auto">
-              <div class="w-full text-left text-xs">
-                <div class="bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[96px_minmax(120px,1fr)] font-semibold items-start">
-                  <div class="px-3 py-2" break-words">Abbrev.</div>
-                  <div class="px-3 py-2" break-words">Descrizione</div>
-                </div>
-                <div id="ruolo1ListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
-              </div>
-            </div>
+            <div id="ruolo1ListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
           </div>
         </div>
 
-        <!-- Quarta Colonna: Casella di Riepilogo Reparti / Sede (basata su DIV) -->
         <div class="w-full min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col">
-          <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
-            <div class="min-w-0">
-              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Reparti (Abilitati)</h4>
-              <p class="text-[11px] text-slate-500">Clicca per filtrare Elenco Turni (Sede = ID)</p>
-            </div>
+          <div class="px-4 py-3 border-b border-slate-200 bg-white">
+            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Reparti (Abilitati)</h4>
+            <p class="text-[11px] text-slate-500">Clicca per filtrare Elenco Turni</p>
           </div>
-          <div class="overflow-x-auto">
-            <div class="w-full text-left text-xs">
-              <div class="bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[64px_minmax(120px,1fr)] font-semibold items-start">
-                <div class="px-3 py-2" break-words">ID</div>
-                <div class="px-3 py-2" break-words">Reparto</div>
-              </div>
-              <div id="repartiModalListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
-            </div>
-          </div>
+          <div id="repartiModalListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
         </div>
-
       </div>
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg">
-    Messaggio
-  </div>
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg">Messaggio</div>
 
   <script>
     const SUPABASE_URL = 'https://iruibthbogiktggdzrjh.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_ZDcIzD4liZx6m3rMrSQdMw_RdKEE4Zy';
-
     const SESSION_USER_KEY = 'cicc_logged_user_v1';
     const SHARED_AUTH_KEY = 'cicc_shared_auth_v1';
     const SHARED_DEMO_KEY = 'cicc_shared_demo_v1';
     const SHARED_DEPT_KEY = 'cicc_selected_reparto_v1';
     const SHARED_MONTH_KEY = 'cicc_selected_mese_v1';
-
-    const SKIP_ID_TURNO_SET = new Set([
-      '1828', '1829', '1830', '1831', '1832', '1835', '1836', '1837', '1838', '1839', '1840', '1827', '1826'
-    ]);
+    const SKIP_ID_TURNO_SET = new Set(['1828','1829','1830','1831','1832','1835','1836','1837','1838','1839','1840','1827','1826']);
 
     const state = {
-      currentUser: null,
-      isDemo: false,
-      transmittedDept: 'ALL',
-      transmittedMonth: '',
-      visibileFilter: 'ALL',
-      departmentsList: [],
-      departmentObj: null,
-      employees: [],
-      shifts: [],
-      missionEmployees: [],
-      missionShifts: [],
-      turniMinutesMap: new Map(),
-      turniLegendList: [],
-      turniConfList: [],
-      turniConfViewRows: [],
-      ruoliImpostazioniList: [],
-      calendarMonthRows: [],
-      calendarMonthMonthStr: '',
-      selectedCalendarIdTurnistica: '',
-      dataCache: new Map(),
+      currentUser: null, isDemo: false, transmittedDept: 'ALL', transmittedMonth: '',
+      visibileFilter: 'ALL', departmentsList: [], departmentObj: null, employees: [], shifts: [],
+      turniConfList: [], turniConfViewRows: [], ruoliImpostazioniList: [],
+      calendarMonthRows: [], calendarMonthMonthStr: '', selectedCalendarIdTurnistica: '',
       editingCell: null
     };
 
@@ -609,14 +216,6 @@
       prevEmployeeBtn: document.getElementById('prevEmployeeBtn'),
       nextEmployeeBtn: document.getElementById('nextEmployeeBtn'),
       employeeNavCounter: document.getElementById('employeeNavCounter'),
-      createMonthBtn: document.getElementById('createMonthBtn'),
-      deleteMonthBtn: document.getElementById('deleteMonthBtn'),
-      addShiftWholeMonthBtn: document.getElementById('addShiftWholeMonthBtn'),
-      addShiftSelectedWeekBtn: document.getElementById('addShiftSelectedWeekBtn'),
-      addRoleWholeMonthBtn: document.getElementById('addRoleWholeMonthBtn'),
-      addRoleSelectedWeekBtn: document.getElementById('addRoleSelectedWeekBtn'),
-      addRole1WholeMonthBtn: document.getElementById('addRole1WholeMonthBtn'),
-      addRole1SelectedWeekBtn: document.getElementById('addRole1SelectedWeekBtn'),
       clearCellShiftBtn: document.getElementById('clearCellShiftBtn'),
       cancelCellModalBtn: document.getElementById('cancelCellModalBtn'),
       saveCellShiftBtn: document.getElementById('saveCellShiftBtn'),
@@ -650,27 +249,27 @@
       els.toast.textContent = msg;
       els.toast.classList.remove('hidden');
       clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => {
-        els.toast.classList.add('hidden');
-      }, 2800);
+      showToast._timer = setTimeout(() => els.toast.classList.add('hidden'), 2800);
     }
-
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
     }
-
-    function normalizeSupabaseBaseUrl(rawUrl) {
-      return String(rawUrl || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
-    }
+    function normalizeSupabaseBaseUrl(u) { return String(u || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, ''); }
 
     function readInheritedContext() {
       const params = new URLSearchParams(window.location.search);
+      const getParam = (...names) => {
+        for (const n of names) {
+          const val = params.get(n);
+          if (val !== null && String(val).trim() !== '') return String(val).trim();
+        }
+        for (const [k, v] of params.entries()) {
+          const kl = k.toLowerCase();
+          if (names.some(n => n.toLowerCase() === kl) && String(v).trim() !== '') return String(v).trim();
+        }
+        return '';
+      };
 
       let inheritedUser = null;
       const authParam = params.get('auth');
@@ -686,10 +285,7 @@
             const raw = localStorage.getItem(key) || sessionStorage.getItem(key);
             if (raw) {
               const parsed = JSON.parse(raw);
-              if (parsed && parsed.account) {
-                inheritedUser = parsed;
-                break;
-              }
+              if (parsed && parsed.account) { inheritedUser = parsed; break; }
             }
           } catch (e) {}
         }
@@ -697,61 +293,45 @@
 
       let inheritedDemo = params.get('demo') === '1';
       if (!inheritedDemo) {
-        try {
-          if (localStorage.getItem(SHARED_DEMO_KEY) === '1') inheritedDemo = true;
-        } catch (e) {}
+        try { if (localStorage.getItem(SHARED_DEMO_KEY) === '1') inheritedDemo = true; } catch (e) {}
       }
 
-      let inheritedDept = 'ALL';
-      const deptParam = params.get('reparto');
-      if (deptParam && deptParam.trim() !== '') {
-        inheritedDept = deptParam.trim();
-      } else {
-        try {
-          const storedDept = sessionStorage.getItem(SHARED_DEPT_KEY) || localStorage.getItem(SHARED_DEPT_KEY);
-          if (storedDept && storedDept.trim() !== '') inheritedDept = storedDept.trim();
-        } catch (e) {}
+      let inheritedDept = getParam('reparto', 'idReparto', 'idreparto');
+      if (!inheritedDept) {
+        try { inheritedDept = (sessionStorage.getItem(SHARED_DEPT_KEY) || localStorage.getItem(SHARED_DEPT_KEY) || 'ALL').trim() || 'ALL'; } catch (e) { inheritedDept = 'ALL'; }
       }
 
-      let inheritedMonth = '';
-      const monthParam = params.get('mese');
-      if (monthParam && /^\d{4}-\d{2}$/.test(monthParam.trim())) {
-        inheritedMonth = monthParam.trim();
-      } else {
+      let inheritedMonth = getParam('mese', 'month');
+      if (!/^\d{4}-\d{2}$/.test(inheritedMonth)) {
         try {
-          const storedMonth = sessionStorage.getItem(SHARED_MONTH_KEY) || localStorage.getItem(SHARED_MONTH_KEY);
-          if (storedMonth && /^\d{4}-\d{2}$/.test(storedMonth.trim())) inheritedMonth = storedMonth.trim();
-        } catch (e) {}
+          const st = (sessionStorage.getItem(SHARED_MONTH_KEY) || localStorage.getItem(SHARED_MONTH_KEY) || '').trim();
+          inheritedMonth = /^\d{4}-\d{2}$/.test(st) ? st : new Date().toISOString().slice(0, 7);
+        } catch (e) { inheritedMonth = new Date().toISOString().slice(0, 7); }
       }
-      if (!inheritedMonth) inheritedMonth = new Date().toISOString().slice(0, 7);
 
-      const archIdParam = (params.get('idarchivio') || params.get('IDArchivio') || params.get('archId') || '').trim();
-      const isoDateParam = (params.get('data') || params.get('isoDate') || '').trim();
+      const idDipendenteParam = getParam('idDipendente', 'iddipendente');
+      const archIdParam = getParam('archId', 'archid', 'idArchivio', 'idarchivio', 'IDArchivio');
+      const isoDateParam = getParam('data', 'isoDate', 'isodate');
+      const idTurnisticaParam = getParam('idTurnistica', 'idturnistica', 'IDTurnistica');
+      const id1Param = getParam('id1', 'ID1');
+      const hasEmployeeUrlParams = Boolean(idDipendenteParam || archIdParam || idTurnisticaParam || id1Param);
 
-      return { inheritedUser, inheritedDemo, inheritedDept, inheritedMonth, archIdParam, isoDateParam };
+      return {
+        inheritedUser, inheritedDemo, inheritedDept, inheritedMonth,
+        idDipendenteParam, archIdParam, isoDateParam, idTurnisticaParam, id1Param, hasEmployeeUrlParams
+      };
     }
 
     async function fetchPaginated(baseUrl, apiKey, tableName, queryParams) {
       const pageSize = 1000;
-      let from = 0;
-      let rows = [];
+      let from = 0, rows = [];
       while (true) {
         const to = from + pageSize - 1;
-        const url = `${baseUrl}/rest/v1/${tableName}?${queryParams}`;
-        const res = await fetch(url, {
-          headers: {
-            'apikey': apiKey,
-            'Authorization': `Bearer ${apiKey}`,
-            'Accept': 'application/json',
-            'Range-Unit': 'items',
-            'Range': `${from}-${to}`
-          }
+        const res = await fetch(`${baseUrl}/rest/v1/${tableName}?${queryParams}`, {
+          headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json', 'Range-Unit': 'items', 'Range': `${from}-${to}` }
         });
         if (res.status === 416) break;
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          throw { status: res.status, body: errBody, table: tableName };
-        }
+        if (!res.ok) throw { status: res.status, body: await res.json().catch(() => ({})), table: tableName };
         const chunk = await res.json();
         if (!Array.isArray(chunk) || chunk.length === 0) break;
         rows = rows.concat(chunk);
@@ -761,368 +341,149 @@
       return rows;
     }
 
-    function getDepartmentPlatform(deptObj) {
-      if (!deptObj || typeof deptObj !== 'object') return '';
-      const directKeys = ['Piattaforma', 'piattaforma', 'PIATTAFORMA', 'IDPiattaforma', 'idpiattaforma', 'ID_Piattaforma', 'id_piattaforma'];
-      for (const k of directKeys) {
-        const val = deptObj[k];
-        if (val !== null && val !== undefined && String(val).trim() !== '') return String(val).trim();
-      }
-      for (const [k, v] of Object.entries(deptObj)) {
-        if (v === null || v === undefined) continue;
-        if (k.toLowerCase().replace(/[^a-z0-9]/g, '').includes('piattaform')) {
-          const s = String(v).trim();
-          if (s) return s;
-        }
+    function getDepartmentPlatform(d) {
+      if (!d || typeof d !== 'object') return '';
+      for (const k of ['Piattaforma','piattaforma','PIATTAFORMA','IDPiattaforma','idpiattaforma']) {
+        if (d[k] !== null && d[k] !== undefined && String(d[k]).trim() !== '') return String(d[k]).trim();
       }
       return '';
     }
-
-    function isDepartmentEnabled(deptObj) {
-      if (!deptObj || typeof deptObj !== 'object') return false;
-      const rawVal = deptObj.Abilitato ?? deptObj.abilitato ?? deptObj.ABILITATO;
-      if (rawVal === undefined || rawVal === null) return false;
-      if (typeof rawVal === 'number') return rawVal === -1;
-      const s = String(rawVal).trim().replace(',', '.');
-      if (s === '' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return false;
-      if (s === '-1') return true;
-      const num = Number(s);
-      return Number.isFinite(num) && num === -1;
+    function isDepartmentEnabled(d) {
+      const v = d?.Abilitato ?? d?.abilitato;
+      if (typeof v === 'number') return v === -1;
+      const s = String(v ?? '').trim().replace(',', '.');
+      return s === '-1' || (s !== '' && Number(s) === -1);
     }
-
-    function getDepartmentLabel(deptObj, fallbackId) {
-      if (!deptObj && (fallbackId === null || fallbackId === undefined || fallbackId === '')) return 'Nessun reparto assegnato';
-      if (!deptObj) return `Reparto #${fallbackId}`;
-      const keys = ['NomeReparto', 'nomereparto', 'NOMEREPARTO', 'Reparto', 'reparto', 'Descrizione', 'Nome', 'Contatore'];
-      for (const k of keys) {
-        if (deptObj[k] !== null && deptObj[k] !== undefined && String(deptObj[k]).trim() !== '') return String(deptObj[k]).trim();
+    function getDepartmentLabel(d, fallbackId) {
+      if (!d) return fallbackId ? `Reparto #${fallbackId}` : 'Nessun reparto assegnato';
+      for (const k of ['NomeReparto','Reparto','Descrizione','Nome']) {
+        if (d[k] !== null && d[k] !== undefined && String(d[k]).trim() !== '') return String(d[k]).trim();
       }
-      return `Reparto #${deptObj.ID ?? fallbackId ?? '?'}`;
+      return `Reparto #${d.ID ?? fallbackId ?? '?'}`;
     }
-
-    function getEmployeeName(empRow) {
-      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || null;
-      if (!arch) return empRow?.IDArchivio ? `Dipendente #${empRow.IDArchivio}` : `Record #${empRow?.IDDipendente ?? '?'}`;
-      const cognome = String(arch.Cognome ?? arch.COGNOME ?? arch.cognome ?? '').trim();
-      const nome = String(arch.Nome ?? arch.NOME ?? arch.nome ?? '').trim();
-      if (cognome || nome) return `${cognome} ${nome}`.trim();
-      return arch.IDARCHIVIO ? `Dipendente #${arch.IDARCHIVIO}` : `Record #${empRow?.IDDipendente ?? '?'}`;
+    function getEmployeeName(e) {
+      const a = e?.CICC_Tbl_Dati_Archivio_anagrafico;
+      if (!a) return e?.IDArchivio ? `Dipendente #${e.IDArchivio}` : `Record #${e?.IDDipendente ?? '?'}`;
+      const full = `${String(a.Cognome ?? '').trim()} ${String(a.Nome ?? '').trim()}`.trim();
+      return full || (a.IDARCHIVIO ? `Dipendente #${a.IDARCHIVIO}` : `Record #${e?.IDDipendente ?? '?'}`);
     }
-
-    function getEmployeeShiftKey(empRow) {
-      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || null;
-      return arch?.IDARCHIVIO ?? empRow?.IDArchivio ?? empRow?.IDDipendente ?? null;
-    }
-
-    function getEmployeeTurnazione(empRow) {
-      const val = empRow?.Turnazione ?? empRow?.turnazione ?? null;
-      if (val === null || val === undefined || String(val).trim() === '') return null;
-      return val;
-    }
-
+    function getEmployeeShiftKey(e) { return e?.CICC_Tbl_Dati_Archivio_anagrafico?.IDARCHIVIO ?? e?.IDArchivio ?? e?.IDDipendente ?? null; }
+    function getEmployeeTurnazione(e) { const v = e?.Turnazione ?? e?.turnazione ?? null; return (v === null || v === undefined || String(v).trim() === '') ? null : v; }
     function compareByTurnazioneAsc(a, b) {
-      const tA = getEmployeeTurnazione(a);
-      const tB = getEmployeeTurnazione(b);
+      const tA = getEmployeeTurnazione(a), tB = getEmployeeTurnazione(b);
       if (tA === null && tB === null) return getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
-      if (tA === null) return 1;
-      if (tB === null) return -1;
-      const numA = Number(String(tA).replace(',', '.'));
-      const numB = Number(String(tB).replace(',', '.'));
-      if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) return numA - numB;
-      const strCmp = String(tA).localeCompare(String(tB), 'it', { numeric: true, sensitivity: 'base' });
-      if (strCmp !== 0) return strCmp;
-      return getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
+      if (tA === null) return 1; if (tB === null) return -1;
+      const nA = Number(String(tA).replace(',', '.')), nB = Number(String(tB).replace(',', '.'));
+      if (!Number.isNaN(nA) && !Number.isNaN(nB) && nA !== nB) return nA - nB;
+      return String(tA).localeCompare(String(tB), 'it', { numeric: true });
     }
-
-    function isEmployeeActiveInMonth(empRow, monthYearStr) {
-      if (!monthYearStr) return true;
-      const [yStr, mStr] = monthYearStr.split('-');
-      const year = Number(yStr);
-      const month = Number(mStr);
-      const monthStart = new Date(year, month - 1, 1, 0, 0, 0, 0);
-      const monthEnd = new Date(year, month, 0, 23, 59, 59, 999);
-      const start = empRow.DA ? new Date(empRow.DA) : null;
-      const end = empRow.AL ? new Date(empRow.AL) : null;
-      if (start && !Number.isNaN(start.getTime())) { start.setHours(0, 0, 0, 0); if (start > monthEnd) return false; }
-      if (end && !Number.isNaN(end.getTime())) { end.setHours(23, 59, 59, 999); if (end < monthStart) return false; }
+    function isEmployeeActiveInMonth(e, mStr) {
+      if (!mStr) return true;
+      const [y, m] = mStr.split('-').map(Number);
+      const startM = new Date(y, m - 1, 1), endM = new Date(y, m, 0, 23, 59, 59, 999);
+      const da = e.DA ? new Date(e.DA) : null, al = e.AL ? new Date(e.AL) : null;
+      if (da && !Number.isNaN(da.getTime()) && da > endM) return false;
+      if (al && !Number.isNaN(al.getTime()) && al < startM) return false;
       return true;
     }
-
-    function isVisibileMinusOne(val) {
-      if (val === undefined || val === null) return false;
-      if (typeof val === 'number') return val === -1;
-      const s = String(val).trim().replace(',', '.');
-      if (s === '' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return false;
-      return s === '-1' || (Number.isFinite(Number(s)) && Number(s) === -1);
-    }
-
-    function matchesVisibileFilter(empRow, filterMode = state.visibileFilter) {
-      const mode = String(filterMode || 'ALL').toUpperCase();
-      if (mode === 'ALL') return true;
-      const isVis = isVisibileMinusOne(empRow?.Visibile ?? empRow?.visibile);
-      if (mode === '-1' || mode === 'VISIBILE') return isVis;
-      if (mode === 'NOT_-1' || mode === 'NON_VISIBILE' || mode === '0') return !isVis;
-      return true;
-    }
-
-    function getShiftEmployeeId(s) { return s.IDArchivio ?? s.idarchivio ?? s.IDDipendente ?? s.iddipendente ?? null; }
+    function getShiftEmployeeId(s) { return s.IDArchivio ?? s.idarchivio ?? s.IDDipendente ?? null; }
     function getShiftDateIso(s) {
-      const raw = s.Data ?? s.data ?? s.Giorno ?? s.giorno ?? s.DataTurno ?? null;
+      const raw = s.Data ?? s.DataTurno ?? null;
       if (!raw) return null;
-      const str = String(raw).trim();
-      const match = str.match(/^(\d{4}-\d{2}-\d{2})/);
-      if (match) return match[1];
-      const d = new Date(str);
-      return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+      const m = String(raw).trim().match(/^(\d{4}-\d{2}-\d{2})/);
+      return m ? m[1] : null;
     }
-    function getShiftCode(s) { const v = s.Turno ?? s.turno ?? s.CodiceTurno ?? s.Sigla ?? s.Valore ?? ''; return v === null || v === undefined ? '' : String(v).trim(); }
-    function extractRawAbbFromRow(row) {
-      if (!row || typeof row !== 'object') return '';
-      const direct = row.Abb ?? row.abb ?? row.ABB ?? row.Abbreviazione ?? row.abbreviazione ?? null;
-      if (direct !== null && direct !== undefined && String(direct).trim() !== '') return String(direct).trim();
-      return '';
-    }
-    function getShiftAbb(s) { return extractRawAbbFromRow(s) || getShiftCode(s); }
-    function getShiftSede(s) { const v = s.Sede ?? s.sede ?? ''; return v === null || v === undefined ? '' : String(v).trim(); }
-    function getShiftRuolo(s) { const v = s.Ruolo ?? s.ruolo ?? ''; return v === null || v === undefined ? '' : String(v).trim(); }
-    function getShiftRuolo1(s) { const v = s.Ruolo1 ?? s.ruolo1 ?? ''; return v === null || v === undefined ? '' : String(v).trim(); }
-    function getShiftNote(s) { const v = s.Note ?? s.note ?? s.Annotazioni ?? ''; return v === null || v === undefined ? '' : String(v).trim(); }
-    function getShiftId1(s) {
-      if (!s || typeof s !== 'object') return null;
-      const val = s.ID1 ?? s.id1 ?? null;
-      return val === null || val === undefined || String(val).trim() === '' ? null : String(val).trim();
-    }
-    function getShiftIdTurno(s) {
-      if (!s || typeof s !== 'object') return null;
-      const val = s.IDTurno ?? s.idturno ?? s.IDTURNO ?? null;
-      return val === null || val === undefined || String(val).trim() === '' ? null : String(val).trim();
-    }
-    function shouldSkipExistingShiftIdTurno(record) {
-      if (!record) return false;
-      const idTurnoVal = getShiftIdTurno(record);
-      return idTurnoVal !== null && SKIP_ID_TURNO_SET.has(String(idTurnoVal).trim());
+    function getShiftCode(s) { return String(s.Turno ?? s.turno ?? '').trim(); }
+    function extractRawAbbFromRow(r) { return String(r?.Abb ?? r?.abb ?? r?.ABB ?? '').trim(); }
+    function getShiftSede(s) { return String(s.Sede ?? s.sede ?? '').trim(); }
+    function getShiftRuolo(s) { return String(s.Ruolo ?? s.ruolo ?? '').trim(); }
+    function getShiftRuolo1(s) { return String(s.Ruolo1 ?? s.ruolo1 ?? '').trim(); }
+    function getShiftNote(s) { return String(s.Note ?? s.note ?? '').trim(); }
+    function getShiftId1(s) { const v = s?.ID1 ?? s?.id1; return (v === null || v === undefined || String(v).trim() === '') ? null : String(v).trim(); }
+    function getShiftIdTurno(s) { const v = s?.IDTurno ?? s?.idturno; return (v === null || v === undefined || String(v).trim() === '') ? null : String(v).trim(); }
+    function shouldSkipExistingShiftIdTurno(r) { const v = getShiftIdTurno(r); return v !== null && SKIP_ID_TURNO_SET.has(String(v).trim()); }
+    function formatTimeValue(v) { const m = String(v ?? '').trim().match(/(?:T|\s|^)(\d{1,2})[:.](\d{2})/); return m ? `${m[1].padStart(2,'0')}:${m[2]}` : String(v ?? '').trim(); }
+    function normalizeTurniConfRow(r) {
+      return {
+        idTurno: String(r.IDTurno ?? '').trim(), sede: String(r.Sede ?? '').trim(),
+        reparto: String(r.Reparto ?? '').trim(), turno: String(r.Turno ?? '').trim(),
+        abb: String(r.Abb ?? '').trim(), oraInizio: formatTimeValue(r.OraInizio), oraFine: formatTimeValue(r.OraFine)
+      };
     }
 
     function getMonthDays(monthYearStr) {
       const valid = /^\d{4}-\d{2}$/.test(monthYearStr || '') ? monthYearStr : new Date().toISOString().slice(0, 7);
       const [yStr, mStr] = valid.split('-');
-      const year = Number(yStr);
-      const monthIndex = Number(mStr) - 1;
+      const year = Number(yStr), monthIndex = Number(mStr) - 1;
       const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-      const weekdayShort = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
       const days = [];
       for (let d = 1; d <= daysInMonth; d++) {
         const dt = new Date(year, monthIndex, d);
-        const mm = String(monthIndex + 1).padStart(2, '0');
-        const dd = String(d).padStart(2, '0');
-        const iso = `${year}-${mm}-${dd}`;
-        const dow = dt.getDay();
-        days.push({ day: d, iso, dow, weekday: weekdayShort[dow], isWeekend: dow === 0 || dow === 6, isSunday: dow === 0 });
+        const iso = `${year}-${String(monthIndex+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        days.push({ day: d, iso, dow: dt.getDay(), isWeekend: dt.getDay() === 0 || dt.getDay() === 6 });
       }
-      return {
-        year, monthIndex, monthStr: valid, days,
-        firstIso: `${year}-${String(monthIndex + 1).padStart(2, '0')}-01`,
-        lastIso: `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`
-      };
-    }
-
-    function formatTimeValue(rawVal) {
-      if (rawVal === null || rawVal === undefined) return '';
-      const s = String(rawVal).trim();
-      if (!s) return '';
-      const m = s.match(/(?:T|\s|^)(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?/);
-      return m ? `${m[1].padStart(2, '0')}:${m[2]}` : s;
-    }
-
-    function parseMinutesValue(rawVal) {
-      if (rawVal === null || rawVal === undefined || rawVal === '') return 0;
-      if (typeof rawVal === 'number') return Number.isFinite(rawVal) ? rawVal : 0;
-      const str = String(rawVal).trim();
-      if (/^\d+:\d{1,2}$/.test(str)) {
-        const [h, m] = str.split(':').map(Number);
-        return (h * 60) + m;
-      }
-      const num = Number(str.replace(',', '.'));
-      return Number.isFinite(num) ? num : 0;
-    }
-
-    function extractMinutesFromRow(row) {
-      if (!row || typeof row !== 'object') return null;
-      const directVal = row.Minuti ?? row.minuti ?? row.MINUTI;
-      if (directVal !== null && directVal !== undefined && String(directVal).trim() !== '') return parseMinutesValue(directVal);
-      return null;
-    }
-
-    function extractLegendTimesFromRow(row) {
-      if (!row || typeof row !== 'object') return { oraInizio: '', oraFine: '' };
-      return {
-        oraInizio: formatTimeValue(row.OraInizio ?? row.orainizio ?? row.ORAINIZIO ?? ''),
-        oraFine: formatTimeValue(row.OraFine ?? row.orafine ?? row.ORAFINE ?? '')
-      };
-    }
-
-    function normalizeTurniConfRow(r) {
-      if (!r || typeof r !== 'object') return null;
-      return {
-        idTurno: String(r.IDTurno ?? r.idturno ?? r.IDTURNO ?? '').trim(),
-        sede: String(r.Sede ?? r.sede ?? r.SEDE ?? '').trim(),
-        reparto: String(r.Reparto ?? r.reparto ?? r.REPARTO ?? r.IDReparto ?? '').trim(),
-        turno: String(r.Turno ?? r.turno ?? r.TURNO ?? '').trim(),
-        abb: String(r.Abb ?? r.abb ?? r.ABB ?? '').trim(),
-        oraInizio: formatTimeValue(r.OraInizio ?? r.orainizio ?? r.ORAINIZIO ?? ''),
-        oraFine: formatTimeValue(r.OraFine ?? r.orafine ?? r.ORAFINE ?? ''),
-        minuti: extractMinutesFromRow(r)
-      };
+      return { year, monthIndex, monthStr: valid, days, firstIso: `${year}-${String(monthIndex+1).padStart(2,'0')}-01`, lastIso: `${year}-${String(monthIndex+1).padStart(2,'0')}-${String(daysInMonth).padStart(2,'0')}` };
     }
 
     async function loadAllDepartments(baseUrl, apiKey) {
-      try {
-        const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Impostazioni_Reparto', 'select=*&order=ID.asc');
-        if (Array.isArray(rows) && rows.length > 0) {
-          state.departmentsList = rows;
-          return rows;
-        }
-      } catch (e) {}
-      try {
-        const rowsFb = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Impostazioni_Reparto', 'select=*');
-        if (Array.isArray(rowsFb) && rowsFb.length > 0) {
-          state.departmentsList = rowsFb;
-          return rowsFb;
-        }
-      } catch (e) {}
-      return [];
-    }
-
-    async function loadDepartmentInfo(baseUrl, apiKey, deptFilter) {
-      if (deptFilter === 'ALL' || deptFilter === 'NONE') return null;
-      const found = state.departmentsList.find(d => String(d.ID ?? d.id) === String(deptFilter));
-      if (found) return found;
-      try {
-        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Impostazioni_Reparto?select=ID,Reparto,Descrizione,Piattaforma&ID=eq.${encodeURIComponent(deptFilter)}&limit=1`, {
-          headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json' }
-        });
-        if (!res.ok) return null;
-        const arr = await res.json();
-        return Array.isArray(arr) && arr[0] ? arr[0] : null;
-      } catch (e) { return null; }
-    }
-
-    async function fetchTurniConfSedeRows(baseUrl, apiKey) {
-      const selectCols = 'select=IDTurno,Sede,Turno,Abb,OraInizio,OraFine';
-      for (const q of [`${selectCols}&order=IDTurno.asc,Sede.asc`, selectCols, 'select=*']) {
-        try {
-          const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Impostazioni_Conf_Turni_Sede', q);
-          if (Array.isArray(rows)) return rows;
-        } catch (e) {}
-      }
-      return [];
+      const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Impostazioni_Reparto', 'select=*&order=ID.asc').catch(() => []);
+      state.departmentsList = rows || [];
+      return state.departmentsList;
     }
 
     async function loadConTurniMinutesMap(baseUrl, apiKey) {
-      const confList = [];
-      const seenConfKeys = new Set();
-      const rows = await fetchTurniConfSedeRows(baseUrl, apiKey);
+      const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Impostazioni_Conf_Turni_Sede', 'select=IDTurno,Sede,Turno,Abb,OraInizio,OraFine&order=IDTurno.asc,Sede.asc').catch(() => []);
+      const confList = [], seen = new Set();
       for (const r of rows) {
-        const normItem = normalizeTurniConfRow(r);
-        if (normItem) {
-          const dedup = `${normItem.idTurno}|${normItem.sede}|${normItem.turno}|${normItem.abb}|${normItem.oraInizio}|${normItem.oraFine}`;
-          if (!seenConfKeys.has(dedup) && (normItem.idTurno || normItem.turno || normItem.abb || normItem.sede)) {
-            seenConfKeys.add(dedup);
-            confList.push(normItem);
-          }
-        }
+        const n = normalizeTurniConfRow(r);
+        const k = `${n.idTurno}|${n.sede}|${n.turno}|${n.abb}|${n.oraInizio}|${n.oraFine}`;
+        if (!seen.has(k) && (n.idTurno || n.turno || n.abb || n.sede)) { seen.add(k); confList.push(n); }
       }
-      confList.sort((a, b) => {
-        const nA = Number(a.idTurno);
-        const nB = Number(b.idTurno);
-        if (Number.isFinite(nA) && Number.isFinite(nB) && nA !== nB) return nA - nB;
-        const idCmp = a.idTurno.localeCompare(b.idTurno, 'it', { numeric: true, sensitivity: 'base' });
-        return idCmp !== 0 ? idCmp : a.sede.localeCompare(b.sede, 'it', { numeric: true, sensitivity: 'base' });
-      });
       return { confList, viewRows: rows };
     }
 
-    function isRuoloAbilitato(ruoloObj) {
-      if (!ruoloObj || typeof ruoloObj !== 'object') return false;
-      const rawVal = ruoloObj.Abilitato ?? ruoloObj.abilitato ?? ruoloObj.ABILITATO;
-      if (rawVal === undefined || rawVal === null) return false;
-      if (typeof rawVal === 'number') return rawVal === -1;
-      const s = String(rawVal).trim().replace(',', '.');
-      return s === '-1' || (s !== '' && Number.isFinite(Number(s)) && Number(s) === -1);
+    function isRuoloAbilitato(r) {
+      const v = r?.Abilitato ?? r?.abilitato;
+      return typeof v === 'number' ? v === -1 : String(v ?? '').trim() === '-1';
     }
 
-    async function ensureRuoliImpostazioniLoaded(forceRefresh = false) {
-      if (state.isDemo) return state.ruoliImpostazioniList;
-      if (!forceRefresh && Array.isArray(state.ruoliImpostazioniList) && state.ruoliImpostazioniList.length > 0) return state.ruoliImpostazioniList;
-      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
-      const apiKey = SUPABASE_ANON_KEY.trim();
-      const queries = [
-        'select=Abbreviazione,Descrizione,Reparto,abilitato&abilitato=eq.-1&order=Abbreviazione.asc',
-        'select=Abbreviazione,Descrizione,Reparto,Abilitato&Abilitato=eq.-1&order=Abbreviazione.asc',
-        'select=*&abilitato=eq.-1',
-        'select=*&Abilitato=eq.-1',
-        'select=*'
-      ];
-      for (const q of queries) {
-        try {
-          const rows = await fetchPaginated(baseUrl, apiKey, 'Tbl_Impostazione_Ruolo', q);
-          if (Array.isArray(rows) && rows.length > 0) {
-            state.ruoliImpostazioniList = rows;
-            return rows;
-          }
-        } catch (e) {}
-      }
-      return [];
+    async function ensureRuoliImpostazioniLoaded() {
+      if (state.ruoliImpostazioniList.length > 0) return state.ruoliImpostazioniList;
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
+      const rows = await fetchPaginated(baseUrl, apiKey, 'Tbl_Impostazione_Ruolo', 'select=*').catch(() => []);
+      state.ruoliImpostazioniList = rows || [];
+      return state.ruoliImpostazioniList;
     }
 
     async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
-      const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
-      let viewQuery = `select=${unifiedSelectCols}&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&or=(DataTurno.is.null,and(DataTurno.gte.${firstIso},DataTurno.lte.${lastIso}))&order=IDDipendente.asc`;
-      if (deptFilter === 'NONE') viewQuery += '&IDReparto=is.null';
-      else if (deptFilter !== 'ALL') viewQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
-
-      const viewRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', viewQuery);
-      const empMap = new Map();
-      const shiftsList = [];
-      const seenShiftKeys = new Set();
+      const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
+      let q = `select=${cols}&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&or=(DataTurno.is.null,and(DataTurno.gte.${firstIso},DataTurno.lte.${lastIso}))&order=IDDipendente.asc`;
+      if (deptFilter === 'NONE') q += '&IDReparto=is.null';
+      else if (deptFilter !== 'ALL') q += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
+      const viewRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', q);
+      const empMap = new Map(), shiftsList = [], seen = new Set();
       let deptObj = null;
-
       for (const r of viewRows) {
         if (!isEmployeeActiveInMonth(r, monthStr)) continue;
-        if (!deptObj && r.IDReparto !== null && r.IDReparto !== undefined) {
-          deptObj = { ID: r.IDReparto, Reparto: r.Reparto ?? r.Descrizione ?? null, Descrizione: r.Descrizione ?? null };
-        }
+        if (!deptObj && r.IDReparto != null) deptObj = { ID: r.IDReparto, Reparto: r.Reparto ?? r.Descrizione ?? null };
         const archId = r.IDArchivio ?? r.IDARCHIVIO;
         const empKey = String(r.IDDipendente ?? archId);
         if (!empMap.has(empKey)) {
           empMap.set(empKey, {
-            IDDipendente: r.IDDipendente, IDReparto: r.IDReparto, IDArchivio: archId,
-            DA: r.DA, AL: r.AL, Visibile: r.Visibile, Turnazione: r.Turnazione ?? r.turnazione ?? null,
-            CICC_Tbl_Dati_Archivio_anagrafico: {
-              IDARCHIVIO: archId, Cognome: r.Cognome ?? '', Nome: r.Nome ?? '', Matricola: r.Matricola ?? '',
-              'Attività Lavorativa': r['Attività Lavorativa'] ?? r.Professione ?? '', Contratto: r.Contratto ?? '',
-              'Giorni Settimanali': r['Giorni Settimanali'] ?? r.giorni_settimanali ?? null
-            }
+            IDDipendente: r.IDDipendente, IDReparto: r.IDReparto, IDArchivio: archId, DA: r.DA, AL: r.AL, Visibile: r.Visibile, Turnazione: r.Turnazione ?? null,
+            CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: archId, Cognome: r.Cognome ?? '', Nome: r.Nome ?? '', 'Giorni Settimanali': r['Giorni Settimanali'] ?? null }
           });
         }
         const rawDate = r.DataTurno ?? r.Data ?? null;
         if (rawDate) {
           const iso = String(rawDate).trim().slice(0, 10);
-          if (iso >= firstIso && iso <= lastIso && archId !== null && archId !== undefined) {
-            const shiftPk = r.IDTurnistica ?? r.ID ?? null;
-            const dedupKey = `${String(archId)}_${iso}_${shiftPk ?? ''}`;
-            if (seenShiftKeys.has(dedupKey)) continue;
-            seenShiftKeys.add(dedupKey);
-            const rawTurno = String(r.Turno ?? r.turno ?? '').trim();
-            const rawAbb = extractRawAbbFromRow(r) || rawTurno;
-            const { oraInizio, oraFine } = extractLegendTimesFromRow(r);
-            shiftsList.push({
-              ID1: r.ID1 ?? r.id1 ?? null, ID: shiftPk, IDTurno: r.IDTurno ?? r.idturno ?? r.IDTURNO ?? null,
-              Minuti: r.Minuti ?? r.minuti ?? r.MINUTI ?? null, OraInizio: oraInizio || '', OraFine: oraFine || '',
-              IDArchivio: archId, Data: iso, Sede: r.Sede ?? r.sede ?? '', SedeNome: r.SedeNome ?? '',
-              Turno: rawTurno, Abb: rawAbb, Raggruppamento: r.Raggruppamento ?? r.raggruppamento ?? '',
-              Ruolo: r.Ruolo ?? '', Ruolo1: r.Ruolo1 ?? '', Note: r.Note ?? ''
-            });
+          if (iso >= firstIso && iso <= lastIso && archId != null) {
+            const pk = r.IDTurnistica ?? r.ID ?? null;
+            const dk = `${archId}_${iso}_${pk ?? ''}`;
+            if (!seen.has(dk)) {
+              seen.add(dk);
+              shiftsList.push({ ...r, ID: pk, Data: iso, Turno: String(r.Turno ?? '').trim(), Abb: extractRawAbbFromRow(r) || String(r.Turno ?? '').trim() });
+            }
           }
         }
       }
@@ -1130,255 +491,145 @@
     }
 
     function getFilteredRepartiAbilitati() {
-      const allDepts = Array.isArray(state.departmentsList) ? state.departmentsList : [];
-      const enabledDepts = allDepts.filter(d => isDepartmentEnabled(d));
-      const selDeptStr = String(state.transmittedDept ?? '').trim();
-      let targetPlatform = '';
-      if (selDeptStr && selDeptStr !== 'ALL' && selDeptStr !== 'NONE') {
-        const matchedDept = allDepts.find(d => String(d?.ID ?? d?.id ?? '').trim() === selDeptStr) || state.departmentObj;
-        targetPlatform = getDepartmentPlatform(matchedDept);
-      }
-      const normTargetPlatform = targetPlatform.toLowerCase();
-      const filteredDepts = normTargetPlatform
-        ? enabledDepts.filter(d => getDepartmentPlatform(d).toLowerCase() === normTargetPlatform)
-        : enabledDepts;
-      return [...filteredDepts].sort((a, b) =>
-        getDepartmentLabel(a, a?.ID).localeCompare(getDepartmentLabel(b, b?.ID), 'it', { numeric: true, sensitivity: 'base' })
-      );
+      const enabled = (state.departmentsList || []).filter(isDepartmentEnabled);
+      const selDept = String(state.transmittedDept ?? '').trim();
+      const matched = (selDept && selDept !== 'ALL' && selDept !== 'NONE')
+        ? (state.departmentsList.find(d => String(d?.ID ?? '') === selDept) || state.departmentObj) : null;
+      const plat = getDepartmentPlatform(matched).toLowerCase();
+      const list = plat ? enabled.filter(d => getDepartmentPlatform(d).toLowerCase() === plat) : enabled;
+      return [...list].sort((a, b) => getDepartmentLabel(a, a?.ID).localeCompare(getDepartmentLabel(b, b?.ID), 'it', { numeric: true }));
     }
 
     function resolveActiveRepartoIdForTurniConf(selectedSede = '') {
-      const filteredDepts = getFilteredRepartiAbilitati();
-      const enabledIds = new Set(filteredDepts.map(d => String(d?.ID ?? d?.id ?? '').trim()).filter(Boolean));
-      const sedeStr = String(selectedSede ?? '').trim();
-      if (sedeStr !== '') {
-        if (enabledIds.size === 0 || enabledIds.has(sedeStr)) return { id: sedeStr, source: 'sede' };
-        const matchedByName = filteredDepts.find(d => String(d.Reparto ?? d.reparto ?? d.NomeReparto ?? d.Descrizione ?? '').trim().toLowerCase() === sedeStr.toLowerCase());
-        if (matchedByName) return { id: String(matchedByName.ID ?? matchedByName.id ?? '').trim(), source: 'sede' };
-      }
-      const selDeptStr = String(state.transmittedDept ?? '').trim();
-      if (selDeptStr && selDeptStr !== 'ALL' && selDeptStr !== 'NONE' && enabledIds.has(selDeptStr)) return { id: selDeptStr, source: 'reparto' };
-      if (filteredDepts.length > 0) return { id: String(filteredDepts[0].ID ?? filteredDepts[0].id ?? '').trim(), source: 'primo_abilitato' };
-      return { id: '', source: 'nessuno' };
+      const enabledIds = new Set(getFilteredRepartiAbilitati().map(d => String(d?.ID ?? '').trim()).filter(Boolean));
+      const sede = String(selectedSede ?? '').trim();
+      if (sede && (enabledIds.size === 0 || enabledIds.has(sede))) return { id: sede };
+      const dept = String(state.transmittedDept ?? '').trim();
+      if (dept && dept !== 'ALL' && dept !== 'NONE' && enabledIds.has(dept)) return { id: dept };
+      const first = getFilteredRepartiAbilitati()[0];
+      return { id: first ? String(first.ID ?? '').trim() : '' };
     }
 
     function populateTurniConfList(selectedIdTurno = '', selectedSede = '') {
-      if (!els.turniConfListTbody) return;
-      const allRows = Array.isArray(state.turniConfList) && state.turniConfList.length > 0
-        ? state.turniConfList
-        : (Array.isArray(state.turniConfViewRows) ? state.turniConfViewRows.map(normalizeTurniConfRow).filter(Boolean) : []);
-      const selectedIdStr = String(selectedIdTurno ?? '').trim();
-      const selectedSedeStr = String(selectedSede ?? '').trim();
+      const allRows = state.turniConfList.length ? state.turniConfList : state.turniConfViewRows.map(normalizeTurniConfRow);
       const activeRepId = resolveActiveRepartoIdForTurniConf(selectedSede).id;
-      const filteredList = activeRepId !== '' ? allRows.filter(item => String(item.sede ?? '').trim() === activeRepId) : [];
-
-      if (els.turniConfCountBadge) els.turniConfCountBadge.textContent = String(filteredList.length);
-      if (filteredList.length === 0) {
-        if (els.turniConfMeta) els.turniConfMeta.textContent = activeRepId !== '' ? `Filtrato per Reparti (Abilitati) = ${activeRepId} • 0 righe` : 'Nessun reparto abilitato selezionato';
-        els.turniConfListTbody.innerHTML = `<div class="px-3 py-6 text-center text-slate-400">${activeRepId !== '' ? `Nessun turno per Reparto ID = ${escapeHtml(activeRepId)}` : 'Seleziona un reparto abilitato'}</div>`;
-        return;
-      }
-      if (els.turniConfMeta) els.turniConfMeta.textContent = `Filtro Reparto ID = ${activeRepId} (${filteredList.length} righe)`;
-
-      els.turniConfListTbody.innerHTML = filteredList.map(item => {
-        const isSel = selectedIdStr !== '' && item.idTurno === selectedIdStr && (selectedSedeStr === '' || item.sede === selectedSedeStr);
-        const matchesSede = selectedSedeStr !== '' && item.sede === selectedSedeStr;
-        const rowCls = isSel
-          ? 'bg-brand-50 text-brand-900 font-semibold cursor-pointer hover:bg-brand-100/70 transition'
-          : (matchesSede ? 'bg-indigo-50/40 text-slate-800 cursor-pointer hover:bg-brand-50/60 transition' : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition');
-        return `<div class="${rowCls} grid grid-cols-[54px_46px_minmax(110px,1fr)_52px_56px_56px] items-start" data-id-turno="${escapeHtml(item.idTurno)}" data-sede="${escapeHtml(item.sede)}" data-turno="${escapeHtml(item.turno)}" data-abb="${escapeHtml(item.abb)}">
-          <div class="px-2 py-1.5 font-mono" break-words">${escapeHtml(item.idTurno || '—')}</div>
-          <div class="px-2 py-1.5" break-words">${escapeHtml(item.sede || '—')}</div>
-          <div class="px-2 py-1.5" title="${escapeHtml(item.turno || '')}">${escapeHtml(item.turno || '—')}</div>
-          <div class="px-2 py-1.5 font-mono font-semibold" break-words">${escapeHtml(item.abb || '—')}</div>
-          <div class="px-1.5 py-1.5 text-center font-mono" break-words">${escapeHtml(item.oraInizio || '—')}</div>
-          <div class="px-1.5 py-1.5 text-center font-mono" break-words">${escapeHtml(item.oraFine || '—')}</div>
+      const filtered = activeRepId ? allRows.filter(i => String(i.sede).trim() === activeRepId) : [];
+      els.turniConfCountBadge.textContent = String(filtered.length);
+      els.turniConfMeta.textContent = activeRepId ? `Filtro Reparto ID = ${activeRepId} (${filtered.length} righe)` : 'Nessun reparto';
+      if (!filtered.length) { els.turniConfListTbody.innerHTML = '<div class="px-3 py-6 text-center text-slate-400">Nessun turno</div>'; return; }
+      els.turniConfListTbody.innerHTML = filtered.map(item => {
+        const isSel = String(selectedIdTurno).trim() === item.idTurno && (!selectedSede || String(selectedSede).trim() === item.sede);
+        return `<div class="${isSel ? 'bg-brand-50 text-brand-900 font-semibold' : 'text-slate-700 hover:bg-slate-50'} cursor-pointer grid grid-cols-[54px_46px_minmax(110px,1fr)_52px_56px_56px] items-start" data-id-turno="${escapeHtml(item.idTurno)}" data-sede="${escapeHtml(item.sede)}" data-turno="${escapeHtml(item.turno)}" data-abb="${escapeHtml(item.abb)}">
+          <div class="px-2 py-1.5 font-mono">${escapeHtml(item.idTurno || '—')}</div><div class="px-2 py-1.5">${escapeHtml(item.sede || '—')}</div>
+          <div class="px-2 py-1.5">${escapeHtml(item.turno || '—')}</div><div class="px-2 py-1.5 font-mono font-semibold">${escapeHtml(item.abb || '—')}</div>
+          <div class="px-1.5 py-1.5 text-center font-mono">${escapeHtml(item.oraInizio || '—')}</div><div class="px-1.5 py-1.5 text-center font-mono">${escapeHtml(item.oraFine || '—')}</div>
         </div>`;
       }).join('');
     }
 
-    function getFilteredRuoliImpostazioni(selectedSede = '') {
-      const allRows = Array.isArray(state.ruoliImpostazioniList) ? state.ruoliImpostazioniList : [];
-      const activeRepId = String(resolveActiveRepartoIdForTurniConf(selectedSede || (els.cellShiftSedeInput?.value || '')).id || '').trim();
-      const filtered = activeRepId !== ''
-        ? allRows.filter(r => isRuoloAbilitato(r) && String(r.Reparto ?? r.reparto ?? r.REPARTO ?? '').trim() === activeRepId)
-        : [];
-      const seen = new Set();
-      const normalized = [];
-      for (const r of filtered) {
-        const abb = String(r.Abbreviazione ?? r.abbreviazione ?? r.ABBREVIAZIONE ?? r.Abb ?? r.abb ?? '').trim();
-        const desc = String(r.Descrizione ?? r.descrizione ?? r.DESCRIZIONE ?? '').trim();
-        if (!abb && !desc) continue;
-        const key = `${abb}|${desc}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        normalized.push({ abbreviazione: abb, descrizione: desc });
-      }
-      normalized.sort((a, b) => a.abbreviazione.localeCompare(b.abbreviazione, 'it', { numeric: true, sensitivity: 'base' }));
-      return { activeRepId, list: normalized };
-    }
-
-    function renderRuoloListbox(tbodyEl, metaEl, badgeEl, selectedVal, selectedSede, activeRowCls, attrName) {
-      if (!tbodyEl) return;
-      const { activeRepId, list } = getFilteredRuoliImpostazioni(selectedSede);
-      if (badgeEl) badgeEl.textContent = String(list.length);
-      if (metaEl) metaEl.textContent = activeRepId !== '' ? `Abilitato = -1 • Reparto = ${activeRepId} (${list.length} righe)` : 'Nessun reparto abilitato selezionato';
-      if (list.length === 0) {
-        tbodyEl.innerHTML = `<div class="px-3 py-6 text-center text-slate-400">${activeRepId !== '' ? `Nessun ruolo abilitato (-1) per Reparto ID = ${escapeHtml(activeRepId)}` : 'Seleziona un reparto abilitato'}</div>`;
-        return;
-      }
+    function renderRuoloListbox(tbodyEl, metaEl, badgeEl, selectedVal, selectedSede, activeCls, attr) {
+      const repId = resolveActiveRepartoIdForTurniConf(selectedSede).id;
+      const list = repId ? state.ruoliImpostazioniList.filter(r => isRuoloAbilitato(r) && String(r.Reparto ?? '').trim() === repId) : [];
+      badgeEl.textContent = String(list.length);
+      metaEl.textContent = repId ? `Abilitato = -1 • Reparto = ${repId}` : 'Nessun reparto';
+      if (!list.length) { tbodyEl.innerHTML = '<div class="px-3 py-6 text-center text-slate-400">Nessun ruolo</div>'; return; }
       const sel = String(selectedVal || '').trim().toLowerCase();
-      tbodyEl.innerHTML = list.map(item => {
-        const isSel = sel !== '' && (item.abbreviazione.toLowerCase() === sel || item.descrizione.toLowerCase() === sel);
-        return `<div class="${isSel ? activeRowCls : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition'} grid grid-cols-[96px_minmax(120px,1fr)] items-start" ${attrName}="${escapeHtml(item.abbreviazione)}">
-          <div class="px-3 py-2 font-mono font-semibold" break-words">${escapeHtml(item.abbreviazione || '—')}</div>
-          <div class="px-3 py-2" title="${escapeHtml(item.descrizione || '')}">${escapeHtml(item.descrizione || '—')}</div>
+      tbodyEl.innerHTML = list.map(r => {
+        const abb = String(r.Abbreviazione ?? '').trim(), desc = String(r.Descrizione ?? '').trim();
+        const isSel = sel && (abb.toLowerCase() === sel || desc.toLowerCase() === sel);
+        return `<div class="${isSel ? activeCls : 'text-slate-700 hover:bg-slate-50'} cursor-pointer grid grid-cols-[96px_minmax(120px,1fr)] items-start" ${attr}="${escapeHtml(abb)}">
+          <div class="px-3 py-2 font-mono font-semibold">${escapeHtml(abb || '—')}</div><div class="px-3 py-2">${escapeHtml(desc || '—')}</div>
         </div>`;
       }).join('');
     }
-
-    function populateRuoloList(val = '', sede = '') {
-      renderRuoloListbox(els.ruoloListTbody, els.ruoloListMeta, els.ruoloListCountBadge, val, sede, 'bg-brand-50 text-brand-900 font-semibold cursor-pointer hover:bg-brand-100/70 transition', 'data-ruolo-val');
-    }
-
-    function populateRuolo1List(val = '', sede = '') {
-      renderRuoloListbox(els.ruolo1ListTbody, els.ruolo1ListMeta, els.ruolo1ListCountBadge, val, sede, 'bg-indigo-50 text-indigo-900 font-semibold cursor-pointer hover:bg-indigo-100/70 transition', 'data-ruolo1-val');
-    }
-
+    function populateRuoloList(v = '', s = '') { renderRuoloListbox(els.ruoloListTbody, els.ruoloListMeta, els.ruoloListCountBadge, v, s, 'bg-brand-50 text-brand-900 font-semibold', 'data-ruolo-val'); }
+    function populateRuolo1List(v = '', s = '') { renderRuoloListbox(els.ruolo1ListTbody, els.ruolo1ListMeta, els.ruolo1ListCountBadge, v, s, 'bg-indigo-50 text-indigo-900 font-semibold', 'data-ruolo1-val'); }
     function populateRepartiModalList(selectedSede = '') {
-      if (!els.repartiModalListTbody) return;
       const sorted = getFilteredRepartiAbilitati();
-      if (sorted.length === 0) {
-        els.repartiModalListTbody.innerHTML = '<div class="px-3 py-6 text-center text-slate-400">Nessun reparto abilitato trovato</div>';
-        return;
-      }
-      const selectedStr = resolveActiveRepartoIdForTurniConf(selectedSede).id.toLowerCase();
+      const sel = resolveActiveRepartoIdForTurniConf(selectedSede).id.toLowerCase();
       els.repartiModalListTbody.innerHTML = sorted.map(d => {
-        const idStr = String(d.ID ?? d.id ?? '').trim();
-        const repLabel = String(d.Reparto ?? d.reparto ?? d.NomeReparto ?? d.Descrizione ?? `Reparto #${idStr}`).trim();
-        const isSel = selectedStr !== '' && idStr.toLowerCase() === selectedStr;
-        const rowCls = isSel ? 'bg-indigo-50 text-indigo-900 font-semibold cursor-pointer hover:bg-indigo-100/70 transition' : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition';
-        return `<div class="${rowCls} grid grid-cols-[64px_minmax(120px,1fr)] items-start" data-reparto-id="${escapeHtml(idStr)}" data-reparto-name="${escapeHtml(repLabel)}">
-          <div class="px-3 py-1.5 font-mono" break-words">${escapeHtml(idStr || '—')}</div>
-          <div class="px-3 py-1.5" title="${escapeHtml(repLabel || '')}">${escapeHtml(repLabel || '—')}</div>
+        const idStr = String(d.ID ?? '').trim(), lbl = getDepartmentLabel(d, idStr);
+        return `<div class="${sel && idStr.toLowerCase() === sel ? 'bg-indigo-50 text-indigo-900 font-semibold' : 'text-slate-700 hover:bg-slate-50'} cursor-pointer grid grid-cols-[64px_minmax(120px,1fr)] items-start" data-reparto-id="${escapeHtml(idStr)}">
+          <div class="px-3 py-1.5 font-mono">${escapeHtml(idStr)}</div><div class="px-3 py-1.5">${escapeHtml(lbl)}</div>
         </div>`;
       }).join('');
     }
 
-    function setCol3ActiveTab(tabName = 'turno') {
-      const active = ['turno', 'ruolo', 'ruolo1'].includes(tabName) ? tabName : 'turno';
-      const views = { turno: els.col3TurnoView, ruolo: els.col3RuoloView, ruolo1: els.col3Ruolo1View };
-      const btns = { turno: els.tabBtnTurno, ruolo: els.tabBtnRuolo, ruolo1: els.tabBtnRuolo1 };
-      const activeBtnCls = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 text-white border border-brand-600 shadow-xs transition cursor-pointer';
-      const inactiveBtnCls = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer';
-      Object.keys(views).forEach(k => {
-        if (views[k]) views[k].classList.toggle('hidden', k !== active);
-        if (btns[k]) {
-          btns[k].className = k === active ? activeBtnCls : inactiveBtnCls;
-          btns[k].setAttribute('aria-selected', k === active ? 'true' : 'false');
-        }
-      });
-      const curSede = els.cellShiftSedeInput?.value || '';
-      if (active === 'ruolo') populateRuoloList(els.cellShiftRuoloInput?.value || '', curSede);
-      else if (active === 'ruolo1') populateRuolo1List(els.cellShiftRuolo1Input?.value || '', curSede);
+    function setCol3ActiveTab(tab = 'turno') {
+      for (const k of ['turno','ruolo','ruolo1']) {
+        document.getElementById('col3' + k[0].toUpperCase() + k.slice(1) + 'View').classList.toggle('hidden', k !== tab);
+        const btn = document.getElementById('tabBtn' + k[0].toUpperCase() + k.slice(1));
+        btn.className = k === tab ? 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 text-white border border-brand-600' : 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200';
+      }
+      const sede = els.cellShiftSedeInput.value || '';
+      if (tab === 'ruolo') populateRuoloList(els.cellShiftRuoloInput.value || '', sede);
+      if (tab === 'ruolo1') populateRuolo1List(els.cellShiftRuolo1Input.value || '', sede);
     }
 
-    function formatDateDddDd(rawDate) {
-      if (!rawDate) return '—';
-      const s = String(rawDate).trim();
-      const match = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      const dt = match ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))) : new Date(s);
-      if (Number.isNaN(dt.getTime())) return s;
-      const weekdays = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
-      return `${weekdays[dt.getUTCDay()]}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+    function formatDateDddDd(raw) {
+      const m = String(raw ?? '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return '—';
+      const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+      return `${['dom','lun','mar','mer','gio','ven','sab'][dt.getUTCDay()]}-${String(dt.getUTCDate()).padStart(2,'0')}`;
     }
 
-    function populateCalendarMonthSelect(selectedMonthStr) {
-      if (!els.calendarMonthSelect) return;
-      const now = new Date();
-      const baseYear = now.getFullYear();
-      const years = new Set([baseYear - 1, baseYear, baseYear + 1]);
-      if (selectedMonthStr && /^\d{4}-\d{2}$/.test(selectedMonthStr)) years.add(Number(selectedMonthStr.slice(0, 4)));
-      const opts = [];
-      for (const y of Array.from(years).sort((a, b) => a - b)) {
+    function populateCalendarMonthSelect(selMonth) {
+      const yNow = new Date().getFullYear(), opts = [];
+      for (const y of [yNow - 1, yNow, yNow + 1]) {
         for (let m = 0; m < 12; m++) {
-          const val = `${y}-${String(m + 1).padStart(2, '0')}`;
-          const label = new Date(y, m, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
-          opts.push(`<option value="${val}">${escapeHtml(label.charAt(0).toUpperCase() + label.slice(1))}</option>`);
+          const val = `${y}-${String(m+1).padStart(2,'0')}`;
+          const lbl = new Date(y, m, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+          opts.push(`<option value="${val}">${escapeHtml(lbl.charAt(0).toUpperCase() + lbl.slice(1))}</option>`);
         }
       }
       els.calendarMonthSelect.innerHTML = opts.join('');
-      if (selectedMonthStr) els.calendarMonthSelect.value = selectedMonthStr;
+      if (selMonth) els.calendarMonthSelect.value = selMonth;
     }
 
-    function populateCalendarMonthList(rows, selectedIdTurnistica = '', selectedIsoDate = '') {
-      if (!els.calendarMonthListTbody) return;
-      const list = Array.isArray(rows) ? rows : [];
-      if (els.calendarMonthCountBadge) els.calendarMonthCountBadge.textContent = String(list.length);
-      if (list.length === 0) {
-        els.calendarMonthListTbody.innerHTML = '<div class="px-3 py-6 text-center text-slate-400">Nessun record nel mese</div>';
-        return;
-      }
-      const selId = String(selectedIdTurnistica || '').trim();
-      const selDate = String(selectedIsoDate || '').trim();
-      els.calendarMonthListTbody.innerHTML = list.map((r, idx) => {
-        const idTurn = String(r.IDTurnistica ?? r.idturnistica ?? r.ID ?? r.id ?? '').trim();
-        const isoDate = getShiftDateIso(r) || '';
-        const isSel = (selId !== '' && idTurn !== '' && idTurn === selId) || (selId === '' && selDate !== '' && isoDate === selDate);
-        let isWeekend = false;
-        const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
-        if (m) {
-          const dow = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay();
-          isWeekend = (dow === 0 || dow === 6);
-        }
+    function populateCalendarMonthList(rows, selId = '', selDate = '') {
+      els.calendarMonthCountBadge.textContent = String(rows.length);
+      if (!rows.length) { els.calendarMonthListTbody.innerHTML = '<div class="px-3 py-6 text-center text-slate-400">Nessun record nel mese</div>'; return; }
+      els.calendarMonthListTbody.innerHTML = rows.map((r, idx) => {
+        const idT = String(r.IDTurnistica ?? r.ID ?? '').trim(), iso = getShiftDateIso(r) || '';
+        const isSel = (selId && idT === selId) || (!selId && selDate && iso === selDate);
+        const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        const isWknd = m ? [0,6].includes(new Date(Date.UTC(+m[1], +m[2]-1, +m[3])).getUTCDay()) : false;
         const isRed = shouldSkipExistingShiftIdTurno(r);
-        const bgCls = isSel ? (isWeekend ? 'bg-pink-200 hover:bg-pink-300' : 'bg-brand-50 hover:bg-brand-100/70') : (isWeekend ? 'bg-pink-100 hover:bg-pink-200' : 'hover:bg-slate-50');
-        const textCls = isRed ? 'text-red-600' : (isSel ? 'text-brand-900' : 'text-slate-700');
-        return `<div class="${bgCls} ${textCls} ${isSel ? 'font-semibold' : ''} cursor-pointer transition grid grid-cols-[minmax(72px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)] items-start" data-cal-index="${idx}" data-id-turnistica="${escapeHtml(idTurn)}" data-iso-date="${escapeHtml(isoDate)}">
-          <div class="px-2.5 py-1.5 font-mono" break-words">${escapeHtml(formatDateDddDd(r.DataTurno ?? r.Data ?? isoDate))}</div>
-          <div class="px-2.5 py-1.5 font-semibold" break-words">${escapeHtml(getShiftCode(r) || getShiftAbb(r) || '—')}</div>
-          <div class="px-2.5 py-1.5" break-words">${escapeHtml(getShiftRuolo(r) || '—')}</div>
-          <div class="px-2.5 py-1.5" break-words">${escapeHtml(getShiftRuolo1(r) || '—')}</div>
+        return `<div class="${isSel ? (isWknd ? 'bg-pink-200' : 'bg-brand-50') : (isWknd ? 'bg-pink-100' : 'hover:bg-slate-50')} ${isRed ? 'text-red-600' : 'text-slate-700'} ${isSel ? 'font-semibold' : ''} cursor-pointer grid grid-cols-[minmax(72px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)] items-start" data-cal-index="${idx}" data-id-turnistica="${escapeHtml(idT)}" data-iso-date="${escapeHtml(iso)}">
+          <div class="px-2.5 py-1.5 font-mono">${escapeHtml(formatDateDddDd(r.DataTurno ?? r.Data ?? iso))}</div>
+          <div class="px-2.5 py-1.5 font-semibold">${escapeHtml(getShiftCode(r) || extractRawAbbFromRow(r) || '—')}</div>
+          <div class="px-2.5 py-1.5">${escapeHtml(getShiftRuolo(r) || '—')}</div>
+          <div class="px-2.5 py-1.5">${escapeHtml(getShiftRuolo1(r) || '—')}</div>
         </div>`;
       }).join('');
     }
 
     function applyTurnisticaRecordToLeftModal(record, fallbackEmp, fallbackArchId, fallbackIsoDate) {
-      if (!record && !fallbackIsoDate) return;
       const isoDate = record ? (getShiftDateIso(record) || fallbackIsoDate) : fallbackIsoDate;
-      const id1Val = (record && (record.ID1 ?? record.id1)) ?? '';
-      const idTurnisticaVal = record ? (record.IDTurnistica ?? record.idturnistica ?? record.ID ?? record.id ?? '') : '';
+      const id1Val = (record?.ID1 ?? record?.id1) ?? '';
+      const idTurnVal = (record?.IDTurnistica ?? record?.ID) ?? '';
       const idTurnoVal = record ? (getShiftIdTurno(record) ?? '') : '';
       const sedeVal = record ? getShiftSede(record) : '';
-      const repartoRawVal = (record && (record.Reparto ?? record.reparto))
-        || (fallbackEmp && (fallbackEmp.Reparto ?? fallbackEmp.reparto))
-        || (state.departmentObj ? getDepartmentLabel(state.departmentObj, fallbackEmp?.IDReparto ?? state.transmittedDept) : '')
-        || (fallbackEmp?.IDReparto !== undefined && fallbackEmp?.IDReparto !== null ? String(fallbackEmp.IDReparto) : '');
-
+      const repartoVal = record?.Reparto ?? fallbackEmp?.Reparto ?? (state.departmentObj ? getDepartmentLabel(state.departmentObj, state.transmittedDept) : '');
       if (state.editingCell) {
-        state.editingCell.isoDate = isoDate;
-        state.editingCell.existingRow = record || null;
-        state.editingCell.idTurnistica = idTurnisticaVal;
-        state.editingCell.id1 = id1Val;
+        state.editingCell.isoDate = isoDate; state.editingCell.existingRow = record || null;
+        state.editingCell.idTurnistica = idTurnVal; state.editingCell.id1 = id1Val;
       }
-
       const empName = state.editingCell?.employeeName || (fallbackEmp ? getEmployeeName(fallbackEmp) : `IDArchivio ${fallbackArchId}`);
-      const rawGiorni = (record && (record['Giorni Settimanali'] ?? record['Giorni settimanali']))
-        ?? fallbackEmp?.CICC_Tbl_Dati_Archivio_anagrafico?.['Giorni Settimanali'] ?? '—';
+      const giorni = record?.['Giorni Settimanali'] ?? fallbackEmp?.CICC_Tbl_Dati_Archivio_anagrafico?.['Giorni Settimanali'] ?? '—';
       els.cellModalTitle.textContent = empName;
-      els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDArchivio: ${fallbackArchId} • Giorni Settimanali: ${rawGiorni || '—'}`;
-      if (els.cellShiftId1Input) els.cellShiftId1Input.value = id1Val !== '' ? String(id1Val) : '';
-      if (els.cellShiftIdTurnisticaInput) els.cellShiftIdTurnisticaInput.value = idTurnisticaVal !== '' ? String(idTurnisticaVal) : '';
-      if (els.cellShiftIdTurnoInput) els.cellShiftIdTurnoInput.value = idTurnoVal !== '' ? String(idTurnoVal) : '';
-      if (els.cellShiftRepartoInput) els.cellShiftRepartoInput.value = repartoRawVal ? String(repartoRawVal).trim() : '';
-      if (els.cellShiftSedeInput) els.cellShiftSedeInput.value = sedeVal ? String(sedeVal).trim() : '';
-      if (els.cellShiftAbbInput) els.cellShiftAbbInput.value = record ? extractRawAbbFromRow(record) : '';
+      els.cellModalSubtitle.textContent = `Data: ${isoDate} • IDArchivio: ${fallbackArchId} • Giorni Settimanali: ${giorni}`;
+      els.cellShiftId1Input.value = String(id1Val);
+      els.cellShiftIdTurnisticaInput.value = String(idTurnVal);
+      els.cellShiftIdTurnoInput.value = String(idTurnoVal);
+      els.cellShiftRepartoInput.value = String(repartoVal || '');
+      els.cellShiftSedeInput.value = sedeVal;
+      els.cellShiftAbbInput.value = record ? extractRawAbbFromRow(record) : '';
       els.cellShiftCodeInput.value = record ? getShiftCode(record) : '';
       els.cellShiftRuoloInput.value = record ? getShiftRuolo(record) : '';
       els.cellShiftRuolo1Input.value = record ? getShiftRuolo1(record) : '';
       els.cellShiftNoteInput.value = record ? getShiftNote(record) : '';
-
-      state.selectedCalendarIdTurnistica = String(idTurnisticaVal || '').trim();
+      state.selectedCalendarIdTurnistica = String(idTurnVal).trim();
       populateCalendarMonthList(state.calendarMonthRows, state.selectedCalendarIdTurnistica, isoDate);
       populateTurniConfList(idTurnoVal, sedeVal);
       populateRepartiModalList(sedeVal);
@@ -1386,50 +637,41 @@
       populateRuolo1List(els.cellShiftRuolo1Input.value, sedeVal);
     }
 
-    async function loadCalendarMonthForModal(archId, selectedIdTurnistica = '', selectedIsoDate = '', targetMonthStr = '') {
-      const effectiveMonth = /^\d{4}-\d{2}$/.test(targetMonthStr || '') ? targetMonthStr : state.transmittedMonth;
-      state.calendarMonthMonthStr = effectiveMonth;
-      populateCalendarMonthSelect(effectiveMonth);
-      const { monthStr, firstIso, lastIso } = getMonthDays(effectiveMonth);
-      if (els.calendarMonthMeta) els.calendarMonthMeta.textContent = `${monthStr} • IDArchivio: ${archId}`;
-
+    async function loadCalendarMonthForModal(archId, selIdTurn = '', selIso = '', targetMonth = '') {
+      const effMonth = /^\d{4}-\d{2}$/.test(targetMonth || '') ? targetMonth : state.transmittedMonth;
+      state.calendarMonthMonthStr = effMonth;
+      populateCalendarMonthSelect(effMonth);
+      const { monthStr, firstIso, lastIso } = getMonthDays(effMonth);
+      els.calendarMonthMeta.textContent = `${monthStr} • IDArchivio: ${archId}`;
       const archStr = String(archId ?? '').trim();
       const localRows = state.shifts.filter(s => String(getShiftEmployeeId(s) ?? '').trim() === archStr && getShiftDateIso(s) >= firstIso && getShiftDateIso(s) <= lastIso);
-      const dedupLocal = new Map();
-      for (const r of localRows) {
-        const key = `${getShiftDateIso(r) || ''}_${String(r.IDTurnistica ?? r.ID ?? '')}`;
-        if (!dedupLocal.has(key)) dedupLocal.set(key, r);
-      }
-      const sortedLocal = Array.from(dedupLocal.values()).sort((a, b) => String(getShiftDateIso(a) || '').localeCompare(String(getShiftDateIso(b) || '')));
+      const dedup = new Map();
+      for (const r of localRows) { const k = `${getShiftDateIso(r)}_${r.IDTurnistica ?? r.ID ?? ''}`; if (!dedup.has(k)) dedup.set(k, r); }
+      const sortedLocal = Array.from(dedup.values()).sort((a,b) => (getShiftDateIso(a)||'').localeCompare(getShiftDateIso(b)||''));
       state.calendarMonthRows = sortedLocal;
-      populateCalendarMonthList(sortedLocal, selectedIdTurnistica, selectedIsoDate);
-
+      populateCalendarMonthList(sortedLocal, selIdTurn, selIso);
       if (state.isDemo || !archStr) return;
 
       try {
-        const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
-        const apiKey = SUPABASE_ANON_KEY.trim();
+        const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
         const cols = encodeURIComponent('ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Reparto,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,"Giorni Settimanali"');
-        const archFilter = /^-?\d+$/.test(archStr) ? archStr : `"${archStr.replace(/"/g, '')}"`;
-        const query = `select=${cols}&IDArchivio=eq.${encodeURIComponent(archFilter)}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=DataTurno.asc`;
-        const remoteRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', query);
-
-        if (Array.isArray(remoteRows) && remoteRows.length > 0) {
-          const dedupRemote = new Map();
-          for (const r of remoteRows) {
-            const key = `${getShiftDateIso(r) || ''}_${String(r.IDTurnistica ?? r.ID ?? '')}`;
-            if (!dedupRemote.has(key)) dedupRemote.set(key, r);
-          }
-          const sortedRemote = Array.from(dedupRemote.values()).sort((a, b) => String(getShiftDateIso(a) || '').localeCompare(String(getShiftDateIso(b) || '')));
-          state.calendarMonthRows = sortedRemote;
-          const activeId = state.editingCell?.idTurnistica || selectedIdTurnistica;
-          const activeDate = state.editingCell?.isoDate || selectedIsoDate;
-          populateCalendarMonthList(sortedRemote, activeId, activeDate);
+        const archFilter = /^-?\d+$/.test(archStr) ? archStr : `"${archStr}"`;
+        const remoteRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', `select=${cols}&IDArchivio=eq.${encodeURIComponent(archFilter)}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=DataTurno.asc`);
+        if (remoteRows.length) {
+          const dedupR = new Map();
+          for (const r of remoteRows) { const k = `${getShiftDateIso(r)}_${r.IDTurnistica ?? r.ID ?? ''}`; if (!dedupR.has(k)) dedupR.set(k, r); }
+          const sortedR = Array.from(dedupR.values()).sort((a,b) => (getShiftDateIso(a)||'').localeCompare(getShiftDateIso(b)||''));
+          state.calendarMonthRows = sortedR;
+          const activeId = state.editingCell?.idTurnistica || selIdTurn;
+          const activeIso = state.editingCell?.isoDate || selIso;
+          populateCalendarMonthList(sortedR, activeId, activeIso);
           if (state.editingCell && !state.editingCell.existingRow) {
-            const matchRec = sortedRemote.find(r => getShiftDateIso(r) === activeDate) || sortedRemote[0];
-            if (matchRec) {
+            const match = (activeId && remoteRows.find(r => String(r.IDTurnistica ?? r.ID ?? '') === String(activeId)))
+              || (activeIso && remoteRows.find(r => getShiftDateIso(r) === activeIso))
+              || remoteRows[0];
+            if (match) {
               const emp = state.employees.find(e => String(getEmployeeShiftKey(e)) === archStr) || null;
-              applyTurnisticaRecordToLeftModal(matchRec, emp, archStr, getShiftDateIso(matchRec));
+              applyTurnisticaRecordToLeftModal(match, emp, archStr, getShiftDateIso(match));
             }
           }
         }
@@ -1437,122 +679,78 @@
     }
 
     function getFilteredMainEmployeesSorted() {
-      return (state.employees || []).filter(e => matchesVisibileFilter(e, state.visibileFilter)).sort((a, b) => compareByTurnazioneAsc(a, b));
+      return [...(state.employees || [])].sort(compareByTurnazioneAsc);
     }
 
     function updateEmployeeNavButtons() {
       const list = getFilteredMainEmployeesSorted();
       const idx = state.editingCell ? list.findIndex(e => String(e.IDDipendente) === String(state.editingCell.idDipendente) || String(getEmployeeShiftKey(e)) === String(state.editingCell.archId)) : -1;
-      if (els.employeeNavCounter) els.employeeNavCounter.textContent = idx >= 0 ? `${idx + 1} / ${list.length}` : '— / —';
-      if (els.prevEmployeeBtn) els.prevEmployeeBtn.disabled = idx <= 0;
-      if (els.nextEmployeeBtn) els.nextEmployeeBtn.disabled = idx < 0 || idx >= list.length - 1;
+      els.employeeNavCounter.textContent = idx >= 0 ? `${idx + 1} / ${list.length}` : '— / —';
+      els.prevEmployeeBtn.disabled = idx <= 0;
+      els.nextEmployeeBtn.disabled = idx < 0 || idx >= list.length - 1;
     }
 
     async function stepEmployeeInModal(delta) {
-      if (!state.editingCell) return;
       const list = getFilteredMainEmployeesSorted();
-      if (list.length === 0) return;
-      const curIdx = list.findIndex(e => String(e.IDDipendente) === String(state.editingCell.idDipendente) || String(getEmployeeShiftKey(e)) === String(state.editingCell.archId));
-      const targetIdx = curIdx >= 0 ? curIdx + delta : 0;
-      if (targetIdx < 0 || targetIdx >= list.length) return;
-      const nextEmp = list[targetIdx];
-      const nextArchId = getEmployeeShiftKey(nextEmp) ?? nextEmp.IDDipendente;
-      const isoDate = state.editingCell.isoDate;
-      const existingRow = state.shifts.find(s => String(getShiftEmployeeId(s)) === String(nextArchId) && getShiftDateIso(s) === isoDate) || null;
-      state.editingCell = {
-        ...state.editingCell,
-        idDipendente: nextEmp.IDDipendente,
-        archId: nextArchId,
-        existingRow,
-        employeeName: getEmployeeName(nextEmp),
-        idTurnistica: existingRow ? (existingRow.IDTurnistica ?? existingRow.ID ?? '') : '',
-        id1: existingRow ? (existingRow.ID1 ?? existingRow.id1 ?? '') : ''
-      };
-      applyTurnisticaRecordToLeftModal(existingRow, nextEmp, nextArchId, isoDate);
+      if (!list.length || !state.editingCell) return;
+      const cur = list.findIndex(e => String(e.IDDipendente) === String(state.editingCell.idDipendente) || String(getEmployeeShiftKey(e)) === String(state.editingCell.archId));
+      const target = cur >= 0 ? cur + delta : 0;
+      if (target < 0 || target >= list.length) return;
+      const emp = list[target], archId = getEmployeeShiftKey(emp) ?? emp.IDDipendente, iso = state.editingCell.isoDate;
+      const row = state.shifts.find(s => String(getShiftEmployeeId(s)) === String(archId) && getShiftDateIso(s) === iso) || null;
+      state.editingCell = { ...state.editingCell, idDipendente: emp.IDDipendente, archId, existingRow: row, employeeName: getEmployeeName(emp), idTurnistica: row?.IDTurnistica ?? row?.ID ?? '', id1: row?.ID1 ?? '' };
+      applyTurnisticaRecordToLeftModal(row, emp, archId, iso);
       updateEmployeeNavButtons();
-      const activeMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value)) ? els.calendarMonthSelect.value : state.transmittedMonth;
-      await loadCalendarMonthForModal(nextArchId, state.editingCell.idTurnistica, isoDate, activeMonth);
+      await loadCalendarMonthForModal(archId, state.editingCell.idTurnistica, iso, els.calendarMonthSelect.value || state.transmittedMonth);
     }
 
-    function shiftMonthStr(monthStr, deltaMonths) {
-      const base = /^\d{4}-\d{2}$/.test(monthStr || '') ? monthStr : new Date().toISOString().slice(0, 7);
-      const [yStr, mStr] = base.split('-');
-      const dt = new Date(Date.UTC(Number(yStr), Number(mStr) - 1 + deltaMonths, 1));
-      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
+    function shiftMonthStr(mStr, delta) {
+      const [y, m] = (/^\d{4}-\d{2}$/.test(mStr) ? mStr : new Date().toISOString().slice(0,7)).split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1 + delta, 1));
+      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,'0')}`;
     }
 
-    async function stepCalendarMonth(deltaMonths) {
+    async function persistShiftCell(newCode, newRuolo, newRuolo1, newNote, newIdTurno = '', newSede = '', { clearOnly = false } = {}) {
       if (!state.editingCell) return;
-      const currentMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value)) ? els.calendarMonthSelect.value : (state.calendarMonthMonthStr || state.transmittedMonth);
-      const newMonthStr = shiftMonthStr(currentMonth, deltaMonths);
-      state.calendarMonthMonthStr = newMonthStr;
-      populateCalendarMonthSelect(newMonthStr);
-      if (els.calendarMonthListTbody) els.calendarMonthListTbody.innerHTML = '<div class="px-3 py-6 text-center text-slate-400">Caricamento mese...</div>';
-      await loadCalendarMonthForModal(state.editingCell.archId, '', '', newMonthStr);
-    }
-
-    function parseNullableNumberOrString(rawVal) {
-      const s = String(rawVal ?? '').trim();
-      if (!s) return null;
-      return /^-?\d+$/.test(s) ? Number(s) : s;
-    }
-
-    function buildTurnisticaSavePayload(idTurnoRaw, sedeRaw, ruoloRaw, ruolo1Raw, notaRaw) {
-      return {
-        IDTurno: parseNullableNumberOrString(idTurnoRaw),
-        Sede: parseNullableNumberOrString(sedeRaw),
-        Ruolo: String(ruoloRaw ?? '').trim() || null,
-        Ruolo1: String(ruolo1Raw ?? '').trim() || null,
-        Note: String(notaRaw ?? '').trim() || null
+      const id1Str = (els.cellShiftId1Input.value || '').trim() || getShiftId1(state.editingCell.existingRow) || '';
+      if (!id1Str) throw new Error('ID1 non presente nel modale.');
+      const parseNumOrStr = v => { const s = String(v ?? '').trim(); return !s ? null : (/^-?\d+$/.test(s) ? Number(s) : s); };
+      const payload = clearOnly ? { IDTurno: null, Sede: null, Ruolo: null, Ruolo1: null, Note: null } : {
+        IDTurno: parseNumOrStr(newIdTurno), Sede: parseNumOrStr(newSede),
+        Ruolo: String(newRuolo ?? '').trim() || null, Ruolo1: String(newRuolo1 ?? '').trim() || null, Note: String(newNote ?? '').trim() || null
       };
-    }
-
-    function resolveModalId1() {
-      const fromInput = (els.cellShiftId1Input?.value || '').trim();
-      if (fromInput) return fromInput;
-      return state.editingCell?.existingRow ? (getShiftId1(state.editingCell.existingRow) || '') : String(state.editingCell?.id1 || '').trim();
-    }
-
-    async function persistShiftCell(newCode, newRuolo, newRuolo1, newNote, newIdTurno = '', newSede = '', options = {}) {
-      if (!state.editingCell) return;
-      const { clearOnly = false } = options;
-      const id1Str = resolveModalId1();
-      if (!id1Str) throw new Error('ID1 non presente nel modale: seleziona un giorno dal calendario mensile.');
-      const payload = clearOnly
-        ? { IDTurno: null, Sede: null, Ruolo: null, Ruolo1: null, Note: null }
-        : buildTurnisticaSavePayload(newIdTurno, newSede, newRuolo, newRuolo1, newNote);
-
-      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
-      const apiKey = SUPABASE_ANON_KEY.trim();
-      const id1Filter = /^-?\d+$/.test(id1Str) ? id1Str : `"${id1Str.replace(/"/g, '')}"`;
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
+      const id1Filter = /^-?\d+$/.test(id1Str) ? id1Str : `"${id1Str}"`;
       const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=eq.${encodeURIComponent(id1Filter)}`, {
-        method: 'PATCH',
-        headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Accept': 'application/json', 'Prefer': 'return=representation' },
+        method: 'PATCH', headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Accept': 'application/json', 'Prefer': 'return=representation' },
         body: JSON.stringify(payload)
       });
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody?.message || `Errore PATCH (${res.status})`);
-      }
-      showToast(clearOnly ? `Campi ID1=${id1Str} svuotati` : `Salvato su ID1=${id1Str}`);
-      const activeMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value)) ? els.calendarMonthSelect.value : state.transmittedMonth;
-      await loadCalendarMonthForModal(state.editingCell.archId, state.editingCell.idTurnistica, state.editingCell.isoDate, activeMonth);
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `Errore PATCH (${res.status})`);
+      showToast(clearOnly ? `ID1=${id1Str} svuotato` : `Salvato su ID1=${id1Str}`);
+      await loadCalendarMonthForModal(state.editingCell.archId, state.editingCell.idTurnistica, state.editingCell.isoDate, els.calendarMonthSelect.value || state.transmittedMonth);
     }
 
     function bindUiEvents() {
-      els.tabBtnTurno?.addEventListener('click', () => setCol3ActiveTab('turno'));
-      els.tabBtnRuolo?.addEventListener('click', () => setCol3ActiveTab('ruolo'));
-      els.tabBtnRuolo1?.addEventListener('click', () => setCol3ActiveTab('ruolo1'));
-      els.prevEmployeeBtn?.addEventListener('click', () => stepEmployeeInModal(-1));
-      els.nextEmployeeBtn?.addEventListener('click', () => stepEmployeeInModal(1));
-      els.prevCalendarMonthBtn?.addEventListener('click', () => stepCalendarMonth(-1));
-      els.nextCalendarMonthBtn?.addEventListener('click', () => stepCalendarMonth(1));
-      els.calendarMonthSelect?.addEventListener('change', async (e) => {
+      els.tabBtnTurno.addEventListener('click', () => setCol3ActiveTab('turno'));
+      els.tabBtnRuolo.addEventListener('click', () => setCol3ActiveTab('ruolo'));
+      els.tabBtnRuolo1.addEventListener('click', () => setCol3ActiveTab('ruolo1'));
+      els.prevEmployeeBtn.addEventListener('click', () => stepEmployeeInModal(-1));
+      els.nextEmployeeBtn.addEventListener('click', () => stepEmployeeInModal(1));
+      els.prevCalendarMonthBtn.addEventListener('click', async () => {
         if (!state.editingCell) return;
-        state.calendarMonthMonthStr = e.target.value;
+        const nm = shiftMonthStr(els.calendarMonthSelect.value || state.transmittedMonth, -1);
+        await loadCalendarMonthForModal(state.editingCell.archId, '', '', nm);
+      });
+      els.nextCalendarMonthBtn.addEventListener('click', async () => {
+        if (!state.editingCell) return;
+        const nm = shiftMonthStr(els.calendarMonthSelect.value || state.transmittedMonth, 1);
+        await loadCalendarMonthForModal(state.editingCell.archId, '', '', nm);
+      });
+      els.calendarMonthSelect.addEventListener('change', async (e) => {
+        if (!state.editingCell) return;
         await loadCalendarMonthForModal(state.editingCell.archId, '', '', e.target.value);
       });
-      els.calendarMonthListTbody?.addEventListener('click', (e) => {
+      els.calendarMonthListTbody.addEventListener('click', (e) => {
         const row = e.target.closest('div[data-cal-index]');
         if (!row || !state.editingCell) return;
         const record = state.calendarMonthRows[Number(row.dataset.calIndex)];
@@ -1560,67 +758,73 @@
         const emp = state.employees.find(em => String(getEmployeeShiftKey(em)) === String(state.editingCell.archId)) || null;
         applyTurnisticaRecordToLeftModal(record, emp, state.editingCell.archId, row.dataset.isoDate || state.editingCell.isoDate);
       });
-      els.turniConfListTbody?.addEventListener('click', (e) => {
+      els.turniConfListTbody.addEventListener('click', (e) => {
         const row = e.target.closest('div[data-id-turno]');
         if (!row) return;
-        if (els.cellShiftIdTurnoInput) els.cellShiftIdTurnoInput.value = row.dataset.idTurno || '';
-        if (els.cellShiftSedeInput) els.cellShiftSedeInput.value = row.dataset.sede || '';
-        if (els.cellShiftAbbInput) els.cellShiftAbbInput.value = row.dataset.abb || '';
-        if (els.cellShiftCodeInput) els.cellShiftCodeInput.value = row.dataset.turno || '';
+        els.cellShiftIdTurnoInput.value = row.dataset.idTurno || '';
+        els.cellShiftSedeInput.value = row.dataset.sede || '';
+        els.cellShiftAbbInput.value = row.dataset.abb || '';
+        els.cellShiftCodeInput.value = row.dataset.turno || '';
         populateTurniConfList(row.dataset.idTurno || '', row.dataset.sede || '');
         populateRepartiModalList(row.dataset.sede || '');
       });
-      els.ruoloListTbody?.addEventListener('click', (e) => {
+      els.ruoloListTbody.addEventListener('click', (e) => {
         const row = e.target.closest('div[data-ruolo-val]');
         if (!row) return;
         els.cellShiftRuoloInput.value = row.dataset.ruoloVal || '';
-        populateRuoloList(row.dataset.ruoloVal || '', els.cellShiftSedeInput?.value || '');
+        populateRuoloList(row.dataset.ruoloVal || '', els.cellShiftSedeInput.value || '');
       });
-      els.ruolo1ListTbody?.addEventListener('click', (e) => {
+      els.ruolo1ListTbody.addEventListener('click', (e) => {
         const row = e.target.closest('div[data-ruolo1-val]');
         if (!row) return;
         els.cellShiftRuolo1Input.value = row.dataset.ruolo1Val || '';
-        populateRuolo1List(row.dataset.ruolo1Val || '', els.cellShiftSedeInput?.value || '');
+        populateRuolo1List(row.dataset.ruolo1Val || '', els.cellShiftSedeInput.value || '');
       });
-      els.repartiModalListTbody?.addEventListener('click', async (e) => {
+      els.repartiModalListTbody.addEventListener('click', async (e) => {
         const row = e.target.closest('div[data-reparto-id]');
         if (!row) return;
         const repId = row.dataset.repartoId || '';
-        if (els.cellShiftSedeInput) els.cellShiftSedeInput.value = repId;
+        els.cellShiftSedeInput.value = repId;
         populateRepartiModalList(repId);
-        populateTurniConfList(els.cellShiftIdTurnoInput?.value || '', repId);
-        if (!state.isDemo && state.ruoliImpostazioniList.length === 0) await ensureRuoliImpostazioniLoaded();
-        populateRuoloList(els.cellShiftRuoloInput?.value || '', repId);
-        populateRuolo1List(els.cellShiftRuolo1Input?.value || '', repId);
+        populateTurniConfList(els.cellShiftIdTurnoInput.value || '', repId);
+        await ensureRuoliImpostazioniLoaded();
+        populateRuoloList(els.cellShiftRuoloInput.value || '', repId);
+        populateRuolo1List(els.cellShiftRuolo1Input.value || '', repId);
       });
-      els.shiftCellForm?.addEventListener('submit', async (e) => {
+      els.shiftCellForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!state.editingCell) return;
         els.saveCellShiftBtn.disabled = true;
         try {
-          await persistShiftCell(
-            els.cellShiftCodeInput.value,
-            els.cellShiftRuoloInput.value,
-            els.cellShiftRuolo1Input.value,
-            els.cellShiftNoteInput.value,
-            els.cellShiftIdTurnoInput?.value || '',
-            els.cellShiftSedeInput?.value || '',
-            { clearOnly: false }
-          );
-        } catch (err) {
-          showToast(err?.message || 'Errore durante il salvataggio');
-        } finally {
-          els.saveCellShiftBtn.disabled = false;
-        }
+          await persistShiftCell(els.cellShiftCodeInput.value, els.cellShiftRuoloInput.value, els.cellShiftRuolo1Input.value, els.cellShiftNoteInput.value, els.cellShiftIdTurnoInput.value, els.cellShiftSedeInput.value, { clearOnly: false });
+        } catch (err) { showToast(err.message); } finally { els.saveCellShiftBtn.disabled = false; }
       });
-      els.clearCellShiftBtn?.addEventListener('click', async () => {
+      els.clearCellShiftBtn.addEventListener('click', async () => {
         if (!state.editingCell) return;
-        try {
-          await persistShiftCell('', '', '', '', '', '', { clearOnly: true });
-        } catch (err) {
-          showToast(err?.message || 'Errore durante lo svuotamento');
-        }
+        try { await persistShiftCell('', '', '', '', '', '', { clearOnly: true }); } catch (err) { showToast(err.message); }
       });
+    }
+
+    async function loadDirectRecordFromUrlParams(baseUrl, apiKey, ctx) {
+      const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
+      const filters = [];
+      if (ctx.id1Param) filters.push(`ID1=eq.${encodeURIComponent(ctx.id1Param)}`);
+      if (ctx.idTurnisticaParam) filters.push(`IDTurnistica=eq.${encodeURIComponent(ctx.idTurnisticaParam)}`);
+      if (ctx.archIdParam) filters.push(`IDArchivio=eq.${encodeURIComponent(ctx.archIdParam)}`);
+      if (ctx.idDipendenteParam) filters.push(`IDDipendente=eq.${encodeURIComponent(ctx.idDipendenteParam)}`);
+      if (!filters.length) return null;
+
+      for (const f of filters) {
+        let q = `select=${cols}&${f}&order=DataTurno.asc&limit=50`;
+        if (ctx.isoDateParam && /^\d{4}-\d{2}-\d{2}$/.test(ctx.isoDateParam)) {
+          q += `&DataTurno=eq.${encodeURIComponent(ctx.isoDateParam)}`;
+        }
+        const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', q).catch(() => []);
+        if (rows && rows.length) {
+          return rows.find(r => (ctx.id1Param && String(r.ID1 ?? '') === ctx.id1Param) || (ctx.idTurnisticaParam && String(r.IDTurnistica ?? '') === ctx.idTurnisticaParam)) || rows[0];
+        }
+      }
+      return null;
     }
 
     async function initApp() {
@@ -1632,58 +836,74 @@
       state.transmittedMonth = ctx.inheritedMonth;
       populateCalendarMonthSelect(ctx.inheritedMonth);
 
-      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
-      const apiKey = SUPABASE_ANON_KEY.trim();
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
       const { monthStr, firstIso, lastIso } = getMonthDays(state.transmittedMonth);
-
       showToast('Caricamento dati da Supabase...');
+
       try {
         await loadAllDepartments(baseUrl, apiKey);
-        const [unified, fallbackDeptObj, confTurniRes] = await Promise.all([
+        const [unified, confRes] = await Promise.all([
           loadFromUnifiedView(baseUrl, apiKey, state.transmittedDept, monthStr, firstIso, lastIso),
-          loadDepartmentInfo(baseUrl, apiKey, state.transmittedDept),
           loadConTurniMinutesMap(baseUrl, apiKey)
         ]);
         await ensureRuoliImpostazioniLoaded();
 
-        state.departmentObj = unified.deptObj || fallbackDeptObj;
+        state.departmentObj = unified.deptObj;
         state.employees = unified.employees || [];
         state.shifts = unified.shifts || [];
-        state.turniConfList = confTurniRes.confList || [];
-        state.turniConfViewRows = confTurniRes.viewRows || [];
+        state.turniConfList = confRes.confList || [];
+        state.turniConfViewRows = confRes.viewRows || [];
+
+        let directRow = null;
+        if (!state.isDemo && ctx.hasEmployeeUrlParams) {
+          directRow = await loadDirectRecordFromUrlParams(baseUrl, apiKey, ctx);
+          if (directRow) {
+            const directMonth = getShiftDateIso(directRow)?.slice(0, 7);
+            if (directMonth && /^\d{4}-\d{2}$/.test(directMonth)) {
+              state.transmittedMonth = directMonth;
+              populateCalendarMonthSelect(directMonth);
+            }
+          }
+        }
 
         const list = getFilteredMainEmployeesSorted();
         let selectedEmp = null;
-        if (ctx.archIdParam) {
-          selectedEmp = list.find(e => String(getEmployeeShiftKey(e)) === ctx.archIdParam) || state.employees.find(e => String(getEmployeeShiftKey(e)) === ctx.archIdParam);
+        if (ctx.archIdParam) selectedEmp = list.find(e => String(getEmployeeShiftKey(e)) === ctx.archIdParam) || state.employees.find(e => String(getEmployeeShiftKey(e)) === ctx.archIdParam);
+        if (!selectedEmp && ctx.idDipendenteParam) selectedEmp = list.find(e => String(e.IDDipendente) === ctx.idDipendenteParam) || state.employees.find(e => String(e.IDDipendente) === ctx.idDipendenteParam);
+        if (!selectedEmp && directRow) {
+          const dArch = String(directRow.IDArchivio ?? '');
+          selectedEmp = list.find(e => String(getEmployeeShiftKey(e)) === dArch) || {
+            IDDipendente: directRow.IDDipendente ?? dArch,
+            IDReparto: directRow.IDReparto ?? state.transmittedDept,
+            IDArchivio: dArch,
+            CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: dArch, Cognome: directRow.Cognome ?? '', Nome: directRow.Nome ?? '', 'Giorni Settimanali': directRow['Giorni Settimanali'] ?? null }
+          };
         }
-        if (!selectedEmp && list.length > 0) selectedEmp = list[0];
+        if (!selectedEmp && list.length) selectedEmp = list[0];
 
         if (selectedEmp) {
           const archId = getEmployeeShiftKey(selectedEmp) ?? selectedEmp.IDDipendente;
-          const targetDate = (ctx.isoDateParam && /^\d{4}-\d{2}-\d{2}$/.test(ctx.isoDateParam)) ? ctx.isoDateParam : firstIso;
-          const existingRow = state.shifts.find(s => String(getShiftEmployeeId(s)) === String(archId) && getShiftDateIso(s) === targetDate)
+          const targetDate = directRow ? (getShiftDateIso(directRow) || firstIso) : ((ctx.isoDateParam && /^\d{4}-\d{2}-\d{2}$/.test(ctx.isoDateParam)) ? ctx.isoDateParam : firstIso);
+          const existingRow = directRow
+            || state.shifts.find(s => String(getShiftEmployeeId(s)) === String(archId) && getShiftDateIso(s) === targetDate)
             || state.shifts.find(s => String(getShiftEmployeeId(s)) === String(archId))
             || null;
-          const resolvedDate = existingRow ? getShiftDateIso(existingRow) : targetDate;
+          const resolvedDate = existingRow ? (getShiftDateIso(existingRow) || targetDate) : targetDate;
+          const idTurnVal = ctx.idTurnisticaParam || (existingRow ? (existingRow.IDTurnistica ?? existingRow.ID ?? '') : '');
+          const id1Val = ctx.id1Param || (existingRow ? (existingRow.ID1 ?? '') : '');
+
           state.editingCell = {
-            idDipendente: selectedEmp.IDDipendente,
-            archId,
-            isoDate: resolvedDate,
-            existingRow,
-            employeeName: getEmployeeName(selectedEmp),
-            sourceTable: 'main',
-            idTurnistica: existingRow ? (existingRow.IDTurnistica ?? existingRow.ID ?? '') : '',
-            id1: existingRow ? (existingRow.ID1 ?? existingRow.id1 ?? '') : ''
+            idDipendente: selectedEmp.IDDipendente, archId, isoDate: resolvedDate,
+            existingRow, employeeName: getEmployeeName(selectedEmp), sourceTable: 'main',
+            idTurnistica: idTurnVal, id1: id1Val
           };
           applyTurnisticaRecordToLeftModal(existingRow, selectedEmp, archId, resolvedDate);
+          if (idTurnVal) els.cellShiftIdTurnisticaInput.value = String(idTurnVal);
+          if (id1Val) els.cellShiftId1Input.value = String(id1Val);
           updateEmployeeNavButtons();
-          await loadCalendarMonthForModal(archId, state.editingCell.idTurnistica, resolvedDate, monthStr);
+          await loadCalendarMonthForModal(archId, idTurnVal, resolvedDate, state.transmittedMonth);
         } else {
-          populateRepartiModalList('');
-          populateTurniConfList('', '');
-          populateRuoloList('', '');
-          populateRuolo1List('', '');
+          populateRepartiModalList(''); populateTurniConfList('', ''); populateRuoloList('', ''); populateRuolo1List('', '');
         }
         showToast(`Dati caricati: ${state.employees.length} dipendenti, ${state.shifts.length} turni`);
       } catch (err) {
