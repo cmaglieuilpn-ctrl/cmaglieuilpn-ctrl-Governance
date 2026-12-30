@@ -141,12 +141,19 @@
       </div>
 
       <div class="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-        <a id="backToRegistryLink" href="Anagrafica_Dipendente_per_Reparto.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+        <button type="button" id="openModificaTurniBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer" title="Apre ModificaTurni.html in una nuova scheda con reparto e mese correnti">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
           </svg>
-          Anagrafica
-        </a>
+          Modifica Turno
+        </button>
+
+        <button type="button" id="openModificaTurnoDipendenteBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition cursor-pointer" title="Apre ModificaTurni.html in una nuova scheda con reparto, mese e dipendente selezionato">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+          Modifia Turno dipendente selezionato
+        </button>
 
         <button type="button" id="refreshDataBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -996,6 +1003,8 @@
       transmittedSummary: document.getElementById('transmittedSummary'),
       visibileFilterSelect: document.getElementById('visibileFilterSelect'),
       loadTimingText: document.getElementById('loadTimingText'),
+      openModificaTurniBtn: document.getElementById('openModificaTurniBtn'),
+      openModificaTurnoDipendenteBtn: document.getElementById('openModificaTurnoDipendenteBtn'),
       refreshDataBtn: document.getElementById('refreshDataBtn'),
       exportPdfBtn: document.getElementById('exportPdfBtn'),
       loadingState: document.getElementById('loadingState'),
@@ -5455,6 +5464,85 @@ async function deleteMonthRecordsForSelectedEmployee() {
       await loadCalendarMonthForModal(state.editingCell.archId, '', '', newMonthStr);
     }
 
+    function getSelectedEmployeeIdentifierForModal() {
+      const activeDept = (els.kpiDeptSelect && els.kpiDeptSelect.value) ? els.kpiDeptSelect.value : state.transmittedDept;
+      const activeMonth = (els.kpiMonthSelect && /^\d{4}-\d{2}$/.test(els.kpiMonthSelect.value))
+        ? els.kpiMonthSelect.value
+        : state.transmittedMonth;
+
+      if (state.editingCell) {
+        const empId = state.editingCell.idDipendente ?? '';
+        const archId = state.editingCell.archId ?? '';
+        return {
+          reparto: activeDept,
+          mese: activeMonth,
+          idDipendente: empId !== null && empId !== undefined ? String(empId).trim() : '',
+          archId: archId !== null && archId !== undefined ? String(archId).trim() : ''
+        };
+      }
+
+      const visibleEmployees = getFilteredMainEmployeesSorted();
+      const firstEmp = visibleEmployees[0] || state.employees[0] || null;
+      if (!firstEmp) {
+        return { reparto: activeDept, mese: activeMonth, idDipendente: '', archId: '' };
+      }
+      const empId = firstEmp.IDDipendente ?? '';
+      const archId = getEmployeeShiftKey(firstEmp) ?? '';
+      return {
+        reparto: activeDept,
+        mese: activeMonth,
+        idDipendente: empId !== null && empId !== undefined ? String(empId).trim() : '',
+        archId: archId !== null && archId !== undefined ? String(archId).trim() : ''
+      };
+    }
+
+    function openModificaTurniPage(includeSelectedEmployee = false) {
+      const targetUrl = new URL('https://governance-nu-one.vercel.app/ModificaTurni.html');
+      const params = new URLSearchParams(window.location.search);
+
+      const activeDept = (els.kpiDeptSelect && els.kpiDeptSelect.value)
+        ? els.kpiDeptSelect.value
+        : (params.get('reparto') || state.transmittedDept || 'ALL');
+      const activeMonth = (els.kpiMonthSelect && /^\d{4}-\d{2}$/.test(els.kpiMonthSelect.value))
+        ? els.kpiMonthSelect.value
+        : (params.get('mese') || state.transmittedMonth || '');
+
+      if (activeDept !== undefined && activeDept !== null && String(activeDept).trim() !== '') {
+        targetUrl.searchParams.set('reparto', String(activeDept).trim());
+      }
+      if (activeMonth && /^\d{4}-\d{2}$/.test(String(activeMonth).trim())) {
+        targetUrl.searchParams.set('mese', String(activeMonth).trim());
+      }
+
+      if (includeSelectedEmployee) {
+        const sel = getSelectedEmployeeIdentifierForModal();
+        if (sel.idDipendente) {
+          targetUrl.searchParams.set('idDipendente', sel.idDipendente);
+        }
+        if (sel.archId) {
+          targetUrl.searchParams.set('archId', sel.archId);
+          targetUrl.searchParams.set('idArchivio', sel.archId);
+        }
+        if (state.editingCell?.isoDate) {
+          targetUrl.searchParams.set('data', String(state.editingCell.isoDate).trim());
+        }
+        if (state.editingCell?.idTurnistica) {
+          targetUrl.searchParams.set('idTurnistica', String(state.editingCell.idTurnistica).trim());
+        }
+        if (state.editingCell?.id1) {
+          targetUrl.searchParams.set('id1', String(state.editingCell.id1).trim());
+        }
+        if (!sel.idDipendente && !sel.archId) {
+          showToast('Nessun dipendente selezionato: apertura con soli filtri reparto e mese');
+        }
+      }
+
+      const newTab = window.open(targetUrl.toString(), '_blank', 'noopener,noreferrer');
+      if (newTab) {
+        newTab.opener = null;
+      }
+    }
+
     function bindUiEvents() {
       els.openLoginBtn?.addEventListener('click', openLoginModal);
       els.gateLoginBtn?.addEventListener('click', openLoginModal);
@@ -5548,6 +5636,14 @@ async function deleteMonthRecordsForSelectedEmployee() {
           await loadTransmittedDataFromSupabase(false);
         }
         showToast(`Filtro periodo aggiornato`);
+      });
+
+      els.openModificaTurniBtn?.addEventListener('click', () => {
+        openModificaTurniPage(false);
+      });
+
+      els.openModificaTurnoDipendenteBtn?.addEventListener('click', () => {
+        openModificaTurniPage(true);
       });
 
       els.refreshDataBtn?.addEventListener('click', async () => {
