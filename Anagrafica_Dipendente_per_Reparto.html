@@ -104,7 +104,7 @@
             Copia SQL
           </button>
         </div>
-        <pre id="sqlHintCode" class="overflow-x-auto text-emerald-300 leading-relaxed">GRANT SELECT ON TABLE public."CICC_Tbl_Dati_Archivio_anagrafico", public."CICC_Tbl_Dati_Dipendente", public."CICC_Tbl_Impostazioni_Reparto", public."Tbl_Impostazioni_Piattaforme", public."Tbl_Impostazioni_Professione" TO anon, authenticated;</pre>
+        <pre id="sqlHintCode" class="overflow-x-auto text-emerald-300 leading-relaxed">GRANT SELECT ON TABLE public."CICC_Tbl_Dati_Archivio_anagrafico", public."CICC_Tbl_Dati_Dipendente", public."CICC_Tbl_Impostazioni_Reparto", public."Tbl_Impostazioni_Piattaforme", public."Tbl_Impostazioni_Professione", public."CICC_Tbl_Dati_Turnistica" TO anon, authenticated;</pre>
       </div>
     </section>
 
@@ -594,6 +594,10 @@
           <span class="text-slate-500 block">Ore Settimanali</span>
           <span id="modalWeeklyHours" class="font-semibold text-slate-800">-</span>
         </div>
+        <div class="col-span-2">
+          <span id="modalSickLabel" class="text-slate-500 block">.G.Malattia</span>
+          <span id="modalSickDays" class="font-semibold text-rose-700">0</span>
+        </div>
       </div>
 
       <div>
@@ -638,15 +642,17 @@
     const SHARED_MONTH_KEY = 'cicc_selected_mese_v1';
 
     const state = {
-      platforms: [],       // Record da Tbl_Impostazioni_Piattaforme
-      userPlatforms: [],   // Record da vw_CICC_Piattaforma_Archivio_distinti filtrati per IDArchivio
-      professions: [],     // Record da Tbl_Impostazioni_Professione
-      departments: [],     // Record da CICC_Tbl_Impostazioni_Reparto
-      registry: [],        // Record demo o caricati solo dopo il login
-      employees: [],       // Record da CICC_Tbl_Dati_Dipendente + relazioni
-      currentUser: null,   // Utente autenticato ({ account, fullName, idArchivio })
-      sortCol: null,       // 'employee' | 'department' | 'shift' | 'period' | 'status' | 'notes' | null
-      sortDir: 'asc',      // 'asc' | 'desc'
+      platforms: [],            // Record da Tbl_Impostazioni_Piattaforme
+      userPlatforms: [],        // Record da vw_CICC_Piattaforma_Archivio_distinti filtrati per IDArchivio
+      professions: [],          // Record da Tbl_Impostazioni_Professione
+      departments: [],          // Record da CICC_Tbl_Impostazioni_Reparto
+      registry: [],             // Record demo o caricati solo dopo il login
+      employees: [],            // Record da CICC_Tbl_Dati_Dipendente + relazioni
+      sickDaysByArchivio: new Map(), // chiave: String(IDARCHIVIO) -> Set di date 'YYYY-MM-DD' (IDTurno = 1832)
+      sickDaysYearLoaded: null, // Anno per cui è stata caricata sickDaysByArchivio ('ALL' | 'NONE' | 'YYYY' | null)
+      currentUser: null,        // Utente autenticato ({ account, fullName, idArchivio })
+      sortCol: null,            // 'employee' | 'department' | 'shift' | 'period' | 'status' | 'notes' | null
+      sortDir: 'asc',           // 'asc' | 'desc'
       currentModalEmployeeId: null,
       isDemo: false,
       hasAppliedFilter: false
@@ -719,6 +725,8 @@
       cancelModalBtn: document.getElementById('cancelModalBtn'),
       saveModalBtn: document.getElementById('saveModalBtn'),
       modalNotes: document.getElementById('modalNotes'),
+      modalSickLabel: document.getElementById('modalSickLabel'),
+      modalSickDays: document.getElementById('modalSickDays'),
       modalSaveError: document.getElementById('modalSaveError'),
       toast: document.getElementById('toast')
     };
@@ -923,11 +931,135 @@
     }
 
     // =========================================================================
-    // FUNZIONI DI UTILITÀ PER ESTRAZIONE CAMPI E DATE
+    // FUNZIONI DI UTILITÀ PER ESTRAZIONE CAMPI, DATE E MALATTIA (IDTurno=1832)
     // =========================================================================
 
     function normalizeSupabaseBaseUrl(rawUrl) {
       return String(rawUrl || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+    }
+
+    function extractIsoDateKey(rawVal) {
+      if (!rawVal) return null;
+      const s = String(rawVal).trim();
+      const match = s.match(/^(\d{4}-\d{2}-\d{2})/);
+      return match ? match[1] : null;
+    }
+
+    function getEmployeeArchivioId(empRow) {
+      if (!empRow) return null;
+      const val = empRow.IDArchivio
+        ?? empRow.IDARCHIVIO
+        ?? empRow.idarchivio
+        ?? empRow.CICC_Tbl_Dati_Archivio_anagrafico?.IDARCHIVIO
+        ?? empRow.CICC_Tbl_Dati_Archivio_anagrafico?.IDArchivio
+        ?? empRow.CICC_Tbl_Dati_Archivio_anagrafico?.idarchivio
+        ?? null;
+      if (val === null || val === undefined || String(val).trim() === '') return null;
+      return String(val).trim();
+    }
+
+    function getSickDaysCountForEmployee(empRow, selectedYear) {
+      if (selectedYear === 'NONE') return 0;
+      const archId = getEmployeeArchivioId(empRow);
+      if (!archId) return 0;
+      const set = state.sickDaysByArchivio.get(archId);
+      if (!set) return 0;
+      if (selectedYear && selectedYear !== 'ALL' && selectedYear !== 'NONE') {
+        let count = 0;
+        for (const d of set) {
+          if (String(d).startsWith(`${selectedYear}-`)) count++;
+        }
+        return count;
+      }
+      return set.size;
+    }
+
+    async function fetchSickDaysFromTurnistica(selectedYear, forceRefresh = false) {
+      const normalizedYear = selectedYear || 'ALL';
+
+      if (normalizedYear === 'NONE') {
+        state.sickDaysByArchivio = new Map();
+        state.sickDaysYearLoaded = 'NONE';
+        return;
+      }
+
+      if (state.isDemo) {
+        const demoMap = new Map();
+        const addDemo = (archId, dates) => {
+          const s = new Set(dates.filter(d => normalizedYear === 'ALL' || d.startsWith(`${normalizedYear}-`)));
+          if (s.size > 0) demoMap.set(String(archId), s);
+        };
+        addDemo('50101', ['2026-02-10', '2026-02-11', '2026-02-12', '2025-05-03']);
+        addDemo('50102', ['2026-06-18', '2026-06-19']);
+        addDemo('50108', ['2024-01-22', '2024-01-23', '2024-01-24']);
+        state.sickDaysByArchivio = demoMap;
+        state.sickDaysYearLoaded = normalizedYear;
+        return;
+      }
+
+      if (!forceRefresh && state.sickDaysYearLoaded === normalizedYear) {
+        return;
+      }
+
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+
+      let dateQuery = '';
+      if (normalizedYear !== 'ALL') {
+        dateQuery = `&Data=gte.${encodeURIComponent(`${normalizedYear}-01-01`)}&Data=lte.${encodeURIComponent(`${normalizedYear}-12-31`)}`;
+      }
+
+      const pageSize = 1000;
+      let from = 0;
+      const map = new Map();
+
+      while (true) {
+        const to = from + pageSize - 1;
+        const url = `${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?select=IDARCHIVIO,Data&IDTurno=eq.1832${dateQuery}&order=Data.asc`;
+
+        const res = await fetch(url, {
+          headers: {
+            'apikey': apiKey,
+            'Authorization': `Bearer ${apiKey}`,
+            'Accept': 'application/json',
+            'Range-Unit': 'items',
+            'Range': `${from}-${to}`
+          }
+        });
+
+        if (res.status === 416) {
+          break;
+        }
+
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw { status: res.status, body: errBody, table: 'CICC_Tbl_Dati_Turnistica' };
+        }
+
+        const chunk = await res.json();
+        if (!Array.isArray(chunk) || chunk.length === 0) {
+          break;
+        }
+
+        for (const r of chunk) {
+          const archId = r.IDARCHIVIO ?? r.IDArchivio ?? r.idarchivio ?? null;
+          const dayKey = extractIsoDateKey(r.Data ?? r.DATA ?? r.data);
+          if (archId === null || archId === undefined || !dayKey) continue;
+          if (normalizedYear !== 'ALL' && !dayKey.startsWith(`${normalizedYear}-`)) continue;
+
+          const key = String(archId).trim();
+          if (!map.has(key)) map.set(key, new Set());
+          map.get(key).add(dayKey);
+        }
+
+        if (chunk.length < pageSize) {
+          break;
+        }
+        from += pageSize;
+      }
+
+      state.sickDaysByArchivio = map;
+      state.sickDaysYearLoaded = normalizedYear;
     }
 
     function getPlatformYearValue(platObj) {
@@ -1195,7 +1327,7 @@
 
     function getEmployeeDisplayInfo(empRow) {
       const arch = empRow.CICC_Tbl_Dati_Archivio_anagrafico || null;
-      const idArch = empRow.IDArchivio;
+      const idArch = getEmployeeArchivioId(empRow);
 
       if (!arch) {
         return {
@@ -1519,7 +1651,7 @@
 
     /**
      * Carica le tabelle dei filtri e, solo se richiesto (`loadEmployees: true`),
-     * scarica anche l'elenco dei dipendenti.
+     * scarica anche l'elenco dei dipendenti e i giorni di malattia (IDTurno=1832).
      */
     async function fetchFromSupabase({ onlyLookupTables = false, loadEmployees = false, forceRefresh = false } = {}) {
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
@@ -1532,7 +1664,7 @@
 
       if (needLookups || needEmployees) {
         setLoading(true, needEmployees
-          ? 'Caricamento dipendenti in corso...'
+          ? 'Caricamento dipendenti e turnistica malattia in corso...'
           : 'Caricamento opzioni filtri in corso...');
       }
       state.isDemo = false;
@@ -1551,6 +1683,8 @@
         }
 
         let employees = state.employees;
+        const selectedYear = els.yearFilter ? els.yearFilter.value : 'ALL';
+
         if (needEmployees) {
           const t0 = performance.now();
           const selectedDept = els.departmentSelect ? els.departmentSelect.value : 'ALL';
@@ -1588,6 +1722,16 @@
         populateDepartmentDropdown();
         populateActivityDropdown();
         populateContractDropdown();
+
+        if (loadEmployees || state.hasAppliedFilter) {
+          const activeYear = els.yearFilter ? els.yearFilter.value : selectedYear;
+          try {
+            await fetchSickDaysFromTurnistica(activeYear, forceRefresh);
+          } catch (sickErr) {
+            console.warn('[CICC] Errore caricamento giorni malattia da CICC_Tbl_Dati_Turnistica:', sickErr);
+          }
+        }
+
         renderDashboard();
 
         const statusLabel = loadEmployees
@@ -1624,6 +1768,7 @@
     function loadDemoData() {
       hideError();
       state.isDemo = true;
+      state.sickDaysYearLoaded = null;
       try {
         localStorage.setItem(SHARED_DEMO_KEY, '1');
       } catch (e) {}
@@ -1748,6 +1893,7 @@
       populateDepartmentDropdown();
       populateActivityDropdown();
       populateContractDropdown();
+      fetchSickDaysFromTurnistica(els.yearFilter.value, true);
       setConnectionStatus('demo', 'Modalità Demo attiva');
 
       state.hasAppliedFilter = false;
@@ -1834,7 +1980,7 @@
         const rows = [];
 
         for (const emp of state.employees) {
-          const empArch = emp.IDArchivio ?? emp.CICC_Tbl_Dati_Archivio_anagrafico?.IDARCHIVIO ?? null;
+          const empArch = getEmployeeArchivioId(emp);
           if (empArch === null || String(empArch) !== String(idArchivio)) continue;
 
           const dept = emp.CICC_Tbl_Impostazioni_Reparto || deptMap.get(String(emp.IDReparto));
@@ -2209,6 +2355,7 @@
           const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
           const nomeReparto = getDepartmentNomeReparto(deptObj, row.IDReparto);
           const platName = deptPlatform !== null ? getPlatformDisplayName(deptPlatform) : '';
+          const archId = getEmployeeArchivioId(row);
 
           const haystack = [
             empInfo.fullName,
@@ -2225,7 +2372,7 @@
             getEmployeeWeeklyHoursValue(row) || '',
             row.Note || '',
             String(row.IDDipendente || ''),
-            String(row.IDArchivio || '')
+            String(archId || '')
           ].join(' ').toLowerCase();
 
           if (!haystack.includes(query)) return false;
@@ -2380,11 +2527,17 @@
       els.emptyState.classList.add('hidden');
       els.tableWrapper.classList.remove('hidden');
 
+      const selectedYear = els.yearFilter ? els.yearFilter.value : 'ALL';
+      const sickYearLabel = (selectedYear && selectedYear !== 'ALL' && selectedYear !== 'NONE')
+        ? ` (${escapeHtml(selectedYear)})`
+        : '';
+
       els.employeesTableBody.innerHTML = filtered.map(row => {
         const empInfo = getEmployeeDisplayInfo(row);
         const empActivity = getEmployeeActivityValue(row);
         const empWeeklyDays = getEmployeeWeeklyDaysValue(row);
         const empWeeklyHours = getEmployeeWeeklyHoursValue(row);
+        const sickDaysCount = getSickDaysCountForEmployee(row, selectedYear);
         const deptObj = resolveDepartmentObj(row);
         const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
         const deptPlatform = getDepartmentPlatformValue(deptObj);
@@ -2393,6 +2546,12 @@
         const isVis = row.Visibile === 1 || row.Visibile === true || row.Visibile === -1;
         const activeToday = isRecordActiveToday(row);
         const expired = isRecordExpired(row);
+
+        const sickLine = `
+          <div class="mt-0.5 text-[11px] font-medium text-rose-700">
+            .G.Malattia${sickYearLabel}: <span class="font-semibold">${sickDaysCount}</span>
+          </div>
+        `;
 
         const weeklyInfoPill = (empWeeklyDays !== null || empWeeklyHours !== null)
           ? `<div class="mt-1 flex flex-wrap gap-1">
@@ -2439,6 +2598,7 @@
                 <div class="min-w-0">
                   <div class="font-semibold text-slate-900 truncate" title="${escapeHtml(empInfo.fullName)}">${escapeHtml(empInfo.fullName)}</div>
                   <div class="text-xs text-slate-500 truncate" title="${escapeHtml(empInfo.subtitle)}">${escapeHtml(empInfo.subtitle)}</div>
+                  ${sickLine}
                   ${weeklyInfoPill}
                   ${activityPill}
                 </div>
@@ -2489,6 +2649,11 @@
       const empContract = getEmployeeContractValue(row);
       const empWeeklyDays = getEmployeeWeeklyDaysValue(row);
       const empWeeklyHours = getEmployeeWeeklyHoursValue(row);
+      const selectedYear = els.yearFilter ? els.yearFilter.value : 'ALL';
+      const sickDaysCount = getSickDaysCountForEmployee(row, selectedYear);
+      const sickYearLabel = (selectedYear && selectedYear !== 'ALL' && selectedYear !== 'NONE')
+        ? ` (${selectedYear})`
+        : '';
       const deptObj = resolveDepartmentObj(row);
       const deptLabel = getDepartmentLabel(deptObj, row.IDReparto);
       const nomeReparto = getDepartmentNomeReparto(deptObj, row.IDReparto);
@@ -2508,6 +2673,8 @@
       document.getElementById('modalContract').textContent = empContract || 'Non specificato';
       document.getElementById('modalWeeklyDays').textContent = empWeeklyDays || 'Non specificato';
       document.getElementById('modalWeeklyHours').textContent = empWeeklyHours || 'Non specificato';
+      els.modalSickLabel.textContent = `.G.Malattia${sickYearLabel}`;
+      els.modalSickDays.textContent = String(sickDaysCount);
       state.currentModalEmployeeId = row.IDDipendente;
       els.modalNotes.value = row.Note !== null && row.Note !== undefined ? String(row.Note) : '';
       els.modalSaveError.textContent = '';
@@ -2634,6 +2801,8 @@
 
     els.logoutBtn.addEventListener('click', () => {
       state.employees = [];
+      state.sickDaysByArchivio = new Map();
+      state.sickDaysYearLoaded = null;
       setLoggedUser(null);
       showToast('Sessione utente chiusa');
     });
@@ -2652,12 +2821,19 @@
       renderDashboard();
     });
 
-    els.yearFilter.addEventListener('change', () => {
+    els.yearFilter.addEventListener('change', async () => {
       populatePlatformDropdown();
       populateDepartmentDropdown();
       populateActivityDropdown();
       populateContractDropdown();
-      if (state.hasAppliedFilter) renderDashboard();
+      if (state.hasAppliedFilter) {
+        try {
+          await fetchSickDaysFromTurnistica(els.yearFilter.value);
+        } catch (err) {
+          console.warn('[CICC] Errore aggiornamento malattia al cambio anno:', err);
+        }
+        renderDashboard();
+      }
     });
     els.platformFilter.addEventListener('change', () => {
       populateDepartmentDropdown();
@@ -2683,6 +2859,7 @@
     els.applyFiltersBtn.addEventListener('click', async () => {
       state.hasAppliedFilter = true;
       if (state.isDemo) {
+        await fetchSickDaysFromTurnistica(els.yearFilter.value);
         renderDashboard();
         showToast('Filtri applicati in modalità demo');
       } else {
@@ -2692,7 +2869,7 @@
       }
     });
 
-    els.resetFiltersBtn.addEventListener('click', () => {
+    els.resetFiltersBtn.addEventListener('click', async () => {
       els.yearFilter.value = 'ALL';
       populatePlatformDropdown();
       els.platformFilter.value = 'ALL';
@@ -2706,7 +2883,14 @@
       els.visibilityFilter.value = 'VISIBLE';
       els.activeStatusFilter.value = 'ALL';
       els.monthYearFilter.value = '';
-      if (state.hasAppliedFilter) renderDashboard();
+      if (state.hasAppliedFilter) {
+        try {
+          await fetchSickDaysFromTurnistica('ALL');
+        } catch (err) {
+          console.warn('[CICC] Errore aggiornamento malattia al reset filtri:', err);
+        }
+        renderDashboard();
+      }
     });
 
     els.refreshDataBtn.addEventListener('click', () => {
