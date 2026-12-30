@@ -851,12 +851,13 @@
       }
 
       function isRecordVisible(row) {
-        const v = row?.Visibile ?? row?.visibile ?? row?.VISIBILE;
+        const v = row?.Visibile ?? row?.visibile ?? row?.VISIBILE ?? row?.visibile_flag ?? null;
         if (v === undefined || v === null) return true;
         if (typeof v === "boolean") return v;
         if (typeof v === "number") return v === 1 || v === -1;
         const s = String(v).trim().toLowerCase();
         if (s === "" || s === "null" || s === "undefined") return true;
+        if (s === "0" || s === "false" || s === "falso" || s === "no" || s === "n") return false;
         return s === "1" || s === "-1" || s === "true" || s === "vero" || s === "si" || s === "sì";
       }
 
@@ -911,6 +912,7 @@
                 visible,
                 hasVisibleRow: visible,
                 hasActiveVisibleRow: activeInPeriod && visible,
+                hasActiveRow: activeInPeriod,
                 da,
                 a
               });
@@ -918,9 +920,10 @@
               existing.activeInPeriod = existing.activeInPeriod || activeInPeriod;
               existing.hasVisibleRow = existing.hasVisibleRow || visible;
               existing.hasActiveVisibleRow = existing.hasActiveVisibleRow || (activeInPeriod && visible);
-              // Se c'è almeno una assegnazione visibile, usa quella come riferimento di visibilità;
-              // se tutte le righe sono non visibili (Visibile=0), resta false.
-              existing.visible = existing.hasVisibleRow;
+              existing.hasActiveRow = existing.hasActiveRow || activeInPeriod;
+              // Se ci sono righe attive nel periodo, la visibilità segue le righe attive;
+              // altrimenti segue hasVisibleRow.
+              existing.visible = existing.hasActiveRow ? existing.hasActiveVisibleRow : existing.hasVisibleRow;
               if (da && (!existing.da || da < existing.da)) existing.da = da;
               if (a && (!existing.a || a > existing.a)) existing.a = a;
             }
@@ -1354,8 +1357,8 @@
           const seenOutputKeys = new Set();
 
           for (const [key, meta] of rosterByEmployee.entries()) {
-            const isOkVis = !soloVis || meta.visible;
-            const isOkPeriod = !soloAttivi || meta.activeInPeriod;
+            const isOkVis = !soloVis || (meta.visible === true);
+            const isOkPeriod = !soloAttivi || (meta.activeInPeriod === true);
             if (!isOkVis || !isOkPeriod) continue;
 
             const rSrc = meta.row || {};
