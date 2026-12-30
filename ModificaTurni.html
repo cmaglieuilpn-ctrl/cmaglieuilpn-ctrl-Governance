@@ -69,16 +69,16 @@
       .modal-4col-grid {
         display: grid;
         grid-template-columns: minmax(320px, 380px) minmax(0, 1fr) minmax(300px, 360px) minmax(220px, 260px);
-        grid-template-rows: minmax(0, 1fr);
+        grid-template-rows: auto;
       }
     }
   </style>
 </head>
-<body class="bg-slate-900/50 text-slate-800 font-sans antialiased min-h-screen flex items-center justify-center p-2 sm:p-4">
+<body class="bg-slate-900/50 text-slate-800 font-sans antialiased min-h-screen flex items-start justify-center p-2 sm:p-4">
 
   <!-- Modale Modifica Cella Turno -->
-  <div id="shiftCellModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
-    <div class="bg-white rounded-2xl w-full max-w-[112rem] shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[97vh] h-[97vh]">
+  <div id="shiftCellModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-start justify-center overflow-y-auto p-2 sm:p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[112rem] shadow-2xl border border-slate-200 flex flex-col">
 
       <!-- Barra Menu Superiore -->
       <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
@@ -194,7 +194,7 @@
       </header>
 
       <!-- Contenitore 4 Colonne Responsive con DIV -->
-      <div class="modal-4col-grid flex-1 min-h-0 flex flex-col lg:grid overflow-y-auto lg:overflow-hidden">
+      <div class="modal-4col-grid flex flex-col lg:grid">
 
         <!-- Prima Colonna: Form di modifica -->
         <div class="w-full min-h-0 p-4 sm:p-5 flex flex-col gap-4 lg:overflow-y-auto matrix-scroll shrink-0 lg:shrink">
@@ -366,7 +366,7 @@
         </div>
 
         <!-- Seconda Colonna: Calendario mensile (basato su DIV) -->
-        <div id="calendarMonthPanel" class="w-full min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[340px] lg:max-h-none shrink-0 lg:shrink">
+        <div id="calendarMonthPanel" class="w-full min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col">
           <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
               <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Calendario mensile</h4>
@@ -410,9 +410,9 @@
               </div>
             </div>
           </div>
-          <div class="flex-1 overflow-y-auto overflow-x-auto min-h-0 calendar-scroll">
+          <div class="overflow-x-auto">
             <div class="w-full text-left text-xs min-w-[260px]">
-              <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[minmax(72px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)] font-semibold items-start">
+              <div class="bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[minmax(72px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)] font-semibold items-start">
                 <div class="px-2.5 py-2" break-words">Data</div>
                 <div class="px-2.5 py-2" break-words">Turno</div>
                 <div class="px-2.5 py-2" break-words">Ruolo</div>
@@ -424,7 +424,7 @@
         </div>
 
         <!-- Terza Colonna: Caselle di Riepilogo (Turno / Ruolo / Ruolo1) basate su DIV -->
-        <div id="turniConfPanel" class="w-full min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[340px] lg:max-h-none overflow-hidden shrink-0 lg:shrink">
+        <div id="turniConfPanel" class="w-full min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col">
           <div class="px-3 pt-2.5 pb-2 border-b border-slate-200 bg-white shrink-0">
             <div class="grid grid-cols-3 gap-1.5" role="tablist" aria-label="Elenco riepilogo">
               <button
@@ -461,7 +461,7 @@
           </div>
 
           <!-- Pannello 1: Elenco Turni -->
-          <div id="col3TurnoView" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <div id="col3TurnoView" class="flex flex-col">
             <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0" break-words">
               <div class="min-w-0">
                 <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Turni</h4>
@@ -469,9 +469,9 @@
               </div>
               <span id="turniConfCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
             </div>
-            <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
+            <div class="overflow-x-auto">
               <div class="w-full text-left text-xs min-w-[320px]">
-                <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[54px_46px_minmax(110px,1fr)_52px_56px_56px] font-semibold items-start">
+                <div class="bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[54px_46px_minmax(110px,1fr)_52px_56px_56px] font-semibold items-start">
                   <div class="px-2 py-2" break-words">IDTurno</div>
                   <div class="px-2 py-2" break-words">Sede</div>
                   <div class="px-2 py-2" break-words">Turno</div>
@@ -485,7 +485,7 @@
           </div>
 
           <!-- Pannello 2: Elenco Ruolo -->
-          <div id="col3RuoloView" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+          <div id="col3RuoloView" class="hidden flex flex-col">
             <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0" break-words">
               <div class="min-w-0">
                 <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Ruolo</h4>
@@ -493,9 +493,9 @@
               </div>
               <span id="ruoloListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
             </div>
-            <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
+            <div class="overflow-x-auto">
               <div class="w-full text-left text-xs">
-                <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[96px_minmax(120px,1fr)] font-semibold items-start">
+                <div class="bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[96px_minmax(120px,1fr)] font-semibold items-start">
                   <div class="px-3 py-2" break-words">Abbrev.</div>
                   <div class="px-3 py-2" break-words">Descrizione</div>
                 </div>
@@ -505,7 +505,7 @@
           </div>
 
           <!-- Pannello 3: Elenco Ruolo1 -->
-          <div id="col3Ruolo1View" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+          <div id="col3Ruolo1View" class="hidden flex flex-col">
             <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0" break-words">
               <div class="min-w-0">
                 <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Ruolo1</h4>
@@ -513,9 +513,9 @@
               </div>
               <span id="ruolo1ListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
             </div>
-            <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
+            <div class="overflow-x-auto">
               <div class="w-full text-left text-xs">
-                <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[96px_minmax(120px,1fr)] font-semibold items-start">
+                <div class="bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[96px_minmax(120px,1fr)] font-semibold items-start">
                   <div class="px-3 py-2" break-words">Abbrev.</div>
                   <div class="px-3 py-2" break-words">Descrizione</div>
                 </div>
@@ -526,16 +526,16 @@
         </div>
 
         <!-- Quarta Colonna: Casella di Riepilogo Reparti / Sede (basata su DIV) -->
-        <div class="w-full min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[260px] lg:max-h-none shrink-0 lg:shrink">
+        <div class="w-full min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col">
           <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
               <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Reparti (Abilitati)</h4>
               <p class="text-[11px] text-slate-500">Clicca per filtrare Elenco Turni (Sede = ID)</p>
             </div>
           </div>
-          <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
+          <div class="overflow-x-auto">
             <div class="w-full text-left text-xs">
-              <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[64px_minmax(120px,1fr)] font-semibold items-start">
+              <div class="bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[64px_minmax(120px,1fr)] font-semibold items-start">
                 <div class="px-3 py-2" break-words">ID</div>
                 <div class="px-3 py-2" break-words">Reparto</div>
               </div>
