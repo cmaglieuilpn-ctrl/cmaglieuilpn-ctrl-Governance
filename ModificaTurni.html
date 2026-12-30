@@ -200,8 +200,8 @@
         <div class="w-full min-h-0 p-4 sm:p-5 flex flex-col gap-4 lg:overflow-y-auto matrix-scroll shrink-0 lg:shrink">
           <div class="space-y-2">
             <div class="min-w-0">
-              <h3 id="cellModalTitle" class="text-base font-bold text-slate-900 truncate">Modifica Turni</h3>
-              <p id="cellModalSubtitle" class="text-xs text-slate-500 mt-0.5 truncate">—</p>
+              <h3 id="cellModalTitle" class="text-base font-bold text-slate-900">Modifica Turni</h3>
+              <p id="cellModalSubtitle" class="text-xs text-slate-500 mt-0.5">—</p>
             </div>
             <div class="flex items-center gap-1.5">
               <button
@@ -369,12 +369,12 @@
         <div id="calendarMonthPanel" class="w-full min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[340px] lg:max-h-none shrink-0 lg:shrink">
           <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
-              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Calendario mensile</h4>
-              <p id="calendarMonthMeta" class="text-[11px] text-slate-500 truncate">Mese di riferimento • IDArchivio</p>
+              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Calendario mensile</h4>
+              <p id="calendarMonthMeta" class="text-[11px] text-slate-500">Mese di riferimento • IDArchivio</p>
             </div>
             <span id="calendarMonthCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-700 border border-brand-200 shrink-0">0</span>
           </div>
-          <div class="px-3 py-2.5 border-b border-slate-200 bg-white shrink-0 space-y-2">
+          <div class="px-3 py-2.5 border-b border-slate-200 bg-white shrink-0 space-y-2" break-words">
             <div>
               <label for="calendarMonthSelect" class="block text-[10px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
                 Mese e anno
@@ -412,11 +412,11 @@
           </div>
           <div class="flex-1 overflow-y-auto overflow-x-auto min-h-0 calendar-scroll">
             <div class="w-full text-left text-xs min-w-[260px]">
-              <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[minmax(68px,1fr)_minmax(60px,1fr)_minmax(60px,1fr)_minmax(60px,1fr)] font-semibold">
-                <div class="px-2.5 py-2 truncate">Data</div>
-                <div class="px-2.5 py-2 truncate">Turno</div>
-                <div class="px-2.5 py-2 truncate">Ruolo</div>
-                <div class="px-2.5 py-2 truncate">Ruolo1</div>
+              <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[minmax(72px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)] font-semibold items-start">
+                <div class="px-2.5 py-2" break-words">Data</div>
+                <div class="px-2.5 py-2" break-words">Turno</div>
+                <div class="px-2.5 py-2" break-words">Ruolo</div>
+                <div class="px-2.5 py-2" break-words">Ruolo1</div>
               </div>
               <div id="calendarMonthListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
             </div>
@@ -462,22 +462,22 @@
 
           <!-- Pannello 1: Elenco Turni -->
           <div id="col3TurnoView" class="flex-1 flex flex-col min-h-0 overflow-hidden">
-            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0" break-words">
               <div class="min-w-0">
-                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Turni</h4>
-                <p id="turniConfMeta" class="text-[11px] text-slate-500 truncate">Clicca una riga per compilare IDTurno, Sede, Turno e Abb</p>
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Turni</h4>
+                <p id="turniConfMeta" class="text-[11px] text-slate-500">Clicca una riga per compilare IDTurno, Sede, Turno e Abb</p>
               </div>
               <span id="turniConfCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
             </div>
             <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
               <div class="w-full text-left text-xs min-w-[320px]">
-                <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[54px_46px_1fr_50px_56px_56px] font-semibold">
-                  <div class="px-2 py-2 truncate">IDTurno</div>
-                  <div class="px-2 py-2 truncate">Sede</div>
-                  <div class="px-2 py-2 truncate">Turno</div>
-                  <div class="px-2 py-2 truncate">Abb</div>
-                  <div class="px-1.5 py-2 text-center truncate">Inizio</div>
-                  <div class="px-1.5 py-2 text-center truncate">Fine</div>
+                <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[54px_46px_minmax(110px,1fr)_52px_56px_56px] font-semibold items-start">
+                  <div class="px-2 py-2" break-words">IDTurno</div>
+                  <div class="px-2 py-2" break-words">Sede</div>
+                  <div class="px-2 py-2" break-words">Turno</div>
+                  <div class="px-2 py-2" break-words">Abb</div>
+                  <div class="px-1.5 py-2 text-center" break-words">Inizio</div>
+                  <div class="px-1.5 py-2 text-center" break-words">Fine</div>
                 </div>
                 <div id="turniConfListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
               </div>
@@ -486,18 +486,18 @@
 
           <!-- Pannello 2: Elenco Ruolo -->
           <div id="col3RuoloView" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
-            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0" break-words">
               <div class="min-w-0">
-                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Ruolo</h4>
-                <p id="ruoloListMeta" class="text-[11px] text-slate-500 truncate">Abilitato = -1 • Reparto = ID Reparti (Abilitati)</p>
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Ruolo</h4>
+                <p id="ruoloListMeta" class="text-[11px] text-slate-500">Abilitato = -1 • Reparto = ID Reparti (Abilitati)</p>
               </div>
               <span id="ruoloListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
             </div>
             <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
               <div class="w-full text-left text-xs">
-                <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[96px_1fr] font-semibold">
-                  <div class="px-3 py-2 truncate">Abbrev.</div>
-                  <div class="px-3 py-2 truncate">Descrizione</div>
+                <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[96px_minmax(120px,1fr)] font-semibold items-start">
+                  <div class="px-3 py-2" break-words">Abbrev.</div>
+                  <div class="px-3 py-2" break-words">Descrizione</div>
                 </div>
                 <div id="ruoloListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
               </div>
@@ -506,18 +506,18 @@
 
           <!-- Pannello 3: Elenco Ruolo1 -->
           <div id="col3Ruolo1View" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
-            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0" break-words">
               <div class="min-w-0">
-                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Elenco Ruolo1</h4>
-                <p id="ruolo1ListMeta" class="text-[11px] text-slate-500 truncate">Abilitato = -1 • Reparto = ID Reparti (Abilitati)</p>
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Elenco Ruolo1</h4>
+                <p id="ruolo1ListMeta" class="text-[11px] text-slate-500">Abilitato = -1 • Reparto = ID Reparti (Abilitati)</p>
               </div>
               <span id="ruolo1ListCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">0</span>
             </div>
             <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
               <div class="w-full text-left text-xs">
-                <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[96px_1fr] font-semibold">
-                  <div class="px-3 py-2 truncate">Abbrev.</div>
-                  <div class="px-3 py-2 truncate">Descrizione</div>
+                <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[96px_minmax(120px,1fr)] font-semibold items-start">
+                  <div class="px-3 py-2" break-words">Abbrev.</div>
+                  <div class="px-3 py-2" break-words">Descrizione</div>
                 </div>
                 <div id="ruolo1ListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
               </div>
@@ -529,15 +529,15 @@
         <div class="w-full min-w-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col max-h-[260px] lg:max-h-none shrink-0 lg:shrink">
           <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
-              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Reparti (Abilitati)</h4>
-              <p class="text-[11px] text-slate-500 truncate">Clicca per filtrare Elenco Turni (Sede = ID)</p>
+              <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Reparti (Abilitati)</h4>
+              <p class="text-[11px] text-slate-500">Clicca per filtrare Elenco Turni (Sede = ID)</p>
             </div>
           </div>
           <div class="flex-1 overflow-auto min-h-0 matrix-scroll">
             <div class="w-full text-left text-xs">
-              <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[64px_1fr] font-semibold">
-                <div class="px-3 py-2 truncate">ID</div>
-                <div class="px-3 py-2 truncate">Reparto</div>
+              <div class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[64px_minmax(120px,1fr)] font-semibold items-start">
+                <div class="px-3 py-2" break-words">ID</div>
+                <div class="px-3 py-2" break-words">Reparto</div>
               </div>
               <div id="repartiModalListTbody" class="divide-y divide-slate-200/80 bg-white"></div>
             </div>
@@ -1186,13 +1186,13 @@
         const rowCls = isSel
           ? 'bg-brand-50 text-brand-900 font-semibold cursor-pointer hover:bg-brand-100/70 transition'
           : (matchesSede ? 'bg-indigo-50/40 text-slate-800 cursor-pointer hover:bg-brand-50/60 transition' : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition');
-        return `<div class="${rowCls} grid grid-cols-[54px_46px_1fr_50px_56px_56px] items-center" data-id-turno="${escapeHtml(item.idTurno)}" data-sede="${escapeHtml(item.sede)}" data-turno="${escapeHtml(item.turno)}" data-abb="${escapeHtml(item.abb)}">
-          <div class="px-2 py-1.5 font-mono truncate">${escapeHtml(item.idTurno || '—')}</div>
-          <div class="px-2 py-1.5 truncate">${escapeHtml(item.sede || '—')}</div>
-          <div class="px-2 py-1.5 truncate" title="${escapeHtml(item.turno || '')}">${escapeHtml(item.turno || '—')}</div>
-          <div class="px-2 py-1.5 font-mono font-semibold truncate">${escapeHtml(item.abb || '—')}</div>
-          <div class="px-1.5 py-1.5 text-center font-mono truncate">${escapeHtml(item.oraInizio || '—')}</div>
-          <div class="px-1.5 py-1.5 text-center font-mono truncate">${escapeHtml(item.oraFine || '—')}</div>
+        return `<div class="${rowCls} grid grid-cols-[54px_46px_minmax(110px,1fr)_52px_56px_56px] items-start" data-id-turno="${escapeHtml(item.idTurno)}" data-sede="${escapeHtml(item.sede)}" data-turno="${escapeHtml(item.turno)}" data-abb="${escapeHtml(item.abb)}">
+          <div class="px-2 py-1.5 font-mono" break-words">${escapeHtml(item.idTurno || '—')}</div>
+          <div class="px-2 py-1.5" break-words">${escapeHtml(item.sede || '—')}</div>
+          <div class="px-2 py-1.5" title="${escapeHtml(item.turno || '')}">${escapeHtml(item.turno || '—')}</div>
+          <div class="px-2 py-1.5 font-mono font-semibold" break-words">${escapeHtml(item.abb || '—')}</div>
+          <div class="px-1.5 py-1.5 text-center font-mono" break-words">${escapeHtml(item.oraInizio || '—')}</div>
+          <div class="px-1.5 py-1.5 text-center font-mono" break-words">${escapeHtml(item.oraFine || '—')}</div>
         </div>`;
       }).join('');
     }
@@ -1230,9 +1230,9 @@
       const sel = String(selectedVal || '').trim().toLowerCase();
       tbodyEl.innerHTML = list.map(item => {
         const isSel = sel !== '' && (item.abbreviazione.toLowerCase() === sel || item.descrizione.toLowerCase() === sel);
-        return `<div class="${isSel ? activeRowCls : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition'} grid grid-cols-[96px_1fr] items-center" ${attrName}="${escapeHtml(item.abbreviazione)}">
-          <div class="px-3 py-2 font-mono font-semibold truncate">${escapeHtml(item.abbreviazione || '—')}</div>
-          <div class="px-3 py-2 truncate" title="${escapeHtml(item.descrizione || '')}">${escapeHtml(item.descrizione || '—')}</div>
+        return `<div class="${isSel ? activeRowCls : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition'} grid grid-cols-[96px_minmax(120px,1fr)] items-start" ${attrName}="${escapeHtml(item.abbreviazione)}">
+          <div class="px-3 py-2 font-mono font-semibold" break-words">${escapeHtml(item.abbreviazione || '—')}</div>
+          <div class="px-3 py-2" title="${escapeHtml(item.descrizione || '')}">${escapeHtml(item.descrizione || '—')}</div>
         </div>`;
       }).join('');
     }
@@ -1258,9 +1258,9 @@
         const repLabel = String(d.Reparto ?? d.reparto ?? d.NomeReparto ?? d.Descrizione ?? `Reparto #${idStr}`).trim();
         const isSel = selectedStr !== '' && idStr.toLowerCase() === selectedStr;
         const rowCls = isSel ? 'bg-indigo-50 text-indigo-900 font-semibold cursor-pointer hover:bg-indigo-100/70 transition' : 'text-slate-700 cursor-pointer hover:bg-slate-50 transition';
-        return `<div class="${rowCls} grid grid-cols-[64px_1fr] items-center" data-reparto-id="${escapeHtml(idStr)}" data-reparto-name="${escapeHtml(repLabel)}">
-          <div class="px-3 py-1.5 font-mono truncate">${escapeHtml(idStr || '—')}</div>
-          <div class="px-3 py-1.5 truncate" title="${escapeHtml(repLabel || '')}">${escapeHtml(repLabel || '—')}</div>
+        return `<div class="${rowCls} grid grid-cols-[64px_minmax(120px,1fr)] items-start" data-reparto-id="${escapeHtml(idStr)}" data-reparto-name="${escapeHtml(repLabel)}">
+          <div class="px-3 py-1.5 font-mono" break-words">${escapeHtml(idStr || '—')}</div>
+          <div class="px-3 py-1.5" title="${escapeHtml(repLabel || '')}">${escapeHtml(repLabel || '—')}</div>
         </div>`;
       }).join('');
     }
@@ -1334,11 +1334,11 @@
         const isRed = shouldSkipExistingShiftIdTurno(r);
         const bgCls = isSel ? (isWeekend ? 'bg-pink-200 hover:bg-pink-300' : 'bg-brand-50 hover:bg-brand-100/70') : (isWeekend ? 'bg-pink-100 hover:bg-pink-200' : 'hover:bg-slate-50');
         const textCls = isRed ? 'text-red-600' : (isSel ? 'text-brand-900' : 'text-slate-700');
-        return `<div class="${bgCls} ${textCls} ${isSel ? 'font-semibold' : ''} cursor-pointer transition grid grid-cols-[minmax(68px,1fr)_minmax(60px,1fr)_minmax(60px,1fr)_minmax(60px,1fr)] items-center" data-cal-index="${idx}" data-id-turnistica="${escapeHtml(idTurn)}" data-iso-date="${escapeHtml(isoDate)}">
-          <div class="px-2.5 py-1.5 font-mono truncate">${escapeHtml(formatDateDddDd(r.DataTurno ?? r.Data ?? isoDate))}</div>
-          <div class="px-2.5 py-1.5 font-semibold truncate">${escapeHtml(getShiftCode(r) || getShiftAbb(r) || '—')}</div>
-          <div class="px-2.5 py-1.5 truncate">${escapeHtml(getShiftRuolo(r) || '—')}</div>
-          <div class="px-2.5 py-1.5 truncate">${escapeHtml(getShiftRuolo1(r) || '—')}</div>
+        return `<div class="${bgCls} ${textCls} ${isSel ? 'font-semibold' : ''} cursor-pointer transition grid grid-cols-[minmax(72px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)_minmax(64px,1fr)] items-start" data-cal-index="${idx}" data-id-turnistica="${escapeHtml(idTurn)}" data-iso-date="${escapeHtml(isoDate)}">
+          <div class="px-2.5 py-1.5 font-mono" break-words">${escapeHtml(formatDateDddDd(r.DataTurno ?? r.Data ?? isoDate))}</div>
+          <div class="px-2.5 py-1.5 font-semibold" break-words">${escapeHtml(getShiftCode(r) || getShiftAbb(r) || '—')}</div>
+          <div class="px-2.5 py-1.5" break-words">${escapeHtml(getShiftRuolo(r) || '—')}</div>
+          <div class="px-2.5 py-1.5" break-words">${escapeHtml(getShiftRuolo1(r) || '—')}</div>
         </div>`;
       }).join('');
     }
