@@ -949,10 +949,31 @@
       return matchedProf?.Professione ? String(matchedProf.Professione).trim() : rawValue;
     }
     function getEmployeeContractValue(empRow) {
-      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico;
-      if (!arch) return null;
-      for (const key of ['Contratto', 'contratto', 'CONTRATTO', 'TipoContratto']) {
-        if (arch[key] !== null && arch[key] !== undefined && String(arch[key]).trim() !== '') return String(arch[key]).trim();
+      const sources = [
+        empRow?.CICC_Tbl_Dati_Archivio_anagrafico,
+        empRow
+      ].filter(Boolean);
+
+      const candidateKeys = [
+        'Contratto', 'contratto', 'CONTRATTO',
+        'TipoContratto', 'Tipo Contrato', 'Tipo_Contratto', 'tipo_contratto',
+        'DescrizioneContratto', 'DescContratto', 'IDContratto', 'IdContratto'
+      ];
+
+      for (const obj of sources) {
+        for (const key of candidateKeys) {
+          if (obj[key] !== null && obj[key] !== undefined && String(obj[key]).trim() !== '') {
+            return String(obj[key]).trim();
+          }
+        }
+        // Ricerca tollerante a spazi, accenti e maiuscole/minuscole
+        for (const [k, v] of Object.entries(obj)) {
+          if (v === null || v === undefined || String(v).trim() === '') continue;
+          const normKey = k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+          if (normKey.includes('contratto')) {
+            return String(v).trim();
+          }
+        }
       }
       return null;
     }
@@ -1257,6 +1278,7 @@
     function populateYearDropdown() {
       if (state.lockCoreFiltersAfterFilter) { restoreLockedCoreValues(); return; }
       const currentVal = els.yearFilter.value;
+      const isInitial = !state._yearInitialized;
       els.yearFilter.innerHTML = '<option value="ALL">Tutti gli anni</option>';
       const yearCounts = new Map();
       for (const p of state.platforms) {
@@ -1266,7 +1288,20 @@
       for (const [yr, count] of [...yearCounts.entries()].sort((a, b) => b[0].localeCompare(a[0], 'it', { numeric: true }))) {
         const opt = document.createElement('option'); opt.value = yr; opt.textContent = `${yr} (${count})`; els.yearFilter.appendChild(opt);
       }
-      if (currentVal && [...els.yearFilter.options].some(o => o.value === currentVal)) els.yearFilter.value = currentVal;
+      if (isInitial) {
+        state._yearInitialized = true;
+        if ([...els.yearFilter.options].some(o => o.value === '2024')) {
+          els.yearFilter.value = '2024';
+        } else {
+          const opt2024 = document.createElement('option');
+          opt2024.value = '2024';
+          opt2024.textContent = '2024';
+          els.yearFilter.appendChild(opt2024);
+          els.yearFilter.value = '2024';
+        }
+      } else if (currentVal && [...els.yearFilter.options].some(o => o.value === currentVal)) {
+        els.yearFilter.value = currentVal;
+      }
     }
 
     function getUserIdArchivio() {
@@ -1632,7 +1667,7 @@
     els.resetFiltersBtn.addEventListener('click', async () => {
       state.lockCoreFiltersAfterFilter = false;
       state.lockedCoreValues = { year: null, platform: null, department: null };
-      els.yearFilter.value = 'ALL';
+      els.yearFilter.value = [...els.yearFilter.options].some(o => o.value === '2024') ? '2024' : 'ALL';
       populatePlatformDropdown(); els.platformFilter.value = 'ALL';
       populateDepartmentDropdown(); els.departmentSelect.value = 'ALL';
       populateActivityDropdown(); els.activityFilter.value = 'ALL';
@@ -1656,6 +1691,15 @@
         const savedSession = sessionStorage.getItem(SESSION_USER_KEY);
         if (savedSession) { const p = JSON.parse(savedSession); if (p && p.account) state.currentUser = p; }
       } catch (e) {}
+      if (els.yearFilter) {
+        if (![...els.yearFilter.options].some(o => o.value === '2024')) {
+          const opt2024 = document.createElement('option');
+          opt2024.value = '2024';
+          opt2024.textContent = '2024';
+          els.yearFilter.appendChild(opt2024);
+        }
+        els.yearFilter.value = '2024';
+      }
       setLoggedUser(state.currentUser);
       fetchFromSupabase({ loadEmployees: false });
     });
