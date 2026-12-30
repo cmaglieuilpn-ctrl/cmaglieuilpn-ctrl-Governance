@@ -328,8 +328,10 @@
         try { inheritedDept = (sessionStorage.getItem(SHARED_DEPT_KEY) || localStorage.getItem(SHARED_DEPT_KEY) || 'ALL').trim() || 'ALL'; } catch (e) { inheritedDept = 'ALL'; }
       }
 
-      let inheritedMonth = getParam('mese', 'month');
-      if (!/^\d{4}-\d{2}$/.test(inheritedMonth)) {
+      const explicitMonthParam = getParam('mese', 'month');
+      const hasExplicitMonthParam = /^\d{4}-\d{2}$/.test(explicitMonthParam);
+      let inheritedMonth = explicitMonthParam;
+      if (!hasExplicitMonthParam) {
         try {
           const st = (sessionStorage.getItem(SHARED_MONTH_KEY) || localStorage.getItem(SHARED_MONTH_KEY) || '').trim();
           inheritedMonth = /^\d{4}-\d{2}$/.test(st) ? st : new Date().toISOString().slice(0, 7);
@@ -344,7 +346,7 @@
       const hasEmployeeUrlParams = Boolean(idDipendenteParam || archIdParam || idTurnisticaParam || id1Param);
 
       return {
-        inheritedUser, inheritedDemo, inheritedDept, inheritedMonth,
+        inheritedUser, inheritedDemo, inheritedDept, inheritedMonth, hasExplicitMonthParam,
         idDipendenteParam, archIdParam, isoDateParam, idTurnisticaParam, id1Param, hasEmployeeUrlParams
       };
     }
@@ -852,6 +854,10 @@
         }
         const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', q).catch(() => []);
         if (rows && rows.length) {
+          if (ctx.hasExplicitMonthParam && !ctx.isoDateParam) {
+            const monthMatch = rows.find(r => (getShiftDateIso(r) || '').startsWith(ctx.inheritedMonth));
+            if (monthMatch) return monthMatch;
+          }
           return rows.find(r =>
             (ctx.id1Param && String(r.ID1 ?? '') === ctx.id1Param) ||
             (ctx.idTurnisticaParam && String(r.IDTurnistica ?? '') === ctx.idTurnisticaParam) ||
@@ -898,7 +904,7 @@
               state.transmittedDept = String(directRow.IDReparto).trim();
             }
             const directMonth = getShiftDateIso(directRow)?.slice(0, 7);
-            if (directMonth && /^\d{4}-\d{2}$/.test(directMonth) && directMonth !== state.transmittedMonth) {
+            if (!ctx.hasExplicitMonthParam && directMonth && /^\d{4}-\d{2}$/.test(directMonth) && directMonth !== state.transmittedMonth) {
               state.transmittedMonth = directMonth;
               populateCalendarMonthSelect(directMonth);
               const md = getMonthDays(directMonth);
