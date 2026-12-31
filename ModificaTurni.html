@@ -1585,6 +1585,21 @@
       showToast(`${fieldName} aggiornato su ${patchedCount + rowsToInsert.length} giorni (${scopeLabel}, saltati ${skippedCount})`);
     }
 
+    async function saveCurrentFormCellSilently() {
+      if (!state.editingCell) return;
+      const id1Str = (els.cellShiftId1Input.value || '').trim() || getShiftId1(state.editingCell.existingRow) || '';
+      if (!id1Str) return;
+      await persistShiftCell(
+        els.cellShiftCodeInput.value,
+        els.cellShiftRuoloInput.value,
+        els.cellShiftRuolo1Input.value,
+        els.cellShiftNoteInput.value,
+        els.cellShiftIdTurnoInput.value,
+        els.cellShiftSedeInput.value,
+        { clearOnly: false }
+      );
+    }
+
     function bindUiEvents() {
       els.tabBtnTurno.addEventListener('click', () => setCol3ActiveTab('turno'));
       els.tabBtnRuolo.addEventListener('click', () => setCol3ActiveTab('ruolo'));
@@ -1613,7 +1628,7 @@
         const emp = state.employees.find(em => String(getEmployeeShiftKey(em)) === String(state.editingCell.archId)) || null;
         applyTurnisticaRecordToLeftModal(record, emp, state.editingCell.archId, row.dataset.isoDate || state.editingCell.isoDate);
       });
-      els.turniConfListTbody.addEventListener('click', (e) => {
+      els.turniConfListTbody.addEventListener('click', async (e) => {
         const row = e.target.closest('div[data-id-turno]');
         if (!row) return;
         els.cellShiftIdTurnoInput.value = row.dataset.idTurno || '';
@@ -1622,18 +1637,33 @@
         els.cellShiftCodeInput.value = row.dataset.turno || '';
         populateTurniConfList(row.dataset.idTurno || '', row.dataset.sede || '');
         populateRepartiModalList(row.dataset.sede || '');
+        try {
+          await saveCurrentFormCellSilently();
+        } catch (err) {
+          showToast(err.message);
+        }
       });
-      els.ruoloListTbody.addEventListener('click', (e) => {
+      els.ruoloListTbody.addEventListener('click', async (e) => {
         const row = e.target.closest('div[data-ruolo-val]');
         if (!row) return;
         els.cellShiftRuoloInput.value = row.dataset.ruoloVal || '';
         populateRuoloList(row.dataset.ruoloVal || '', els.cellShiftSedeInput.value || '');
+        try {
+          await saveCurrentFormCellSilently();
+        } catch (err) {
+          showToast(err.message);
+        }
       });
-      els.ruolo1ListTbody.addEventListener('click', (e) => {
+      els.ruolo1ListTbody.addEventListener('click', async (e) => {
         const row = e.target.closest('div[data-ruolo1-val]');
         if (!row) return;
         els.cellShiftRuolo1Input.value = row.dataset.ruolo1Val || '';
         populateRuolo1List(row.dataset.ruolo1Val || '', els.cellShiftSedeInput.value || '');
+        try {
+          await saveCurrentFormCellSilently();
+        } catch (err) {
+          showToast(err.message);
+        }
       });
       els.repartiModalListTbody.addEventListener('click', async (e) => {
         const row = e.target.closest('div[data-reparto-id]');
