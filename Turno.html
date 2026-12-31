@@ -2913,14 +2913,9 @@
               const orario = (item.oraInizio && item.oraFine)
                 ? `${item.oraInizio}-${item.oraFine}`
                 : (item.oraInizio || item.oraFine || '');
-              const durata = (item.minuti !== null && item.minuti !== undefined && item.minuti > 0)
-                ? formatMinutesToHoursAndMinutes(item.minuti)
-                : '';
               legendMap.set(abbKey, {
                 abb: item.abb,
-                descrizione: item.descrizione || item.abb,
-                orario,
-                durata
+                orario
               });
             }
           }
@@ -2948,8 +2943,7 @@
             for (let c = 0; c < colsPerRow; c++) {
               const entry = chunk[c];
               if (entry) {
-                const extra = [entry.orario, entry.durata].filter(Boolean).join(' • ');
-                row.push(`${entry.abb}: ${entry.descrizione}${extra ? ` (${extra})` : ''}`);
+                row.push(entry.orario ? `${entry.abb}: ${entry.orario}` : `${entry.abb}`);
               } else {
                 row.push('');
               }
