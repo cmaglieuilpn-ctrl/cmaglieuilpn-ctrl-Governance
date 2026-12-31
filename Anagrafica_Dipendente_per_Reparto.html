@@ -2101,8 +2101,28 @@
 
       els.departmentSelect.innerHTML = '<option value="ALL">Tutti i reparti (' + visibleDepartments.length + ')</option>';
 
+      const visibility = els.visibilityFilter ? els.visibilityFilter.value : 'ALL';
+      const activeStatus = els.activeStatusFilter ? els.activeStatusFilter.value : 'ALL';
+      const selectedMonthYear = els.monthYearFilter ? els.monthYearFilter.value : '';
+
+      const scopedForDeptCounts = state.employees.filter(row => {
+        const isVis = row.Visibile === 1 || row.Visibile === true || row.Visibile === -1;
+        if (visibility === 'VISIBLE' && !isVis) return false;
+        if (visibility === 'HIDDEN' && isVis) return false;
+
+        const isActive = isRecordActiveToday(row);
+        if (activeStatus === 'ACTIVE' && !isActive) return false;
+        if (activeStatus === 'INACTIVE' && isActive) return false;
+
+        if (selectedMonthYear && !isRecordActiveInMonth(row, selectedMonthYear)) {
+          return false;
+        }
+
+        return true;
+      });
+
       const countsByDept = {};
-      for (const emp of state.employees) {
+      for (const emp of scopedForDeptCounts) {
         if (emp.IDReparto !== null && emp.IDReparto !== undefined) {
           countsByDept[emp.IDReparto] = (countsByDept[emp.IDReparto] || 0) + 1;
         }
@@ -2120,7 +2140,7 @@
         els.departmentSelect.appendChild(opt);
       }
 
-      const unassignedCount = state.employees.filter(e => e.IDReparto === null || e.IDReparto === undefined).length;
+      const unassignedCount = scopedForDeptCounts.filter(e => e.IDReparto === null || e.IDReparto === undefined).length;
       if (unassignedCount > 0 && selectedPlatform === 'ALL' && selectedYear === 'ALL') {
         const optNone = document.createElement('option');
         optNone.value = 'NONE';
@@ -2917,16 +2937,19 @@
     els.contractFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
     els.searchInput.addEventListener('input', () => { if (state.hasAppliedFilter) renderDashboard(); });
     els.visibilityFilter.addEventListener('change', () => {
+      populateDepartmentDropdown();
       populateActivityDropdown();
       populateContractDropdown();
       if (state.hasAppliedFilter) renderDashboard();
     });
     els.activeStatusFilter.addEventListener('change', () => {
+      populateDepartmentDropdown();
       populateActivityDropdown();
       populateContractDropdown();
       if (state.hasAppliedFilter) renderDashboard();
     });
     els.monthYearFilter.addEventListener('change', () => {
+      populateDepartmentDropdown();
       populateActivityDropdown();
       populateContractDropdown();
       if (state.hasAppliedFilter) renderDashboard();
