@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Impostazione Reparto • CICC_Tbl_Impostazioni_Reparto</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Impostazione Reparto</h1>
+          <p class="text-xs sm:text-sm text-slate-500">CICC_Tbl_Impostazioni_Reparto • Collegata a Tbl_Impostazioni_Piattaforme</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+          <span id="connectionDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="connectionText">Inizializzazione...</span>
+        </span>
+        <button id="newRecordBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition cursor-pointer">
+          + Nuovo Reparto
+        </button>
+        <a href="Configuratore.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">
+          Configuratore
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+
+    <!-- Error box -->
+    <section id="errorBox" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 text-rose-900">
+      <div class="font-semibold text-sm" id="errorTitle">Errore</div>
+      <div class="text-xs mt-1" id="errorMessage"></div>
+    </section>
+
+    <!-- Filtri -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+        <div>
+          <label for="platformFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            Piattaforma
+          </label>
+          <select id="platformFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="ALL">Tutte le piattaforme</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="enabledFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            Abilitato
+          </label>
+          <select id="enabledFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="ALL">Tutti</option>
+            <option value="-1">Abilitato (-1)</option>
+            <option value="1">Attivo (1)</option>
+            <option value="0">Disabilitato (0)</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-2">
+          <label for="searchInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            Ricerca rapida
+          </label>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Cerca per IDReparto, Reparto, Contatore, Abbreviazione, Codice Assegnazione..."
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
+        <div id="summaryText">0 reparti caricati</div>
+        <div class="flex items-center gap-3">
+          <button id="refreshBtn" type="button" class="text-brand-600 hover:text-brand-700 font-semibold hover:underline cursor-pointer">
+            Aggiorna elenco
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabella Reparti -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div id="loadingState" class="p-12 text-center space-y-3">
+        <div class="inline-block w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin"></div>
+        <p class="text-sm font-medium text-slate-600">Caricamento reparti e piattaforme da Supabase...</p>
+      </div>
+
+      <div id="emptyState" class="hidden p-12 text-center space-y-2">
+        <h3 class="text-base font-semibold text-slate-900">Nessun reparto trovato</h3>
+        <p class="text-sm text-slate-500">Modifica i filtri oppure crea un nuovo reparto con <strong>+ Nuovo Reparto</strong>.</p>
+      </div>
+
+      <div id="tableWrapper" class="hidden overflow-x-auto">
+        <table class="w-full text-left divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+            <tr>
+              <th class="px-4 py-3">ID / IDReparto</th>
+              <th class="px-4 py-3">Reparto</th>
+              <th class="px-4 py-3">Piattaforma</th>
+              <th class="px-4 py-3">Contatore / Abbr.</th>
+              <th class="px-4 py-3">Staff (Inf/OSS/Amm)</th>
+              <th class="px-4 py-3">Abilitato</th>
+              <th class="px-4 py-3 text-right">Azioni</th>
+            </tr>
+          </thead>
+          <tbody id="departmentsTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modale Crea / Modifica Reparto -->
+  <div id="formModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+        <div>
+          <span id="modalModeBadge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 mb-1">Nuovo Record</span>
+          <h2 id="modalTitle" class="text-lg font-bold text-slate-900">Configurazione Reparto</h2>
+        </div>
+        <button id="closeModalBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="departmentForm" class="p-6 overflow-y-auto space-y-6 flex-1">
+        <div id="formErrorBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs text-rose-800"></div>
+
+        <!-- Identificativi & Collegamento Piattaforma -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider border-b border-slate-100 pb-1.5">
+            Identificativi e Collegamento Piattaforma
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">ID (PK)</label>
+              <input type="number" id="f_ID" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-600" placeholder="Auto" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">IDReparto (Unique) *</label>
+              <input type="number" id="f_IDReparto" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-700 mb-1">Piattaforma (FK IDPiattaforma)</label>
+              <select id="f_IDPiattaforma" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                <option value="">— Nessuna piattaforma —</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-700 mb-1">Reparto</label>
+              <input type="text" id="f_Reparto" maxlength="255" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Contatore</label>
+              <input type="text" id="f_Contatore" maxlength="50" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Abbreviazione</label>
+              <input type="text" id="f_Abbreviazione" maxlength="50" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Struttura, Azienda e Stato -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider border-b border-slate-100 pb-1.5">
+            Struttura, Codici e Stato
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Azienda</label>
+              <input type="number" id="f_Azienda" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Abilitato</label>
+              <input type="number" id="f_Abilitato" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="-1 / 0 / 1" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Ordine</label>
+              <input type="number" step="any" id="f_Ordine" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Codice Assegnazione</label>
+              <input type="text" id="f_CodiceAssegnazione" maxlength="50" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">IDDipartimento</label>
+              <input type="number" id="f_IDDipartimento" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">CODDipartimento</label>
+              <input type="number" id="f_CODDipartimento" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">IDCoordinatore</label>
+              <input type="number" id="f_IDCoordinatore" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">IDCoordinamentoReparto</label>
+              <input type="number" id="f_IDCoordinamentoReparto" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">IDStruttura</label>
+              <input type="number" id="f_IDStruttura" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">IDStrutturaSanitaria</label>
+              <input type="number" id="f_IDStrutturaSanitaria" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">IDDistretto</label>
+              <input type="number" id="f_IDDistretto" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">CodIstat</label>
+              <input type="text" id="f_CodIstat" maxlength="6" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Dotazioni & Turni -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider border-b border-slate-100 pb-1.5">
+            Dotazioni, Turni e Orari
+          </h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Infermieri</label>
+              <input type="number" id="f_Infermieri" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">OSS</label>
+              <input type="number" id="f_OSS" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Amministrativi</label>
+              <input type="number" id="f_Amministrativi" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">OraInizio</label>
+              <input type="number" step="any" id="f_OraInizio" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">OraFine</label>
+              <input type="number" step="any" id="f_OraFine" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">AgendaPosti</label>
+              <input type="number" id="f_AgendaPosti" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">tempoP</label>
+              <input type="number" step="any" id="f_tempoP" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">TempoA</label>
+              <input type="number" step="any" id="f_TempoA" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">PA</label>
+              <input type="number" id="f_PA" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">AttivoVaccini</label>
+              <input type="number" id="f_AttivoVaccini" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">ListaLunga</label>
+              <input type="number" id="f_ListaLunga" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">DReparto</label>
+              <input type="number" id="f_DReparto" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">MInfermieri</label>
+              <input type="number" id="f_MInfermieri" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Pinfermieri</label>
+              <input type="number" id="f_Pinfermieri" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">NInfermieri</label>
+              <input type="number" id="f_NInfermieri" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">MOss</label>
+              <input type="number" id="f_MOss" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">POss</label>
+              <input type="number" id="f_POss" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">NOss</label>
+              <input type="number" id="f_NOss" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">MAmministrativi</label>
+              <input type="number" id="f_MAmministrativi" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">PAmministrativi</label>
+              <input type="number" id="f_PAmministrativi" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Posti letto</label>
+              <input type="number" id="f_PostiLetto" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Posti letto 1</label>
+              <input type="number" id="f_PostiLetto1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <!-- CUP, Settore, Loghi e Descrizione -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider border-b border-slate-100 pb-1.5">
+            CUP, Loghi e Descrizione
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">RepartoCup</label>
+              <input type="text" id="f_RepartoCup" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">RepartoCup1</label>
+              <input type="text" id="f_RepartoCup1" maxlength="255" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">CodSettore</label>
+              <input type="text" id="f_CodSettore" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Logo</label>
+              <input type="text" id="f_Logo" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-700 mb-1">Logo1</label>
+              <input type="text" id="f_Logo1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-700 mb-1">Descrizione</label>
+              <textarea id="f_Descrizione" rows="3" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+        <button id="cancelModalBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition cursor-pointer">
+          Annulla
+        </button>
+        <button id="saveModalBtn" type="submit" form="departmentForm" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+          Salva Reparto
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg"></div>
+
+  <script>
+    const SUPABASE_URL = 'https://iruibthbogiktggdzrjh.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_ZDcIzD4liZx6m3rMrSQdMw_RdKEE4Zy';
+
+    const state = {
+      platforms: [],
+      departments: [],
+      editingId: null
+    };
+
+    const els = {
+      connectionBadge: document.getElementById('connectionBadge'),
+      connectionDot: document.getElementById('connectionDot'),
+      connectionText: document.getElementById('connectionText'),
+      errorBox: document.getElementById('errorBox'),
+      errorTitle: document.getElementById('errorTitle'),
+      errorMessage: document.getElementById('errorMessage'),
+      platformFilter: document.getElementById('platformFilter'),
+      enabledFilter: document.getElementById('enabledFilter'),
+      searchInput: document.getElementById('searchInput'),
+      summaryText: document.getElementById('summaryText'),
+      refreshBtn: document.getElementById('refreshBtn'),
+      newRecordBtn: document.getElementById('newRecordBtn'),
+      loadingState: document.getElementById('loadingState'),
+      emptyState: document.getElementById('emptyState'),
+      tableWrapper: document.getElementById('tableWrapper'),
+      departmentsTableBody: document.getElementById('departmentsTableBody'),
+      formModal: document.getElementById('formModal'),
+      modalModeBadge: document.getElementById('modalModeBadge'),
+      modalTitle: document.getElementById('modalTitle'),
+      closeModalBtn: document.getElementById('closeModalBtn'),
+      cancelModalBtn: document.getElementById('cancelModalBtn'),
+      saveModalBtn: document.getElementById('saveModalBtn'),
+      departmentForm: document.getElementById('departmentForm'),
+      formErrorBox: document.getElementById('formErrorBox'),
+      toast: document.getElementById('toast')
+    };
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => els.toast.classList.add('hidden'), 2800);
+    }
+
+    function setConnectionStatus(mode, text) {
+      els.connectionText.textContent = text;
+      els.connectionBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border';
+      els.connectionDot.className = 'w-2 h-2 rounded-full';
+      if (mode === 'ok') {
+        els.connectionBadge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+        els.connectionDot.classList.add('bg-emerald-500');
+      } else {
+        els.connectionBadge.classList.add('bg-rose-50', 'text-rose-700', 'border-rose-200');
+        els.connectionDot.classList.add('bg-rose-500');
+      }
+    }
+
+    function showError(title, message) {
+      els.errorTitle.textContent = title;
+      els.errorMessage.textContent = message;
+      els.errorBox.classList.remove('hidden');
+    }
+
+    function hideError() {
+      els.errorBox.classList.add('hidden');
+    }
+
+    function escapeHtml(v) {
+      if (v === null || v === undefined) return '';
+      return String(v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    async function fetchAllRows(tableName, orderBy) {
+      const pageSize = 1000;
+      let from = 0;
+      let all = [];
+      while (true) {
+        const to = from + pageSize - 1;
+        const url = `${SUPABASE_URL}/rest/v1/${encodeURIComponent(tableName)}?select=*&order=${orderBy}`;
+        const res = await fetch(url, {
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Accept': 'application/json',
+            'Range-Unit': 'items',
+            'Range': `${from}-${to}`
+          }
+        });
+        if (res.status === 416) break;
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err?.message || `Errore HTTP ${res.status} su ${tableName}`);
+        }
+        const chunk = await res.json();
+        if (!Array.isArray(chunk) || chunk.length === 0) break;
+        all = all.concat(chunk);
+        if (chunk.length < pageSize) break;
+        from += pageSize;
+      }
+      return all;
+    }
+
+    function getPlatformMap() {
+      const map = new Map();
+      for (const p of state.platforms) {
+        map.set(String(p.IDPiattaforma), p);
+      }
+      return map;
+    }
+
+    function formatPlatformLabel(p) {
+      const parts = [p.Piattaforma || `Piattaforma #${p.IDPiattaforma}`];
+      if (p.Sigla) parts.push(`[${p.Sigla}]`);
+      if (p.Anno !== null && p.Anno !== undefined) parts.push(`(${p.Anno})`);
+      return `${p.IDPiattaforma} • ${parts.join(' ')}`;
+    }
+
+    function populatePlatformSelects() {
+      const prevFilter = els.platformFilter.value;
+      els.platformFilter.innerHTML = '<option value="ALL">Tutte le piattaforme</option>';
+
+      const formSelect = document.getElementById('f_IDPiattaforma');
+      const prevForm = formSelect.value;
+      formSelect.innerHTML = '<option value="">— Nessuna piattaforma —</option>';
+
+      for (const p of state.platforms) {
+        const label = formatPlatformLabel(p);
+
+        const optF = document.createElement('option');
+        optF.value = String(p.IDPiattaforma);
+        optF.textContent = label;
+        els.platformFilter.appendChild(optF);
+
+        const optM = document.createElement('option');
+        optM.value = String(p.IDPiattaforma);
+        optM.textContent = label;
+        formSelect.appendChild(optM);
+      }
+
+      if ([...els.platformFilter.options].some(o => o.value === prevFilter)) {
+        els.platformFilter.value = prevFilter;
+      }
+      if ([...formSelect.options].some(o => o.value === prevForm)) {
+        formSelect.value = prevForm;
+      }
+    }
+
+    function renderTable() {
+      const platMap = getPlatformMap();
+      const selPlat = els.platformFilter.value;
+      const selEnabled = els.enabledFilter.value;
+      const q = els.searchInput.value.trim().toLowerCase();
+
+      const filtered = state.departments.filter(row => {
+        if (selPlat !== 'ALL' && String(row.IDPiattaforma ?? '') !== selPlat) return false;
+        if (selEnabled !== 'ALL' && String(row.Abilitato ?? '') !== selEnabled) return false;
+        if (q) {
+          const plat = platMap.get(String(row.IDPiattaforma ?? ''));
+          const hay = [
+            row.ID,
+            row.IDReparto,
+            row.Reparto,
+            row.Contatore,
+            row.Abbreviazione,
+            row['Codice Assegnazione'],
+            row.Descrizione,
+            plat?.Piattaforma,
+            plat?.Sigla
+          ].filter(Boolean).join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      els.summaryText.textContent = `${filtered.length} reparti visualizzati su ${state.departments.length} totali`;
+      els.loadingState.classList.add('hidden');
+
+      if (filtered.length === 0) {
+        els.tableWrapper.classList.add('hidden');
+        els.emptyState.classList.remove('hidden');
+        return;
+      }
+
+      els.emptyState.classList.add('hidden');
+      els.tableWrapper.classList.remove('hidden');
+
+      els.departmentsTableBody.innerHTML = filtered.map(row => {
+        const plat = platMap.get(String(row.IDPiattaforma ?? ''));
+        const platLabel = plat
+          ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">${escapeHtml(plat.Piattaforma || ('ID ' + plat.IDPiattaforma))}${plat.Anno ? ' (' + escapeHtml(plat.Anno) + ')' : ''}</span>`
+          : `<span class="text-xs text-slate-400">—</span>`;
+
+        const ab = row.Abilitato;
+        const abBadge = (ab === -1 || ab === 1)
+          ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtml(ab)}</span>`
+          : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">${escapeHtml(ab ?? '—')}</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-4 py-3 font-mono text-xs text-slate-700">
+              <div class="font-semibold text-slate-900">IDReparto: ${escapeHtml(row.IDReparto)}</div>
+              <div class="text-slate-500">ID: ${escapeHtml(row.ID)}</div>
+            </td>
+            <td class="px-4 py-3">
+              <div class="font-semibold text-slate-900">${escapeHtml(row.Reparto || '—')}</div>
+              ${row.Descrizione ? `<div class="text-xs text-slate-500 line-clamp-1">${escapeHtml(row.Descrizione)}</div>` : ''}
+            </td>
+            <td class="px-4 py-3">${platLabel}</td>
+            <td class="px-4 py-3 text-xs text-slate-700">
+              <div>${escapeHtml(row.Contatore || '—')}</div>
+              <div class="text-slate-500">${escapeHtml(row.Abbreviazione || '—')}</div>
+            </td>
+            <td class="px-4 py-3 text-xs font-mono text-slate-700">
+              ${escapeHtml(row.Infermieri ?? 0)} / ${escapeHtml(row.OSS ?? 0)} / ${escapeHtml(row.Amministrativi ?? 0)}
+            </td>
+            <td class="px-4 py-3">${abBadge}</td>
+            <td class="px-4 py-3 text-right">
+              <button type="button" data-edit-id="${escapeHtml(row.ID)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 transition cursor-pointer">
+                Modifica
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function setFormVal(id, val) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.value = (val === null || val === undefined) ? '' : String(val);
+    }
+
+    function getIntOrNull(id) {
+      const raw = document.getElementById(id).value.trim();
+      if (raw === '') return null;
+      const n = parseInt(raw, 10);
+      return Number.isNaN(n) ? null : n;
+    }
+
+    function getFloatOrNull(id) {
+      const raw = document.getElementById(id).value.trim();
+      if (raw === '') return null;
+      const n = parseFloat(raw);
+      return Number.isNaN(n) ? null : n;
+    }
+
+    function getStrOrNull(id) {
+      const raw = document.getElementById(id).value.trim();
+      return raw === '' ? null : raw;
+    }
+
+    function openModal(row = null) {
+      populatePlatformSelects();
+      els.formErrorBox.classList.add('hidden');
+      els.formErrorBox.textContent = '';
+
+      if (row) {
+        state.editingId = row.ID;
+        els.modalModeBadge.textContent = 'Modifica Record';
+        els.modalTitle.textContent = `Reparto: ${row.Reparto || ('IDReparto ' + row.IDReparto)}`;
+      } else {
+        state.editingId = null;
+        els.modalModeBadge.textContent = 'Nuovo Record';
+        els.modalTitle.textContent = 'Nuovo Reparto';
+      }
+
+      setFormVal('f_ID', row?.ID);
+      setFormVal('f_IDReparto', row?.IDReparto);
+      setFormVal('f_IDPiattaforma', row?.IDPiattaforma);
+      setFormVal('f_Reparto', row?.Reparto);
+      setFormVal('f_Contatore', row?.Contatore);
+      setFormVal('f_Abbreviazione', row?.Abbreviazione);
+      setFormVal('f_Azienda', row?.Azienda);
+      setFormVal('f_Abilitato', row?.Abilitato ?? -1);
+      setFormVal('f_Ordine', row?.Ordine);
+      setFormVal('f_CodiceAssegnazione', row?.['Codice Assegnazione']);
+      setFormVal('f_IDDipartimento', row?.IDDipartimento);
+      setFormVal('f_CODDipartimento', row?.CODDipartimento);
+      setFormVal('f_IDCoordinatore', row?.IDCoordinatore);
+      setFormVal('f_IDCoordinamentoReparto', row?.IDCoordinamentoReparto);
+      setFormVal('f_IDStruttura', row?.IDStruttura);
+      setFormVal('f_IDStrutturaSanitaria', row?.IDStrutturaSanitaria);
+      setFormVal('f_IDDistretto', row?.IDDistretto);
+      setFormVal('f_CodIstat', row?.CodIstat);
+      setFormVal('f_Infermieri', row?.Infermieri);
+      setFormVal('f_OSS', row?.OSS);
+      setFormVal('f_Amministrativi', row?.Amministrativi);
+      setFormVal('f_OraInizio', row?.OraInizio);
+      setFormVal('f_OraFine', row?.OraFine);
+      setFormVal('f_AgendaPosti', row?.AgendaPosti);
+      setFormVal('f_tempoP', row?.tempoP);
+      setFormVal('f_TempoA', row?.TempoA);
+      setFormVal('f_PA', row?.PA);
+      setFormVal('f_AttivoVaccini', row?.AttivoVaccini);
+      setFormVal('f_ListaLunga', row?.ListaLunga);
+      setFormVal('f_DReparto', row?.DReparto);
+      setFormVal('f_MInfermieri', row?.MInfermieri);
+      setFormVal('f_Pinfermieri', row?.Pinfermieri);
+      setFormVal('f_NInfermieri', row?.NInfermieri);
+      setFormVal('f_MOss', row?.MOss);
+      setFormVal('f_POss', row?.POss);
+      setFormVal('f_NOss', row?.NOss);
+      setFormVal('f_MAmministrativi', row?.MAmministrativi);
+      setFormVal('f_PAmministrativi', row?.PAmministrativi);
+      setFormVal('f_PostiLetto', row?.['Posti letto']);
+      setFormVal('f_PostiLetto1', row?.['Posti letto 1']);
+      setFormVal('f_RepartoCup', row?.RepartoCup);
+      setFormVal('f_RepartoCup1', row?.RepartoCup1);
+      setFormVal('f_CodSettore', row?.CodSettore);
+      setFormVal('f_Logo', row?.Logo);
+      setFormVal('f_Logo1', row?.Logo1);
+      setFormVal('f_Descrizione', row?.Descrizione);
+
+      els.formModal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      state.editingId = null;
+      els.formModal.classList.add('hidden');
+    }
+
+    function buildPayload() {
+      return {
+        IDReparto: getIntOrNull('f_IDReparto'),
+        IDPiattaforma: getIntOrNull('f_IDPiattaforma'),
+        Reparto: getStrOrNull('f_Reparto'),
+        Contatore: getStrOrNull('f_Contatore'),
+        Abbreviazione: getStrOrNull('f_Abbreviazione'),
+        Azienda: getIntOrNull('f_Azienda'),
+        Abilitato: getIntOrNull('f_Abilitato'),
+        Ordine: getFloatOrNull('f_Ordine'),
+        'Codice Assegnazione': getStrOrNull('f_CodiceAssegnazione'),
+        IDDipartimento: getIntOrNull('f_IDDipartimento'),
+        CODDipartimento: getIntOrNull('f_CODDipartimento'),
+        IDCoordinatore: getIntOrNull('f_IDCoordinatore'),
+        IDCoordinamentoReparto: getIntOrNull('f_IDCoordinamentoReparto'),
+        IDStruttura: getIntOrNull('f_IDStruttura'),
+        IDStrutturaSanitaria: getIntOrNull('f_IDStrutturaSanitaria'),
+        IDDistretto: getIntOrNull('f_IDDistretto'),
+        CodIstat: getStrOrNull('f_CodIstat'),
+        Infermieri: getIntOrNull('f_Infermieri'),
+        OSS: getIntOrNull('f_OSS'),
+        Amministrativi: getIntOrNull('f_Amministrativi'),
+        OraInizio: getFloatOrNull('f_OraInizio'),
+        OraFine: getFloatOrNull('f_OraFine'),
+        AgendaPosti: getIntOrNull('f_AgendaPosti'),
+        tempoP: getFloatOrNull('f_tempoP'),
+        TempoA: getFloatOrNull('f_TempoA'),
+        PA: getIntOrNull('f_PA'),
+        AttivoVaccini: getIntOrNull('f_AttivoVaccini'),
+        ListaLunga: getIntOrNull('f_ListaLunga'),
+        DReparto: getIntOrNull('f_DReparto'),
+        MInfermieri: getIntOrNull('f_MInfermieri'),
+        Pinfermieri: getIntOrNull('f_Pinfermieri'),
+        NInfermieri: getIntOrNull('f_NInfermieri'),
+        MOss: getIntOrNull('f_MOss'),
+        POss: getIntOrNull('f_POss'),
+        NOss: getIntOrNull('f_NOss'),
+        MAmministrativi: getIntOrNull('f_MAmministrativi'),
+        PAmministrativi: getIntOrNull('f_PAmministrativi'),
+        'Posti letto': getIntOrNull('f_PostiLetto'),
+        'Posti letto 1': getIntOrNull('f_PostiLetto1'),
+        RepartoCup: getStrOrNull('f_RepartoCup'),
+        RepartoCup1: getStrOrNull('f_RepartoCup1'),
+        CodSettore: getStrOrNull('f_CodSettore'),
+        Logo: getStrOrNull('f_Logo'),
+        Logo1: getStrOrNull('f_Logo1'),
+        Descrizione: getStrOrNull('f_Descrizione')
+      };
+    }
+
+    async function saveDepartment(e) {
+      e.preventDefault();
+      const payload = buildPayload();
+      if (payload.IDReparto === null) {
+        els.formErrorBox.textContent = 'IDReparto è obbligatorio.';
+        els.formErrorBox.classList.remove('hidden');
+        return;
+      }
+
+      els.saveModalBtn.disabled = true;
+      els.saveModalBtn.textContent = 'Salvataggio...';
+      els.formErrorBox.classList.add('hidden');
+
+      try {
+        const isEdit = state.editingId !== null && state.editingId !== undefined;
+        const url = isEdit
+          ? `${SUPABASE_URL}/rest/v1/${encodeURIComponent('CICC_Tbl_Impostazioni_Reparto')}?ID=eq.${encodeURIComponent(state.editingId)}`
+          : `${SUPABASE_URL}/rest/v1/${encodeURIComponent('CICC_Tbl_Impostazioni_Reparto')}`;
+
+        const res = await fetch(url, {
+          method: isEdit ? 'PATCH' : 'POST',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err?.message || `Errore HTTP ${res.status} durante il salvataggio.`);
+        }
+
+        closeModal();
+        await loadData();
+        showToast(isEdit ? 'Reparto aggiornato con successo' : 'Nuovo reparto inserito con successo');
+      } catch (err) {
+        els.formErrorBox.textContent = err.message || 'Errore durante il salvataggio.';
+        els.formErrorBox.classList.remove('hidden');
+      } finally {
+        els.saveModalBtn.disabled = false;
+        els.saveModalBtn.textContent = 'Salva Reparto';
+      }
+    }
+
+    async function loadData() {
+      hideError();
+      els.loadingState.classList.remove('hidden');
+      try {
+        const [platforms, departments] = await Promise.all([
+          fetchAllRows('Tbl_Impostazioni_Piattaforme', 'IDPiattaforma.asc'),
+          fetchAllRows('CICC_Tbl_Impostazioni_Reparto', 'ID.asc')
+        ]);
+        state.platforms = platforms;
+        state.departments = departments;
+        populatePlatformSelects();
+        renderTable();
+        setConnectionStatus('ok', `Connesso • ${departments.length} reparti`);
+      } catch (err) {
+        els.loadingState.classList.add('hidden');
+        setConnectionStatus('err', 'Errore connessione');
+        showError('Errore caricamento Supabase', err.message || 'Errore sconosciuto');
+      }
+    }
+
+    els.newRecordBtn.addEventListener('click', () => openModal(null));
+    els.closeModalBtn.addEventListener('click', closeModal);
+    els.cancelModalBtn.addEventListener('click', closeModal);
+    els.formModal.addEventListener('click', (e) => { if (e.target === els.formModal) closeModal(); });
+    els.departmentForm.addEventListener('submit', saveDepartment);
+    els.refreshBtn.addEventListener('click', loadData);
+    els.platformFilter.addEventListener('change', renderTable);
+    els.enabledFilter.addEventListener('change', renderTable);
+    els.searchInput.addEventListener('input', renderTable);
+
+    els.departmentsTableBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-edit-id]');
+      if (!btn) return;
+      const row = state.departments.find(d => String(d.ID) === String(btn.dataset.editId));
+      if (row) openModal(row);
+    });
+
+    window.addEventListener('DOMContentLoaded', loadData);
+  </script>
+</body>
+</html>
