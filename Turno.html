@@ -2864,7 +2864,13 @@
               const rawAbb = getShiftAbb(s) || getShiftCode(s) || '';
               const rag = getShiftRaggruppamento(s).toUpperCase();
               if (rawAbb) rowTot++;
-              return rag === 'A' ? 'A' : rawAbb;
+              const val = rag === 'A' ? 'A' : rawAbb;
+              const ruolo = getShiftRuolo(s);
+              const ruolo1 = getShiftRuolo1(s);
+              const parts = [val];
+              if (ruolo) parts.push(ruolo);
+              if (ruolo1) parts.push(ruolo1);
+              return parts.join('\n');
             });
             return [getEmployeeName(emp), ...cells, String(rowTot), '—'];
           });
