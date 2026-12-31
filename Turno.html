@@ -2652,7 +2652,261 @@
         else await loadTransmittedDataFromSupabase(true);
         showToast('Dati aggiornati');
       });
-      els.exportPdfBtn?.addEventListener('click', () => window.print());
+
+    async function exportTurnsToPdf() {
+      if (!state.currentUser) {
+        openLoginModal();
+        return;
+      }
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Libreria PDF non caricata. Riprova tra qualche istante.');
+        return;
+      }
+
+      const btn = els.exportPdfBtn;
+      const originalHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = 'Generazione...';
+      }
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+        const pageW = doc.internal.pageSize.getWidth();
+        const pageH = doc.internal.pageSize.getHeight();
+        const marginX = 8;
+
+        const deptFilter = state.transmittedDept;
+        const deptName = els.kpiDeptName?.textContent || 'Tutti i reparti';
+        const { year, monthIndex, monthStr, days } = getMonthDays(state.transmittedMonth);
+        const monthLabel = new Date(year, monthIndex, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+        const monthTitle = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
+        const dueHoursInfo = calculateMonthlyDueHours(year, monthIndex, days, WEEKLY_HOURS_SANITARY);
+
+        // Intestazione PDF
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(13);
+        doc.setTextColor(15, 23, 42);
+        doc.text(`Griglia Turnistica Personale — ${deptName}`, marginX, 11);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(71, 85, 105);
+        doc.text(
+          `Periodo: ${monthTitle}  •  Ore dovute 6gg: ${dueHoursInfo.formatted6d} (${dueHoursInfo.workingDays6d} gg)  •  5gg: ${dueHoursInfo.formatted5d} (${dueHoursInfo.workingDays5d} gg)  •  Generato il ${new Date().toLocaleString('it-IT')}`,
+          marginX,
+          16.5
+        );
+
+        const visibleFilteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter));
+        const sortedEmployees = [...visibleFilteredEmployees].sort((a, b) => compareEmployeesForMatrix(a, b, true));
+
+        const shiftMap = new Map();
+        const daySet = new Set(days.map(d => d.iso));
+        for (const s of state.shifts) {
+          const keyId = getShiftEmployeeId(s);
+          const iso = getShiftDateIso(s);
+          if (keyId === null || !iso || !daySet.has(iso)) continue;
+          shiftMap.set(`${String(keyId)}_${iso}`, s);
+        }
+
+        const headRow = [
+          'Dipendente',
+          ...days.map(d => `${d.weekday.slice(0, 1)}\n${d.day}`),
+          'Tot.',
+          'Ore'
+        ];
+
+        const bodyRows = sortedEmployees.map(emp => {
+          const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
+          const empName = getEmployeeName(emp);
+          let rowShiftTotal = 0;
+          let rowMinutesTotal = 0;
+
+          const dayCells = days.map(d => {
+            const s = shiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
+            if (!s) return '';
+            const abb = getShiftAbb(s);
+            const code = getShiftCode(s);
+            const val = abb || code || '';
+            if (val) {
+              rowShiftTotal++;
+              rowMinutesTotal += getShiftRowMinutes(s, state.turniMinutesMap);
+            }
+            const ruolo = getShiftRuolo(s);
+            const ruolo1 = getShiftRuolo1(s);
+            const parts = [val];
+            if (ruolo) parts.push(ruolo);
+            if (ruolo1) parts.push(ruolo1);
+            return parts.join('\n');
+          });
+
+          return [
+            empName,
+            ...dayCells,
+            String(rowShiftTotal),
+            formatMinutesToHoursAndMinutes(rowMinutesTotal)
+          ];
+        });
+
+        const empColW = 42;
+        const totColW = 9;
+        const hoursColW = 14;
+        const availableForDays = pageW - marginX * 2 - empColW - totColW - hoursColW;
+        const dayColW = Math.max(5.5, availableForDays / days.length);
+
+        const colStyles = {
+          0: { cellWidth: empColW, halign: 'left', fontStyle: 'bold', fontSize: 6.5 }
+        };
+        days.forEach((_, idx) => {
+          colStyles[idx + 1] = { cellWidth: dayColW, halign: 'center' };
+        });
+        colStyles[days.length + 1] = { cellWidth: totColW, halign: 'center', fontStyle: 'bold' };
+        colStyles[days.length + 2] = { cellWidth: hoursColW, halign: 'center', fontStyle: 'bold' };
+
+        doc.autoTable({
+          startY: 20,
+          head: [headRow],
+          body: bodyRows,
+          theme: 'grid',
+          margin: { left: marginX, right: marginX, top: 20, bottom: 10 },
+          styles: {
+            fontSize: 5.5,
+            cellPadding: 0.7,
+            valign: 'middle',
+            lineColor: [203, 213, 225],
+            lineWidth: 0.15,
+            textColor: [15, 23, 42]
+          },
+          headStyles: {
+            fillColor: [30, 41, 59],
+            textColor: [255, 255, 255],
+            fontSize: 5.5,
+            halign: 'center',
+            valign: 'middle',
+            fontStyle: 'bold'
+          },
+          columnStyles: colStyles,
+          didParseCell(data) {
+            if (data.section === 'head' && data.column.index >= 1 && data.column.index <= days.length) {
+              const d = days[data.column.index - 1];
+              if (d.isSunday) {
+                data.cell.styles.fillColor = [190, 18, 60];
+              } else if (d.isWeekend) {
+                data.cell.styles.fillColor = [180, 83, 9];
+              }
+            }
+            if (data.section === 'body' && data.column.index >= 1 && data.column.index <= days.length) {
+              const emp = sortedEmployees[data.row.index];
+              const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
+              const d = days[data.column.index - 1];
+              const s = shiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
+              const rag = s ? getShiftRaggruppamento(s).toUpperCase() : '';
+              if (rag === 'A') {
+                data.cell.styles.textColor = [220, 38, 38];
+                data.cell.styles.fillColor = [255, 255, 255];
+              } else if (d.isSunday) {
+                data.cell.styles.fillColor = [255, 241, 242];
+              } else if (d.isWeekend) {
+                data.cell.styles.fillColor = [255, 251, 235];
+              }
+            }
+            if (data.section === 'body' && data.column.index === 0) {
+              const emp = sortedEmployees[data.row.index];
+              const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
+              let mins = 0;
+              for (const d of days) {
+                const s = shiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
+                if (s && (getShiftAbb(s) || getShiftCode(s))) {
+                  mins += getShiftRowMinutes(s, state.turniMinutesMap);
+                }
+              }
+              const cycle = getEmployeeWorkCycleDays(emp);
+              const due = cycle === 5 ? dueHoursInfo.totalMinutes5d : dueHoursInfo.totalMinutes6d;
+              if (mins < due) {
+                data.cell.styles.fillColor = cycle === 5 ? [254, 226, 226] : [254, 243, 199];
+              }
+            }
+          }
+        });
+
+        let finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY + 5 : 30;
+
+        // Sezione Missioni (se presenti e reparto specifico selezionato)
+        if (deptFilter !== 'ALL' && deptFilter !== 'NONE' && Array.isArray(state.missionEmployees) && state.missionEmployees.length > 0) {
+          if (finalY > pageH - 28) {
+            doc.addPage();
+            finalY = 12;
+          }
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9);
+          doc.setTextColor(146, 64, 14);
+          doc.text(`Missioni in ${deptName} (${monthTitle})`, marginX, finalY);
+
+          const mShiftMap = new Map();
+          for (const s of state.missionShifts) {
+            const keyId = getShiftEmployeeId(s);
+            const iso = getShiftDateIso(s);
+            if (keyId === null || !iso || !daySet.has(iso)) continue;
+            mShiftMap.set(`${String(keyId)}_${iso}`, s);
+          }
+
+          const sortedMissions = [...state.missionEmployees].sort((a, b) => compareEmployeesForMatrix(a, b, false));
+          const mBody = sortedMissions.map(emp => {
+            const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
+            let rowTot = 0;
+            const cells = days.map(d => {
+              const s = mShiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
+              if (!s) return '';
+              const abb = getShiftAbb(s);
+              if (abb) rowTot++;
+              return abb || getShiftCode(s) || '';
+            });
+            return [getEmployeeName(emp), ...cells, String(rowTot), '—'];
+          });
+
+          doc.autoTable({
+            startY: finalY + 2.5,
+            head: [headRow],
+            body: mBody,
+            theme: 'grid',
+            margin: { left: marginX, right: marginX, top: 10, bottom: 10 },
+            styles: {
+              fontSize: 5.5,
+              cellPadding: 0.7,
+              valign: 'middle',
+              lineColor: [203, 213, 225],
+              lineWidth: 0.15,
+              textColor: [15, 23, 42]
+            },
+            headStyles: {
+              fillColor: [180, 83, 9],
+              textColor: [255, 255, 255],
+              fontSize: 5.5,
+              halign: 'center',
+              valign: 'middle',
+              fontStyle: 'bold'
+            },
+            columnStyles: colStyles
+          });
+        }
+
+        const safeDept = deptName.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 40);
+        doc.save(`Turni_${safeDept}_${monthStr}.pdf`);
+        showToast(`PDF esportato: Turni_${safeDept}_${monthStr}.pdf`);
+      } catch (err) {
+        console.error('Errore esportazione PDF:', err);
+        showToast(`Errore esportazione PDF: ${err?.message || err}`);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
+        }
+      }
+    }
+
+      els.exportPdfBtn?.addEventListener('click', () => exportTurnsToPdf());
       els.visibileFilterSelect?.addEventListener('change', (e) => { state.visibileFilter = e.target.value; renderAllMatrices(); });
       els.copySqlBtn?.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(els.sqlHintCode.textContent); showToast('Query SQL copiata'); } catch (e) {}
