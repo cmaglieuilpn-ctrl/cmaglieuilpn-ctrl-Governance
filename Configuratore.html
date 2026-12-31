@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Configuratore • Governance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Configuratore</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Seleziona la sezione di configurazione</p>
+        </div>
+      </div>
+
+      <a href="Anagrafica_Dipendente_per_Reparto.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">
+        Torna all'Anagrafica
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 flex-1">
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 sm:p-8 space-y-6">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">Strumenti di configurazione</h2>
+        <p class="text-sm text-slate-500 mt-1">Clicca su un pulsante per aprire la relativa sezione.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <button
+          id="btnImpostazioneReparto"
+          type="button"
+          onclick="apriSezione('ImpostazioneReparto.html')"
+          class="group flex flex-col items-start justify-between gap-3 p-5 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-brand-50 hover:border-brand-300 transition text-left cursor-pointer"
+        >
+          <span class="w-10 h-10 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-sm">1</span>
+          <div>
+            <div class="text-sm font-bold text-slate-900 group-hover:text-brand-700">Impostazione reparto</div>
+            <div class="text-xs text-slate-500 mt-0.5">Gestione reparti, piattaforme e abilitazioni</div>
+          </div>
+        </button>
+
+        <button
+          id="btnImpostazioneTurni"
+          type="button"
+          onclick="apriSezione('ImpostazioneTurni.html')"
+          class="group flex flex-col items-start justify-between gap-3 p-5 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-indigo-50 hover:border-indigo-300 transition text-left cursor-pointer"
+        >
+          <span class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">2</span>
+          <div>
+            <div class="text-sm font-bold text-slate-900 group-hover:text-indigo-700">Impostazione Turni</div>
+            <div class="text-xs text-slate-500 mt-0.5">Configurazione codici, fasce orarie e rotazioni</div>
+          </div>
+        </button>
+
+        <button
+          id="btnGestioneAssegnazioni"
+          type="button"
+          onclick="apriSezione('GestioneAssegnazioni.html')"
+          class="group flex flex-col items-start justify-between gap-3 p-5 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-emerald-50 hover:border-emerald-300 transition text-left cursor-pointer"
+        >
+          <span class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm">3</span>
+          <div>
+            <div class="text-sm font-bold text-slate-900 group-hover:text-emerald-700">Gestione Assegnazioni</div>
+            <div class="text-xs text-slate-500 mt-0.5">Assegnazione dipendenti, periodi e visibilità</div>
+          </div>
+        </button>
+      </div>
+
+      <div id="statusBox" class="hidden rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900"></div>
+    </section>
+  </main>
+
+  <script>
+    const BASE_URL = 'https://governance-nu-one.vercel.app/';
+
+    function apriSezione(pagina) {
+      const targetUrl = BASE_URL + pagina;
+      const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      if (!win) {
+        const box = document.getElementById('statusBox');
+        box.textContent = 'Il browser ha bloccato la nuova scheda per ' + targetUrl + '. Abilita i popup per questo sito.';
+        box.classList.remove('hidden');
+      }
+    }
+  </script>
+</body>
+</html>
