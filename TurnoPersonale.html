@@ -1536,29 +1536,32 @@
     els.logoutBtn.addEventListener('click', exitDashboard);
     els.mobileLogoutBtn.addEventListener('click', exitDashboard);
 
-    const reqModalEls = {
-      modal: document.getElementById('newRequestModal'),
-      openBtn: document.getElementById('openRequestModalBtn'),
-      mobileBtn: document.getElementById('mobileRequestBtn'),
-      closeBtn: document.getElementById('closeRequestModalBtn'),
-      cancelBtn: document.getElementById('cancelRequestModalBtn'),
-      form: document.getElementById('newRequestForm'),
-      subtitle: document.getElementById('newRequestSubtitle'),
-      tipo: document.getElementById('reqTipoSelect'),
-      reparto: document.getElementById('reqRepartoSelect'),
-      dataInizio: document.getElementById('reqDataInizio'),
-      dataFine: document.getElementById('reqDataFine'),
-      cambioFields: document.getElementById('reqCambioTurnoFields'),
-      targetAbb: document.getElementById('reqTargetAbb'),
-      controparteArch: document.getElementById('reqControparteArch'),
-      motivazione: document.getElementById('reqMotivazione'),
-      feedback: document.getElementById('reqFormFeedback'),
-      submitBtn: document.getElementById('submitRequestBtn'),
-      myList: document.getElementById('myRequestsList'),
-      myBadge: document.getElementById('myRequestsCountBadge'),
-      reloadBtn: document.getElementById('reloadMyRequestsBtn'),
-      toast: document.getElementById('reqToast')
-    };
+    function getReqModalEls() {
+      return {
+        modal: document.getElementById('newRequestModal'),
+        openBtn: document.getElementById('openRequestModalBtn'),
+        mobileBtn: document.getElementById('mobileRequestBtn'),
+        closeBtn: document.getElementById('closeRequestModalBtn'),
+        cancelBtn: document.getElementById('cancelRequestModalBtn'),
+        form: document.getElementById('newRequestForm'),
+        subtitle: document.getElementById('newRequestSubtitle'),
+        tipo: document.getElementById('reqTipoSelect'),
+        reparto: document.getElementById('reqRepartoSelect'),
+        dataInizio: document.getElementById('reqDataInizio'),
+        dataFine: document.getElementById('reqDataFine'),
+        cambioFields: document.getElementById('reqCambioTurnoFields'),
+        targetAbb: document.getElementById('reqTargetAbb'),
+        controparteArch: document.getElementById('reqControparteArch'),
+        motivazione: document.getElementById('reqMotivazione'),
+        feedback: document.getElementById('reqFormFeedback'),
+        submitBtn: document.getElementById('submitRequestBtn'),
+        myList: document.getElementById('myRequestsList'),
+        myBadge: document.getElementById('myRequestsCountBadge'),
+        reloadBtn: document.getElementById('reloadMyRequestsBtn'),
+        toast: document.getElementById('reqToast')
+      };
+    }
+    const reqModalEls = getReqModalEls();
 
     function showReqToast(msg) {
       if (!reqModalEls.toast) return;
@@ -1594,24 +1597,32 @@
         showReqToast('Inserisci prima la matricola per inviare una richiesta.');
         return;
       }
+      const elsNow = getReqModalEls();
+      Object.assign(reqModalEls, elsNow);
+
+      if (!elsNow.modal || !elsNow.tipo || !elsNow.dataInizio || !elsNow.dataFine) {
+        showReqToast('Errore form richiesta: campi mancanti nel DOM.');
+        return;
+      }
+
       const { firstIso, lastIso } = getMonthRange(state.selectedPeriod);
       const todayIso = new Date().toISOString().slice(0, 10);
       const defaultDate = (todayIso >= firstIso && todayIso <= lastIso) ? todayIso : firstIso;
 
-      reqModalEls.form?.reset();
-      reqModalEls.feedback?.classList.add('hidden');
-      reqModalEls.tipo.value = 'FERIE';
+      elsNow.form?.reset();
+      elsNow.feedback?.classList.add('hidden');
+      elsNow.tipo.value = 'FERIE';
       syncRequestTipoFields();
       populateRequestDepartments();
-      reqModalEls.dataInizio.value = defaultDate;
-      reqModalEls.dataFine.value = defaultDate;
+      elsNow.dataInizio.value = defaultDate;
+      elsNow.dataFine.value = defaultDate;
 
       const empName = state.employeeInfo?.fullName || `Matricola ${state.matricola}`;
-      if (reqModalEls.subtitle) {
-        reqModalEls.subtitle.textContent = `${empName} • Matricola ${state.matricola}`;
+      if (elsNow.subtitle) {
+        elsNow.subtitle.textContent = `${empName} • Matricola ${state.matricola}`;
       }
-      reqModalEls.modal?.classList.remove('hidden');
-      setTimeout(() => reqModalEls.tipo?.focus(), 40);
+      elsNow.modal.classList.remove('hidden');
+      setTimeout(() => elsNow.tipo?.focus(), 40);
     }
 
     function closeNewRequestModal() {
