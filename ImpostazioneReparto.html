@@ -795,24 +795,37 @@
 
       try {
         const isEdit = state.editingId !== null && state.editingId !== undefined;
+        const tablePath = encodeURIComponent('CICC_Tbl_Impostazioni_Reparto');
         const url = isEdit
-          ? `${SUPABASE_URL}/rest/v1/${encodeURIComponent('CICC_Tbl_Impostazioni_Reparto')}?ID=eq.${encodeURIComponent(state.editingId)}`
-          : `${SUPABASE_URL}/rest/v1/${encodeURIComponent('CICC_Tbl_Impostazioni_Reparto')}`;
+          ? `${SUPABASE_URL}/rest/v1/${tablePath}?ID=eq.${encodeURIComponent(state.editingId)}`
+          : `${SUPABASE_URL}/rest/v1/${tablePath}`;
+
+        const headers = {
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=representation'
+        };
 
         const res = await fetch(url, {
           method: isEdit ? 'PATCH' : 'POST',
-          headers: {
-            'apikey': SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-            'Content-Type': 'application/json',
-            'Prefer': 'return=representation'
-          },
+          headers,
           body: JSON.stringify(payload)
         });
 
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          throw new Error(err?.message || `Errore HTTP ${res.status} durante il salvataggio.`);
+          const code = err?.code ? ` [Codice: ${err.code}]` : '';
+          const details = err?.details ? ` — ${err.details}` : '';
+          const hint = (res.status === 401 || res.status === 403 || err?.code === '42501')
+            ? ' (Verifica permessi GRANT INSERT, UPDATE / policy RLS su public."CICC_Tbl_Impostazioni_Reparto" per il ruolo anon)'
+            : '';
+          throw new Error((err?.message || `Errore HTTP ${res.status} durante il salvataggio.`) + details + code + hint);
+        }
+
+        const savedRows = await res.json().catch(() => []);
+        if (isEdit && Array.isArray(savedRows) && savedRows.length === 0) {
+          throw new Error('Nessun record aggiornato (0 righe restituite). Verifica le policy RLS UPDATE su CICC_Tbl_Impostazioni_Reparto.');
         }
 
         closeModal();
@@ -852,6 +865,12 @@
     els.cancelModalBtn.addEventListener('click', closeModal);
     els.formModal.addEventListener('click', (e) => { if (e.target === els.formModal) closeModal(); });
     els.departmentForm.addEventListener('submit', saveDepartment);
+    els.saveModalBtn.addEventListener('click', (e) => {
+      if (typeof els.departmentForm.requestSubmit === 'function') {
+        e.preventDefault();
+        els.departmentForm.requestSubmit();
+      }
+    });
     els.refreshBtn.addEventListener('click', loadData);
     els.platformFilter.addEventListener('change', renderTable);
     els.enabledFilter.addEventListener('change', renderTable);
