@@ -551,18 +551,14 @@
       return isFlagChecked(s[key] ?? s[key.toLowerCase()]);
     }
     function getFlagValueForSave(checked, existingRow, fieldName) {
-      const existingVal = existingRow ? (existingRow[fieldName] ?? existingRow[fieldName.toLowerCase()]) : undefined;
-      if (typeof existingVal === 'number') {
-        return checked ? (existingVal === 1 ? 1 : -1) : 0;
-      }
-      return Boolean(checked);
+      return checked ? -1 : 0;
     }
     async function loadFlagsFromTurnisticaTable(id1Str) {
       if (!id1Str || state.isDemo) return;
       try {
         const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
         const id1Filter = /^-?\d+$/.test(id1Str) ? id1Str : `"${id1Str}"`;
-        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?select=InMissione,MissioneIntra,Sessanta,Sessantuno&ID1=eq.${encodeURIComponent(id1Filter)}&limit=1`, {
+        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?select="InMissione","MissioneIntra","Sessanta","Sessantuno"&ID1=eq.${encodeURIComponent(id1Filter)}&limit=1`, {
           headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json' }
         });
         if (!res.ok) return;
