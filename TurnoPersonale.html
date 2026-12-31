@@ -1734,26 +1734,33 @@
       if (e.target === reqModalEls.modal) closeNewRequestModal();
     });
 
-    reqModalEls.form?.addEventListener('submit', async (e) => {
+    document.addEventListener('submit', async (e) => {
+      const formEl = e.target?.closest ? e.target.closest('#newRequestForm') : (e.target?.id === 'newRequestForm' ? e.target : null);
+      if (!formEl) return;
       e.preventDefault();
-      const dStart = reqModalEls.dataInizio.value;
-      const dEnd = reqModalEls.dataFine.value;
+
+      const elsNow = getReqModalEls();
+      Object.assign(reqModalEls, elsNow);
+
+      const dStart = elsNow.dataInizio?.value || '';
+      const dEnd = elsNow.dataFine?.value || '';
       if (!dStart || !dEnd || dEnd < dStart) {
-        reqModalEls.feedback.className = 'rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700';
-        reqModalEls.feedback.textContent = 'La data di fine deve essere uguale o successiva alla data di inizio.';
-        reqModalEls.feedback.classList.remove('hidden');
+        if (elsNow.feedback) {
+          elsNow.feedback.className = 'rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700';
+          elsNow.feedback.textContent = 'La data di fine deve essere uguale o successiva alla data di inizio.';
+          elsNow.feedback.classList.remove('hidden');
+        }
         return;
       }
 
       const refRow = state.shifts[0] || {};
       const archId = refRow.IDArchivio ?? null;
-      const repRaw = reqModalEls.reparto.value;
+      const repRaw = elsNow.reparto?.value || '';
       const repId = repRaw && /^-?\d+$/.test(repRaw) ? Number(repRaw) : null;
-      const tipo = reqModalEls.tipo.value;
-      const targetAbb = tipo === 'CAMBIO_TURNO' ? (reqModalEls.targetAbb.value.trim().toUpperCase() || null) : null;
-      const controparte = tipo === 'CAMBIO_TURNO' && reqModalEls.controparteArch.value.trim()
-        ? Number(reqModalEls.controparteArch.value.trim())
-        : null;
+      const tipo = elsNow.tipo?.value || 'FERIE';
+      const targetAbb = tipo === 'CAMBIO_TURNO' ? ((elsNow.targetAbb?.value || '').trim().toUpperCase() || null) : null;
+      const controparteRaw = (elsNow.controparteArch?.value || '').trim();
+      const controparte = tipo === 'CAMBIO_TURNO' && controparteRaw ? Number(controparteRaw) : null;
 
       const payload = {
         id_archivio: archId !== null ? Number(archId) : null,
@@ -1764,13 +1771,15 @@
         data_fine: dEnd,
         target_turno_abb: targetAbb,
         id_archivio_controparte: controparte,
-        motivazione: reqModalEls.motivazione.value.trim() || null,
+        motivazione: (elsNow.motivazione?.value || '').trim() || null,
         stato: 'IN_ATTESA'
       };
 
-      reqModalEls.submitBtn.disabled = true;
-      reqModalEls.submitBtn.textContent = 'Invio...';
-      reqModalEls.feedback.classList.add('hidden');
+      if (elsNow.submitBtn) {
+        elsNow.submitBtn.disabled = true;
+        elsNow.submitBtn.textContent = 'Invio...';
+      }
+      elsNow.feedback?.classList.add('hidden');
 
       try {
         const res = await fetch(`${SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/cicc_richieste_turnistica`, {
@@ -1791,12 +1800,18 @@
         showReqToast('Richiesta inviata in attesa di approvazione');
         await loadMyRequests();
       } catch (err) {
-        reqModalEls.feedback.className = 'rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700';
-        reqModalEls.feedback.textContent = `Errore invio: ${err?.message || err}`;
-        reqModalEls.feedback.classList.remove('hidden');
+        if (elsNow.feedback) {
+          elsNow.feedback.className = 'rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700';
+          elsNow.feedback.textContent = `Errore invio: ${err?.message || err}`;
+          elsNow.feedback.classList.remove('hidden');
+        } else {
+          showReqToast(`Errore invio: ${err?.message || err}`);
+        }
       } finally {
-        reqModalEls.submitBtn.disabled = false;
-        reqModalEls.submitBtn.textContent = 'Invia richiesta';
+        if (elsNow.submitBtn) {
+          elsNow.submitBtn.disabled = false;
+          elsNow.submitBtn.textContent = 'Invia richiesta';
+        }
       }
     });
 
