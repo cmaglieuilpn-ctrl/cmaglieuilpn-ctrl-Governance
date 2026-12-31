@@ -2904,15 +2904,9 @@
         };
 
         const computeDurataLabel = (item) => {
-          if (item.minuti !== null && item.minuti !== undefined && item.minuti !== '' && Number.isFinite(Number(item.minuti)) && Number(item.minuti) > 0) {
-            return formatMinutesToHoursAndMinutes(Number(item.minuti));
-          }
-          const startMin = parseHmToMinutes(item.oraInizio);
-          const endMin = parseHmToMinutes(item.oraFine);
-          if (startMin !== null && endMin !== null) {
-            let diff = endMin - startMin;
-            if (diff < 0) diff += 24 * 60;
-            return formatMinutesToHoursAndMinutes(diff);
+          if (item && item.minuti !== null && item.minuti !== undefined && String(item.minuti).trim() !== '') {
+            const mins = parseMinutesValue(item.minuti);
+            return formatMinutesToHoursAndMinutes(mins);
           }
           return '—';
         };
@@ -2924,15 +2918,16 @@
           ...(deptFilter !== 'ALL' && deptFilter !== 'NONE' && Array.isArray(state.missionShifts) ? state.missionShifts : [])
         ];
         for (const s of activeShiftsForLegend) {
+          const iso = getShiftDateIso(s);
+          if (!iso || !daySet.has(iso)) continue;
           const abb = getShiftAbb(s);
           if (abb) usedAbbSet.add(abb.toUpperCase());
         }
 
-        if (Array.isArray(state.turniLegendList) && state.turniLegendList.length > 0) {
+        if (usedAbbSet.size > 0 && Array.isArray(state.turniLegendList) && state.turniLegendList.length > 0) {
           for (const item of state.turniLegendList) {
             const abbKey = String(item.abb || '').trim().toUpperCase();
-            if (!abbKey) continue;
-            if (usedAbbSet.size > 0 && !usedAbbSet.has(abbKey)) continue;
+            if (!abbKey || !usedAbbSet.has(abbKey)) continue;
             if (!legendMap.has(abbKey)) {
               const durata = computeDurataLabel(item);
               legendMap.set(abbKey, {
