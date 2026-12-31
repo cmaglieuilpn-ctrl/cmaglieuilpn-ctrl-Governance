@@ -1061,26 +1061,28 @@
         const assenze  = list.filter(x => x.categoria === "ASSENZA");
         const anomalie = list.filter(x => x.categoria === "ANOMALIA");
 
-        const fmt = arr => arr.length
-          ? arr.map(x => {
-              const sigla = x.codice_turno || x.raggruppamento || "-";
-              const nota = x.note ? ` [${escapeHtml(x.note)}]` : "";
-              return `${escapeHtml(x.cognome || "")} ${escapeHtml(x.nome || "")} (${escapeHtml(x.macro_profilo || "ALTRO")} · ${escapeHtml(sigla)})${nota}`;
-            }).join(", ")
-          : "nessuno";
+        const fmtList = arr => {
+          if (!arr.length) return "nessuno";
+          const items = arr.map(x => {
+            const sigla = x.codice_turno || x.raggruppamento || "-";
+            const nota = x.note ? ` [${escapeHtml(x.note)}]` : "";
+            return `<li>${escapeHtml(x.cognome || "")} ${escapeHtml(x.nome || "")} (${escapeHtml(x.macro_profilo || "ALTRO")} · ${escapeHtml(sigla)})${nota}</li>`;
+          }).join("");
+          return `<ul style="margin:4px 0 0; padding-left:18px;">${items}</ul>`;
+        };
 
         const existingNom = document.getElementById("detailNominativiPresenti");
         if (existingNom) existingNom.remove();
 
         els.detailProfili.insertAdjacentHTML(
           "beforeend",
-          `<li id="detailNominativiPresenti"><strong>Nominativi presenti (${presenti.length}):</strong> ${fmt(presenti)}</li>`
+          `<li id="detailNominativiPresenti"><strong>Nominativi presenti (${presenti.length}):</strong> ${fmtList(presenti)}</li>`
         );
 
         els.detailMovimenti.innerHTML = `
-          <li>Missioni / fuori sede (${missioni.length}): <strong>${fmt(missioni)}</strong></li>
-          <li>Assenze (${assenze.length}): <strong>${fmt(assenze)}</strong></li>
-          <li>Anomalie (${anomalie.length}): <strong>${fmt(anomalie)}</strong></li>
+          <li>Missioni / fuori sede (${missioni.length}): ${fmtList(missioni)}</li>
+          <li>Assenze (${assenze.length}): ${fmtList(assenze)}</li>
+          <li>Anomalie (${anomalie.length}): ${fmtList(anomalie)}</li>
         `;
       }
 
@@ -1097,7 +1099,8 @@
           headers.join(";"),
           ...currentRows.map(row => headers.map(h => JSON.stringify(row[h] ?? "")).join(";"))
         ];
-        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const blob = new Blob([lines.join("
+")], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
