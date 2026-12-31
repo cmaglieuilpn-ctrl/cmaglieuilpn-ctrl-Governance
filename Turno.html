@@ -2364,7 +2364,7 @@
           const raggruppamento = shiftRow ? getShiftRaggruppamento(shiftRow) : '';
           const isRaggruppamentoA = raggruppamento.toUpperCase() === 'A';
           const rawGridVal = abb || code;
-          const displayGridVal = rawGridVal;
+          const displayGridVal = isRaggruppamentoA ? 'A' : rawGridVal;
           const ruolo = shiftRow ? getShiftRuolo(shiftRow) : '';
           const ruolo1 = shiftRow ? getShiftRuolo1(shiftRow) : '';
           const note = shiftRow ? getShiftNote(shiftRow) : '';
@@ -2729,8 +2729,10 @@
             if (!s) return '';
             const abb = getShiftAbb(s);
             const code = getShiftCode(s);
-            const val = abb || code || '';
-            if (val) {
+            const rag = getShiftRaggruppamento(s).toUpperCase();
+            const rawVal = abb || code || '';
+            const val = rag === 'A' ? 'A' : rawVal;
+            if (rawVal) {
               rowShiftTotal++;
               rowMinutesTotal += getShiftRowMinutes(s, state.turniMinutesMap);
             }
@@ -2859,9 +2861,10 @@
             const cells = days.map(d => {
               const s = mShiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
               if (!s) return '';
-              const abb = getShiftAbb(s);
-              if (abb) rowTot++;
-              return abb || getShiftCode(s) || '';
+              const rawAbb = getShiftAbb(s) || getShiftCode(s) || '';
+              const rag = getShiftRaggruppamento(s).toUpperCase();
+              if (rawAbb) rowTot++;
+              return rag === 'A' ? 'A' : rawAbb;
             });
             return [getEmployeeName(emp), ...cells, String(rowTot), '—'];
           });
@@ -2903,10 +2906,78 @@
           return h * 60 + min;
         };
 
+        const buildGrigliaDurationMap = () => {
+          const map = new Map();
+          const allRows = [
+            ...(Array.isArray(state.shifts) ? state.shifts : []),
+            ...(deptFilter !== 'ALL' && deptFilter !== 'NONE' && Array.isArray(state.missionShifts) ? state.missionShifts : [])
+          ];
+          for (const s of allRows) {
+            if (!s) continue;
+            const rawMin = s.Minuti ?? s.minuti ?? s.MINUTI;
+            let durLabel = '';
+            if (rawMin !== null && rawMin !== undefined && String(rawMin).trim() !== '') {
+              const mStr = String(rawMin).trim();
+              if (/^\d+:\d{1,2}$/.test(mStr)) {
+                const [h, m] = mStr.split(':').map(Number);
+                durLabel = formatMinutesToHoursAndMinutes(h * 60 + m);
+              } else {
+                const numMin = Number(mStr.replace(',', '.'));
+                if (Number.isFinite(numMin) && numMin >= 0) {
+                  durLabel = formatMinutesToHoursAndMinutes(numMin);
+                }
+              }
+            }
+            if (!durLabel) {
+              const sMin = parseHmToMinutes(s.OraInizio ?? s.orainizio);
+              const eMin = parseHmToMinutes(s.OraFine ?? s.orafine);
+              if (sMin !== null && eMin !== null) {
+                let diff = eMin - sMin;
+                if (diff < 0) diff += 24 * 60;
+                durLabel = formatMinutesToHoursAndMinutes(diff);
+              }
+            }
+            if (!durLabel) continue;
+            const keys = [
+              getShiftAbb(s),
+              getShiftCode(s),
+              getShiftIdTurno(s)
+            ].filter(Boolean).map(k => String(k).trim().toUpperCase());
+            for (const k of keys) {
+              if (!map.has(k)) map.set(k, durLabel);
+            }
+          }
+          return map;
+        };
+
+        const grigliaDurationMap = buildGrigliaDurationMap();
+
         const computeDurataLabel = (item) => {
-          if (item && item.minuti !== null && item.minuti !== undefined && String(item.minuti).trim() !== '') {
-            const mins = parseMinutesValue(item.minuti);
-            return formatMinutesToHoursAndMinutes(mins);
+          const keys = [
+            item?.abb,
+            item?.turno,
+            item?.idTurno
+          ].filter(Boolean).map(k => String(k).trim().toUpperCase());
+          for (const k of keys) {
+            if (grigliaDurationMap.has(k)) return grigliaDurationMap.get(k);
+          }
+          if (item.minuti !== null && item.minuti !== undefined && String(item.minuti).trim() !== '') {
+            const rawMin = String(item.minuti).trim();
+            if (/^\d+:\d{1,2}$/.test(rawMin)) {
+              const [h, m] = rawMin.split(':').map(Number);
+              return formatMinutesToHoursAndMinutes(h * 60 + m);
+            }
+            const numMin = Number(rawMin.replace(',', '.'));
+            if (Number.isFinite(numMin) && numMin >= 0) {
+              return formatMinutesToHoursAndMinutes(numMin);
+            }
+          }
+          const startMin = parseHmToMinutes(item.oraInizio);
+          const endMin = parseHmToMinutes(item.oraFine);
+          if (startMin !== null && endMin !== null) {
+            let diff = endMin - startMin;
+            if (diff < 0) diff += 24 * 60;
+            return formatMinutesToHoursAndMinutes(diff);
           }
           return '—';
         };
@@ -2918,16 +2989,15 @@
           ...(deptFilter !== 'ALL' && deptFilter !== 'NONE' && Array.isArray(state.missionShifts) ? state.missionShifts : [])
         ];
         for (const s of activeShiftsForLegend) {
-          const iso = getShiftDateIso(s);
-          if (!iso || !daySet.has(iso)) continue;
           const abb = getShiftAbb(s);
           if (abb) usedAbbSet.add(abb.toUpperCase());
         }
 
-        if (usedAbbSet.size > 0 && Array.isArray(state.turniLegendList) && state.turniLegendList.length > 0) {
+        if (Array.isArray(state.turniLegendList) && state.turniLegendList.length > 0) {
           for (const item of state.turniLegendList) {
             const abbKey = String(item.abb || '').trim().toUpperCase();
-            if (!abbKey || !usedAbbSet.has(abbKey)) continue;
+            if (!abbKey) continue;
+            if (usedAbbSet.size > 0 && !usedAbbSet.has(abbKey)) continue;
             if (!legendMap.has(abbKey)) {
               const durata = computeDurataLabel(item);
               legendMap.set(abbKey, {
