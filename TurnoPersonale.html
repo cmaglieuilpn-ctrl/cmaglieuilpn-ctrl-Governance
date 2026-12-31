@@ -1417,7 +1417,22 @@
           }
         });
 
-        const legendRows = Array.from(legendMap.values()).sort((a, b) => a.abb.localeCompare(b.abb, 'it', { numeric: true }));
+        const usedLegendKeys = new Set();
+        for (const emp of sortedEmployees) {
+          for (const d of days) {
+            const s = shiftMap.get(`${emp.key}_${d.iso}`) || null;
+            if (!s) continue;
+            const abb = String(s.Abb || s.Turno || '').trim();
+            const rag = String(s.Raggruppamento || '').trim().toUpperCase();
+            const keyAbb = rag === 'A' ? 'A' : abb;
+            if (keyAbb) usedLegendKeys.add(keyAbb.toUpperCase());
+          }
+        }
+        const legendRows = Array.from(legendMap.entries())
+          .filter(([k]) => usedLegendKeys.has(k))
+          .map(([, v]) => v)
+          .sort((a, b) => a.abb.localeCompare(b.abb, 'it', { numeric: true }));
+
         if (legendRows.length > 0) {
           let finalY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : 30) + 5;
           if (finalY > pageH - 22) { doc.addPage(); finalY = 12; }
@@ -1425,14 +1440,79 @@
           doc.setFontSize(8.5);
           doc.setTextColor(15, 23, 42);
           doc.text('Legenda Turni', marginX, finalY);
+
+          const availW = pageW - marginX * 2;
+          const rowH = 4.6;
+          const headerH = 5.0;
+          const availH = Math.max(rowH + headerH, pageH - (finalY + 2) - 8);
+          const maxRowsPerCol = Math.max(1, Math.floor((availH - headerH) / rowH));
+          const numCols = Math.max(1, Math.ceil(legendRows.length / maxRowsPerCol));
+
+          const singleHead = ['Abb.', 'Descrizione', 'OraInizio', 'OraFine', 'Durata'];
+          const singleBody = legendRows.map(e => [e.abb, e.descrizione, e.oraInizio, e.oraFine, e.durata]);
+
+          // Misura larghezza minima di una singola tabella legenda con jsPDF
+          doc.setFontSize(6.2);
+          const maxAbbW = Math.max(8, ...singleBody.map(r => doc.getTextWidth(String(r[0] || '')) + 3.2));
+          const maxDescW = Math.max(14, ...singleBody.map(r => doc.getTextWidth(String(r[1] || '')) + 3.6));
+          const maxStartW = Math.max(11, ...singleBody.map(r => doc.getTextWidth(String(r[2] || '')) + 3.0));
+          const maxEndW = Math.max(11, ...singleBody.map(r => doc.getTextWidth(String(r[3] || '')) + 3.0));
+          const maxDurW = Math.max(10, ...singleBody.map(r => doc.getTextWidth(String(r[4] || '')) + 3.0));
+          const blockW = maxAbbW + maxDescW + maxStartW + maxEndW + maxDurW;
+          const gapW = 4;
+
+          const effectiveCols = Math.min(numCols, Math.max(1, Math.floor((availW + gapW) / (blockW + gapW))));
+          const rowsPerCol = Math.ceil(legendRows.length / effectiveCols);
+
+          const multiHead = [];
+          const multiColStyles = {};
+          for (let c = 0; c < effectiveCols; c++) {
+            const baseIdx = c * 5;
+            multiHead.push(...singleHead);
+            multiColStyles[baseIdx + 0] = { cellWidth: maxAbbW, halign: 'center', fontStyle: 'bold' };
+            multiColStyles[baseIdx + 1] = { cellWidth: maxDescW, halign: 'left' };
+            multiColStyles[baseIdx + 2] = { cellWidth: maxStartW, halign: 'center' };
+            multiColStyles[baseIdx + 3] = { cellWidth: maxEndW, halign: 'center' };
+            multiColStyles[baseIdx + 4] = { cellWidth: maxDurW, halign: 'center' };
+          }
+
+          const multiBody = [];
+          for (let r = 0; r < rowsPerCol; r++) {
+            const row = [];
+            for (let c = 0; c < effectiveCols; c++) {
+              const item = legendRows[c * rowsPerCol + r];
+              if (item) {
+                row.push(item.abb, item.descrizione, item.oraInizio, item.oraFine, item.durata);
+              } else {
+                row.push('', '', '', '', '');
+              }
+            }
+            multiBody.push(row);
+          }
+
           doc.autoTable({
             startY: finalY + 2,
-            head: [['Abb.', 'Descrizione', 'OraInizio', 'OraFine', 'Durata']],
-            body: legendRows.map(e => [e.abb, e.descrizione, e.oraInizio, e.oraFine, e.durata]),
+            head: [multiHead],
+            body: multiBody,
             theme: 'grid',
+            tableWidth: 'wrap',
             margin: { left: marginX, right: marginX, top: 10, bottom: 8 },
-            styles: { fontSize: 6.2, cellPadding: 1.0, valign: 'middle', lineColor: [203, 213, 225], lineWidth: 0.15, textColor: [30, 41, 59], fillColor: [248, 250, 252] },
-            headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontSize: 6.3, fontStyle: 'bold', halign: 'center' }
+            columnStyles: multiColStyles,
+            styles: { fontSize: 6.2, cellPadding: 0.9, valign: 'middle', lineColor: [203, 213, 225], lineWidth: 0.15, textColor: [30, 41, 59], fillColor: [248, 250, 252] },
+            headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontSize: 6.3, fontStyle: 'bold', halign: 'center' },
+            didParseCell(data) {
+              if (data.section === 'body') {
+                const colInBlock = data.column.index % 5;
+                const blockIdx = Math.floor(data.column.index / 5);
+                const item = legendRows[blockIdx * rowsPerCol + data.row.index];
+                if (!item) {
+                  data.cell.styles.fillColor = [255, 255, 255];
+                  data.cell.styles.lineWidth = 0;
+                } else if (blockIdx > 0 && colInBlock === 0) {
+                  data.cell.styles.cellPadding = { top: 0.9, bottom: 0.9, left: 3.2, right: 0.9 };
+                }
+              }
+            }
           });
         }
 
