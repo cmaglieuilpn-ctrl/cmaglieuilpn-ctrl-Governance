@@ -1590,7 +1590,10 @@
     }
 
     function openNewRequestModal() {
-      if (!state.matricola) return;
+      if (!state.matricola) {
+        showReqToast('Inserisci prima la matricola per inviare una richiesta.');
+        return;
+      }
       const { firstIso, lastIso } = getMonthRange(state.selectedPeriod);
       const todayIso = new Date().toISOString().slice(0, 10);
       const defaultDate = (todayIso >= firstIso && todayIso <= lastIso) ? todayIso : firstIso;
