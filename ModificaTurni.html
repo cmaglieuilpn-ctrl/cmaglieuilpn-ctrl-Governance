@@ -186,7 +186,7 @@
               <label for="cellShiftNoteInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5 no-truncate">Nota Turno (opzionale)</label>
               <textarea id="cellShiftNoteInput" rows="2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"></textarea>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+            <div class="flex flex-col gap-2 pt-1">
               <label for="cellShiftInMissioneInput" class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 cursor-pointer hover:bg-slate-100 transition">
                 <input type="checkbox" id="cellShiftInMissioneInput" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer shrink-0" />
                 <span class="text-xs font-semibold text-slate-700 no-truncate">InMissione</span>
@@ -557,6 +557,27 @@
       }
       return Boolean(checked);
     }
+    async function loadFlagsFromTurnisticaTable(id1Str) {
+      if (!id1Str || state.isDemo) return;
+      try {
+        const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
+        const id1Filter = /^-?\d+$/.test(id1Str) ? id1Str : `"${id1Str}"`;
+        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?select=InMissione,MissioneIntra,Sessanta,Sessantuno&ID1=eq.${encodeURIComponent(id1Filter)}&limit=1`, {
+          headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json' }
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows[0]) {
+          const r = rows[0];
+          if (String(els.cellShiftId1Input.value || '').trim() !== id1Str) return;
+          if (els.cellShiftInMissioneInput) els.cellShiftInMissioneInput.checked = getShiftFlag(r, 'InMissione');
+          if (els.cellShiftMissioneIntraInput) els.cellShiftMissioneIntraInput.checked = getShiftFlag(r, 'MissioneIntra');
+          if (els.cellShiftSessantaInput) els.cellShiftSessantaInput.checked = getShiftFlag(r, 'Sessanta');
+          if (els.cellShiftSessantunoInput) els.cellShiftSessantunoInput.checked = getShiftFlag(r, 'Sessantuno');
+          if (state.editingCell?.existingRow) Object.assign(state.editingCell.existingRow, r);
+        }
+      } catch (e) {}
+    }
     function getShiftId1(s) { const v = s?.ID1 ?? s?.id1; return (v === null || v === undefined || String(v).trim() === '') ? null : String(v).trim(); }
     function getShiftIdTurno(s) { const v = s?.IDTurno ?? s?.idturno; return (v === null || v === undefined || String(v).trim() === '') ? null : String(v).trim(); }
     function shouldSkipExistingShiftIdTurno(r) { const v = getShiftIdTurno(r); return v !== null && SKIP_ID_TURNO_SET.has(String(v).trim()); }
@@ -614,11 +635,24 @@
     }
 
     async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
-      const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,InMissione,MissioneIntra,Sessanta,Sessantuno');
+      const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
       let q = `select=${cols}&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&or=(DataTurno.is.null,and(DataTurno.gte.${firstIso},DataTurno.lte.${lastIso}))&order=IDDipendente.asc`;
       if (deptFilter === 'NONE') q += '&IDReparto=is.null';
       else if (deptFilter !== 'ALL') q += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
-      const viewRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', q);
+      let viewRows;
+      try {
+        viewRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', q);
+      } catch (err) {
+        const msg = String(err?.body?.message || err?.message || '').toLowerCase();
+        if (err?.status === 400 || msg.includes('column') || msg.includes('inmissione') || msg.includes('missioneintra') || msg.includes('sessanta') || msg.includes('sessantuno')) {
+          const fallbackCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
+          const qFallback = q.replace(`select=${cols}`, `select=${fallbackCols}`);
+          viewRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', qFallback);
+          showToast('Nota: campi missione/60-61 assenti nella vista, caricamento base attivo');
+        } else {
+          throw err;
+        }
+      }
       const empMap = new Map(), shiftsList = [], seen = new Set();
       let deptObj = null;
       for (const r of viewRows) {
@@ -803,6 +837,7 @@
       if (els.cellShiftMissioneIntraInput) els.cellShiftMissioneIntraInput.checked = record ? getShiftFlag(record, 'MissioneIntra') : false;
       if (els.cellShiftSessantaInput) els.cellShiftSessantaInput.checked = record ? getShiftFlag(record, 'Sessanta') : false;
       if (els.cellShiftSessantunoInput) els.cellShiftSessantunoInput.checked = record ? getShiftFlag(record, 'Sessantuno') : false;
+      if (id1Val && !state.isDemo) loadFlagsFromTurnisticaTable(String(id1Val).trim());
       state.selectedCalendarIdTurnistica = String(idTurnVal).trim();
       populateCalendarMonthList(state.calendarMonthRows, state.selectedCalendarIdTurnistica, isoDate);
       populateTurniConfList(idTurnoVal, sedeVal);
@@ -828,7 +863,7 @@
 
       try {
         const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
-        const cols = encodeURIComponent('ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Reparto,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,InMissione,MissioneIntra,Sessanta,Sessantuno,"Giorni Settimanali"');
+        const cols = encodeURIComponent('ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Reparto,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,"Giorni Settimanali"');
         const archFilter = /^-?\d+$/.test(archStr) ? archStr : `"${archStr}"`;
         const remoteRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', `select=${cols}&IDArchivio=eq.${encodeURIComponent(archFilter)}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=DataTurno.asc`);
         if (remoteRows.length) {
@@ -1623,7 +1658,7 @@
     }
 
     async function loadDirectRecordFromUrlParams(baseUrl, apiKey, ctx) {
-      const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,InMissione,MissioneIntra,Sessanta,Sessantuno');
+      const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
       const attempts = [];
       if (ctx.id1Param) attempts.push(`ID1=eq.${encodeURIComponent(ctx.id1Param)}`);
       if (ctx.idTurnisticaParam) attempts.push(`IDTurnistica=eq.${encodeURIComponent(ctx.idTurnisticaParam)}`);
@@ -1752,8 +1787,9 @@
         }
         showToast(`Dati caricati: ${state.employees.length} dipendenti, ${state.shifts.length} turni`);
       } catch (err) {
-        console.error(err);
-        showToast('Errore caricamento dati Supabase');
+        console.error('Errore initApp Supabase:', err);
+        const detail = err?.body?.message || err?.message || (err?.status ? `HTTP ${err.status}` : '');
+        showToast(detail ? `Errore Supabase: ${detail}` : 'Errore caricamento dati Supabase');
       }
     }
 
