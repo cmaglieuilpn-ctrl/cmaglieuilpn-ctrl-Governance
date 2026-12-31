@@ -2140,6 +2140,9 @@
       const selectedPlatform = els.platformFilter ? els.platformFilter.value : 'ALL';
       const selectedDept = els.departmentSelect ? els.departmentSelect.value : 'ALL';
       const selectedActivity = els.activityFilter ? els.activityFilter.value : 'ALL';
+      const visibility = els.visibilityFilter ? els.visibilityFilter.value : 'ALL';
+      const activeStatus = els.activeStatusFilter ? els.activeStatusFilter.value : 'ALL';
+      const selectedMonthYear = els.monthYearFilter ? els.monthYearFilter.value : '';
 
       return state.employees.filter(row => {
         const deptObj = resolveDepartmentObj(row);
@@ -2159,6 +2162,18 @@
           if (row.IDReparto !== null && row.IDReparto !== undefined) return false;
         } else if (selectedDept !== 'ALL') {
           if (String(row.IDReparto) !== selectedDept) return false;
+        }
+
+        const isVis = row.Visibile === 1 || row.Visibile === true || row.Visibile === -1;
+        if (visibility === 'VISIBLE' && !isVis) return false;
+        if (visibility === 'HIDDEN' && isVis) return false;
+
+        const isActive = isRecordActiveToday(row);
+        if (activeStatus === 'ACTIVE' && !isActive) return false;
+        if (activeStatus === 'INACTIVE' && isActive) return false;
+
+        if (selectedMonthYear && !isRecordActiveInMonth(row, selectedMonthYear)) {
+          return false;
         }
 
         if (includeActivity) {
@@ -2901,9 +2916,21 @@
     });
     els.contractFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
     els.searchInput.addEventListener('input', () => { if (state.hasAppliedFilter) renderDashboard(); });
-    els.visibilityFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
-    els.activeStatusFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
-    els.monthYearFilter.addEventListener('change', () => { if (state.hasAppliedFilter) renderDashboard(); });
+    els.visibilityFilter.addEventListener('change', () => {
+      populateActivityDropdown();
+      populateContractDropdown();
+      if (state.hasAppliedFilter) renderDashboard();
+    });
+    els.activeStatusFilter.addEventListener('change', () => {
+      populateActivityDropdown();
+      populateContractDropdown();
+      if (state.hasAppliedFilter) renderDashboard();
+    });
+    els.monthYearFilter.addEventListener('change', () => {
+      populateActivityDropdown();
+      populateContractDropdown();
+      if (state.hasAppliedFilter) renderDashboard();
+    });
 
     function shiftMonthYear(delta) {
       let year, month;
