@@ -551,7 +551,11 @@
     }
     function getShiftFlag(s, key) {
       if (!s) return false;
-      return isFlagChecked(s[key] ?? s[key.toLowerCase()]);
+      const lower = key.toLowerCase();
+      const upper = key.toUpperCase();
+      const alias = key === 'Sessantuno' ? '61' : (key === 'Sessanta' ? '60' : null);
+      const val = s[key] ?? s[lower] ?? s[upper] ?? (alias ? s[alias] : undefined);
+      return isFlagChecked(val);
     }
     function getFlagValueForSave(checked, existingRow, fieldName) {
       return checked ? -1 : 0;
@@ -868,13 +872,44 @@
 
       try {
         const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
-        const cols = encodeURIComponent('ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Reparto,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Sessanta,Sessantuno,Note,"Giorni Settimanali"');
+        const colsWithFlags = encodeURIComponent('ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Reparto,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Sessanta,Sessantuno,Note,"Giorni Settimanali"');
+        const colsBase = encodeURIComponent('ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Reparto,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,"Giorni Settimanali"');
         const archFilter = /^-?\d+$/.test(archStr) ? archStr : `"${archStr}"`;
-        const remoteRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', `select=${cols}&IDArchivio=eq.${encodeURIComponent(archFilter)}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=DataTurno.asc`);
+        let remoteRows;
+        let viewHasFlags = true;
+        try {
+          remoteRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', `select=${colsWithFlags}&IDArchivio=eq.${encodeURIComponent(archFilter)}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=DataTurno.asc`);
+        } catch (err) {
+          viewHasFlags = false;
+          remoteRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', `select=${colsBase}&IDArchivio=eq.${encodeURIComponent(archFilter)}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=DataTurno.asc`);
+        }
         if (remoteRows.length) {
           const dedupR = new Map();
           for (const r of remoteRows) { const k = `${getShiftDateIso(r)}_${r.IDTurnistica ?? r.ID ?? ''}`; if (!dedupR.has(k)) dedupR.set(k, r); }
           const sortedR = Array.from(dedupR.values()).sort((a,b) => (getShiftDateIso(a)||'').localeCompare(getShiftDateIso(b)||''));
+          const missingFlagIds = !viewHasFlags
+            ? Array.from(new Set(sortedR.map(getShiftId1).filter(Boolean)))
+            : [];
+          if (missingFlagIds.length > 0) {
+            try {
+              const idList = missingFlagIds.map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
+              const resFlags = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?select="ID1","Sessanta","Sessantuno"&ID1=in.(${encodeURIComponent(idList.join(','))})`, {
+                headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json' }
+              });
+              if (resFlags.ok) {
+                const flagRows = await resFlags.json();
+                const flagMap = new Map((flagRows || []).map(fr => [String(fr.ID1), fr]));
+                for (const r of sortedR) {
+                  const id1 = getShiftId1(r);
+                  if (id1 && flagMap.has(id1)) {
+                    const fr = flagMap.get(id1);
+                    r.Sessanta = fr.Sessanta;
+                    r.Sessantuno = fr.Sessantuno;
+                  }
+                }
+              }
+            } catch (e) {}
+          }
           state.calendarMonthRows = sortedR;
           const activeId = state.editingCell?.idTurnistica || selIdTurn;
           const activeIso = state.editingCell?.isoDate || selIso;
