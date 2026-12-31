@@ -64,6 +64,10 @@
           <span id="connectionText">Inizializzazione...</span>
         </span>
 
+        <button id="configuratoreBtn" type="button" onclick="openConfiguratore()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition cursor-pointer">
+          Configuratore
+        </button>
+
         <button id="openLoginBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
@@ -682,6 +686,10 @@
   </div>
 
   <script>
+    function openConfiguratore() {
+      window.open('https://governance-nu-one.vercel.app/Configuratore.html', '_blank', 'noopener,noreferrer');
+    }
+
     // =========================================================================
     // CREDENZIALI SUPABASE INCORPORATE
     // =========================================================================
