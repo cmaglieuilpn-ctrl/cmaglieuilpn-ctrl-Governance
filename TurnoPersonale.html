@@ -1603,37 +1603,71 @@
       card.classList.remove('hidden');
     }
 
-    async function evaluatePostPublicationSnapshot(matricola, ym, shiftRows) {
-      const existingSnap = loadPublicationSnapshot(matricola, ym);
-      const currMap = buildShiftSignatureMap(shiftRows);
-      if (!existingSnap) savePublicationSnapshot(matricola, ym, shiftRows, 'initial');
+    const UNPUBLISHED_MSG = 'Turni ancora in elaborazione, Saranno pubblicati entro 20 del mese precedente a quello di riferimento.';
 
-      const auditRes = await fetchAuditChangesForPeriod(matricola, ym, existingSnap?.savedAt);
-      const auditRows = Array.isArray(auditRes.rows) ? auditRes.rows : [];
-      const pubRec = auditRes.pubRec || null;
+    function setPublicationGateBlocked(blocked) {
+      if (els.exportPdfBtn) els.exportPdfBtn.disabled = blocked;
+      if (els.mobilePdfBtn) els.mobilePdfBtn.disabled = blocked;
+      if (blocked) {
+        els.shiftsTableCard?.classList.add('hidden');
+        document.getElementById('latestPostPubCard')?.classList.add('hidden');
+        postPubEls.banner?.classList.add('hidden');
+        postPubEls.detailsCard?.classList.add('hidden');
+        postPubEls.snapshotBadge?.classList.add('hidden');
+        showStatus('Turni non ancora pubblicati', UNPUBLISHED_MSG);
+      }
+    }
 
-      const pubBadge = document.getElementById('pubVersionBadge');
-      if (pubBadge) {
-        if (pubRec) {
-          const dtLabel = new Date(pubRec.pubblicato_il).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-          pubBadge.textContent = `Pubblicato v${pubRec.versione || 1} (${dtLabel})`;
-          pubBadge.classList.remove('hidden');
-        } else {
-          pubBadge.classList.add('hidden');
+    function filterPostPubAuditRows(rows, pubRec, matricola, archId) {
+      const pubTime = pubRec?.pubblicato_il ? new Date(pubRec.pubblicato_il).getTime() : 0;
+      const matClean = String(matricola || '').trim();
+      const archClean = archId !== null && archId !== undefined ? String(archId).trim() : '';
+      return (Array.isArray(rows) ? rows : []).filter(r => {
+        if (!pubTime) return false;
+        const rowTime = r?.created_at ? new Date(r.created_at).getTime() : 0;
+        if (!rowTime || rowTime <= pubTime) return false;
+        const rArch = r?.id_archivio ?? r?.IDArchivio ?? null;
+        if (archClean && rArch !== null && rArch !== undefined && String(rArch).trim() !== '') {
+          return String(rArch).trim() === archClean;
         }
+        const rMat = r?.matricola ?? r?.Matricola ?? null;
+        if (matClean && rMat !== null && rMat !== undefined && String(rMat).trim() !== '') {
+          return String(rMat).trim() === matClean;
+        }
+        return true;
+      });
+    }
+
+    async function evaluatePostPublicationSnapshot(matricola, ym, shiftRows) {
+      const deptIds = (state.assignedDepts || []).map(d => d.id).filter(Boolean);
+      const pubRec = await fetchPublicationRecord(deptIds, ym);
+      const pubBadge = document.getElementById('pubVersionBadge');
+
+      if (!pubRec) {
+        if (pubBadge) pubBadge.classList.add('hidden');
+        state.postPubModifiedDates = new Set();
+        setPublicationGateBlocked(true);
+        return;
       }
 
-      const diffs = (!auditRes.isViewActive && auditRows.length === 0 && existingSnap)
-        ? computeSnapshotDiffs(existingSnap.shifts, currMap)
-        : (existingSnap ? computeSnapshotDiffs(existingSnap.shifts, currMap) : []);
+      if (els.exportPdfBtn) els.exportPdfBtn.disabled = false;
+      if (els.mobilePdfBtn) els.mobilePdfBtn.disabled = false;
+
+      if (pubBadge) {
+        const dtLabel = new Date(pubRec.pubblicato_il).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        pubBadge.textContent = `Pubblicato v${pubRec.versione || 1} (${dtLabel})`;
+        pubBadge.classList.remove('hidden');
+      }
+
+      const archId = (Array.isArray(shiftRows) && shiftRows[0]?.IDArchivio) ?? null;
+      const auditRes = await fetchAuditChangesForPeriod(matricola, ym, pubRec.pubblicato_il);
+      const auditRows = filterPostPubAuditRows(auditRes.rows, pubRec, matricola, archId);
+      const diffs = [];
 
       const modDates = new Set();
       for (const a of auditRows) {
         const dIso = String(a.data_turno || a.DataTurno || '').slice(0, 10);
         if (dIso) modDates.add(dIso);
-      }
-      for (const d of diffs) {
-        if (d.data) modDates.add(d.data);
       }
 
       const datesChanged = modDates.size !== state.postPubModifiedDates.size ||
@@ -1643,49 +1677,32 @@
 
       renderLatestPostPubList(pubRec, auditRows, diffs);
 
-      const totalChanges = diffs.length + auditRows.length;
+      const totalChanges = auditRows.length;
       if (totalChanges === 0) {
         postPubEls.banner?.classList.add('hidden');
         postPubEls.detailsCard?.classList.add('hidden');
+        postPubEls.snapshotBadge?.classList.add('hidden');
         return;
       }
 
-      const savedDateLabel = existingSnap?.savedAt
-        ? new Date(existingSnap.savedAt).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-        : 'pubblicazione';
-
+      const pubDateLabel = new Date(pubRec.pubblicato_il).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
       if (postPubEls.snapshotBadge) {
-        postPubEls.snapshotBadge.textContent = `Snapshot ${savedDateLabel}`;
+        postPubEls.snapshotBadge.textContent = `Pub. v${pubRec.versione || 1}`;
         postPubEls.snapshotBadge.classList.remove('hidden');
       }
       if (postPubEls.diffCountBadge) postPubEls.diffCountBadge.textContent = String(totalChanges);
       if (postPubEls.snapshotMeta) {
-        postPubEls.snapshotMeta.textContent = auditRes.table ? `Fonte: ${auditRes.table}` : `Confronto snap: ${savedDateLabel}`;
+        postPubEls.snapshotMeta.textContent = `Dopo pubblicazione ${pubDateLabel}`;
       }
       if (postPubEls.summary) {
-        const parts = [];
-        if (diffs.length > 0) parts.push(`${diffs.length} ${diffs.length === 1 ? 'variazione griglia' : 'variazioni griglia'}`);
-        if (auditRows.length > 0) parts.push(`${auditRows.length} ${auditRows.length === 1 ? 'evento audit' : 'eventi audit'}`);
-        postPubEls.summary.textContent = `${parts.join(' e ')} dopo la pubblicazione/snapshot.`;
+        postPubEls.summary.textContent = `${totalChanges} ${totalChanges === 1 ? 'modifica effettuata' : 'modifiche effettuate'} dopo la pubblicazione.`;
       }
 
-      const detailItems = [];
-      for (const d of diffs) {
-        detailItems.push(`
-          <div class="px-4 py-2.5 flex items-start justify-between gap-3">
-            <div class="min-w-0">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 mr-1.5">${escapeHtml(d.type)}</span>
-              <span class="font-mono text-xs text-slate-700">${escapeHtml(d.data || '')}</span>
-              <p class="text-xs text-slate-600 mt-0.5 break-words">${escapeHtml(d.detail)}</p>
-            </div>
-          </div>
-        `);
-      }
-      for (const a of auditRows) {
+      const detailItems = auditRows.map(a => {
         const aDate = String(a.data_turno || a.DataTurno || a.created_at || '').slice(0, 10);
         const aActor = a.actor_name || a.pubblicato_da || '';
         const aDesc = a.operazione || a.azione || 'Aggiornamento turnistica';
-        detailItems.push(`
+        return `
           <div class="px-4 py-2.5 flex items-start justify-between gap-3 bg-amber-50/30">
             <div class="min-w-0">
               <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-white mr-1.5">AUDIT</span>
@@ -1693,15 +1710,14 @@
               <p class="text-xs text-slate-700 mt-0.5 break-words">${escapeHtml(String(aDesc))}${aActor ? ` • <span class="text-slate-500">${escapeHtml(String(aActor))}</span>` : ''}</p>
             </div>
           </div>
-        `);
-      }
+        `;
+      });
       if (postPubEls.detailsList) postPubEls.detailsList.innerHTML = detailItems.join('');
       postPubEls.banner?.classList.remove('hidden');
     }
 
     postPubEls.toggleBtn?.addEventListener('click', () => postPubEls.detailsCard?.classList.toggle('hidden'));
     postPubEls.dismissBtn?.addEventListener('click', () => {
-      if (state.matricola && state.selectedPeriod) savePublicationSnapshot(state.matricola, state.selectedPeriod, state.shifts, 'acknowledged');
       postPubEls.banner?.classList.add('hidden');
       postPubEls.detailsCard?.classList.add('hidden');
     });
