@@ -613,6 +613,26 @@
           </table>
         </div>
       </section>
+      <!-- Legenda Turni -->
+      <section id="turniLegendSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Legenda Turni</h2>
+              <p id="turniLegendSubtitle" class="text-xs text-slate-500">Codici, orari e durata dei turni configurati per il reparto</p>
+            </div>
+          </div>
+          <span id="turniLegendCountBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200 self-start sm:self-auto">
+            0 codici
+          </span>
+        </div>
+        <div id="turniLegendBody" class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5"></div>
+      </section>
     </div>
 
     <!-- Schermata di Attesa Login -->
@@ -3575,9 +3595,102 @@
     els.prevKpiMonthBtn?.addEventListener('click', () => setTimeout(syncPublishBadgeForCurrentScope, 250));
     els.nextKpiMonthBtn?.addEventListener('click', () => setTimeout(syncPublishBadgeForCurrentScope, 250));
 
+    function renderTurniLegend() {
+      const section = document.getElementById('turniLegendSection');
+      const body = document.getElementById('turniLegendBody');
+      const subtitle = document.getElementById('turniLegendSubtitle');
+      const countBadge = document.getElementById('turniLegendCountBadge');
+      if (!section || !body) return;
+
+      const deptFilter = state.transmittedDept;
+      const deptTokens = getDepartmentMatchTokens(state.departmentObj, deptFilter);
+
+      let items = [];
+      if (Array.isArray(state.turniConfList) && state.turniConfList.length > 0) {
+        const filtered = (deptFilter && deptFilter !== 'ALL' && deptFilter !== 'NONE' && deptTokens.size > 0)
+          ? state.turniConfList.filter(it => {
+              const sTok = String(it.sede || '').trim().toLowerCase();
+              const rTok = String(it.reparto || '').trim().toLowerCase();
+              return (sTok && deptTokens.has(sTok)) || (rTok && deptTokens.has(rTok));
+            })
+          : state.turniConfList;
+        items = filtered.length > 0 ? filtered : state.turniConfList;
+      }
+
+      if (items.length === 0 && Array.isArray(state.turniLegendList) && state.turniLegendList.length > 0) {
+        items = state.turniLegendList.map(it => ({
+          abb: it.abb || '',
+          turno: it.descrizione || it.abb || '',
+          oraInizio: it.oraInizio || '',
+          oraFine: it.oraFine || '',
+          minuti: it.minuti
+        }));
+      }
+
+      const seen = new Set();
+      const uniqueItems = [];
+      for (const it of items) {
+        const abb = String(it.abb || it.turno || '').trim();
+        if (!abb) continue;
+        const ora = [it.oraInizio || '', it.oraFine || ''].filter(Boolean).join(' - ');
+        const key = `${abb.toUpperCase()}|${ora}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        uniqueItems.push({
+          abb,
+          turno: String(it.turno || it.descrizione || abb).trim(),
+          oraInizio: it.oraInizio || '',
+          oraFine: it.oraFine || '',
+          minuti: it.minuti
+        });
+      }
+
+      uniqueItems.sort((a, b) => a.abb.localeCompare(b.abb, 'it', { numeric: true, sensitivity: 'base' }));
+
+      if (uniqueItems.length === 0) {
+        section.classList.add('hidden');
+        body.innerHTML = '';
+        return;
+      }
+
+      section.classList.remove('hidden');
+      if (countBadge) {
+        countBadge.textContent = `${uniqueItems.length} ${uniqueItems.length === 1 ? 'codice' : 'codici'}`;
+      }
+      if (subtitle) {
+        const deptName = (deptFilter === 'ALL' || deptFilter === 'NONE')
+          ? 'Tutti i reparti'
+          : getDepartmentLabel(state.departmentObj, deptFilter);
+        subtitle.textContent = `Codici, orari e durata dei turni • ${deptName}`;
+      }
+
+      body.innerHTML = uniqueItems.map(it => {
+        const badgeCls = getShiftBadgeClass(it.abb, '');
+        const orarioText = (it.oraInizio || it.oraFine)
+          ? `${it.oraInizio || '—'} – ${it.oraFine || '—'}`
+          : '';
+        const durataText = (it.minuti !== null && it.minuti !== undefined && Number(it.minuti) > 0)
+          ? formatMinutesToHoursAndMinutes(it.minuti)
+          : '';
+        const metaParts = [orarioText, durataText].filter(Boolean).join(' • ');
+        return `
+          <div class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50/50">
+            <span class="min-w-[40px] px-2 h-8 rounded-lg border text-xs font-bold inline-flex items-center justify-center shrink-0 ${badgeCls}">
+              ${escapeHtml(it.abb)}
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-semibold text-slate-900 truncate" title="${escapeHtml(it.turno)}">${escapeHtml(it.turno)}</div>
+              ${metaParts ? `<div class="text-[11px] text-slate-500 font-mono truncate">${escapeHtml(metaParts)}</div>` : `<div class="text-[11px] text-slate-400">—</div>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     const _origRenderAllMatrices = renderAllMatrices;
     renderAllMatrices = function() {
       _origRenderAllMatrices();
+      renderTurniLegend();
       updatePublishButtonState();
       if (state.currentUser && !state.isDemo) {
         syncPublishBadgeForCurrentScope();
