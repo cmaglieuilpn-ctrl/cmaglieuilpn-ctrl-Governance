@@ -2805,9 +2805,13 @@
               const d = days[data.column.index - 1];
               const s = shiftMap.get(`${String(shiftKey)}_${d.iso}`) || null;
               const rag = s ? getShiftRaggruppamento(s).toUpperCase() : '';
+              const cellText = String(data.cell.raw || '');
+              const hasMis = /\bmis\b/i.test(cellText);
               if (rag === 'A') {
                 data.cell.styles.textColor = [220, 38, 38];
-                data.cell.styles.fillColor = [255, 255, 255];
+                data.cell.styles.fillColor = hasMis ? [186, 230, 253] : [255, 255, 255];
+              } else if (hasMis) {
+                data.cell.styles.fillColor = [186, 230, 253];
               } else if (d.isSunday) {
                 data.cell.styles.fillColor = [255, 241, 242];
               } else if (d.isWeekend) {
@@ -2897,7 +2901,15 @@
               valign: 'middle',
               fontStyle: 'bold'
             },
-            columnStyles: colStyles
+            columnStyles: colStyles,
+            didParseCell(data) {
+              if (data.section === 'body' && data.column.index >= 1 && data.column.index <= days.length) {
+                const cellText = String(data.cell.raw || '');
+                if (/\bmis\b/i.test(cellText)) {
+                  data.cell.styles.fillColor = [186, 230, 253];
+                }
+              }
+            }
           });
         }
 
