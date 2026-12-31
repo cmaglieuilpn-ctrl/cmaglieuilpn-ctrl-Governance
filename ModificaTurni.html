@@ -186,6 +186,24 @@
               <label for="cellShiftNoteInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5 no-truncate">Nota Turno (opzionale)</label>
               <textarea id="cellShiftNoteInput" rows="2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"></textarea>
             </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+              <label for="cellShiftInMissioneInput" class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 cursor-pointer hover:bg-slate-100 transition">
+                <input type="checkbox" id="cellShiftInMissioneInput" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer shrink-0" />
+                <span class="text-xs font-semibold text-slate-700 no-truncate">InMissione</span>
+              </label>
+              <label for="cellShiftMissioneIntraInput" class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 cursor-pointer hover:bg-slate-100 transition">
+                <input type="checkbox" id="cellShiftMissioneIntraInput" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer shrink-0" />
+                <span class="text-xs font-semibold text-slate-700 no-truncate">MissioneIntra</span>
+              </label>
+              <label for="cellShiftSessantaInput" class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 cursor-pointer hover:bg-slate-100 transition">
+                <input type="checkbox" id="cellShiftSessantaInput" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer shrink-0" />
+                <span class="text-xs font-semibold text-slate-700 no-truncate">Sessanta</span>
+              </label>
+              <label for="cellShiftSessantunoInput" class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 cursor-pointer hover:bg-slate-100 transition">
+                <input type="checkbox" id="cellShiftSessantunoInput" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer shrink-0" />
+                <span class="text-xs font-semibold text-slate-700 no-truncate">Sessantuno</span>
+              </label>
+            </div>
           </form>
         </section>
 
@@ -312,6 +330,10 @@
       cellShiftRuoloInput: document.getElementById('cellShiftRuoloInput'),
       cellShiftRuolo1Input: document.getElementById('cellShiftRuolo1Input'),
       cellShiftNoteInput: document.getElementById('cellShiftNoteInput'),
+      cellShiftInMissioneInput: document.getElementById('cellShiftInMissioneInput'),
+      cellShiftMissioneIntraInput: document.getElementById('cellShiftMissioneIntraInput'),
+      cellShiftSessantaInput: document.getElementById('cellShiftSessantaInput'),
+      cellShiftSessantunoInput: document.getElementById('cellShiftSessantunoInput'),
       prevEmployeeBtn: document.getElementById('prevEmployeeBtn'),
       nextEmployeeBtn: document.getElementById('nextEmployeeBtn'),
       employeeNavCounter: document.getElementById('employeeNavCounter'),
@@ -518,6 +540,23 @@
     function getShiftRuolo(s) { return String(s.Ruolo ?? s.ruolo ?? '').trim(); }
     function getShiftRuolo1(s) { return String(s.Ruolo1 ?? s.ruolo1 ?? '').trim(); }
     function getShiftNote(s) { return String(s.Note ?? s.note ?? '').trim(); }
+    function isFlagChecked(v) {
+      if (typeof v === 'boolean') return v;
+      if (typeof v === 'number') return v !== 0;
+      const s = String(v ?? '').trim().toLowerCase();
+      return s === 'true' || s === '-1' || s === '1' || s === 't' || s === 'yes' || s === 'si';
+    }
+    function getShiftFlag(s, key) {
+      if (!s) return false;
+      return isFlagChecked(s[key] ?? s[key.toLowerCase()]);
+    }
+    function getFlagValueForSave(checked, existingRow, fieldName) {
+      const existingVal = existingRow ? (existingRow[fieldName] ?? existingRow[fieldName.toLowerCase()]) : undefined;
+      if (typeof existingVal === 'number') {
+        return checked ? (existingVal === 1 ? 1 : -1) : 0;
+      }
+      return Boolean(checked);
+    }
     function getShiftId1(s) { const v = s?.ID1 ?? s?.id1; return (v === null || v === undefined || String(v).trim() === '') ? null : String(v).trim(); }
     function getShiftIdTurno(s) { const v = s?.IDTurno ?? s?.idturno; return (v === null || v === undefined || String(v).trim() === '') ? null : String(v).trim(); }
     function shouldSkipExistingShiftIdTurno(r) { const v = getShiftIdTurno(r); return v !== null && SKIP_ID_TURNO_SET.has(String(v).trim()); }
@@ -575,7 +614,7 @@
     }
 
     async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
-      const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
+      const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,InMissione,MissioneIntra,Sessanta,Sessantuno');
       let q = `select=${cols}&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&or=(DataTurno.is.null,and(DataTurno.gte.${firstIso},DataTurno.lte.${lastIso}))&order=IDDipendente.asc`;
       if (deptFilter === 'NONE') q += '&IDReparto=is.null';
       else if (deptFilter !== 'ALL') q += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
@@ -760,6 +799,10 @@
       els.cellShiftRuoloInput.value = record ? getShiftRuolo(record) : '';
       els.cellShiftRuolo1Input.value = record ? getShiftRuolo1(record) : '';
       els.cellShiftNoteInput.value = record ? getShiftNote(record) : '';
+      if (els.cellShiftInMissioneInput) els.cellShiftInMissioneInput.checked = record ? getShiftFlag(record, 'InMissione') : false;
+      if (els.cellShiftMissioneIntraInput) els.cellShiftMissioneIntraInput.checked = record ? getShiftFlag(record, 'MissioneIntra') : false;
+      if (els.cellShiftSessantaInput) els.cellShiftSessantaInput.checked = record ? getShiftFlag(record, 'Sessanta') : false;
+      if (els.cellShiftSessantunoInput) els.cellShiftSessantunoInput.checked = record ? getShiftFlag(record, 'Sessantuno') : false;
       state.selectedCalendarIdTurnistica = String(idTurnVal).trim();
       populateCalendarMonthList(state.calendarMonthRows, state.selectedCalendarIdTurnistica, isoDate);
       populateTurniConfList(idTurnoVal, sedeVal);
@@ -785,7 +828,7 @@
 
       try {
         const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
-        const cols = encodeURIComponent('ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Reparto,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,"Giorni Settimanali"');
+        const cols = encodeURIComponent('ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Reparto,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,InMissione,MissioneIntra,Sessanta,Sessantuno,"Giorni Settimanali"');
         const archFilter = /^-?\d+$/.test(archStr) ? archStr : `"${archStr}"`;
         const remoteRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', `select=${cols}&IDArchivio=eq.${encodeURIComponent(archFilter)}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=DataTurno.asc`);
         if (remoteRows.length) {
@@ -846,9 +889,20 @@
       const id1Str = (els.cellShiftId1Input.value || '').trim() || getShiftId1(state.editingCell.existingRow) || '';
       if (!id1Str) throw new Error('ID1 non presente nel modale.');
       const parseNumOrStr = v => { const s = String(v ?? '').trim(); return !s ? null : (/^-?\d+$/.test(s) ? Number(s) : s); };
-      const payload = clearOnly ? { IDTurno: null, Sede: null, Ruolo: null, Ruolo1: null, Note: null } : {
+      const exRow = state.editingCell.existingRow;
+      const payload = clearOnly ? {
+        IDTurno: null, Sede: null, Ruolo: null, Ruolo1: null, Note: null,
+        InMissione: getFlagValueForSave(false, exRow, 'InMissione'),
+        MissioneIntra: getFlagValueForSave(false, exRow, 'MissioneIntra'),
+        Sessanta: getFlagValueForSave(false, exRow, 'Sessanta'),
+        Sessantuno: getFlagValueForSave(false, exRow, 'Sessantuno')
+      } : {
         IDTurno: parseNumOrStr(newIdTurno), Sede: parseNumOrStr(newSede),
-        Ruolo: String(newRuolo ?? '').trim() || null, Ruolo1: String(newRuolo1 ?? '').trim() || null, Note: String(newNote ?? '').trim() || null
+        Ruolo: String(newRuolo ?? '').trim() || null, Ruolo1: String(newRuolo1 ?? '').trim() || null, Note: String(newNote ?? '').trim() || null,
+        InMissione: getFlagValueForSave(els.cellShiftInMissioneInput?.checked, exRow, 'InMissione'),
+        MissioneIntra: getFlagValueForSave(els.cellShiftMissioneIntraInput?.checked, exRow, 'MissioneIntra'),
+        Sessanta: getFlagValueForSave(els.cellShiftSessantaInput?.checked, exRow, 'Sessanta'),
+        Sessantuno: getFlagValueForSave(els.cellShiftSessantunoInput?.checked, exRow, 'Sessantuno')
       };
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
       const id1Filter = /^-?\d+$/.test(id1Str) ? id1Str : `"${id1Str}"`;
@@ -1569,7 +1623,7 @@
     }
 
     async function loadDirectRecordFromUrlParams(baseUrl, apiKey, ctx) {
-      const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
+      const cols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,InMissione,MissioneIntra,Sessanta,Sessantuno');
       const attempts = [];
       if (ctx.id1Param) attempts.push(`ID1=eq.${encodeURIComponent(ctx.id1Param)}`);
       if (ctx.idTurnisticaParam) attempts.push(`IDTurnistica=eq.${encodeURIComponent(ctx.idTurnisticaParam)}`);
