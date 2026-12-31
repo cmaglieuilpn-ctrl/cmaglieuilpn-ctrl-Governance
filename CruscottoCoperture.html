@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cruscotto Coperture v5 — Fasce &amp; Sportelli (Filtro Sede)</title>
+  <title>Cruscotto Coperture v5 — Fasce &amp; Sportelli</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -372,9 +372,9 @@
     <section class="panel">
       <div class="filters-grid">
         <div class="field">
-          <label for="selReparto">Sede (turno)</label>
+          <label for="selReparto">Reparto</label>
           <select id="selReparto">
-            <option value="">Seleziona sede...</option>
+            <option value="">Seleziona reparto...</option>
           </select>
         </div>
         <div class="field">
@@ -590,7 +590,7 @@
         const now = new Date();
         const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
         const paramMese = getParamValue("mese", ["cruscotto_mese", "turno_mese", "selected_mese"]);
-        const paramReparto = getParamValue("sede", ["cruscotto_sede", "turno_sede"]) || getParamValue("reparto", ["cruscotto_reparto", "turno_reparto", "selected_reparto"]);
+        const paramReparto = getParamValue("reparto", ["cruscotto_reparto", "turno_reparto", "selected_reparto"]);
         if (paramReparto) {
           try {
             localStorage.setItem("cruscotto_reparto", paramReparto);
@@ -658,14 +658,14 @@
       if (!deptObj && (fallbackId === null || fallbackId === undefined || fallbackId === '')) {
         return 'Nessun reparto assegnato';
       }
-      if (!deptObj) return `Sede #${fallbackId}`;
+      if (!deptObj) return `Reparto #${fallbackId}`;
       const keys = ['NomeReparto', 'nomereparto', 'NOMEREPARTO', 'Reparto', 'reparto', 'Descrizione', 'Nome', 'Contatore'];
       for (const k of keys) {
         if (deptObj[k] !== null && deptObj[k] !== undefined && String(deptObj[k]).trim() !== '') {
           return String(deptObj[k]).trim();
         }
       }
-      return `Sede #${deptObj.ID ?? fallbackId ?? '?'}`;
+      return `Reparto #${deptObj.ID ?? fallbackId ?? '?'}`;
     }
 
       function populateDepartmentSelect(departmentsList, selectedDept) {
@@ -689,8 +689,8 @@
       const opts = normTargetPlatform
         ? []
         : [
-            `<option value="ALL">Tutte le sedi</option>`,
-            `<option value="NONE">Senza sede assegnata</option>`
+            `<option value="ALL">Tutti i reparti</option>`,
+            `<option value="NONE">Senza reparto assegnato</option>`
           ];
       if (!normTargetPlatform) {
         seen.add('ALL');
@@ -749,7 +749,7 @@
           populateDepartmentSelect(rows, targetDept);
           return rows;
         } catch (err) {
-          els.statusText.textContent = "Errore caricamento sedi: " + err.message;
+          els.statusText.textContent = "Errore caricamento reparti: " + err.message;
           populateDemoReparti();
           return [];
         }
@@ -790,7 +790,7 @@
 
       function generateDemoRows(repartoId, y, m, lastDay, includiMissioni) {
         const rows = [];
-        const nomeRep = els.selReparto.selectedOptions[0]?.textContent || `Sede ${repartoId}`;
+        const nomeRep = els.selReparto.selectedOptions[0]?.textContent || `Reparto ${repartoId}`;
         for (let d = 1; d <= lastDay; d++) {
           const dt = new Date(y, m - 1, d);
           const dow = dt.getDay();
@@ -851,27 +851,14 @@
         let rows = [];
         try {
           if (supabaseClient && !els.chkDemoMode.checked) {
-            const rpcPayload = {
-              p_sede: repartoId,
+            const { data, error } = await supabaseClient.rpc(cfg.rpc || "rpc_cruscotto_coperture", {
               p_reparto: repartoId,
               p_inizio: inizio,
               p_fine: fine,
               p_includi_missioni: includiMissioni
-            };
-            let resRpc = await supabaseClient.rpc(cfg.rpc || "rpc_cruscotto_coperture", rpcPayload);
-            if (resRpc.error && /p_sede|function .* does not exist/i.test(resRpc.error.message || "")) {
-              resRpc = await supabaseClient.rpc(cfg.rpc || "rpc_cruscotto_coperture", {
-                p_reparto: repartoId,
-                p_inizio: inizio,
-                p_fine: fine,
-                p_includi_missioni: includiMissioni
-              });
-            }
-            if (resRpc.error) throw resRpc.error;
-            rows = (resRpc.data || []).map(r => ({
-              ...r,
-              id_sede: r.id_sede ?? r.sede ?? r.Sede ?? r.id_reparto ?? repartoId
-            }));
+            });
+            if (error) throw error;
+            rows = data || [];
           } else {
             rows = generateDemoRows(repartoId, y, m, lastDay, includiMissioni);
           }
@@ -993,10 +980,8 @@
           <li>Anomalie dati: <strong>${r.anomalie_tot}</strong></li>
         `;
 
-        const sedeParam = String(r.id_sede ?? r.sede ?? r.Sede ?? r.id_reparto ?? els.selReparto.value ?? "");
         const q = new URLSearchParams({
-          sede: sedeParam,
-          reparto: sedeParam,
+          reparto: String(r.id_reparto || els.selReparto.value || ""),
           data: r.data_giorno
         });
         els.btnOpenModifica.href = `ModificaTurni.html?${q.toString()}`;
@@ -1024,22 +1009,11 @@
         let list = [];
         try {
           if (supabaseClient && !els.chkDemoMode.checked) {
-            const sedeVal = Number(r.id_sede ?? r.sede ?? r.Sede ?? r.id_reparto ?? els.selReparto.value);
-            let resDet = await supabaseClient.rpc(rpcDetailName, {
-              p_sede: sedeVal,
-              p_reparto: sedeVal,
+            const { data, error } = await supabaseClient.rpc(rpcDetailName, {
+              p_reparto: Number(r.id_reparto || els.selReparto.value),
               p_giorno: r.data_giorno,
               p_fascia: r.fascia
             });
-            if (resDet.error && /p_sede|function .* does not exist/i.test(resDet.error.message || "")) {
-              resDet = await supabaseClient.rpc(rpcDetailName, {
-                p_reparto: sedeVal,
-                p_giorno: r.data_giorno,
-                p_fascia: r.fascia
-              });
-            }
-            const data = resDet.data;
-            const error = resDet.error;
             if (error) throw error;
             list = data || [];
           } else {
@@ -1154,7 +1128,7 @@
         const curSearch = new URLSearchParams(window.location.search);
         const curHashRaw = (window.location.hash || "").replace(/^#/, "");
         const curHash = new URLSearchParams(curHashRaw.includes("?") ? curHashRaw.split("?")[1] : curHashRaw);
-        const rep = curSearch.get("sede") || curHash.get("sede") || curSearch.get("reparto") || curHash.get("reparto") || "";
+        const rep = curSearch.get("reparto") || curHash.get("reparto") || "";
         const m = curSearch.get("mese") || curHash.get("mese") || "";
         if (m) els.inpMese.value = m;
         if (rep) {
