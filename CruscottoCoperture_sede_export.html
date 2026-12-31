@@ -1099,8 +1099,7 @@
           headers.join(";"),
           ...currentRows.map(row => headers.map(h => JSON.stringify(row[h] ?? "")).join(";"))
         ];
-        const blob = new Blob([lines.join("
-")], { type: "text/csv;charset=utf-8;" });
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
@@ -1150,7 +1149,10 @@
         const { y, m, lastDay } = getMonthRange(els.inpMese.value);
         renderMatrix(currentRows, y, m, lastDay);
       });
-      els.chkMissioni.addEventListener("change", loadDashboard);
+      els.chkMissioni.addEventListener("change", () => {
+        if (!currentRows.length) return;
+        loadDashboard();
+      });
       els.btnExportCsv.addEventListener("click", exportCsv);
 
       function syncFromLocation() {
@@ -1172,14 +1174,13 @@
             els.selReparto.value = rep;
           }
         }
-        if (rep || m) loadDashboard();
       }
 
       window.addEventListener("hashchange", syncFromLocation);
       window.addEventListener("popstate", syncFromLocation);
 
       initInputs();
-      loadDashboard();
+      els.statusText.textContent = "Pronto — seleziona sede/mese e clicca su Aggiorna Cruscotto.";
     })();
   </script>
 </body>
