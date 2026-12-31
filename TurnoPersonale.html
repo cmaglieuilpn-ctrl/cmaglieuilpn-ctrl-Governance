@@ -885,26 +885,34 @@
         const rawAlIso = toIsoDate(r.AL);
         const alIso = rawAlIso || todayIso;
 
-        if (daIso === null || daIso > lastIso || alIso < firstIso) continue;
-
+        const overlapsMonth = (daIso !== null && daIso <= lastIso && alIso >= firstIso);
         const repId = r.IDReparto ?? '';
-        const repName = r.Reparto || r.Descrizione || (repId ? `Reparto #${repId}` : '');
-        if (repName) {
-          deptMap.set(String(repId || repName), {
-            id: repId,
-            name: repName,
-            desc: r.Descrizione || '',
-            da: daIso,
-            al: rawAlIso ? alIso : `${todayIso} (oggi)`
-          });
+        const repName = r.Reparto || r.Descrizione || r.RepartoTurno || (repId ? `Reparto #${repId}` : '');
+        if (!repName && !repId) continue;
+
+        if (overlapsMonth || assignmentRows.length > 0) {
+          const key = String(repId || repName);
+          if (!deptMap.has(key) || overlapsMonth) {
+            deptMap.set(key, {
+              id: repId,
+              name: repName || `Reparto #${repId}`,
+              desc: r.Descrizione || '',
+              da: daIso || firstIso,
+              al: rawAlIso ? alIso : `${todayIso} (oggi)`,
+              overlapsMonth
+            });
+          }
         }
       }
-      state.assignedDepts = Array.from(deptMap.values());
+      const allDepts = Array.from(deptMap.values());
+      const matchingDepts = allDepts.filter(d => d.overlapsMonth);
+      state.assignedDepts = matchingDepts.length > 0 ? matchingDepts : allDepts;
       if (state.assignedDepts.length > 0) {
         els.kpiDeptName.textContent = state.assignedDepts.map(d => d.name).join(', ');
+        const metaPrefix = matchingDepts.length > 0 ? '' : 'Da turni • ';
         els.kpiDeptMeta.textContent = state.assignedDepts.length === 1
-          ? `IDReparto: ${state.assignedDepts[0].id || '—'} • ${state.assignedDepts[0].da} → ${state.assignedDepts[0].al}`
-          : `${state.assignedDepts.length} reparti nel periodo`;
+          ? `${metaPrefix}IDReparto: ${state.assignedDepts[0].id || '—'} • ${state.assignedDepts[0].da} → ${state.assignedDepts[0].al}`
+          : `${metaPrefix}${state.assignedDepts.length} reparti`;
       } else {
         els.kpiDeptName.textContent = 'Non assegnato';
         els.kpiDeptMeta.textContent = `Nessun reparto con DA ≤ ${lastIso} e AL ≥ ${firstIso}`;
@@ -1474,17 +1482,33 @@
 
     async function fetchPublicationRecord(deptIds, ym) {
       const baseUrl = SUPABASE_URL.replace(/\/+$/, '');
+      const headers = { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}`, 'Accept': 'application/json' };
       const validIds = (deptIds || []).map(x => Number(x)).filter(n => Number.isFinite(n) && n > 0);
-      if (validIds.length === 0) return null;
-      const url = `${baseUrl}/rest/v1/cicc_turni_pubblicazioni?select=*&mese=eq.${encodeURIComponent(ym)}&id_reparto=in.(${validIds.join(',')})&order=pubblicato_il.desc&limit=1`;
-      try {
-        const res = await fetch(url, {
-          headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}`, 'Accept': 'application/json' }
-        });
-        if (!res.ok) return null;
-        const rows = await res.json();
-        return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
-      } catch (e) { return null; }
+
+      if (validIds.length > 0) {
+        const url = `${baseUrl}/rest/v1/cicc_turni_pubblicazioni?select=*&mese=eq.${encodeURIComponent(ym)}&id_reparto=in.(${validIds.join(',')})&order=pubblicato_il.desc&limit=1`;
+        try {
+          const res = await fetch(url, { headers });
+          if (res.ok) {
+            const rows = await res.json();
+            if (Array.isArray(rows) && rows.length > 0) return rows[0];
+          }
+        } catch (e) {}
+      }
+
+      const shiftDeptIds = Array.from(new Set((state.shifts || []).map(s => Number(s?.IDReparto ?? s?.RepartoTurno)).filter(n => Number.isFinite(n) && n > 0)));
+      if (shiftDeptIds.length > 0) {
+        const url2 = `${baseUrl}/rest/v1/cicc_turni_pubblicazioni?select=*&mese=eq.${encodeURIComponent(ym)}&id_reparto=in.(${shiftDeptIds.join(',')})&order=pubblicato_il.desc&limit=1`;
+        try {
+          const res2 = await fetch(url2, { headers });
+          if (res2.ok) {
+            const rows2 = await res2.json();
+            if (Array.isArray(rows2) && rows2.length > 0) return rows2[0];
+          }
+        } catch (e) {}
+      }
+
+      return null;
     }
 
     async function fetchAuditChangesForPeriod(matricola, ym, sinceIso) {
