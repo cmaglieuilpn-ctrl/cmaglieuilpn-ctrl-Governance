@@ -2892,7 +2892,31 @@
           });
         }
 
-        // Legenda Turni nel PDF
+        // Legenda Turni nel PDF (adattamento colonne + ripetizione affiancata per evitare pagine extra)
+        const parseHmToMinutes = (hm) => {
+          if (!hm) return null;
+          const m = String(hm).trim().match(/^(\d{1,2})[:.](\d{2})$/);
+          if (!m) return null;
+          const h = Number(m[1]);
+          const min = Number(m[2]);
+          if (h < 0 || h > 48 || min < 0 || min > 59) return null;
+          return h * 60 + min;
+        };
+
+        const computeDurataLabel = (item) => {
+          if (item.minuti !== null && item.minuti !== undefined && item.minuti !== '' && Number.isFinite(Number(item.minuti)) && Number(item.minuti) > 0) {
+            return formatMinutesToHoursAndMinutes(Number(item.minuti));
+          }
+          const startMin = parseHmToMinutes(item.oraInizio);
+          const endMin = parseHmToMinutes(item.oraFine);
+          if (startMin !== null && endMin !== null) {
+            let diff = endMin - startMin;
+            if (diff < 0) diff += 24 * 60;
+            return formatMinutesToHoursAndMinutes(diff);
+          }
+          return '—';
+        };
+
         const legendMap = new Map();
         const usedAbbSet = new Set();
         const activeShiftsForLegend = [
@@ -2910,18 +2934,12 @@
             if (!abbKey) continue;
             if (usedAbbSet.size > 0 && !usedAbbSet.has(abbKey)) continue;
             if (!legendMap.has(abbKey)) {
-              const orario = (item.oraInizio && item.oraFine)
-                ? `${item.oraInizio}-${item.oraFine}`
-                : (item.oraInizio || item.oraFine || '');
-              const durata = (item.minuti !== null && item.minuti !== undefined && item.minuti > 0)
-                ? formatMinutesToHoursAndMinutes(item.minuti)
-                : '';
+              const durata = computeDurataLabel(item);
               legendMap.set(abbKey, {
                 abb: item.abb,
                 descrizione: item.descrizione || item.abb,
                 oraInizio: item.oraInizio || '',
                 oraFine: item.oraFine || '',
-                orario,
                 durata
               });
             }
@@ -2942,8 +2960,8 @@
           doc.setTextColor(15, 23, 42);
           doc.text('Legenda Turni', marginX, finalY);
 
-          const legendHead = [['Abb.', 'Descrizione', 'OraInizio', 'OraFine', 'Durata']];
-          const legendTableBody = legendRows.map(entry => [
+          const baseHeaders = ['Abb.', 'Descrizione', 'OraInizio', 'OraFine', 'Durata'];
+          const rawEntries = legendRows.map(entry => [
             entry.abb || '',
             entry.descrizione || '',
             entry.oraInizio || '—',
@@ -2951,15 +2969,112 @@
             entry.durata || '—'
           ]);
 
+          // Calcola larghezza minima adattata al contenuto per un singolo blocco legenda
+          const fontSizeLegend = 6.2;
+          const cellPadH = 2.6;
+          doc.setFontSize(fontSizeLegend);
+          const measureTextMm = (txt, isBold) => {
+            doc.setFont('helvetica', isBold ? 'bold' : 'normal');
+            return doc.getTextWidth(String(txt || ''));
+          };
+
+          const minColWidths = [0, 0, 0, 0, 0];
+          baseHeaders.forEach((h, idx) => {
+            minColWidths[idx] = Math.max(minColWidths[idx], measureTextMm(h, true) + cellPadH);
+          });
+          rawEntries.forEach(r => {
+            r.forEach((val, idx) => {
+              const w = measureTextMm(val, idx === 0) + cellPadH;
+              if (idx === 1) {
+                minColWidths[idx] = Math.max(minColWidths[idx], Math.min(w, 65));
+              } else {
+                minColWidths[idx] = Math.max(minColWidths[idx], w);
+              }
+            });
+          });
+          minColWidths[0] = Math.max(minColWidths[0], 11);
+          minColWidths[1] = Math.max(minColWidths[1], 24);
+          minColWidths[2] = Math.max(minColWidths[2], 14);
+          minColWidths[3] = Math.max(minColWidths[3], 14);
+          minColWidths[4] = Math.max(minColWidths[4], 15);
+
+          const singleBlockWidth = minColWidths.reduce((a, b) => a + b, 0);
+          const totalAvailWidth = pageW - marginX * 2;
+          const gapWidth = 4;
+          const numBlocks = Math.max(1, Math.min(4, Math.floor((totalAvailWidth + gapWidth) / (singleBlockWidth + gapWidth))));
+
+          // Distribuisce le righe in colonne affiancate (ripetizione accanto)
+          const rowsPerBlock = Math.ceil(rawEntries.length / numBlocks);
+          const blocks = [];
+          for (let b = 0; b < numBlocks; b++) {
+            const slice = rawEntries.slice(b * rowsPerBlock, (b + 1) * rowsPerBlock);
+            blocks.push(slice);
+          }
+
+          const combinedHead = [];
+          const combinedColumnStyles = {};
+          const colWidthsPerBlock = minColWidths.map(w => {
+            const totalMin = minColWidths.reduce((a, c) => a + c, 0);
+            const blockBudget = (totalAvailWidth - gapWidth * (numBlocks - 1)) / numBlocks;
+            return blockBudget > totalMin ? w * (blockBudget / totalMin) : w;
+          });
+
+          let colCursor = 0;
+          for (let b = 0; b < numBlocks; b++) {
+            if (b > 0) {
+              combinedHead.push('');
+              combinedColumnStyles[colCursor] = {
+                cellWidth: gapWidth,
+                fillColor: [255, 255, 255],
+                lineWidth: 0
+              };
+              colCursor++;
+            }
+            baseHeaders.forEach((h, cIdx) => {
+              combinedHead.push(h);
+              combinedColumnStyles[colCursor] = {
+                cellWidth: colWidthsPerBlock[cIdx],
+                halign: cIdx === 1 ? 'left' : 'center',
+                fontStyle: cIdx === 0 ? 'bold' : 'normal'
+              };
+              colCursor++;
+            });
+          }
+
+          const combinedBody = [];
+          for (let rIdx = 0; rIdx < rowsPerBlock; rIdx++) {
+            const rowCells = [];
+            for (let b = 0; b < numBlocks; b++) {
+              if (b > 0) rowCells.push('');
+              const entry = blocks[b][rIdx];
+              if (entry) {
+                rowCells.push(...entry);
+              } else {
+                rowCells.push('', '', '', '', '');
+              }
+            }
+            combinedBody.push(rowCells);
+          }
+
+          const gapColIndices = new Set();
+          let tmpIdx = 0;
+          for (let b = 0; b < numBlocks; b++) {
+            if (b > 0) {
+              gapColIndices.add(tmpIdx);
+              tmpIdx++;
+            }
+            tmpIdx += 5;
+          }
+
           doc.autoTable({
             startY: finalY + 2,
-            head: legendHead,
-            body: legendTableBody,
+            head: [combinedHead],
+            body: combinedBody,
             theme: 'grid',
             margin: { left: marginX, right: marginX, top: 10, bottom: 8 },
             styles: {
-              fontSize: 6.2,
-              cellPadding: 1.1,
+              fontSize: fontSizeLegend,
+              cellPadding: 1.0,
               valign: 'middle',
               lineColor: [203, 213, 225],
               lineWidth: 0.15,
@@ -2969,16 +3084,22 @@
             headStyles: {
               fillColor: [51, 65, 85],
               textColor: [255, 255, 255],
-              fontSize: 6.3,
+              fontSize: fontSizeLegend + 0.1,
               fontStyle: 'bold',
               halign: 'center'
             },
-            columnStyles: {
-              0: { cellWidth: 20, halign: 'center', fontStyle: 'bold' },
-              1: { cellWidth: 'auto', halign: 'left' },
-              2: { cellWidth: 24, halign: 'center' },
-              3: { cellWidth: 24, halign: 'center' },
-              4: { cellWidth: 24, halign: 'center' }
+            columnStyles: combinedColumnStyles,
+            didParseCell(data) {
+              if (gapColIndices.has(data.column.index)) {
+                data.cell.styles.fillColor = [255, 255, 255];
+                data.cell.styles.lineWidth = 0;
+              } else if (data.section === 'body') {
+                const rawVal = String(data.cell.raw || '').trim();
+                if (!rawVal) {
+                  data.cell.styles.fillColor = [255, 255, 255];
+                  data.cell.styles.lineWidth = 0;
+                }
+              }
             }
           });
         }
