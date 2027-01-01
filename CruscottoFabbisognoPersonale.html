@@ -1368,8 +1368,14 @@
     }
 
     function openDetailModal(idDipendente) {
-      const row = state.employees.find(e => String(e.IDDipendente ?? e.iddipendente ?? e.ID ?? '') === String(idDipendente));
-      if (!row) return;
+      const targetId = String(idDipendente).trim();
+      const row = state.employees.find(e =>
+        String(e.IDDipendente ?? e.iddipendente ?? e.ID ?? '').trim() === targetId
+      );
+      if (!row) {
+        console.warn('Dipendente non trovato per ID:', targetId);
+        return;
+      }
       const arch = row.CICC_Tbl_Dati_Archivio_anagrafico || {};
       const info = getEmployeeDisplayInfo(row);
       const dept = state.departments.find(d => String(d.ID) === String(row.IDReparto));
@@ -1399,6 +1405,7 @@
       els.modalSaveError.classList.add('hidden');
       els.detailModal.classList.remove('hidden');
       els.detailModal.classList.add('flex');
+      els.detailModal.style.display = 'flex';
       setTimeout(() => els.modalNotes.focus(), 50);
     }
 
@@ -1408,6 +1415,7 @@
       els.modalSaveError.classList.add('hidden');
       els.detailModal.classList.add('hidden');
       els.detailModal.classList.remove('flex');
+      els.detailModal.style.display = 'none';
     }
 
     async function saveModalNotes() {
@@ -1488,7 +1496,11 @@
     }
     els.staffTableBody.addEventListener('click', handleStaffOpenEvent);
     els.staffCardsBody.addEventListener('click', handleStaffOpenEvent);
-    els.closeModalBtn.addEventListener('click', closeDetailModal);
+    if (els.staffListSection) {
+      els.staffListSection.addEventListener('click', handleStaffOpenEvent);
+    }
+    if (els.closeModalBtn) els.closeModalBtn.addEventListener('click', closeDetailModal);
+    els.detailModal.querySelectorAll('[data-close-modal]').forEach(btn => btn.addEventListener('click', closeDetailModal));
     els.cancelModalBtn.addEventListener('click', closeDetailModal);
     els.saveModalBtn.addEventListener('click', saveModalNotes);
     els.detailModal.addEventListener('click', (e) => {
@@ -1511,7 +1523,7 @@
           <h3 id="modalEmployeeName" class="text-lg font-bold text-slate-900">Nome Cognome</h3>
           <p id="modalEmployeeIds" class="text-xs text-slate-500">ID Dipendente: - • ID Archivio: -</p>
         </div>
-        <button type="button" id="closeModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+        <button type="button" data-close-modal class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
