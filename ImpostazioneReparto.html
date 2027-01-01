@@ -223,7 +223,7 @@
               <input type="text" id="f_CodiceAssegnazione" maxlength="50" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             </div>
             <div>
-              <label for="f_IDCoordinatore" class="block text-xs font-medium text-slate-700 mb-1">IDCoordinatore</label>
+              <label for="f_IDCoordinatore" class="block text-xs font-medium text-slate-700 mb-1">IDCoordinatore (Cognome e Nome)</label>
               <select id="f_IDCoordinatore" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
                 <option value="">— Nessun coordinatore —</option>
               </select>
@@ -446,7 +446,8 @@
       let all = [];
       while (true) {
         const to = from + pageSize - 1;
-        const url = `${SUPABASE_URL}/rest/v1/${encodeURIComponent(tableName)}?select=*&order=${orderBy}`;
+        const orderPart = orderBy ? `&order=${orderBy}` : '';
+        const url = `${SUPABASE_URL}/rest/v1/${encodeURIComponent(tableName)}?select=*${orderPart}`;
         const res = await fetch(url, {
           headers: {
             'apikey': SUPABASE_ANON_KEY,
@@ -472,14 +473,15 @@
 
     async function fetchCoordinatorsSafe() {
       const candidates = [
-        'CICC_Tbl_Dati_Archivio_anagrafico',
-        'CICC_Tbl_Dati_Archivio_Anagrafico',
-        'cicc_tbl_dati_archivio_anagrafico'
+        { name: 'CICC_Tbl_Dati_Archivio_anagrafico', order: 'Cognome.asc,Nome.asc' },
+        { name: 'CICC_Tbl_Dati_Archivio_Anagrafico', order: 'Cognome.asc,Nome.asc' },
+        { name: 'cicc_tbl_dati_archivio_anagrafico', order: 'Cognome.asc,Nome.asc' },
+        { name: 'CICC_Tbl_Dati_Archivio_anagrafico', order: '' }
       ];
       let lastErr = null;
-      for (const tbl of candidates) {
+      for (const cfg of candidates) {
         try {
-          const rows = await fetchAllRows(tbl, 'IDArchivio.asc');
+          const rows = await fetchAllRows(cfg.name, cfg.order);
           if (Array.isArray(rows)) return rows;
         } catch (err) {
           lastErr = err;
@@ -493,12 +495,10 @@
       return row?.IDArchivio ?? row?.idarchivio ?? row?.IDARCHIVIO ?? null;
     }
 
-    function formatCoordinatorLabel(row) {
-      const id = getCoordinatorId(row);
+    function formatCoordinatorName(row) {
       const cognome = (row?.Cognome ?? row?.cognome ?? '').toString().trim();
       const nome = (row?.Nome ?? row?.nome ?? '').toString().trim();
-      const fullName = [cognome, nome].filter(Boolean).join(' ') || `IDArchivio ${id}`;
-      return id !== null ? `${fullName} (${id})` : fullName;
+      return [cognome, nome].filter(Boolean).join(' ');
     }
 
     function populateCoordinatorSelect(selectedId = null) {
@@ -509,7 +509,7 @@
         : String(selectedId).trim();
 
       const sorted = [...state.coordinators].sort((a, b) =>
-        formatCoordinatorLabel(a).localeCompare(formatCoordinatorLabel(b), 'it', { sensitivity: 'base' })
+        formatCoordinatorName(a).localeCompare(formatCoordinatorName(b), 'it', { sensitivity: 'base' })
       );
 
       sel.innerHTML = '<option value="">— Nessun coordinatore —</option>';
@@ -517,11 +517,12 @@
 
       for (const c of sorted) {
         const id = getCoordinatorId(c);
-        if (id === null || id === undefined) continue;
+        if (id === null || id === undefined || String(id).trim() === '') continue;
         const key = String(id).trim();
+        const label = formatCoordinatorName(c) || `IDArchivio ${key}`;
         const opt = document.createElement('option');
         opt.value = key;
-        opt.textContent = formatCoordinatorLabel(c);
+        opt.textContent = label;
         if (targetKey !== '' && key === targetKey) {
           opt.selected = true;
           foundTarget = true;
@@ -532,7 +533,7 @@
       if (targetKey !== '' && !foundTarget) {
         const fallbackOpt = document.createElement('option');
         fallbackOpt.value = targetKey;
-        fallbackOpt.textContent = `IDArchivio ${targetKey} (non in anagrafica)`;
+        fallbackOpt.textContent = `IDArchivio ${targetKey}`;
         fallbackOpt.selected = true;
         sel.appendChild(fallbackOpt);
       }
@@ -544,7 +545,6 @@
       const hh = parseInt(parts[0], 10);
       const mm = parts.length > 1 ? parseInt(parts[1], 10) : 0;
       if (Number.isNaN(hh) || Number.isNaN(mm)) return null;
-      // Access/VBA serial time fraction (es. 08:00 -> 8/24, 14:30 -> 14.5/24)
       return Number(((hh + mm / 60) / 24).toFixed(6));
     }
 
