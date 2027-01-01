@@ -325,6 +325,11 @@
         (mode === 'ok' ? 'bg-emerald-500' : mode === 'demo' ? 'bg-amber-500' : mode === 'err' ? 'bg-rose-500' : 'bg-slate-400');
     }
 
+    function isEmployeeVisible(emp) {
+      const visRaw = emp?.Visibile ?? emp?.visibile;
+      return visRaw === 1 || visRaw === true || visRaw === -1;
+    }
+
     function isRecordActiveToday(row) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -852,7 +857,7 @@
     }
 
     function renderStaffGrid(items, enabledDeptIds) {
-      const rows = items.filter(emp => enabledDeptIds.has(String(emp.IDReparto ?? '')));
+      const rows = items.filter(emp => isEmployeeVisible(emp) && enabledDeptIds.has(String(emp.IDReparto ?? '')));
       els.staffListMeta.textContent = `${rows.length} ${rows.length === 1 ? 'dipendente' : 'dipendenti'}${els.monthYearFilter.value ? ` • Mese/Anno: ${els.monthYearFilter.value}` : ''}`;
 
       const deptMap = new Map(state.departments.map(d => [String(d.ID), getDeptName(d)]));
@@ -860,8 +865,7 @@
         const info = getEmployeeDisplayInfo(row);
         const meta = getEmployeeProfileMeta(row);
         const deptName = deptMap.get(String(row.IDReparto ?? '')) || `Reparto #${row.IDReparto ?? '—'}`;
-        const visRaw = row?.Visibile ?? row?.visibile;
-        const isVis = visRaw === 1 || visRaw === true || visRaw === -1;
+        const isVis = isEmployeeVisible(row);
         const activeToday = isRecordActiveToday(row);
         const statusBadge = isVis
           ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Visibile</span>'
@@ -922,9 +926,7 @@
 
       const empByDept = new Map();
       for (const emp of state.employees) {
-        const visRaw = emp?.Visibile ?? emp?.visibile;
-        const isVis = visRaw === 1 || visRaw === true || visRaw === -1;
-        if (visRaw !== undefined && visRaw !== null && !isVis) continue;
+        if (!isEmployeeVisible(emp)) continue;
         if (onlyActive && !isRecordActiveToday(emp)) continue;
         if (selMonthYear && !isRecordActiveInMonth(emp, selMonthYear)) continue;
         const k = String(emp.IDReparto ?? '');
@@ -1050,9 +1052,7 @@
         els.staffListSection.classList.remove('hidden');
         els.staffListBtn.setAttribute('aria-pressed', 'true');
         const filteredStaff = state.employees.filter(emp => {
-          const visRaw = emp?.Visibile ?? emp?.visibile;
-          const isVis = visRaw === 1 || visRaw === true || visRaw === -1;
-          if (visRaw !== undefined && visRaw !== null && !isVis) return false;
+          if (!isEmployeeVisible(emp)) return false;
           if (onlyActive && !isRecordActiveToday(emp)) return false;
           if (selMonthYear && !isRecordActiveInMonth(emp, selMonthYear)) return false;
           if (query) {
