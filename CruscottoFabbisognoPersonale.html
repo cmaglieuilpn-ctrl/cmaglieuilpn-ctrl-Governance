@@ -302,6 +302,7 @@
 
     function classifyRole(label) {
       const n = String(label || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (n.includes('coordinatore') && n.includes('infermier')) return 'altro';
       if (n.includes('infermier')) return 'infermieri';
       if (n.includes('oss') || n.includes('socio sanitario')) return 'oss';
       if (n.includes('autist') || n.includes('conduttore')) return 'autista';
