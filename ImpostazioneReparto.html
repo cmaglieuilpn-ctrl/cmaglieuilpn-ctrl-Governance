@@ -256,36 +256,41 @@
           <!-- Griglia Organico / Mattina / Pomeriggio / Notte + Posti Letto -->
           <div class="flex flex-col lg:flex-row gap-4 items-start">
             <div class="flex-1 w-full overflow-x-auto">
-              <div class="min-w-[420px] grid grid-cols-4 gap-2 items-center">
+              <div class="min-w-[520px] grid grid-cols-5 gap-2 items-center">
                 <!-- Intestazione -->
                 <div></div>
                 <div class="text-center text-xs font-semibold text-slate-700 bg-sky-100/80 border border-sky-200 rounded-lg py-1.5">Infermieri</div>
                 <div class="text-center text-xs font-semibold text-slate-700 bg-sky-100/80 border border-sky-200 rounded-lg py-1.5">OSS</div>
                 <div class="text-center text-xs font-semibold text-slate-700 bg-sky-100/80 border border-sky-200 rounded-lg py-1.5">Amministrativi</div>
+                <div class="text-center text-xs font-semibold text-slate-700 bg-sky-100/80 border border-sky-200 rounded-lg py-1.5">Autista</div>
 
                 <!-- Riga Organico -->
                 <div class="text-xs font-semibold text-slate-700 pr-2">Organico</div>
                 <input type="number" id="f_Infermieri" aria-label="Organico Infermieri" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-center" />
                 <input type="number" id="f_OSS" aria-label="Organico OSS" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-center" />
                 <input type="number" id="f_Amministrativi" aria-label="Organico Amministrativi" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-center" />
+                <input type="number" id="f_Autista" aria-label="Organico Autista" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-center" />
 
                 <!-- Riga Mattina -->
                 <div class="text-xs font-semibold text-slate-700 pr-2">Mattina</div>
                 <input type="number" id="f_MInfermieri" aria-label="Mattina Infermieri" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-center" />
                 <input type="number" id="f_MOss" aria-label="Mattina OSS" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-center" />
                 <input type="number" id="f_MAmministrativi" aria-label="Mattina Amministrativi" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-center" />
+                <input type="number" id="f_MAutista" aria-label="Mattina Autista" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-center" />
 
                 <!-- Riga Pomeriggio -->
                 <div class="text-xs font-semibold text-slate-700 pr-2">Pomeriggio</div>
                 <input type="number" id="f_Pinfermieri" aria-label="Pomeriggio Infermieri" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-center" />
                 <input type="number" id="f_POss" aria-label="Pomeriggio OSS" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-center" />
                 <input type="number" id="f_PAmministrativi" aria-label="Pomeriggio Amministrativi" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-center" />
+                <input type="number" id="f_PAutista" aria-label="Pomeriggio Autista" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-center" />
 
                 <!-- Riga Notte -->
                 <div class="text-xs font-semibold text-slate-700 pr-2">Notte</div>
                 <input type="number" id="f_NInfermieri" aria-label="Notte Infermieri" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-center" />
                 <input type="number" id="f_NOss" aria-label="Notte OSS" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-center" />
                 <div class="w-full rounded-lg border border-dashed border-slate-200 bg-slate-50 py-1.5 text-center text-xs text-slate-400">—</div>
+                <input type="number" id="f_NAutista" aria-label="Notte Autista" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-center" />
               </div>
             </div>
 
@@ -888,6 +893,7 @@
       setFormVal('f_Infermieri', row?.Infermieri);
       setFormVal('f_OSS', row?.OSS);
       setFormVal('f_Amministrativi', row?.Amministrativi);
+      setFormVal('f_Autista', row?.Autista);
       setFormVal('f_OraInizio', dbValueToTimeInput(row?.OraInizio));
       setFormVal('f_OraFine', dbValueToTimeInput(row?.OraFine));
       setFormVal('f_AgendaPosti', row?.AgendaPosti);
@@ -905,6 +911,9 @@
       setFormVal('f_NOss', row?.NOss);
       setFormVal('f_MAmministrativi', row?.MAmministrativi);
       setFormVal('f_PAmministrativi', row?.PAmministrativi);
+      setFormVal('f_MAutista', row?.MAutista);
+      setFormVal('f_PAutista', row?.PAutista);
+      setFormVal('f_NAutista', row?.NAutista);
       setFormVal('f_PostiLetto', row?.['Posti letto']);
       setFormVal('f_PostiLetto1', row?.['Posti letto 1']);
 
@@ -938,6 +947,7 @@
         Infermieri: getIntOrNull('f_Infermieri'),
         OSS: getIntOrNull('f_OSS'),
         Amministrativi: getIntOrNull('f_Amministrativi'),
+        Autista: getIntOrNull('f_Autista'),
         OraInizio: timeValueToDbNumber(document.getElementById('f_OraInizio').value),
         OraFine: timeValueToDbNumber(document.getElementById('f_OraFine').value),
         AgendaPosti: getIntOrNull('f_AgendaPosti'),
@@ -955,6 +965,9 @@
         NOss: getIntOrNull('f_NOss'),
         MAmministrativi: getIntOrNull('f_MAmministrativi'),
         PAmministrativi: getIntOrNull('f_PAmministrativi'),
+        MAutista: getIntOrNull('f_MAutista'),
+        PAutista: getIntOrNull('f_PAutista'),
+        NAutista: getIntOrNull('f_NAutista'),
         'Posti letto': getIntOrNull('f_PostiLetto'),
         'Posti letto 1': getIntOrNull('f_PostiLetto1')
       };
