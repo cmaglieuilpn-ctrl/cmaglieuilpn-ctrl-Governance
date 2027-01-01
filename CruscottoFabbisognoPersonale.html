@@ -1368,7 +1368,7 @@
     }
 
     function openDetailModal(idDipendente) {
-      const row = state.employees.find(e => String(e.IDDipendente) === String(idDipendente));
+      const row = state.employees.find(e => String(e.IDDipendente ?? e.iddipendente ?? e.ID ?? '') === String(idDipendente));
       if (!row) return;
       const arch = row.CICC_Tbl_Dati_Archivio_anagrafico || {};
       const info = getEmployeeDisplayInfo(row);
@@ -1398,6 +1398,7 @@
       els.modalSaveError.textContent = '';
       els.modalSaveError.classList.add('hidden');
       els.detailModal.classList.remove('hidden');
+      els.detailModal.classList.add('flex');
       setTimeout(() => els.modalNotes.focus(), 50);
     }
 
@@ -1406,6 +1407,7 @@
       els.modalSaveError.textContent = '';
       els.modalSaveError.classList.add('hidden');
       els.detailModal.classList.add('hidden');
+      els.detailModal.classList.remove('flex');
     }
 
     async function saveModalNotes() {
@@ -1477,25 +1479,31 @@
         setStaffSort(btn.dataset.staffSort);
       });
     }
-    els.staffTableBody.addEventListener('click', (e) => {
-      const tr = e.target.closest('tr[data-id]');
-      if (tr) openDetailModal(tr.dataset.id);
-    });
-    els.staffCardsBody.addEventListener('click', (e) => {
-      const card = e.target.closest('article[data-id]');
-      if (card) openDetailModal(card.dataset.id);
-    });
+    function handleStaffOpenEvent(e) {
+      const target = e.target instanceof Element ? e.target : e.target?.parentElement;
+      const rowEl = target?.closest('[data-id]');
+      if (!rowEl) return;
+      const id = rowEl.getAttribute('data-id');
+      if (id != null && id !== '') openDetailModal(id);
+    }
+    els.staffTableBody.addEventListener('click', handleStaffOpenEvent);
+    els.staffCardsBody.addEventListener('click', handleStaffOpenEvent);
     els.closeModalBtn.addEventListener('click', closeDetailModal);
     els.cancelModalBtn.addEventListener('click', closeDetailModal);
     els.saveModalBtn.addEventListener('click', saveModalNotes);
     els.detailModal.addEventListener('click', (e) => {
       if (e.target === els.detailModal) closeDetailModal();
     });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !els.detailModal.classList.contains('hidden')) {
+        closeDetailModal();
+      }
+    });
 
   </script>
 
   <!-- Modale Dettaglio Note / Scheda Dipendente -->
-  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="detailModal" class="hidden fixed inset-0 z-[9999] bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
       <div class="flex items-start justify-between gap-4">
         <div>
