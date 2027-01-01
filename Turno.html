@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Turnistica Personale • Supabase Dashboard</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -81,11 +81,6 @@
         padding-left: 6px !important;
         padding-right: 6px !important;
         overflow: hidden !important;
-      }
-      .matrix-scroll col.col-emp {
-        width: 132px !important;
-        min-width: 132px !important;
-        max-width: 132px !important;
       }
       .matrix-scroll col.col-emp {
         width: 126px !important;
@@ -166,6 +161,8 @@
       header a,
       #visibileFilterSelect,
       label[for="visibileFilterSelect"],
+      #activityFilterSelect,
+      label[for="activityFilterSelect"],
       #kpiDeptSelect,
       #kpiMonthSelect,
       #toast,
@@ -371,7 +368,7 @@
           <span id="pendingRequestsBadge" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold bg-emerald-700 text-white">0</span>
         </button>
 
-                <button type="button" id="publishMonthBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-violet-600 hover:bg-violet-700 text-white shadow-xs transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" title="Pubblica la versione del mese per il reparto selezionato">
+        <button type="button" id="publishMonthBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-violet-600 hover:bg-violet-700 text-white shadow-xs transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed" title="Pubblica la versione del mese per il reparto selezionato">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
           </svg>
@@ -379,7 +376,7 @@
           <span id="publishVersionBadge" class="hidden inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white/20 text-white">v0</span>
         </button>
 
-<button type="button" id="refreshDataBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
+        <button type="button" id="refreshDataBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
@@ -551,7 +548,7 @@
         </div>
       </section>
 
-      <!-- Barra Stato Dati Trasmessi + Filtro Visibile -->
+      <!-- Barra Stato Dati Trasmessi + Filtri -->
       <section class="bg-white rounded-2xl border border-slate-200 px-5 py-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-600">
         <div id="transmittedSummary" class="font-medium text-slate-700">In attesa dei dati trasmessi...</div>
         <div class="flex items-center gap-3 flex-wrap">
@@ -577,17 +574,6 @@
               class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
             >
               <option value="ALL">Tutte le attività</option>
-            </select>
-          </div>
-          <div class="inline-flex items-center gap-2">
-            <label for="professionFilterSelect" class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-              Professione
-            </label>
-            <select
-              id="professionFilterSelect"
-              class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
-            >
-              <option value="ALL">Tutte le professioni</option>
             </select>
           </div>
           <div id="loadTimingText" class="text-slate-400 font-mono"></div>
@@ -872,7 +858,7 @@
       transmittedDept: 'ALL',
       transmittedMonth: '',
       visibileFilter: 'ALL',
-      professions: [],
+      activityFilter: 'ALL',
       departmentsList: [],
       departmentObj: null,
       employees: [],
@@ -885,7 +871,8 @@
       turniConfViewRows: [],
       dataCache: new Map(),
       selectedEmployee: null,
-      employeeSortDir: 'turnazione'
+      employeeSortDir: 'turnazione',
+      turnazioneSortDir: null
     };
 
     const els = {
@@ -922,6 +909,7 @@
       kpiDueHoursSub: document.getElementById('kpiDueHoursSub'),
       transmittedSummary: document.getElementById('transmittedSummary'),
       visibileFilterSelect: document.getElementById('visibileFilterSelect'),
+      activityFilterSelect: document.getElementById('activityFilterSelect'),
       loadTimingText: document.getElementById('loadTimingText'),
       openModificaTurniBtn: document.getElementById('openModificaTurniBtn'),
       openModificaTurnoDipendenteBtn: document.getElementById('openModificaTurnoDipendenteBtn'),
@@ -1299,11 +1287,39 @@
       return arch.IDARCHIVIO ? `Dipendente #${arch.IDARCHIVIO}` : `Record #${empRow?.IDDipendente ?? '?'}`;
     }
 
+    function getEmployeeActivityLabel(empRow) {
+      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || {};
+      const candidates = [
+        empRow?.['Attività Lavorativa'],
+        empRow?.['Attività lavorativa'],
+        empRow?.AttivitaLavorativa,
+        empRow?.attivita_lavorativa,
+        arch['Attività Lavorativa'],
+        arch['Attività lavorativa'],
+        arch.AttivitaLavorativa,
+        arch.attivita_lavorativa
+      ];
+      for (const c of candidates) {
+        if (c !== null && c !== undefined && String(c).trim() !== '') {
+          return String(c).trim();
+        }
+      }
+      for (const [k, v] of Object.entries(arch)) {
+        if (v === null || v === undefined) continue;
+        const normK = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (normK.includes('attivitalavorativ')) {
+          const s = String(v).trim();
+          if (s) return s;
+        }
+      }
+      return null;
+    }
+
     function getEmployeeSubtitle(empRow) {
       const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || null;
       const idArch = arch?.IDARCHIVIO ?? empRow?.IDArchivio ?? null;
       const mat = arch?.Matricola ?? arch?.matricola ?? '';
-      const attivita = getEmployeeActivityLabel(empRow) || getEmployeeProfessionLabel(empRow) || arch?.Contratto || '';
+      const attivita = getEmployeeActivityLabel(empRow) || arch?.Contratto || '';
       const parts = [];
       if (empRow?.IDDipendente !== null && empRow?.IDDipendente !== undefined && String(empRow.IDDipendente) !== String(idArch)) {
         parts.push(`ID: ${empRow.IDDipendente}`);
@@ -1312,6 +1328,40 @@
       if (mat) parts.push(String(mat).trim());
       if (attivita) parts.push(String(attivita).trim());
       return parts.length > 0 ? parts.join(' • ') : '—';
+    }
+
+    function populateActivitySelect() {
+      const sel = els.activityFilterSelect;
+      if (!sel) return;
+      const prev = state.activityFilter || 'ALL';
+      const monthStr = state.transmittedMonth;
+      const scoped = (state.employees || []).filter(emp =>
+        isEmployeeActiveInMonth(emp, monthStr) &&
+        matchesVisibileFilter(emp, state.visibileFilter)
+      );
+      const counts = new Map();
+      let noneCount = 0;
+      for (const emp of scoped) {
+        const label = getEmployeeActivityLabel(emp);
+        if (!label) noneCount++;
+        else counts.set(label, (counts.get(label) || 0) + 1);
+      }
+      const sorted = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'it', { numeric: true, sensitivity: 'base' }));
+      const opts = [`<option value="ALL">Tutte le attività (${scoped.length})</option>`];
+      for (const [label, cnt] of sorted) {
+        opts.push(`<option value="${escapeHtml(label)}">${escapeHtml(label)} (${cnt})</option>`);
+      }
+      if (noneCount > 0) opts.push(`<option value="NONE">Non specificata (${noneCount})</option>`);
+      sel.innerHTML = opts.join('');
+      sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'ALL';
+      state.activityFilter = sel.value;
+    }
+
+    function matchesActivityFilter(empRow, filterVal = state.activityFilter) {
+      if (!filterVal || filterVal === 'ALL') return true;
+      const label = getEmployeeActivityLabel(empRow);
+      if (filterVal === 'NONE') return !label;
+      return label === filterVal;
     }
 
     function getShiftEmployeeId(shiftRow) {
@@ -1858,7 +1908,7 @@
         mainEmployees.map(e => getEmployeeShiftKey(e)).filter(id => id !== null && id !== undefined).map(id => String(id))
       );
 
-      const missionSelectCols = encodeURIComponent('ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,Cognome,Nome,Matricola');
+      const missionSelectCols = encodeURIComponent('ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,IDArchivio,DataTurno,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto,"Giorni Settimanali"');
       const numericDeptId = /^-?\d+$/.test(String(deptFilter || '').trim()) ? String(deptFilter).trim() : null;
       let candidateRows = [];
 
@@ -1933,7 +1983,7 @@
       if (missionArchIds.length === 0) return { missionEmployees: [], missionShifts: [] };
 
       const archIdList = missionArchIds.map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
-      const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Professione,Contratto,"Giorni Settimanali"');
+      const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto,"Giorni Settimanali"');
       let archRows = [];
       try {
         archRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Archivio_anagrafico', `select=${archSelect}&IDARCHIVIO=in.(${archIdList.join(',')})`);
@@ -1950,7 +2000,6 @@
           Nome: viewMatch.Nome ?? '',
           Matricola: viewMatch.Matricola ?? '',
           'Attività Lavorativa': viewMatch['Attività Lavorativa'] ?? '',
-          Professione: viewMatch.Professione ?? '',
           Contratto: viewMatch.Contratto ?? '',
           'Giorni Settimanali': viewMatch['Giorni Settimanali'] ?? viewMatch.giorni_settimanali ?? null
         } : { IDARCHIVIO: archId });
@@ -1967,7 +2016,7 @@
     }
 
     async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
-      const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,"Attività Lavorativa",Professione,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
+      const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
       let viewQuery = `select=${unifiedSelectCols}&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&or=(DataTurno.is.null,and(DataTurno.gte.${firstIso},DataTurno.lte.${lastIso}))&order=IDDipendente.asc`;
       if (deptFilter === 'NONE') viewQuery += '&IDReparto=is.null';
       else if (deptFilter !== 'ALL') viewQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
@@ -2000,7 +2049,6 @@
               Nome: r.Nome ?? '',
               Matricola: r.Matricola ?? '',
               'Attività Lavorativa': r['Attività Lavorativa'] ?? '',
-              Professione: r.Professione ?? '',
               Contratto: r.Contratto ?? '',
               'Giorni Settimanali': r['Giorni Settimanali'] ?? r.giorni_settimanali ?? null
             }
@@ -2048,7 +2096,8 @@
           .filter(emp => {
             const arch = emp?.CICC_Tbl_Dati_Archivio_anagrafico || {};
             const val = arch['Giorni Settimanali'] ?? arch.giorni_settimanali ?? null;
-            return val === null || val === undefined || String(val).trim() === '';
+            const act = getEmployeeActivityLabel(emp);
+            return val === null || val === undefined || String(val).trim() === '' || !act;
           })
           .map(emp => getEmployeeShiftKey(emp))
           .filter(id => id !== null && id !== undefined)
@@ -2056,7 +2105,7 @@
       ));
       if (missingArchIds.length === 0) return;
       const archIdList = missingArchIds.map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
-      const archSelect = encodeURIComponent('IDARCHIVIO,"Giorni Settimanali","Attività Lavorativa",Professione');
+      const archSelect = encodeURIComponent('IDARCHIVIO,"Giorni Settimanali","Attività Lavorativa"');
       try {
         const archRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Archivio_anagrafico', `select=${archSelect}&IDARCHIVIO=in.(${archIdList.join(',')})`);
         const archById = new Map();
@@ -2074,8 +2123,7 @@
             emp.CICC_Tbl_Dati_Archivio_anagrafico = {
               ...curArch,
               'Giorni Settimanali': curArch['Giorni Settimanali'] ?? a['Giorni Settimanali'] ?? null,
-              'Attività Lavorativa': curArch['Attività Lavorativa'] || a['Attività Lavorativa'] || '',
-              Professione: curArch.Professione || a.Professione || ''
+              'Attività Lavorativa': curArch['Attività Lavorativa'] || a['Attività Lavorativa'] || ''
             };
           }
         }
@@ -2128,7 +2176,6 @@
             loadDepartmentInfo(baseUrl, apiKey, deptFilter),
             loadConTurniMinutesMap(baseUrl, apiKey)
           ]);
-          await loadProfessionsLookup(baseUrl, apiKey);
           await enrichEmployeesWithArchivioGiorniSettimanali(baseUrl, apiKey, unified.employees);
           const resolvedDeptObj = unified.deptObj || fallbackDeptObj;
 
@@ -2174,7 +2221,7 @@
 
         setLoading(true, 'Caricamento dalle tabelle...');
         const deptPromise = loadDepartmentInfo(baseUrl, apiKey, deptFilter);
-        const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Professione,Contratto,"Giorni Settimanali"');
+        const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto,"Giorni Settimanali"');
         let empQuery = `select=IDDipendente,IDReparto,IDArchivio,DA,AL,Visibile,Turnazione,CICC_Tbl_Dati_Archivio_anagrafico(${archSelect})&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&order=IDDipendente.asc`;
         if (deptFilter === 'NONE') empQuery += '&IDReparto=is.null';
         else if (deptFilter !== 'ALL') empQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
@@ -2184,7 +2231,6 @@
           fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Dipendente', empQuery),
           loadConTurniMinutesMap(baseUrl, apiKey)
         ]);
-        await loadProfessionsLookup(baseUrl, apiKey);
 
         const filteredEmployees = rawEmployees.filter(emp => isEmployeeActiveInMonth(emp, monthStr));
         const allowedArchIds = new Set(filteredEmployees.map(e => getEmployeeShiftKey(e)).filter(id => id !== null && id !== undefined).map(id => String(id)));
@@ -2263,8 +2309,8 @@
         ? (allDemoDepts.find(d => String(d.ID) === String(deptFilter)) || { ID: deptFilter, NomeReparto: `Reparto #${deptFilter}` })
         : null;
       const allDemoEmployees = [
-        { IDDipendente: 101, IDReparto: 1, IDArchivio: 50101, Turnazione: 2, DA: '2026-01-01', AL: '2027-12-31', Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50101, Cognome: 'Rossi', Nome: 'Marco', Matricola: 'MAT-104', 'Attività Lavorativa': 'Operaio Specializzato', Professione: 'Infermiere', Contratto: 'Tempo Indeterminato', 'Giorni Settimanali': 6 } },
-        { IDDipendente: 102, IDReparto: 1, IDArchivio: 50102, Turnazione: 1, DA: '2026-01-01', AL: null, Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: 'MAT-118', 'Attività Lavorativa': 'Addetto Produzione', Professione: 'OSS', Contratto: 'Tempo Determinato', 'Giorni Settimanali': 5 } }
+        { IDDipendente: 101, IDReparto: 1, IDArchivio: 50101, Turnazione: 2, DA: '2026-01-01', AL: '2027-12-31', Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50101, Cognome: 'Rossi', Nome: 'Marco', Matricola: 'MAT-104', 'Attività Lavorativa': 'Operaio Specializzato', Contratto: 'Tempo Indeterminato', 'Giorni Settimanali': 6 } },
+        { IDDipendente: 102, IDReparto: 1, IDArchivio: 50102, Turnazione: 1, DA: '2026-01-01', AL: null, Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: 'MAT-118', 'Attività Lavorativa': 'Addetto Produzione', Contratto: 'Tempo Determinato', 'Giorni Settimanali': 5 } }
       ];
       state.employees = allDemoEmployees.filter(emp => deptFilter === 'ALL' ? isEmployeeActiveInMonth(emp, monthStr) : String(emp.IDReparto) === String(deptFilter));
       const patternA = ['M', 'M', 'P', 'P', 'N', 'R', 'R'];
@@ -2289,17 +2335,22 @@
       return val;
     }
 
-    function compareByTurnazioneAsc(a, b) {
+    function compareTurnazioneValues(a, b, dir = 'asc') {
       const tA = getEmployeeTurnazione(a);
       const tB = getEmployeeTurnazione(b);
       if (tA === null && tB === null) return getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
       if (tA === null) return 1;
       if (tB === null) return -1;
+      const mult = dir === 'desc' ? -1 : 1;
       const numA = Number(String(tA).replace(',', '.'));
       const numB = Number(String(tB).replace(',', '.'));
-      if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) return numA - numB;
+      if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) return (numA - numB) * mult;
       const strCmp = String(tA).localeCompare(String(tB), 'it', { numeric: true, sensitivity: 'base' });
-      return strCmp !== 0 ? strCmp : getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
+      return strCmp !== 0 ? strCmp * mult : getEmployeeName(a).localeCompare(getEmployeeName(b), 'it');
+    }
+
+    function compareByTurnazioneAsc(a, b) {
+      return compareTurnazioneValues(a, b, 'asc');
     }
 
     function getShiftIdTurno(shiftRow) {
@@ -2332,7 +2383,22 @@
       return num === 5 ? 5 : 6;
     }
 
+    function cycleTurnazioneSort() {
+      if (state.turnazioneSortDir === 'asc') {
+        state.turnazioneSortDir = 'desc';
+        showToast('Turnazione: decrescente');
+      } else if (state.turnazioneSortDir === 'desc') {
+        state.turnazioneSortDir = null;
+        showToast('Ordinamento Turnazione reimpostato');
+      } else {
+        state.turnazioneSortDir = 'asc';
+        showToast('Turnazione: crescente');
+      }
+      renderAllMatrices();
+    }
+
     function cycleEmployeeSort() {
+      state.turnazioneSortDir = null;
       const order = ['turnazione', 'asc', 'desc'];
       const idx = order.indexOf(state.employeeSortDir || 'turnazione');
       state.employeeSortDir = order[(idx + 1) % order.length];
@@ -2342,6 +2408,9 @@
     }
 
     function compareEmployeesForMatrix(a, b, sortByTurnazione = false) {
+      if (state.turnazioneSortDir === 'asc' || state.turnazioneSortDir === 'desc') {
+        return compareTurnazioneValues(a, b, state.turnazioneSortDir);
+      }
       const dir = state.employeeSortDir || 'turnazione';
       if (dir === 'asc') return getEmployeeName(a).localeCompare(getEmployeeName(b), 'it', { sensitivity: 'base' });
       if (dir === 'desc') return getEmployeeName(b).localeCompare(getEmployeeName(a), 'it', { sensitivity: 'base' });
@@ -2377,9 +2446,16 @@
         </colgroup>
       `;
 
+      const turnSortIcon = state.turnazioneSortDir === 'asc' ? '▲' : (state.turnazioneSortDir === 'desc' ? '▼' : '⇅');
+
       const theadHtml = `
         <tr>
-          <th scope="col" style="width: ${turnColWidthPx}px; min-width: ${turnColWidthPx}px; max-width: ${turnColWidthPx}px;" class="turn-col sticky top-0 left-0 z-30 bg-slate-100 px-2 py-2 text-center text-xs font-semibold text-slate-700 uppercase tracking-wider border-b border-r border-slate-200">Turn.</th>
+          <th scope="col" style="width: ${turnColWidthPx}px; min-width: ${turnColWidthPx}px; max-width: ${turnColWidthPx}px;" class="turn-col sticky top-0 left-0 z-30 bg-slate-100 px-1.5 py-2 text-center text-xs font-semibold text-slate-700 uppercase tracking-wider border-b border-r border-slate-200">
+            <button type="button" data-sort-turnazione="1" title="Clicca per ordinare per Turnazione (Crescente / Decrescente / Reset)" class="w-full inline-flex items-center justify-center gap-1 text-xs font-semibold text-slate-700 hover:text-brand-700 uppercase tracking-wider cursor-pointer focus:outline-none">
+              <span>Turn.</span>
+              <span class="text-[10px] font-mono text-slate-500">${turnSortIcon}</span>
+            </button>
+          </th>
           <th scope="col" style="left: ${turnColWidthPx}px; width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col sticky top-0 z-30 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 uppercase tracking-wider w-[220px] min-w-[220px] max-width-[220px] border-b border-r border-slate-200 sticky-col-shadow">
             <button type="button" data-sort-employee="1" title="Clicca per ordinare: Turnazione → A-Z → Z-A" class="w-full flex items-center justify-between gap-1.5 text-left text-xs font-semibold text-slate-700 hover:text-brand-700 uppercase tracking-wider cursor-pointer focus:outline-none">
               <span>Dipendente</span>
@@ -2446,7 +2522,7 @@
         const stickyNameCls = isUnderDue ? (workCycleDays === 5 ? 'sticky z-10 bg-rose-100/95 px-4 py-2.5 border-r border-rose-300 sticky-col-shadow' : 'sticky z-10 bg-amber-100/90 px-4 py-2.5 border-r border-amber-300 sticky-col-shadow') : 'sticky z-10 bg-white px-4 py-2.5 border-r border-slate-200 sticky-col-shadow';
         const deficitBadgeCls = workCycleDays === 5 ? 'bg-rose-700 text-white' : 'bg-amber-700 text-white';
 
-        return `<tr data-emp-id="${escapeHtml(idDip)}" data-arch-id="${escapeHtml(shiftKey)}" data-under-due="${isUnderDue ? '1' : '0'}" data-work-cycle="${workCycleDays}" class="${rowCls}"><td style="width: ${turnColWidthPx}px; min-width: ${turnColWidthPx}px; max-width: ${turnColWidthPx}px;" class="turn-col ${stickyTurnCls}">${escapeHtml(turnDisplay)}</td><td data-select-emp="1" style="left: ${turnColWidthPx}px; width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col ${stickyNameCls} cursor-pointer w-[220px] min-w-[220px] max-w-[220px] overflow-hidden"><div class="flex flex-col gap-1 min-w-0 max-w-full"><span class="font-semibold text-slate-900 text-[11px] sm:text-xs break-words leading-tight min-w-0">${escapeHtml(empName)}</span><div class="flex flex-wrap items-center gap-1"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold leading-none ${workCycleDays === 5 ? 'bg-slate-800 text-white' : 'bg-indigo-100 text-indigo-800'}">${workCycleDays}gg</span>${isUnderDue ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold leading-none ${deficitBadgeCls}">${escapeHtml(diffFormatted)}</span>` : ''}</div><div class="text-[10px] sm:text-[11px] text-slate-500 truncate max-w-full">${escapeHtml(empSub)}</div></div></td>${cellsHtml}<td style="width: ${totColWidthPx}px;" class="tot-col px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70 border-r border-slate-200/70 w-[68px] min-w-[68px] max-width-[68px]">${rowShiftTotal}</td>${includeHoursCol ? `<td style="width: ${hoursColWidthPx}px;" class="hours-col px-3 py-2.5 text-center font-bold text-indigo-700 bg-indigo-50/40 whitespace-nowrap w-[88px] min-w-[88px] max-width-[88px]">${escapeHtml(formatMinutesToHoursAndMinutes(rowMinutesTotal))}</td>` : `<td aria-hidden="true" style="width: ${hoursColWidthPx}px;" class="hours-col px-3 py-2.5 text-center text-slate-300 bg-slate-50/40 w-[88px] min-w-[88px] max-width-[88px]">—</td>`}</tr>`;
+        return `<tr data-emp-id="${escapeHtml(idDip)}" data-arch-id="${escapeHtml(shiftKey)}" data-under-due="${isUnderDue ? '1' : '0'}" data-work-cycle="${workCycleDays}" class="${rowCls}"><td style="width: ${turnColWidthPx}px; min-width: ${turnColWidthPx}px; max-width: ${turnColWidthPx}px;" class="turn-col ${stickyTurnCls}">${escapeHtml(turnDisplay)}</td><td data-select-emp="1" style="left: ${turnColWidthPx}px; width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col ${stickyNameCls} cursor-pointer w-[220px] min-w-[220px] max-width-[220px] overflow-hidden"><div class="flex flex-col gap-1 min-w-0 max-w-full"><span class="font-semibold text-slate-900 text-[11px] sm:text-xs break-words leading-tight min-w-0">${escapeHtml(empName)}</span><div class="flex flex-wrap items-center gap-1"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold leading-none ${workCycleDays === 5 ? 'bg-slate-800 text-white' : 'bg-indigo-100 text-indigo-800'}">${workCycleDays}gg</span>${isUnderDue ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold leading-none ${deficitBadgeCls}">${escapeHtml(diffFormatted)}</span>` : ''}</div><div class="text-[10px] sm:text-[11px] text-slate-500 truncate max-w-full">${escapeHtml(empSub)}</div></div></td>${cellsHtml}<td style="width: ${totColWidthPx}px;" class="tot-col px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70 border-r border-slate-200/70 w-[68px] min-w-[68px] max-width-[68px]">${rowShiftTotal}</td>${includeHoursCol ? `<td style="width: ${hoursColWidthPx}px;" class="hours-col px-3 py-2.5 text-center font-bold text-indigo-700 bg-indigo-50/40 whitespace-nowrap w-[88px] min-w-[88px] max-width-[88px]">${escapeHtml(formatMinutesToHoursAndMinutes(rowMinutesTotal))}</td>` : `<td aria-hidden="true" style="width: ${hoursColWidthPx}px;" class="hours-col px-3 py-2.5 text-center text-slate-300 bg-slate-50/40 w-[88px] min-w-[88px] max-width-[88px]">—</td>`}</tr>`;
       }).join('');
 
       return { sortedEmployees, colgroupHtml, theadHtml, tbodyHtml };
@@ -2485,90 +2561,6 @@
       return { totalMinutes6d, totalMinutes5d, formatted6d: formatMinutesToHoursAndMinutes(totalMinutes6d), formatted5d: formatMinutesToHoursAndMinutes(totalMinutes5d), workingDays6d, workingDays5d, holidaysInMonth };
     }
 
-    function resolveProfessionText(rawVal) {
-      if (rawVal === null || rawVal === undefined || String(rawVal).trim() === '') return null;
-      const cleaned = String(rawVal).trim();
-      const match = (state.professions || []).find(p => {
-        const pid = p.IDProfessione ?? p.idprofessione ?? p.ID ?? null;
-        return pid !== null && pid !== undefined && String(pid).trim() === cleaned;
-      });
-      if (match && match.Professione) return String(match.Professione).trim();
-      return cleaned;
-    }
-
-
-
-    function getEmployeeActivityLabel(empRow) {
-      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || {};
-      const raw = empRow?.['Attività Lavorativa'] ?? empRow?.AttivitaLavorativa ?? arch['Attività Lavorativa'] ?? arch['Attività lavorativa'] ?? arch.AttivitaLavorativa ?? arch.attivita_lavorativa ?? null;
-      if (raw === null || raw === undefined || String(raw).trim() === '') return null;
-      return String(raw).trim();
-    }
-
-    function getEmployeeProfessionLabel(empRow) {
-      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || {};
-      const rawProfessione =
-        empRow?.Professione ??
-        arch.Professione ??
-        arch.IDProfessione ??
-        null;
-      return resolveProfessionText(rawProfessione);
-    }
-
-
-    function populateProfessionSelect() {
-      const sel = els.professionFilterSelect;
-      if (!sel) return;
-      const prev = state.professionFilter || 'ALL';
-      const monthStr = state.transmittedMonth;
-      const scoped = (state.employees || []).filter(emp =>
-        isEmployeeActiveInMonth(emp, monthStr) &&
-        matchesVisibileFilter(emp, state.visibileFilter) &&
-        true
-      );
-      const counts = new Map();
-      let noneCount = 0;
-      for (const emp of scoped) {
-        const label = getEmployeeProfessionLabel(emp);
-        if (!label) noneCount++;
-        else counts.set(label, (counts.get(label) || 0) + 1);
-      }
-      const sorted = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'it', { numeric: true }));
-      const opts = [`<option value="ALL">Tutte le professioni (${sorted.length})</option>`];
-      for (const [label, cnt] of sorted) {
-        opts.push(`<option value="${escapeHtml(label)}">${escapeHtml(label)} (${cnt})</option>`);
-      }
-      if (noneCount > 0) opts.push(`<option value="NONE">Non specificata (${noneCount})</option>`);
-      sel.innerHTML = opts.join('');
-      sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'ALL';
-      state.professionFilter = sel.value;
-    }
-
-
-    function matchesProfessionFilter(empRow, filterVal = state.professionFilter) {
-      if (!filterVal || filterVal === 'ALL') return true;
-      const label = getEmployeeProfessionLabel(empRow);
-      if (filterVal === 'NONE') return !label;
-      return label === filterVal;
-    }
-
-    async function loadProfessionsLookup(baseUrl, apiKey) {
-      if (state.isDemo) {
-        state.professions = [
-          { IDProfessione: 1, Professione: 'Infermiere' },
-          { IDProfessione: 2, Professione: 'OSS' }
-        ];
-        return state.professions;
-      }
-      try {
-        const rows = await fetchPaginated(baseUrl, apiKey, 'Tbl_Impostazioni_Professione', 'select=*&order=Professione.asc');
-        state.professions = Array.isArray(rows) ? rows : [];
-      } catch (e) {
-        state.professions = [];
-      }
-      return state.professions;
-    }
-
     function renderAllMatrices() {
       setLoading(false);
       if (!state.currentUser) return;
@@ -2583,11 +2575,15 @@
       if (Array.isArray(state.departmentsList) && state.departmentsList.length > 0) populateDepartmentSelect(state.departmentsList, deptFilter);
       else if (els.kpiDeptSelect) els.kpiDeptSelect.value = String(deptFilter);
 
+      populateActivitySelect();
+
       els.kpiMonthLabel.textContent = monthLabel;
       if (els.kpiMonthSelect) els.kpiMonthSelect.value = monthStr;
       els.kpiDaysCount.textContent = `${days.length} giorni nel mese`;
+
       const visibleFilteredEmployees = state.employees.filter(e =>
-        matchesVisibileFilter(e, state.visibileFilter)
+        matchesVisibileFilter(e, state.visibileFilter) &&
+        matchesActivityFilter(e, state.activityFilter)
       );
       const daySet = new Set(days.map(d => d.iso));
       const empKeySet = new Set(visibleFilteredEmployees.map(e => getEmployeeShiftKey(e)).filter(k => k !== null && k !== undefined).map(k => String(k)));
@@ -2608,7 +2604,8 @@
       els.kpiDueHoursSub.textContent = `${dueHoursInfo.holidaysInMonth.length} festivita nel mese`;
 
       const visLabel = state.visibileFilter === '-1' ? 'Solo Visibili (-1)' : (state.visibileFilter === 'NOT_-1' ? 'Solo Non visibili (≠ -1)' : 'Tutti');
-      els.transmittedSummary.textContent = `Perimetro attivo • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Visibile: ${visLabel}`;
+      const actLabel = state.activityFilter === 'ALL' ? 'Tutte le attività' : (state.activityFilter === 'NONE' ? 'Attività non specificata' : state.activityFilter);
+      els.transmittedSummary.textContent = `Perimetro attivo • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Visibile: ${visLabel} • Attività: ${actLabel}`;
 
       if (mainBuilt.sortedEmployees.length === 0) {
         els.matrixWrapper.classList.add('hidden');
@@ -2632,9 +2629,11 @@
       } else {
         els.missionsSection.classList.remove('hidden');
         els.missionsSubtitle.textContent = `Turni con Sede corrispondente a "${els.kpiDeptName.textContent}" in ${monthLabel}`;
-        const activeMissionShifts = state.missionShifts.filter(s => getShiftAbb(s));
+        const filteredMissionEmployees = state.missionEmployees.filter(e => matchesActivityFilter(e, state.activityFilter));
+        const missionKeySet = new Set(filteredMissionEmployees.map(e => getEmployeeShiftKey(e)).filter(k => k !== null && k !== undefined).map(k => String(k)));
+        const activeMissionShifts = state.missionShifts.filter(s => getShiftAbb(s) && missionKeySet.has(String(getShiftEmployeeId(s))));
         els.missionsCountBadge.textContent = `${activeMissionShifts.length} ${activeMissionShifts.length === 1 ? 'turno' : 'turni'}`;
-        const missionsBuilt = buildMatrixMarkup(state.missionEmployees, state.missionShifts, days, false, false, 0, true, true);
+        const missionsBuilt = buildMatrixMarkup(filteredMissionEmployees, state.missionShifts, days, false, false, 0, true, true);
         if (missionsBuilt.sortedEmployees.length === 0) {
           els.missionsMatrixWrapper.classList.add('hidden');
           els.missionsEmptyState.classList.remove('hidden');
@@ -2738,61 +2737,6 @@
       if (newTab) newTab.opener = null;
     }
 
-    function bindUiEvents() {
-      els.openLoginBtn?.addEventListener('click', openLoginModal);
-      els.gateLoginBtn?.addEventListener('click', openLoginModal);
-      els.closeLoginModalBtn?.addEventListener('click', closeLoginModal);
-      els.cancelLoginBtn?.addEventListener('click', closeLoginModal);
-      els.loginModal?.addEventListener('click', (e) => { if (e.target === els.loginModal) closeLoginModal(); });
-      els.loginForm?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        els.loginErrorBox.classList.add('hidden');
-        els.submitLoginBtn.disabled = true;
-        els.submitLoginBtn.textContent = 'Verifica...';
-        try {
-          const user = await verifyLoginViaRpc(els.loginAccountInput.value.trim(), els.loginPasswordInput.value);
-          if (!user) { els.loginErrorBox.textContent = 'Credenziali non valide.'; els.loginErrorBox.classList.remove('hidden'); return; }
-          closeLoginModal();
-          setLoggedUser(user);
-          if (state.isDemo) loadDemoTransmittedData();
-          else await loadTransmittedDataFromSupabase(true);
-        } catch (err) {
-          els.loginErrorBox.textContent = err?.message || 'Errore durante la verifica delle credenziali.';
-          els.loginErrorBox.classList.remove('hidden');
-        } finally {
-          els.submitLoginBtn.disabled = false;
-          els.submitLoginBtn.textContent = 'Accedi';
-        }
-      });
-      els.logoutBtn?.addEventListener('click', () => {
-        state.employees = []; state.shifts = []; state.missionEmployees = []; state.missionShifts = [];
-        state.dataCache.clear(); hideError(); setLoggedUser(null); setConnectionStatus('idle', 'Disconnesso');
-      });
-      els.kpiDeptSelect?.addEventListener('change', async (e) => {
-        state.transmittedDept = e.target.value;
-        persistSelectedFilters(state.transmittedDept, state.transmittedMonth);
-        if (!state.currentUser) { openLoginModal(); return; }
-        if (state.isDemo) loadDemoTransmittedData();
-        else await loadTransmittedDataFromSupabase(false);
-      });
-      els.prevKpiMonthBtn?.addEventListener('click', () => stepTransmittedMonth(-1));
-      els.nextKpiMonthBtn?.addEventListener('click', () => stepTransmittedMonth(1));
-      els.kpiMonthSelect?.addEventListener('change', async (e) => {
-        state.transmittedMonth = e.target.value;
-        persistSelectedFilters(state.transmittedDept, state.transmittedMonth);
-        if (!state.currentUser) { openLoginModal(); return; }
-        if (state.isDemo) loadDemoTransmittedData();
-        else await loadTransmittedDataFromSupabase(false);
-      });
-      els.openModificaTurniBtn?.addEventListener('click', () => openModificaTurniPage(false));
-      els.openModificaTurnoDipendenteBtn?.addEventListener('click', () => openModificaTurniPage(true));
-      els.refreshDataBtn?.addEventListener('click', async () => {
-        if (!state.currentUser) { openLoginModal(); return; }
-        if (state.isDemo) loadDemoTransmittedData();
-        else await loadTransmittedDataFromSupabase(true);
-        showToast('Dati aggiornati');
-      });
-
     async function exportTurnsToPdf() {
       if (!state.currentUser) {
         openLoginModal();
@@ -2824,7 +2768,6 @@
         const monthTitle = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
         const dueHoursInfo = calculateMonthlyDueHours(year, monthIndex, days, WEEKLY_HOURS_SANITARY);
 
-        // Intestazione PDF
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(13);
         doc.setTextColor(15, 23, 42);
@@ -2840,7 +2783,8 @@
         );
 
         const visibleFilteredEmployees = state.employees.filter(e =>
-          matchesVisibileFilter(e, state.visibileFilter)
+          matchesVisibileFilter(e, state.visibileFilter) &&
+          matchesActivityFilter(e, state.activityFilter)
         );
         const sortedEmployees = [...visibleFilteredEmployees].sort((a, b) => compareEmployeesForMatrix(a, b, true));
 
@@ -2981,7 +2925,6 @@
 
         let finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY + 5 : 30;
 
-        // Sezione Missioni (se presenti e reparto specifico selezionato)
         if (deptFilter !== 'ALL' && deptFilter !== 'NONE' && Array.isArray(state.missionEmployees) && state.missionEmployees.length > 0) {
           if (finalY > pageH - 28) {
             doc.addPage();
@@ -3000,7 +2943,8 @@
             mShiftMap.set(`${String(keyId)}_${iso}`, s);
           }
 
-          const sortedMissions = [...state.missionEmployees].sort((a, b) => compareEmployeesForMatrix(a, b, false));
+          const filteredMissions = state.missionEmployees.filter(e => matchesActivityFilter(e, state.activityFilter));
+          const sortedMissions = [...filteredMissions].sort((a, b) => compareEmployeesForMatrix(a, b, false));
           const mBody = sortedMissions.map(emp => {
             const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
             let rowTot = 0;
@@ -3055,278 +2999,6 @@
           });
         }
 
-        // Legenda Turni nel PDF (adattamento colonne + ripetizione affiancata per evitare pagine extra)
-        const parseHmToMinutes = (hm) => {
-          if (!hm) return null;
-          const m = String(hm).trim().match(/^(\d{1,2})[:.](\d{2})$/);
-          if (!m) return null;
-          const h = Number(m[1]);
-          const min = Number(m[2]);
-          if (h < 0 || h > 48 || min < 0 || min > 59) return null;
-          return h * 60 + min;
-        };
-
-        const buildGrigliaDurationMap = () => {
-          const map = new Map();
-          const allRows = [
-            ...(Array.isArray(state.shifts) ? state.shifts : []),
-            ...(deptFilter !== 'ALL' && deptFilter !== 'NONE' && Array.isArray(state.missionShifts) ? state.missionShifts : [])
-          ];
-          for (const s of allRows) {
-            if (!s) continue;
-            const rawMin = s.Minuti ?? s.minuti ?? s.MINUTI;
-            let durLabel = '';
-            if (rawMin !== null && rawMin !== undefined && String(rawMin).trim() !== '') {
-              const mStr = String(rawMin).trim();
-              if (/^\d+:\d{1,2}$/.test(mStr)) {
-                const [h, m] = mStr.split(':').map(Number);
-                durLabel = formatMinutesToHoursAndMinutes(h * 60 + m);
-              } else {
-                const numMin = Number(mStr.replace(',', '.'));
-                if (Number.isFinite(numMin) && numMin >= 0) {
-                  durLabel = formatMinutesToHoursAndMinutes(numMin);
-                }
-              }
-            }
-            if (!durLabel) {
-              const sMin = parseHmToMinutes(s.OraInizio ?? s.orainizio);
-              const eMin = parseHmToMinutes(s.OraFine ?? s.orafine);
-              if (sMin !== null && eMin !== null) {
-                let diff = eMin - sMin;
-                if (diff < 0) diff += 24 * 60;
-                durLabel = formatMinutesToHoursAndMinutes(diff);
-              }
-            }
-            if (!durLabel) continue;
-            const keys = [
-              getShiftAbb(s),
-              getShiftCode(s),
-              getShiftIdTurno(s)
-            ].filter(Boolean).map(k => String(k).trim().toUpperCase());
-            for (const k of keys) {
-              if (!map.has(k)) map.set(k, durLabel);
-            }
-          }
-          return map;
-        };
-
-        const grigliaDurationMap = buildGrigliaDurationMap();
-
-        const computeDurataLabel = (item) => {
-          const keys = [
-            item?.abb,
-            item?.turno,
-            item?.idTurno
-          ].filter(Boolean).map(k => String(k).trim().toUpperCase());
-          for (const k of keys) {
-            if (grigliaDurationMap.has(k)) return grigliaDurationMap.get(k);
-          }
-          if (item.minuti !== null && item.minuti !== undefined && String(item.minuti).trim() !== '') {
-            const rawMin = String(item.minuti).trim();
-            if (/^\d+:\d{1,2}$/.test(rawMin)) {
-              const [h, m] = rawMin.split(':').map(Number);
-              return formatMinutesToHoursAndMinutes(h * 60 + m);
-            }
-            const numMin = Number(rawMin.replace(',', '.'));
-            if (Number.isFinite(numMin) && numMin >= 0) {
-              return formatMinutesToHoursAndMinutes(numMin);
-            }
-          }
-          const startMin = parseHmToMinutes(item.oraInizio);
-          const endMin = parseHmToMinutes(item.oraFine);
-          if (startMin !== null && endMin !== null) {
-            let diff = endMin - startMin;
-            if (diff < 0) diff += 24 * 60;
-            return formatMinutesToHoursAndMinutes(diff);
-          }
-          return '—';
-        };
-
-        const legendMap = new Map();
-        const usedAbbSet = new Set();
-        const activeShiftsForLegend = [
-          ...(Array.isArray(state.shifts) ? state.shifts : []),
-          ...(deptFilter !== 'ALL' && deptFilter !== 'NONE' && Array.isArray(state.missionShifts) ? state.missionShifts : [])
-        ];
-        for (const s of activeShiftsForLegend) {
-          const abb = getShiftAbb(s);
-          if (abb) usedAbbSet.add(abb.toUpperCase());
-        }
-
-        if (Array.isArray(state.turniLegendList) && state.turniLegendList.length > 0) {
-          for (const item of state.turniLegendList) {
-            const abbKey = String(item.abb || '').trim().toUpperCase();
-            if (!abbKey) continue;
-            if (usedAbbSet.size > 0 && !usedAbbSet.has(abbKey)) continue;
-            if (!legendMap.has(abbKey)) {
-              const durata = computeDurataLabel(item);
-              legendMap.set(abbKey, {
-                abb: item.abb,
-                descrizione: item.descrizione || item.abb,
-                oraInizio: item.oraInizio || '',
-                oraFine: item.oraFine || '',
-                durata
-              });
-            }
-          }
-        }
-
-        const legendRows = Array.from(legendMap.values())
-          .sort((a, b) => a.abb.localeCompare(b.abb, 'it', { numeric: true, sensitivity: 'base' }));
-
-        if (legendRows.length > 0) {
-          finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY + 5 : finalY + 5;
-          if (finalY > pageH - 22) {
-            doc.addPage();
-            finalY = 12;
-          }
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8.5);
-          doc.setTextColor(15, 23, 42);
-          doc.text('Legenda Turni', marginX, finalY);
-
-          const baseHeaders = ['Abb.', 'Descrizione', 'OraInizio', 'OraFine', 'Durata'];
-          const rawEntries = legendRows.map(entry => [
-            entry.abb || '',
-            entry.descrizione || '',
-            entry.oraInizio || '—',
-            entry.oraFine || '—',
-            entry.durata || '—'
-          ]);
-
-          const fontSizeLegend = 6.2;
-          const cellPadH = 2.6;
-          doc.setFontSize(fontSizeLegend);
-          const measureTextMm = (txt, isBold) => {
-            doc.setFont('helvetica', isBold ? 'bold' : 'normal');
-            return doc.getTextWidth(String(txt || ''));
-          };
-
-          const minColWidths = [0, 0, 0, 0, 0];
-          baseHeaders.forEach((h, idx) => {
-            minColWidths[idx] = Math.max(minColWidths[idx], measureTextMm(h, true) + cellPadH);
-          });
-          rawEntries.forEach(r => {
-            r.forEach((val, idx) => {
-              const w = measureTextMm(val, idx === 0) + cellPadH;
-              if (idx === 1) {
-                minColWidths[idx] = Math.max(minColWidths[idx], Math.min(w, 65));
-              } else {
-                minColWidths[idx] = Math.max(minColWidths[idx], w);
-              }
-            });
-          });
-          minColWidths[0] = Math.max(minColWidths[0], 11);
-          minColWidths[1] = Math.max(minColWidths[1], 24);
-          minColWidths[2] = Math.max(minColWidths[2], 14);
-          minColWidths[3] = Math.max(minColWidths[3], 14);
-          minColWidths[4] = Math.max(minColWidths[4], 15);
-
-          const singleBlockWidth = minColWidths.reduce((a, b) => a + b, 0);
-          const totalAvailWidth = pageW - marginX * 2;
-          const gapWidth = 4;
-          const numBlocks = Math.max(1, Math.min(4, Math.floor((totalAvailWidth + gapWidth) / (singleBlockWidth + gapWidth))));
-
-          const rowsPerBlock = Math.ceil(rawEntries.length / numBlocks);
-          const blocks = [];
-          for (let b = 0; b < numBlocks; b++) {
-            const slice = rawEntries.slice(b * rowsPerBlock, (b + 1) * rowsPerBlock);
-            blocks.push(slice);
-          }
-
-          const combinedHead = [];
-          const combinedColumnStyles = {};
-          const colWidthsPerBlock = minColWidths.map(w => {
-            const totalMin = minColWidths.reduce((a, c) => a + c, 0);
-            const blockBudget = (totalAvailWidth - gapWidth * (numBlocks - 1)) / numBlocks;
-            return blockBudget > totalMin ? w * (blockBudget / totalMin) : w;
-          });
-
-          let colCursor = 0;
-          for (let b = 0; b < numBlocks; b++) {
-            if (b > 0) {
-              combinedHead.push('');
-              combinedColumnStyles[colCursor] = {
-                cellWidth: gapWidth,
-                fillColor: [255, 255, 255],
-                lineWidth: 0
-              };
-              colCursor++;
-            }
-            baseHeaders.forEach((h, cIdx) => {
-              combinedHead.push(h);
-              combinedColumnStyles[colCursor] = {
-                cellWidth: colWidthsPerBlock[cIdx],
-                halign: cIdx === 1 ? 'left' : 'center',
-                fontStyle: cIdx === 0 ? 'bold' : 'normal'
-              };
-              colCursor++;
-            });
-          }
-
-          const combinedBody = [];
-          for (let rIdx = 0; rIdx < rowsPerBlock; rIdx++) {
-            const rowCells = [];
-            for (let b = 0; b < numBlocks; b++) {
-              if (b > 0) rowCells.push('');
-              const entry = blocks[b][rIdx];
-              if (entry) {
-                rowCells.push(...entry);
-              } else {
-                rowCells.push('', '', '', '', '');
-              }
-            }
-            combinedBody.push(rowCells);
-          }
-
-          const gapColIndices = new Set();
-          let tmpIdx = 0;
-          for (let b = 0; b < numBlocks; b++) {
-            if (b > 0) {
-              gapColIndices.add(tmpIdx);
-              tmpIdx++;
-            }
-            tmpIdx += 5;
-          }
-
-          doc.autoTable({
-            startY: finalY + 2,
-            head: [combinedHead],
-            body: combinedBody,
-            theme: 'grid',
-            margin: { left: marginX, right: marginX, top: 10, bottom: 8 },
-            styles: {
-              fontSize: fontSizeLegend,
-              cellPadding: 1.0,
-              valign: 'middle',
-              lineColor: [203, 213, 225],
-              lineWidth: 0.15,
-              textColor: [30, 41, 59],
-              fillColor: [248, 250, 252]
-            },
-            headStyles: {
-              fillColor: [51, 65, 85],
-              textColor: [255, 255, 255],
-              fontSize: fontSizeLegend + 0.1,
-              fontStyle: 'bold',
-              halign: 'center'
-            },
-            columnStyles: combinedColumnStyles,
-            didParseCell(data) {
-              if (gapColIndices.has(data.column.index)) {
-                data.cell.styles.fillColor = [255, 255, 255];
-                data.cell.styles.lineWidth = 0;
-              } else if (data.section === 'body') {
-                const rawVal = String(data.cell.raw || '').trim();
-                if (!rawVal) {
-                  data.cell.styles.fillColor = [255, 255, 255];
-                  data.cell.styles.lineWidth = 0;
-                }
-              }
-            }
-          });
-        }
-
         const safeDept = deptName.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 40);
         doc.save(`Turni_${safeDept}_${monthStr}.pdf`);
         showToast(`PDF esportato: Turni_${safeDept}_${monthStr}.pdf`);
@@ -3341,8 +3013,63 @@
       }
     }
 
+    function bindUiEvents() {
+      els.openLoginBtn?.addEventListener('click', openLoginModal);
+      els.gateLoginBtn?.addEventListener('click', openLoginModal);
+      els.closeLoginModalBtn?.addEventListener('click', closeLoginModal);
+      els.cancelLoginBtn?.addEventListener('click', closeLoginModal);
+      els.loginModal?.addEventListener('click', (e) => { if (e.target === els.loginModal) closeLoginModal(); });
+      els.loginForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        els.loginErrorBox.classList.add('hidden');
+        els.submitLoginBtn.disabled = true;
+        els.submitLoginBtn.textContent = 'Verifica...';
+        try {
+          const user = await verifyLoginViaRpc(els.loginAccountInput.value.trim(), els.loginPasswordInput.value);
+          if (!user) { els.loginErrorBox.textContent = 'Credenziali non valide.'; els.loginErrorBox.classList.remove('hidden'); return; }
+          closeLoginModal();
+          setLoggedUser(user);
+          if (state.isDemo) loadDemoTransmittedData();
+          else await loadTransmittedDataFromSupabase(true);
+        } catch (err) {
+          els.loginErrorBox.textContent = err?.message || 'Errore durante la verifica delle credenziali.';
+          els.loginErrorBox.classList.remove('hidden');
+        } finally {
+          els.submitLoginBtn.disabled = false;
+          els.submitLoginBtn.textContent = 'Accedi';
+        }
+      });
+      els.logoutBtn?.addEventListener('click', () => {
+        state.employees = []; state.shifts = []; state.missionEmployees = []; state.missionShifts = [];
+        state.dataCache.clear(); hideError(); setLoggedUser(null); setConnectionStatus('idle', 'Disconnesso');
+      });
+      els.kpiDeptSelect?.addEventListener('change', async (e) => {
+        state.transmittedDept = e.target.value;
+        persistSelectedFilters(state.transmittedDept, state.transmittedMonth);
+        if (!state.currentUser) { openLoginModal(); return; }
+        if (state.isDemo) loadDemoTransmittedData();
+        else await loadTransmittedDataFromSupabase(false);
+      });
+      els.prevKpiMonthBtn?.addEventListener('click', () => stepTransmittedMonth(-1));
+      els.nextKpiMonthBtn?.addEventListener('click', () => stepTransmittedMonth(1));
+      els.kpiMonthSelect?.addEventListener('change', async (e) => {
+        state.transmittedMonth = e.target.value;
+        persistSelectedFilters(state.transmittedDept, state.transmittedMonth);
+        if (!state.currentUser) { openLoginModal(); return; }
+        if (state.isDemo) loadDemoTransmittedData();
+        else await loadTransmittedDataFromSupabase(false);
+      });
+      els.openModificaTurniBtn?.addEventListener('click', () => openModificaTurniPage(false));
+      els.openModificaTurnoDipendenteBtn?.addEventListener('click', () => openModificaTurniPage(true));
+      els.refreshDataBtn?.addEventListener('click', async () => {
+        if (!state.currentUser) { openLoginModal(); return; }
+        if (state.isDemo) loadDemoTransmittedData();
+        else await loadTransmittedDataFromSupabase(true);
+        showToast('Dati aggiornati');
+      });
       els.exportPdfBtn?.addEventListener('click', () => exportTurnsToPdf());
       els.visibileFilterSelect?.addEventListener('change', (e) => { state.visibileFilter = e.target.value; renderAllMatrices(); });
+      els.activityFilterSelect?.addEventListener('change', (e) => { state.activityFilter = e.target.value; renderAllMatrices(); });
 
       els.copySqlBtn?.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(els.sqlHintCode.textContent); showToast('Query SQL copiata'); } catch (e) {}
@@ -3374,7 +3101,13 @@
       });
       const bindHeaderSort = (theadEl) => {
         theadEl?.addEventListener('click', (e) => {
-          if (e.target.closest('button[data-sort-employee="1"]')) cycleEmployeeSort();
+          if (e.target.closest('button[data-sort-turnazione="1"]')) {
+            cycleTurnazioneSort();
+            return;
+          }
+          if (e.target.closest('button[data-sort-employee="1"]')) {
+            cycleEmployeeSort();
+          }
         });
       };
       bindHeaderSort(els.matrixThead);
@@ -3391,6 +3124,7 @@
       state.transmittedMonth = inheritedMonth;
       populateMonthSelect(inheritedMonth);
       populateDepartmentSelect([], inheritedDept);
+      populateActivitySelect();
       if (state.inheritedFromUrlOrStorage) els.inheritedContextPill.classList.remove('hidden');
       if (!inheritedUser) { setLoggedUser(null); setConnectionStatus('idle', 'Login richiesto'); return; }
       setLoggedUser(inheritedUser);
@@ -3404,51 +3138,34 @@
     function handleAuditBackdropClick(e) {
       if (e.target && e.target.id === 'auditDrawerBackdrop') closeAuditDrawer();
     }
-
     function openAuditDrawer() {
       const backdrop = document.getElementById('auditDrawerBackdrop');
       if (!backdrop) return;
       backdrop.hidden = false;
       refreshAuditDrawer();
     }
-
     function closeAuditDrawer() {
       const backdrop = document.getElementById('auditDrawerBackdrop');
       if (backdrop) backdrop.hidden = true;
     }
-
     function formatAuditDateTime(iso) {
       if (!iso) return '-';
       const d = new Date(iso);
       if (Number.isNaN(d.getTime())) return String(iso);
-      return d.toLocaleString('it-IT', {
-        timeZone: 'Europe/Rome',
-        day: '2-digit',
-        month: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-      });
+      return d.toLocaleString('it-IT', { timeZone: 'Europe/Rome', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }
-
     function buildAuditDiffText(row) {
       const oldV = row.old_values || {};
       const newV = row.new_values || {};
       if (row.operation === 'INSERT') {
-        const parts = AUDIT_WATCHED_FIELDS
-          .filter(k => newV[k] !== null && newV[k] !== undefined && String(newV[k]) !== '')
-          .map(k => `${k}: ${newV[k]}`);
+        const parts = AUDIT_WATCHED_FIELDS.filter(k => newV[k] !== null && newV[k] !== undefined && String(newV[k]) !== '').map(k => `${k}: ${newV[k]}`);
         return parts.join(' · ') || '(record inserito)';
       }
       if (row.operation === 'DELETE') {
-        const parts = AUDIT_WATCHED_FIELDS
-          .filter(k => oldV[k] !== null && oldV[k] !== undefined && String(oldV[k]) !== '')
-          .map(k => `${k}: ${oldV[k]}`);
+        const parts = AUDIT_WATCHED_FIELDS.filter(k => oldV[k] !== null && oldV[k] !== undefined && String(oldV[k]) !== '').map(k => `${k}: ${oldV[k]}`);
         return parts.join(' · ') || '(record eliminato)';
       }
-      const fields = Array.isArray(row.changed_fields) && row.changed_fields.length
-        ? row.changed_fields
-        : Object.keys({ ...oldV, ...newV });
+      const fields = Array.isArray(row.changed_fields) && row.changed_fields.length ? row.changed_fields : Object.keys({ ...oldV, ...newV });
       const diffs = [];
       for (const k of fields) {
         if (k === 'Timestep') continue;
@@ -3458,53 +3175,33 @@
       }
       return diffs.join('\n') || '(nessuna differenza rilevante)';
     }
-
     function populateAuditDayFilter(monthStr) {
       const sel = document.getElementById('auditDayFilter');
       if (!sel) return;
       const current = sel.value;
       const { days } = getMonthDays(monthStr);
       const opts = ['<option value="">Tutti i giorni del mese</option>'];
-      for (const d of days) {
-        opts.push(`<option value="${d.iso}">${String(d.day).padStart(2, '0')}/${monthStr.slice(5, 7)}</option>`);
-      }
+      for (const d of days) opts.push(`<option value="${d.iso}">${String(d.day).padStart(2, '0')}/${monthStr.slice(5, 7)}</option>`);
       sel.innerHTML = opts.join('');
       if ([...sel.options].some(o => o.value === current)) sel.value = current;
     }
-
     async function fetchAuditTrailForEmployeeMonth(archId, monthStr, limit = 200) {
       const archClean = String(archId ?? '').trim();
       if (!archClean || state.isDemo) return [];
       const { firstIso, lastIso } = getMonthDays(monthStr);
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
       const apiKey = SUPABASE_ANON_KEY.trim();
-      const url =
-        `${baseUrl}/rest/v1/cicc_audit_turnistica` +
-        `?select=id,created_at,operation,id1,id_record,id_archivio,data_turno,reparto,sede,operatore_id,actor_account,actor_name,changed_fields,old_values,new_values` +
-        `&id_archivio=eq.${encodeURIComponent(archClean)}` +
-        `&data_turno=gte.${firstIso}&data_turno=lte.${lastIso}` +
-        `&order=created_at.desc&limit=${limit}`;
-      const res = await fetch(url, {
-        headers: {
-          'apikey': apiKey,
-          'Authorization': `Bearer ${apiKey}`,
-          'Accept': 'application/json'
-        }
-      });
+      const url = `${baseUrl}/rest/v1/cicc_audit_turnistica?select=id,created_at,operation,id1,id_record,id_archivio,data_turno,reparto,sede,operatore_id,actor_account,actor_name,changed_fields,old_values,new_values&id_archivio=eq.${encodeURIComponent(archClean)}&data_turno=gte.${firstIso}&data_turno=lte.${lastIso}&order=created_at.desc&limit=${limit}`;
+      const res = await fetch(url, { headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json' } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await res.json();
     }
-
     async function refreshAuditDrawer() {
       const statusEl = document.getElementById('auditStatusBar');
       const subEl = document.getElementById('auditDrawerSubtitle');
       const empId = state?.selectedEmployee?.archId || state?.selectedEmployee?.idDipendente || '';
-      const monthStr = (els.kpiMonthSelect && /^\d{4}-\d{2}$/.test(els.kpiMonthSelect.value))
-        ? els.kpiMonthSelect.value
-        : (state?.transmittedMonth || new Date().toISOString().slice(0, 7));
-
+      const monthStr = (els.kpiMonthSelect && /^\d{4}-\d{2}$/.test(els.kpiMonthSelect.value)) ? els.kpiMonthSelect.value : (state?.transmittedMonth || new Date().toISOString().slice(0, 7));
       populateAuditDayFilter(monthStr);
-
       if (!empId) {
         if (subEl) subEl.textContent = `Mese ${monthStr} — nessun dipendente selezionato`;
         if (statusEl) statusEl.textContent = 'Seleziona un dipendente nella griglia per caricare lo storico.';
@@ -3512,7 +3209,6 @@
         renderAuditRows();
         return;
       }
-
       if (state.isDemo) {
         if (subEl) subEl.textContent = `${state.selectedEmployee?.name || empId} · Mese ${monthStr}`;
         if (statusEl) statusEl.textContent = 'Storico non disponibile in modalità Demo.';
@@ -3520,7 +3216,6 @@
         renderAuditRows();
         return;
       }
-
       if (subEl) subEl.textContent = `${state.selectedEmployee?.name || `IDArchivio ${empId}`} · Mese ${monthStr}`;
       if (statusEl) statusEl.textContent = 'Caricamento storico in corso...';
       auditState.loading = true;
@@ -3534,17 +3229,11 @@
         auditState.loading = false;
       }
     }
-
     function getFilteredAuditRows() {
       const op = document.getElementById('auditOpFilter')?.value || '';
       const day = document.getElementById('auditDayFilter')?.value || '';
-      return auditState.rows.filter(r => {
-        if (op && r.operation !== op) return false;
-        if (day && String(r.data_turno || '').slice(0, 10) !== day) return false;
-        return true;
-      });
+      return auditState.rows.filter(r => (!op || r.operation === op) && (!day || String(r.data_turno || '').slice(0, 10) === day));
     }
-
     function renderAuditRows() {
       const tbody = document.getElementById('auditTableBody');
       const statusEl = document.getElementById('auditStatusBar');
@@ -3561,38 +3250,15 @@
         const fields = escapeHtml((r.changed_fields || []).filter(f => f !== 'Timestep').join(', ') || '-');
         const diff = escapeHtml(buildAuditDiffText(r));
         const day = escapeHtml(r.data_turno || '-');
-        return `
-          <tr>
-            <td>${escapeHtml(formatAuditDateTime(r.created_at))}</td>
-            <td><span class="audit-badge audit-badge--${op}">${op}</span></td>
-            <td>${day}</td>
-            <td>${actor}</td>
-            <td>${fields}</td>
-            <td><div class="audit-diff">${diff}</div></td>
-          </tr>
-        `;
+        return `<tr><td>${escapeHtml(formatAuditDateTime(r.created_at))}</td><td><span class="audit-badge audit-badge--${op}">${op}</span></td><td>${day}</td><td>${actor}</td><td>${fields}</td><td><div class="audit-diff">${diff}</div></td></tr>`;
       }).join('');
     }
-
     function exportAuditCsv() {
       const filtered = getFilteredAuditRows();
       if (!filtered.length) return;
       const headers = ['created_at', 'operation', 'id1', 'id_record', 'id_archivio', 'data_turno', 'operatore', 'changed_fields', 'diff'];
       const csvEscape = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
-      const lines = [
-        headers.join(';'),
-        ...filtered.map(r => [
-          r.created_at,
-          r.operation,
-          r.id1,
-          r.id_record,
-          r.id_archivio,
-          r.data_turno,
-          r.actor_name || r.actor_account || r.operatore_id || '',
-          (r.changed_fields || []).join('|'),
-          buildAuditDiffText(r).replace(/\n/g, ' / ')
-        ].map(csvEscape).join(';'))
-      ];
+      const lines = [headers.join(';'), ...filtered.map(r => [r.created_at, r.operation, r.id1, r.id_record, r.id_archivio, r.data_turno, r.actor_name || r.actor_account || r.operatore_id || '', (r.changed_fields || []).join('|'), buildAuditDiffText(r).replace(/\n/g, ' / ')].map(csvEscape).join(';'))];
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -3603,207 +3269,89 @@
     }
 
     const reqState = { rows: [], loading: false };
-
-    function handleRequestsBackdropClick(e) {
-      if (e.target && e.target.id === 'requestsDrawerBackdrop') closeRequestsDrawer();
-    }
-
-    function openRequestsDrawer() {
-      const backdrop = document.getElementById('requestsDrawerBackdrop');
-      if (!backdrop) return;
-      backdrop.hidden = false;
-      loadRequestsDrawer();
-    }
-
-    function closeRequestsDrawer() {
-      const backdrop = document.getElementById('requestsDrawerBackdrop');
-      if (backdrop) backdrop.hidden = true;
-    }
-
+    function handleRequestsBackdropClick(e) { if (e.target && e.target.id === 'requestsDrawerBackdrop') closeRequestsDrawer(); }
+    function openRequestsDrawer() { const b = document.getElementById('requestsDrawerBackdrop'); if (!b) return; b.hidden = false; loadRequestsDrawer(); }
+    function closeRequestsDrawer() { const b = document.getElementById('requestsDrawerBackdrop'); if (b) b.hidden = true; }
     function updateRequestsBadge(rows) {
       const badge = document.getElementById('pendingRequestsBadge');
       if (!badge) return;
-      const pendingCount = (Array.isArray(rows) ? rows : []).filter(r => r.stato === 'IN_ATTESA').length;
-      badge.textContent = String(pendingCount);
+      badge.textContent = String((Array.isArray(rows) ? rows : []).filter(r => r.stato === 'IN_ATTESA').length);
     }
-
     async function loadRequestsDrawer(silentBadgeOnly = false) {
       const statusEl = document.getElementById('requestsStatusBar');
       const subEl = document.getElementById('requestsDrawerSubtitle');
-      const monthStr = (els.kpiMonthSelect && /^\d{4}-\d{2}$/.test(els.kpiMonthSelect.value))
-        ? els.kpiMonthSelect.value
-        : (state.transmittedMonth || new Date().toISOString().slice(0, 7));
+      const monthStr = (els.kpiMonthSelect && /^\d{4}-\d{2}$/.test(els.kpiMonthSelect.value)) ? els.kpiMonthSelect.value : (state.transmittedMonth || new Date().toISOString().slice(0, 7));
       const { firstIso, lastIso } = getMonthDays(monthStr);
-
-      if (!silentBadgeOnly && subEl) {
-        subEl.textContent = `Reparto: ${els.kpiDeptName?.textContent || state.transmittedDept} · Mese ${monthStr}`;
-      }
-
-      if (state.isDemo) {
-        reqState.rows = [];
-        updateRequestsBadge([]);
-        if (!silentBadgeOnly && statusEl) statusEl.textContent = 'Richieste non disponibili in modalità Demo.';
-        if (!silentBadgeOnly) renderRequestsRows();
-        return;
-      }
-
+      if (!silentBadgeOnly && subEl) subEl.textContent = `Reparto: ${els.kpiDeptName?.textContent || state.transmittedDept} · Mese ${monthStr}`;
+      if (state.isDemo) { reqState.rows = []; updateRequestsBadge([]); if (!silentBadgeOnly && statusEl) statusEl.textContent = 'Richieste non disponibili in modalità Demo.'; if (!silentBadgeOnly) renderRequestsRows(); return; }
       reqState.loading = true;
       if (!silentBadgeOnly && statusEl) statusEl.textContent = 'Caricamento richieste...';
-
       try {
         const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
         const apiKey = SUPABASE_ANON_KEY.trim();
-        let url = `${baseUrl}/rest/v1/cicc_richieste_turnistica`
-          + `?select=*`
-          + `&data_inizio=lte.${lastIso}&data_fine=gte.${firstIso}`
-          + `&order=created_at.desc&limit=300`;
-
-        if (state.transmittedDept && state.transmittedDept !== 'ALL' && state.transmittedDept !== 'NONE') {
-          url += `&id_reparto=eq.${encodeURIComponent(String(state.transmittedDept))}`;
-        }
-
-        const res = await fetch(url, {
-          headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json' }
-        });
+        let url = `${baseUrl}/rest/v1/cicc_richieste_turnistica?select=*&data_inizio=lte.${lastIso}&data_fine=gte.${firstIso}&order=created_at.desc&limit=300`;
+        if (state.transmittedDept && state.transmittedDept !== 'ALL' && state.transmittedDept !== 'NONE') url += `&id_reparto=eq.${encodeURIComponent(String(state.transmittedDept))}`;
+        const res = await fetch(url, { headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json' } });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         reqState.rows = Array.isArray(data) ? data : [];
         updateRequestsBadge(reqState.rows);
         if (!silentBadgeOnly) renderRequestsRows();
       } catch (err) {
-        if (!silentBadgeOnly && statusEl) {
-          statusEl.textContent = `Errore lettura richieste: ${err?.message || err}`;
-        }
-      } finally {
-        reqState.loading = false;
-      }
+        if (!silentBadgeOnly && statusEl) statusEl.textContent = `Errore lettura richieste: ${err?.message || err}`;
+      } finally { reqState.loading = false; }
     }
-
     function renderRequestsRows() {
       const tbody = document.getElementById('requestsTableBody');
       const statusEl = document.getElementById('requestsStatusBar');
       if (!tbody) return;
-
       const stFilter = document.getElementById('reqStatusFilter')?.value ?? '';
       const tipoFilter = document.getElementById('reqTipoFilter')?.value ?? '';
-
-      const filtered = reqState.rows.filter(r => {
-        if (stFilter && r.stato !== stFilter) return false;
-        if (tipoFilter && r.tipo !== tipoFilter) return false;
-        return true;
-      });
-
-      if (statusEl) {
-        statusEl.textContent = `Richieste visualizzate: ${filtered.length} (su ${reqState.rows.length} nel mese)`;
-      }
-
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:18px;">Nessuna richiesta con i filtri correnti.</td></tr>`;
-        return;
-      }
-
+      const filtered = reqState.rows.filter(r => (!stFilter || r.stato === stFilter) && (!tipoFilter || r.tipo === tipoFilter));
+      if (statusEl) statusEl.textContent = `Richieste visualizzate: ${filtered.length} (su ${reqState.rows.length} nel mese)`;
+      if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:18px;">Nessuna richiesta con i filtri correnti.</td></tr>`; return; }
       tbody.innerHTML = filtered.map(r => {
         const periodo = r.data_inizio === r.data_fine ? r.data_inizio : `${r.data_inizio} → ${r.data_fine}`;
-        const extra = [
-          r.target_turno_abb ? `Turno: ${r.target_turno_abb}` : '',
-          r.id_archivio_controparte ? `Cambio con Arch: ${r.id_archivio_controparte}` : '',
-          r.motivazione || '',
-          r.note_esito ? `Esito: ${r.note_esito}` : '',
-          r.applicata_in_griglia ? 'Applicata in griglia' : ''
-        ].filter(Boolean).join(' · ');
-
+        const extra = [r.target_turno_abb ? `Turno: ${r.target_turno_abb}` : '', r.id_archivio_controparte ? `Cambio con Arch: ${r.id_archivio_controparte}` : '', r.motivazione || '', r.note_esito ? `Esito: ${r.note_esito}` : '', r.applicata_in_griglia ? 'Applicata in griglia' : ''].filter(Boolean).join(' · ');
         const statoRaw = String(r.stato || 'IN_ATTESA');
-        const badgeCls = ['IN_ATTESA', 'APPROVATA', 'RIFIUTATA', 'ANNULLATA'].includes(statoRaw)
-          ? `audit-badge--${statoRaw}`
-          : 'audit-badge--UPDATE';
-
-        const actionsHtml = statoRaw === 'IN_ATTESA'
-          ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">
-               <button type="button" class="audit-btn" onclick="decideRequest(${Number(r.id)}, 'APPROVATA')">Approva</button>
-               <button type="button" class="audit-btn" onclick="decideRequest(${Number(r.id)}, 'RIFIUTATA')">Rifiuta</button>
-             </div>`
-          : `<span style="color:#64748b;font-size:0.75rem;">${escapeHtml(r.deciso_da_nome || r.deciso_da_account || '-')}</span>`;
-
-        return `
-          <tr>
-            <td><strong>${escapeHtml(r.dipendente_nome || `Arch ${r.id_archivio}`)}</strong></td>
-            <td>${escapeHtml(r.tipo || '')}</td>
-            <td>${escapeHtml(periodo)}</td>
-            <td><div class="audit-diff">${escapeHtml(extra || '-')}</div></td>
-            <td><span class="audit-badge ${badgeCls}">${escapeHtml(statoRaw)}</span></td>
-            <td>${actionsHtml}</td>
-          </tr>
-        `;
+        const badgeCls = ['IN_ATTESA', 'APPROVATA', 'RIFIUTATA', 'ANNULLATA'].includes(statoRaw) ? `audit-badge--${statoRaw}` : 'audit-badge--UPDATE';
+        const actionsHtml = statoRaw === 'IN_ATTESA' ? `<div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="audit-btn" onclick="decideRequest(${Number(r.id)}, 'APPROVATA')">Approva</button><button type="button" class="audit-btn" onclick="decideRequest(${Number(r.id)}, 'RIFIUTATA')">Rifiuta</button></div>` : `<span style="color:#64748b;font-size:0.75rem;">${escapeHtml(r.deciso_da_nome || r.deciso_da_account || '-')}</span>`;
+        return `<tr><td><strong>${escapeHtml(r.dipendente_nome || `Arch ${r.id_archivio}`)}</strong></td><td>${escapeHtml(r.tipo || '')}</td><td>${escapeHtml(periodo)}</td><td><div class="audit-diff">${escapeHtml(extra || '-')}</div></td><td><span class="audit-badge ${badgeCls}">${escapeHtml(statoRaw)}</span></td><td>${actionsHtml}</td></tr>`;
       }).join('');
     }
-
     async function decideRequest(requestId, nuovoStato) {
-      const note = window.prompt(
-        nuovoStato === 'APPROVATA' ? 'Eventuale nota di approvazione (opzionale):' : 'Motivo del rifiuto:',
-        ''
-      );
+      const note = window.prompt(nuovoStato === 'APPROVATA' ? 'Eventuale nota di approvazione (opzionale):' : 'Motivo del rifiuto:', '');
       if (note === null) return;
-
       const applyGrid = Boolean(document.getElementById('reqApplyGridCheckbox')?.checked) && nuovoStato === 'APPROVATA';
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
       const apiKey = SUPABASE_ANON_KEY.trim();
-
       try {
         const res = await fetch(`${baseUrl}/rest/v1/rpc/cicc_decide_richiesta_turnistica`, {
           method: 'POST',
-          headers: {
-            'apikey': apiKey,
-            'Authorization': `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify({
-            p_richiesta_id: Number(requestId),
-            p_nuovo_stato: nuovoStato,
-            p_actor_account: state.currentUser?.account || '',
-            p_actor_name: state.currentUser?.fullName || '',
-            p_note_esito: note,
-            p_applica_in_griglia: applyGrid
-          })
+          headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ p_richiesta_id: Number(requestId), p_nuovo_stato: nuovoStato, p_actor_account: state.currentUser?.account || '', p_actor_name: state.currentUser?.fullName || '', p_note_esito: note, p_applica_in_griglia: applyGrid })
         });
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(errBody?.message || `HTTP ${res.status}`);
-        }
+        if (!res.ok) { const errBody = await res.json().catch(() => ({})); throw new Error(errBody?.message || `HTTP ${res.status}`); }
         showToast(nuovoStato === 'APPROVATA' ? 'Richiesta approvata' : 'Richiesta rifiutata');
         await loadRequestsDrawer(false);
-        if (applyGrid) {
-          state.dataCache.clear();
-          await loadTransmittedDataFromSupabase(true);
-        }
-      } catch (err) {
-        showToast(`Errore decisione: ${err?.message || err}`);
-      }
+        if (applyGrid) { state.dataCache.clear(); await loadTransmittedDataFromSupabase(true); }
+      } catch (err) { showToast(`Errore decisione: ${err?.message || err}`); }
     }
 
     document.getElementById('openRequestsDrawerBtn')?.addEventListener('click', openRequestsDrawer);
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !document.getElementById('requestsDrawerBackdrop')?.hidden) closeRequestsDrawer();
-    });
-
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('requestsDrawerBackdrop')?.hidden) closeRequestsDrawer(); });
     document.getElementById('openAuditDrawerBtn')?.addEventListener('click', openAuditDrawer);
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !document.getElementById('auditDrawerBackdrop')?.hidden) closeAuditDrawer();
-    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('auditDrawerBackdrop')?.hidden) closeAuditDrawer(); });
 
     const publishState = { latestVersion: 0, latestPublishedAt: null, busy: false };
-
     function getPublishTargetScope() {
       const deptRaw = String((els.kpiDeptSelect?.value || state.transmittedDept || '')).trim();
       const monthRaw = String((els.kpiMonthSelect && /^\d{4}-\d{2}$/.test(els.kpiMonthSelect.value) ? els.kpiMonthSelect.value : state.transmittedMonth) || '').trim();
       const isValidDept = Boolean(deptRaw && deptRaw !== 'ALL' && deptRaw !== 'NONE');
       const idReparto = isValidDept && /^-?\d+$/.test(deptRaw) ? Number(deptRaw) : deptRaw;
-      const deptLabel = isValidDept
-        ? (els.kpiDeptSelect?.selectedOptions?.[0]?.textContent?.trim() || getDepartmentLabel(state.departmentObj, deptRaw))
-        : 'Tutti i reparti';
+      const deptLabel = isValidDept ? (els.kpiDeptSelect?.selectedOptions?.[0]?.textContent?.trim() || getDepartmentLabel(state.departmentObj, deptRaw)) : 'Tutti i reparti';
       return { deptRaw, idReparto, isValidDept, deptLabel, monthStr: monthRaw };
     }
-
     function updatePublishButtonState() {
       const btn = document.getElementById('publishMonthBtn');
       const badge = document.getElementById('publishVersionBadge');
@@ -3811,176 +3359,93 @@
       const scope = getPublishTargetScope();
       const canPublish = scope.isValidDept && /^\d{4}-\d{2}$/.test(scope.monthStr) && Boolean(state.currentUser) && !state.isDemo && !publishState.busy;
       btn.disabled = !canPublish;
-      if (!scope.isValidDept) {
-        btn.title = 'Seleziona un reparto specifico per pubblicare il mese';
-      } else if (state.isDemo) {
-        btn.title = 'Pubblicazione non disponibile in modalità Demo';
-      } else {
-        btn.title = `Pubblica ${scope.monthStr} per ${scope.deptLabel}`;
-      }
+      btn.title = !scope.isValidDept ? 'Seleziona un reparto specifico per pubblicare il mese' : (state.isDemo ? 'Pubblicazione non disponibile in modalità Demo' : `Pubblica ${scope.monthStr} per ${scope.deptLabel}`);
       if (badge) {
-        if (publishState.latestVersion > 0) {
-          badge.textContent = `v${publishState.latestVersion}`;
-          badge.classList.remove('hidden');
-        } else {
-          badge.classList.add('hidden');
-        }
+        if (publishState.latestVersion > 0) { badge.textContent = `v${publishState.latestVersion}`; badge.classList.remove('hidden'); }
+        else badge.classList.add('hidden');
       }
     }
-
     async function fetchLatestPublicationInfo(idReparto, monthStr) {
-      if (state.isDemo || idReparto === '' || idReparto === null || idReparto === undefined || !/^\d{4}-\d{2}$/.test(monthStr)) {
-        return { version: 0, publishedAt: null };
-      }
+      if (state.isDemo || !idReparto || !/^\d{4}-\d{2}$/.test(monthStr)) return { version: 0, publishedAt: null };
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
       const apiKey = SUPABASE_ANON_KEY.trim();
-      const url = `${baseUrl}/rest/v1/cicc_turni_pubblicazioni`
-        + `?select=versione,pubblicato_il,pubblicato_da`
-        + `&id_reparto=eq.${encodeURIComponent(String(idReparto))}`
-        + `&mese=eq.${encodeURIComponent(monthStr)}`
-        + `&order=versione.desc,pubblicato_il.desc&limit=1`;
-      const res = await fetch(url, {
-        headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json' }
-      });
+      const url = `${baseUrl}/rest/v1/cicc_turni_pubblicazioni?select=versione,pubblicato_il,pubblicato_da&id_reparto=eq.${encodeURIComponent(String(idReparto))}&mese=eq.${encodeURIComponent(monthStr)}&order=versione.desc,pubblicato_il.desc&limit=1`;
+      const res = await fetch(url, { headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json' } });
       if (!res.ok) return { version: 0, publishedAt: null };
       const rows = await res.json().catch(() => []);
       const row = Array.isArray(rows) ? rows[0] : null;
-      return {
-        version: Number(row?.versione) || 0,
-        publishedAt: row?.pubblicato_il || null
-      };
+      return { version: Number(row?.versione) || 0, publishedAt: row?.pubblicato_il || null };
     }
-
     async function syncPublishBadgeForCurrentScope() {
       const scope = getPublishTargetScope();
-      if (!scope.isValidDept || !/^\d{4}-\d{2}$/.test(scope.monthStr) || state.isDemo) {
-        publishState.latestVersion = 0;
-        publishState.latestPublishedAt = null;
-        updatePublishButtonState();
-        return;
-      }
+      if (!scope.isValidDept || !/^\d{4}-\d{2}$/.test(scope.monthStr) || state.isDemo) { publishState.latestVersion = 0; publishState.latestPublishedAt = null; updatePublishButtonState(); return; }
       const info = await fetchLatestPublicationInfo(scope.idReparto, scope.monthStr);
       publishState.latestVersion = info.version;
       publishState.latestPublishedAt = info.publishedAt;
       updatePublishButtonState();
     }
-
     function closePublishModal() {
       document.getElementById('publishMonthModal')?.classList.add('hidden');
       const errBox = document.getElementById('publishErrorBox');
       if (errBox) { errBox.textContent = ''; errBox.classList.add('hidden'); }
     }
-
     async function openPublishModal() {
       const scope = getPublishTargetScope();
-      if (!scope.isValidDept) {
-        showToast('Seleziona un reparto specifico prima di pubblicare');
-        return;
-      }
-      if (!state.currentUser) {
-        openLoginModal();
-        return;
-      }
-      if (state.isDemo) {
-        showToast('Pubblicazione non disponibile in modalità Demo');
-        return;
-      }
-
+      if (!scope.isValidDept) { showToast('Seleziona un reparto specifico prima di pubblicare'); return; }
+      if (!state.currentUser) { openLoginModal(); return; }
+      if (state.isDemo) { showToast('Pubblicazione non disponibile in modalità Demo'); return; }
       const modal = document.getElementById('publishMonthModal');
-      const deptEl = document.getElementById('pubModalDept');
-      const monthEl = document.getElementById('pubModalMonth');
-      const curVerEl = document.getElementById('pubModalCurrentVer');
-      const nextVerEl = document.getElementById('pubModalNextVer');
-      const actorEl = document.getElementById('pubModalActor');
-      const noteEl = document.getElementById('publishNoteInput');
-
-      if (deptEl) deptEl.textContent = `${scope.deptLabel} (ID ${scope.idReparto})`;
-      if (monthEl) monthEl.textContent = scope.monthStr;
-      if (actorEl) actorEl.textContent = state.currentUser.fullName || state.currentUser.account || 'Operatore';
-      if (noteEl) noteEl.value = '';
-      if (curVerEl) curVerEl.textContent = 'Verifica...';
-      if (nextVerEl) nextVerEl.textContent = '…';
+      if (document.getElementById('pubModalDept')) document.getElementById('pubModalDept').textContent = `${scope.deptLabel} (ID ${scope.idReparto})`;
+      if (document.getElementById('pubModalMonth')) document.getElementById('pubModalMonth').textContent = scope.monthStr;
+      if (document.getElementById('pubModalActor')) document.getElementById('pubModalActor').textContent = state.currentUser.fullName || state.currentUser.account || 'Operatore';
+      if (document.getElementById('publishNoteInput')) document.getElementById('publishNoteInput').value = '';
+      if (document.getElementById('pubModalCurrentVer')) document.getElementById('pubModalCurrentVer').textContent = 'Verifica...';
+      if (document.getElementById('pubModalNextVer')) document.getElementById('pubModalNextVer').textContent = '…';
       modal?.classList.remove('hidden');
-
       const info = await fetchLatestPublicationInfo(scope.idReparto, scope.monthStr);
       publishState.latestVersion = info.version;
       publishState.latestPublishedAt = info.publishedAt;
-      const nextVer = info.version + 1;
-      if (curVerEl) curVerEl.textContent = info.version > 0 ? `v${info.version}` : 'Nessuna';
-      if (nextVerEl) nextVerEl.textContent = `v${nextVer}`;
+      if (document.getElementById('pubModalCurrentVer')) document.getElementById('pubModalCurrentVer').textContent = info.version > 0 ? `v${info.version}` : 'Nessuna';
+      if (document.getElementById('pubModalNextVer')) document.getElementById('pubModalNextVer').textContent = `v${info.version + 1}`;
       updatePublishButtonState();
     }
-
     async function confirmPublishMonth() {
       const scope = getPublishTargetScope();
       const errBox = document.getElementById('publishErrorBox');
       const confirmBtn = document.getElementById('confirmPublishMonthBtn');
       const note = String(document.getElementById('publishNoteInput')?.value || '').trim();
-
       if (!scope.isValidDept || !/^\d{4}-\d{2}$/.test(scope.monthStr)) return;
       publishState.busy = true;
       updatePublishButtonState();
       if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = 'Pubblicazione...'; }
       if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
-
       const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
       const apiKey = SUPABASE_ANON_KEY.trim();
       const actor = state.currentUser?.account || state.currentUser?.fullName || 'coordinatore';
-
       try {
-        // Tentativo primario: RPC atomica lato DB (se presente)
         let publishedRow = null;
         const rpcRes = await fetch(`${baseUrl}/rest/v1/rpc/cicc_pubblica_turni_mese`, {
           method: 'POST',
-          headers: {
-            'apikey': apiKey,
-            'Authorization': `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify({
-            p_id_reparto: scope.idReparto,
-            p_mese: scope.monthStr,
-            p_pubblicato_da: actor,
-            p_note: note || null
-          })
+          headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ p_id_reparto: scope.idReparto, p_mese: scope.monthStr, p_pubblicato_da: actor, p_note: note || null })
         });
-
         if (rpcRes.ok) {
           const rpcData = await rpcRes.json().catch(() => null);
           publishedRow = Array.isArray(rpcData) ? rpcData[0] : rpcData;
         } else {
-          // Fallback REST: legge ultima versione e inserisce versione + 1
           const latest = await fetchLatestPublicationInfo(scope.idReparto, scope.monthStr);
           const nextVersion = latest.version + 1;
-          const payload = {
-            id_reparto: scope.idReparto,
-            mese: scope.monthStr,
-            versione: nextVersion,
-            pubblicato_il: new Date().toISOString(),
-            pubblicato_da: actor
-          };
+          const payload = { id_reparto: scope.idReparto, mese: scope.monthStr, versione: nextVersion, pubblicato_il: new Date().toISOString(), pubblicato_da: actor };
           if (note) payload.note = note;
-
           const insRes = await fetch(`${baseUrl}/rest/v1/cicc_turni_pubblicazioni`, {
             method: 'POST',
-            headers: {
-              'apikey': apiKey,
-              'Authorization': `Bearer ${apiKey}`,
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Prefer': 'return=representation'
-            },
+            headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Accept': 'application/json', 'Prefer': 'return=representation' },
             body: JSON.stringify(payload)
           });
-          if (!insRes.ok) {
-            const errBody = await insRes.json().catch(() => ({}));
-            throw new Error(errBody?.message || `Errore pubblicazione (HTTP ${insRes.status})`);
-          }
+          if (!insRes.ok) { const errBody = await insRes.json().catch(() => ({})); throw new Error(errBody?.message || `Errore pubblicazione (HTTP ${insRes.status})`); }
           const insData = await insRes.json().catch(() => []);
           publishedRow = Array.isArray(insData) ? insData[0] : payload;
         }
-
         const newVer = Number(publishedRow?.versione) || (publishState.latestVersion + 1);
         publishState.latestVersion = newVer;
         publishState.latestPublishedAt = publishedRow?.pubblicato_il || new Date().toISOString();
@@ -3988,10 +3453,7 @@
         closePublishModal();
         showToast(`Pubblicato ${scope.monthStr} • Versione v${newVer}`);
       } catch (err) {
-        if (errBox) {
-          errBox.textContent = err?.message || 'Errore durante la pubblicazione.';
-          errBox.classList.remove('hidden');
-        }
+        if (errBox) { errBox.textContent = err?.message || 'Errore durante la pubblicazione.'; errBox.classList.remove('hidden'); }
       } finally {
         publishState.busy = false;
         if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Conferma pubblicazione'; }
@@ -4003,9 +3465,7 @@
     document.getElementById('closePublishModalBtn')?.addEventListener('click', closePublishModal);
     document.getElementById('cancelPublishModalBtn')?.addEventListener('click', closePublishModal);
     document.getElementById('confirmPublishMonthBtn')?.addEventListener('click', confirmPublishMonth);
-    document.getElementById('publishMonthModal')?.addEventListener('click', (e) => {
-      if (e.target && e.target.id === 'publishMonthModal') closePublishModal();
-    });
+    document.getElementById('publishMonthModal')?.addEventListener('click', (e) => { if (e.target && e.target.id === 'publishMonthModal') closePublishModal(); });
     els.kpiDeptSelect?.addEventListener('change', () => setTimeout(syncPublishBadgeForCurrentScope, 120));
     els.kpiMonthSelect?.addEventListener('change', () => setTimeout(syncPublishBadgeForCurrentScope, 120));
     els.prevKpiMonthBtn?.addEventListener('click', () => setTimeout(syncPublishBadgeForCurrentScope, 250));
@@ -4015,9 +3475,7 @@
     renderAllMatrices = function() {
       _origRenderAllMatrices();
       updatePublishButtonState();
-      if (state.currentUser && !state.isDemo) {
-        syncPublishBadgeForCurrentScope();
-      }
+      if (state.currentUser && !state.isDemo) syncPublishBadgeForCurrentScope();
     };
 
     initApp();
