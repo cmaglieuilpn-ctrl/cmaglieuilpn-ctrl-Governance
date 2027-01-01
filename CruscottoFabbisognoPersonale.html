@@ -1431,28 +1431,46 @@
       document.getElementById('modalWeeklyDays').textContent = weeklyDays || 'Non specificato';
       document.getElementById('modalWeeklyHours').textContent = weeklyHours || 'Non specificato';
 
+      const modalEl = els.detailModal || document.getElementById('detailModal');
+      const notesEl = els.modalNotes || document.getElementById('modalNotes');
+      const errEl = els.modalSaveError || document.getElementById('modalSaveError');
+
       state.currentModalEmployeeId = row.IDDipendente;
       populateAssignedRoleSelect(getAssignedRoleIdFromRow(row));
-      els.modalNotes.value = row.Note !== null && row.Note !== undefined ? String(row.Note) : '';
-      els.modalSaveError.textContent = '';
-      els.modalSaveError.classList.add('hidden');
-      if (els.detailModal.parentElement !== document.body) {
-        document.body.appendChild(els.detailModal);
+      if (notesEl) {
+        notesEl.value = row.Note !== null && row.Note !== undefined ? String(row.Note) : '';
       }
-      els.detailModal.classList.remove('hidden');
-      els.detailModal.classList.add('flex');
-      els.detailModal.style.display = 'flex';
-      els.detailModal.style.pointerEvents = 'auto';
-      setTimeout(() => els.modalNotes.focus(), 50);
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      }
+      if (modalEl) {
+        if (modalEl.parentElement !== document.body) {
+          document.body.appendChild(modalEl);
+        }
+        modalEl.classList.remove('hidden');
+        modalEl.classList.add('flex');
+        modalEl.style.display = 'flex';
+        modalEl.style.pointerEvents = 'auto';
+      }
+      if (notesEl) {
+        setTimeout(() => notesEl.focus(), 50);
+      }
     }
 
     function closeDetailModal() {
+      const modalEl = els.detailModal || document.getElementById('detailModal');
+      const errEl = els.modalSaveError || document.getElementById('modalSaveError');
       state.currentModalEmployeeId = null;
-      els.modalSaveError.textContent = '';
-      els.modalSaveError.classList.add('hidden');
-      els.detailModal.classList.add('hidden');
-      els.detailModal.classList.remove('flex');
-      els.detailModal.style.display = 'none';
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      }
+      if (modalEl) {
+        modalEl.classList.add('hidden');
+        modalEl.classList.remove('flex');
+        modalEl.style.display = 'none';
+      }
     }
 
     async function saveModalNotes() {
@@ -1461,7 +1479,12 @@
       const row = state.employees.find(e => String(e.IDDipendente) === String(idDipendente));
       if (!row) return;
 
-      const rawNote = els.modalNotes.value;
+      const notesEl = els.modalNotes || document.getElementById('modalNotes');
+      const errEl = els.modalSaveError || document.getElementById('modalSaveError');
+      const saveBtn = els.saveModalBtn || document.getElementById('saveModalBtn');
+      const cancelBtn = els.cancelModalBtn || document.getElementById('cancelModalBtn');
+
+      const rawNote = notesEl ? notesEl.value : '';
       const newNote = rawNote.trim() === '' ? null : rawNote.trim();
       const roleSel = document.getElementById('modalAssignedRole');
       const newRoleId = roleSel && roleSel.value !== '' ? Number(roleSel.value) : null;
@@ -1469,11 +1492,15 @@
         ? (Number.isNaN(newRoleId) ? roleSel.value : newRoleId)
         : null;
 
-      els.saveModalBtn.disabled = true;
-      els.cancelModalBtn.disabled = true;
-      els.saveModalBtn.textContent = 'Salvataggio...';
-      els.modalSaveError.textContent = '';
-      els.modalSaveError.classList.add('hidden');
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Salvataggio...';
+      }
+      if (cancelBtn) cancelBtn.disabled = true;
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      }
 
       try {
         if (state.isDemo) {
@@ -1507,12 +1534,19 @@
         closeDetailModal();
         showToast('Modifiche salvate correttamente');
       } catch (err) {
-        els.modalSaveError.textContent = err?.message || 'Impossibile salvare le modifiche su Supabase.';
-        els.modalSaveError.classList.remove('hidden');
+        const errEl = els.modalSaveError || document.getElementById('modalSaveError');
+        if (errEl) {
+          errEl.textContent = err?.message || 'Impossibile salvare le modifiche su Supabase.';
+          errEl.classList.remove('hidden');
+        }
       } finally {
-        els.saveModalBtn.disabled = false;
-        els.cancelModalBtn.disabled = false;
-        els.saveModalBtn.textContent = 'Salva';
+        const saveBtn = els.saveModalBtn || document.getElementById('saveModalBtn');
+        const cancelBtn = els.cancelModalBtn || document.getElementById('cancelModalBtn');
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Salva';
+        }
+        if (cancelBtn) cancelBtn.disabled = false;
       }
     }
 
@@ -1544,7 +1578,8 @@
       if (e.target === els.detailModal) closeDetailModal();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !els.detailModal.classList.contains('hidden')) {
+      const modalEl = els.detailModal || document.getElementById('detailModal');
+      if (e.key === 'Escape' && modalEl && !modalEl.classList.contains('hidden')) {
         closeDetailModal();
       }
     });
