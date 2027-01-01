@@ -450,6 +450,18 @@
             </svg>
             Cruscotto Equita Rotazione
           </a>
+          <a
+            id="cruscottoFabbisognoBtn"
+            href="CruscottoFabbisognoPersonale.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+            Fabbisogno Personale
+          </a>
         </div>
       </section>
       <!-- Tabella Risultati -->
@@ -633,7 +645,6 @@
       </form>
     </div>
   </div>
-
   <!-- Modale Dettaglio Note / Scheda Dipendente -->
   <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
@@ -806,6 +817,16 @@
       cruscottoAssenzeBtn: document.getElementById('cruscottoAssenzeBtn'),
       cruscottoCopertureBtn: document.getElementById('cruscottoCopertureBtn'),
       cruscottoEquitaRotazioneBtn: document.getElementById('cruscottoEquitaRotazioneBtn'),
+      cruscottoFabbisognoBtn: document.getElementById('cruscottoFabbisognoBtn'),
+      fabbisognoModal: document.getElementById('fabbisognoModal'),
+      closeFabbisognoModalBtn: document.getElementById('closeFabbisognoModalBtn'),
+      fabbisognoOnlyActiveToday: document.getElementById('fabbisognoOnlyActiveToday'),
+      fabbisognoSubtitle: document.getElementById('fabbisognoSubtitle'),
+      fabbDeptsCount: document.getElementById('fabbDeptsCount'),
+      fabbActualTotal: document.getElementById('fabbActualTotal'),
+      fabbNeedTotal: document.getElementById('fabbNeedTotal'),
+      fabbGapTotal: document.getElementById('fabbGapTotal'),
+      fabbisognoBody: document.getElementById('fabbisognoBody'),
       loadingState: document.getElementById('loadingState'),
       loadingText: document.getElementById('loadingText'),
       emptyState: document.getElementById('emptyState'),
@@ -3458,6 +3479,21 @@
       document.body.removeChild(textArea);
       showToast('Comando SQL copiato negli appunti');
     });
+
+    if (els.cruscottoFabbisognoBtn) {
+      els.cruscottoFabbisognoBtn.addEventListener('click', (e) => {
+        const params = new URLSearchParams();
+        const plat = els.platformFilter?.value;
+        const yr = els.yearFilter?.value;
+        if (plat && plat !== 'ALL' && plat !== 'NONE') params.set('piattaforma', plat);
+        if (yr && yr !== 'ALL' && yr !== 'NONE') params.set('anno', yr);
+        if (state.isDemo) params.set('demo', '1');
+        if (state.currentUser) params.set('auth', btoa(unescape(encodeURIComponent(JSON.stringify(state.currentUser)))));
+        const url = params.toString() ? `CruscottoFabbisognoPersonale.html?${params.toString()}` : 'CruscottoFabbisognoPersonale.html';
+        const tab = window.open(url, '_blank', 'noopener,noreferrer');
+        if (tab) e.preventDefault();
+      });
+    }
 
     window.addEventListener('DOMContentLoaded', () => {
       try {
