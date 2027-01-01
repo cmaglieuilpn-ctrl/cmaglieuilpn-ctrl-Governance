@@ -125,11 +125,30 @@
           <label for="searchInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Cerca Reparto / Profilo</label>
           <input id="searchInput" type="text" placeholder="Nome reparto, ID, profilo..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900" />
         </div>
-        <div class="flex items-center justify-between lg:justify-end gap-2">
-          <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 cursor-pointer select-none w-full justify-center">
+        <div>
+          <label for="monthYearFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Mese / Anno</label>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="prevMonthBtn" title="Mese precedente" aria-label="Mese precedente" class="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+            </button>
+            <input type="month" id="monthYearFilter" title="Filtra dipendenti attivi nel mese/anno selezionato" class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900" />
+            <button type="button" id="nextMonthBtn" title="Mese successivo" aria-label="Mese successivo" class="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between lg:justify-end gap-2 sm:col-span-2 lg:col-span-5">
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 cursor-pointer select-none">
             <input id="onlyActiveToday" type="checkbox" checked class="rounded border-slate-300 text-brand-600" />
             Solo attivi oggi
           </label>
+          <button id="staffListBtn" type="button" aria-pressed="false"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            Elenco del personale
+          </button>
         </div>
       </div>
 
@@ -194,6 +213,37 @@
 
     <!-- Contenitore raggruppato per Piattaforma (Blocchi o Griglia) -->
     <section id="platformsContainer" class="space-y-6"></section>
+
+    <!-- Griglia Elenco del Personale (identica alla logica Anagrafica) -->
+    <section id="staffListSection" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 px-5 py-4 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Elenco del personale</h2>
+          <p id="staffListMeta" class="text-xs text-slate-500">0 dipendenti • Filtro periodo attivo</p>
+        </div>
+        <button id="backToDashboardBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition cursor-pointer self-start sm:self-auto">
+          Torna al cruscotto
+        </button>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div id="staffCardsBody" class="md:hidden divide-y divide-slate-200 bg-slate-50/40 p-3 space-y-3"></div>
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full table-fixed divide-y divide-slate-200 text-left">
+            <thead class="bg-slate-50/80 select-none">
+              <tr>
+                <th scope="col" class="w-[24%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Dipendente</th>
+                <th scope="col" class="w-[17%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Reparto</th>
+                <th scope="col" class="w-[21%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Note</th>
+                <th scope="col" class="w-[15%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Turnazione</th>
+                <th scope="col" class="w-[14%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Periodo (DA - AL)</th>
+                <th scope="col" class="w-[9%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Stato</th>
+              </tr>
+            </thead>
+            <tbody id="staffTableBody" class="divide-y divide-slate-100 bg-white text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -216,6 +266,7 @@
       isDemo: false,
       exportRows: [],
       viewMode: localStorage.getItem(VIEW_MODE_KEY) === 'grid' ? 'grid' : 'blocks',
+      showStaffList: false,
       groupInGrid: true,
       sortKey: 'dname',
       sortDir: 'asc' // 'asc' | 'desc'
@@ -245,6 +296,15 @@
       sortDirLabel: document.getElementById('sortDirLabel'),
       groupInGridWrap: document.getElementById('groupInGridWrap'),
       groupInGridCheck: document.getElementById('groupInGridCheck'),
+      monthYearFilter: document.getElementById('monthYearFilter'),
+      prevMonthBtn: document.getElementById('prevMonthBtn'),
+      nextMonthBtn: document.getElementById('nextMonthBtn'),
+      staffListBtn: document.getElementById('staffListBtn'),
+      staffListSection: document.getElementById('staffListSection'),
+      staffListMeta: document.getElementById('staffListMeta'),
+      staffTableBody: document.getElementById('staffTableBody'),
+      staffCardsBody: document.getElementById('staffCardsBody'),
+      backToDashboardBtn: document.getElementById('backToDashboardBtn'),
       loadingBox: document.getElementById('loadingBox'),
       loadingText: document.getElementById('loadingText'),
       errorBox: document.getElementById('errorBox'),
@@ -746,11 +806,109 @@
         </div>`;
     }
 
+    function isRecordActiveInMonth(row, monthYearStr) {
+      if (!monthYearStr) return true;
+      const [yearStr, monthStr] = monthYearStr.split('-');
+      const year = Number(yearStr);
+      const month = Number(monthStr);
+      if (!year || !month) return true;
+      const monthStart = new Date(year, month - 1, 1, 0, 0, 0, 0);
+      const monthEnd = new Date(year, month, 0, 23, 59, 59, 999);
+      const recStart = row.DA ? new Date(row.DA) : null;
+      const recEnd = row.AL ? new Date(row.AL) : null;
+      if (recStart && !Number.isNaN(recStart.getTime())) {
+        recStart.setHours(0, 0, 0, 0);
+        if (recStart > monthEnd) return false;
+      }
+      if (recEnd && !Number.isNaN(recEnd.getTime())) {
+        recEnd.setHours(23, 59, 59, 999);
+        if (recEnd < monthStart) return false;
+      }
+      return true;
+    }
+
+    function formatDateIT(isoStr) {
+      if (!isoStr) return '—';
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return String(isoStr);
+      return d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function getEmployeeDisplayInfo(empRow) {
+      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || null;
+      const idArch = empRow?.IDArchivio;
+      if (!arch) {
+        const name = idArch ? `Dipendente ID #${idArch}` : `Record #${empRow?.IDDipendente}`;
+        return { fullName: name, subtitle: idArch ? `ID Archivio: ${idArch}` : 'Anagrafica non collegata', initials: idArch ? String(idArch).slice(-2) : 'ND' };
+      }
+      const cognome = arch.Cognome ?? arch.COGNOME ?? arch.cognome ?? '';
+      const nome = arch.Nome ?? arch.NOME ?? arch.nome ?? '';
+      const nominativo = arch.Nominativo ?? arch.NOMINATIVO ?? arch.Dipendente ?? '';
+      const fullName = (cognome || nome) ? `${String(cognome).trim()} ${String(nome).trim()}`.trim() : (nominativo ? String(nominativo).trim() : `Dipendente ID #${idArch}`);
+      const initials = fullName.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('') || 'DP';
+      const extraCode = arch.Matricola ?? arch.CodiceFiscale ?? arch.Codice ?? '';
+      const subtitle = extraCode ? `ID Archivio: ${idArch} • ${extraCode}` : `ID Archivio: ${idArch ?? '-'}`;
+      return { fullName, subtitle, initials };
+    }
+
+    function renderStaffGrid(items, enabledDeptIds) {
+      const rows = items.filter(emp => enabledDeptIds.has(String(emp.IDReparto ?? '')));
+      els.staffListMeta.textContent = `${rows.length} ${rows.length === 1 ? 'dipendente' : 'dipendenti'}${els.monthYearFilter.value ? ` • Mese/Anno: ${els.monthYearFilter.value}` : ''}`;
+
+      const deptMap = new Map(state.departments.map(d => [String(d.ID), getDeptName(d)]));
+      els.staffTableBody.innerHTML = rows.map(row => {
+        const info = getEmployeeDisplayInfo(row);
+        const meta = getEmployeeProfileMeta(row);
+        const deptName = deptMap.get(String(row.IDReparto ?? '')) || `Reparto #${row.IDReparto ?? '—'}`;
+        const visRaw = row?.Visibile ?? row?.visibile;
+        const isVis = visRaw === 1 || visRaw === true || visRaw === -1;
+        const activeToday = isRecordActiveToday(row);
+        const statusBadge = isVis
+          ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Visibile</span>'
+          : '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Nascosto</span>';
+        const periodBadge = activeToday
+          ? '<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-600">Attivo</span>'
+          : '<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-600">Non attivo</span>';
+        const noteText = row.Note ? String(row.Note).trim() : '';
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition">
+            <td class="px-3 py-3 align-top">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center shrink-0">${escapeHtml(info.initials)}</div>
+                <div class="min-w-0">
+                  <div class="font-semibold text-slate-900 truncate">${escapeHtml(info.fullName)}</div>
+                  <div class="text-xs text-slate-500 truncate">${escapeHtml(info.subtitle)}</div>
+                  <span class="mt-1 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(meta.label)}</span>
+                </div>
+              </div>
+            </td>
+            <td class="px-3 py-3 align-top"><span class="inline-flex items-center max-w-full truncate px-2 py-1 rounded-xl text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">${escapeHtml(deptName)}</span></td>
+            <td class="px-3 py-3 align-top text-xs text-slate-600">${noteText ? escapeHtml(noteText) : '<span class="italic text-slate-400">Nessuna nota</span>'}</td>
+            <td class="px-3 py-3 align-top text-xs">${row.Turnazione != null ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg font-medium bg-sky-50 text-sky-700 border border-sky-200">Turno ${escapeHtml(row.Turnazione)}</span>` : '<span class="text-slate-400">—</span>'}</td>
+            <td class="px-3 py-3 align-top text-xs text-slate-700"><div>${formatDateIT(row.DA)} → ${formatDateIT(row.AL)}</div><div class="mt-1">${periodBadge}</div></td>
+            <td class="px-3 py-3 align-top">${statusBadge}</td>
+          </tr>`;
+      }).join('');
+
+      els.staffCardsBody.innerHTML = rows.map(row => {
+        const info = getEmployeeDisplayInfo(row);
+        const deptName = deptMap.get(String(row.IDReparto ?? '')) || `Reparto #${row.IDReparto ?? '—'}`;
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
+            <div class="font-semibold text-sm text-slate-900">${escapeHtml(info.fullName)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(info.subtitle)} • ${escapeHtml(deptName)}</div>
+            <div class="text-xs text-slate-700">Periodo: ${formatDateIT(row.DA)} → ${formatDateIT(row.AL)}</div>
+          </article>`;
+      }).join('');
+    }
+
     function render() {
       const onlyActive = els.onlyActiveToday.checked;
       const selYear = els.yearFilter.value;
       const selPlat = els.platformFilter.value;
       const selGap = els.gapFilter.value;
+      const selMonthYear = els.monthYearFilter.value;
       const query = els.searchInput.value.trim().toLowerCase();
 
       const enabledDepts = state.departments.filter(d => {
@@ -768,6 +926,7 @@
         const isVis = visRaw === 1 || visRaw === true || visRaw === -1;
         if (visRaw !== undefined && visRaw !== null && !isVis) continue;
         if (onlyActive && !isRecordActiveToday(emp)) continue;
+        if (selMonthYear && !isRecordActiveInMonth(emp, selMonthYear)) continue;
         const k = String(emp.IDReparto ?? '');
         if (!k) continue;
         if (!empByDept.has(k)) empByDept.set(k, []);
@@ -822,7 +981,7 @@
           { label: 'Amministrativo', actual: actual.amministrativo, need: need.amministrativo }
         ].map(r => ({ ...r, gap: r.actual - r.need }));
 
-        const deptActual = actual.infermieri + actual.oss + actual.autista + actual.amministrativo + actual.altro;
+        const deptActual = actual.infermieri + actual.oss + actual.autista + actual.amministrativo;
         const deptNeed = need.infermieri + need.oss + need.autista + need.amministrativo;
         const deptGap = (actual.infermieri + actual.oss + actual.autista + actual.amministrativo) - deptNeed;
 
@@ -884,6 +1043,32 @@
       els.kpiNeed.textContent = totalNeed;
       els.kpiGap.textContent = formatGap(totalGap);
       els.kpiGap.className = 'text-2xl sm:text-3xl font-bold mt-1 ' + (totalGap < 0 ? 'text-rose-600' : totalGap > 0 ? 'text-emerald-600' : 'text-slate-900');
+
+      const enabledDeptIds = new Set(enabledDepts.map(d => String(d.ID)));
+      if (state.showStaffList) {
+        els.platformsContainer.classList.add('hidden');
+        els.staffListSection.classList.remove('hidden');
+        els.staffListBtn.setAttribute('aria-pressed', 'true');
+        const filteredStaff = state.employees.filter(emp => {
+          const visRaw = emp?.Visibile ?? emp?.visibile;
+          const isVis = visRaw === 1 || visRaw === true || visRaw === -1;
+          if (visRaw !== undefined && visRaw !== null && !isVis) return false;
+          if (onlyActive && !isRecordActiveToday(emp)) return false;
+          if (selMonthYear && !isRecordActiveInMonth(emp, selMonthYear)) return false;
+          if (query) {
+            const info = getEmployeeDisplayInfo(emp);
+            const hay = `${info.fullName} ${info.subtitle} ${emp.Note || ''}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
+        renderStaffGrid(filteredStaff, enabledDeptIds);
+        return;
+      } else {
+        els.staffListSection.classList.add('hidden');
+        els.platformsContainer.classList.remove('hidden');
+        els.staffListBtn.setAttribute('aria-pressed', 'false');
+      }
 
       const sortedGroups = [...groups.values()].sort((a, b) => a.pname.localeCompare(b.pname, 'it', { numeric: true }));
       if (!sortedGroups.length) {
@@ -1009,14 +1194,43 @@
       setSort(btn.dataset.sortKey);
     });
 
+    function shiftMonthYear(delta) {
+      let year, month;
+      const val = els.monthYearFilter.value;
+      if (val && /^\d{4}-\d{2}$/.test(val)) {
+        [year, month] = val.split('-').map(Number);
+      } else {
+        const now = new Date();
+        year = now.getFullYear();
+        month = now.getMonth() + 1;
+      }
+      const d = new Date(year, month - 1 + delta, 1);
+      els.monthYearFilter.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      render();
+    }
+    els.prevMonthBtn.addEventListener('click', () => shiftMonthYear(-1));
+    els.nextMonthBtn.addEventListener('click', () => shiftMonthYear(1));
+    els.staffListBtn.addEventListener('click', () => {
+      state.showStaffList = !state.showStaffList;
+      render();
+    });
+    els.backToDashboardBtn.addEventListener('click', () => {
+      state.showStaffList = false;
+      render();
+    });
+
     els.refreshBtn.addEventListener('click', loadData);
     els.exportCsvBtn.addEventListener('click', exportCsv);
     els.yearFilter.addEventListener('change', () => { populateFilters(); render(); });
-    for (const el of [els.platformFilter, els.gapFilter, els.searchInput, els.onlyActiveToday]) {
+    for (const el of [els.platformFilter, els.gapFilter, els.searchInput, els.onlyActiveToday, els.monthYearFilter]) {
       el.addEventListener('input', render);
       el.addEventListener('change', render);
     }
-    window.addEventListener('DOMContentLoaded', loadData);
+    window.addEventListener('DOMContentLoaded', () => {
+      const now = new Date();
+      els.monthYearFilter.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      loadData();
+    });
   </script>
 </body>
 </html>
