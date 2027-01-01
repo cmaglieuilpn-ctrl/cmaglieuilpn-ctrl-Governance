@@ -25,6 +25,16 @@
         }
       }
     };
+
+    document.addEventListener('click', (e) => {
+      const modalEl = document.getElementById('detailModal');
+      if (!modalEl || modalEl.classList.contains('hidden')) return;
+      if (e.target === modalEl) {
+        e.preventDefault();
+        closeDetailModal();
+      }
+    });
+
   </script>
   <style>
     .sort-btn {
@@ -1470,6 +1480,7 @@
         modalEl.classList.add('hidden');
         modalEl.classList.remove('flex');
         modalEl.style.display = 'none';
+        modalEl.style.pointerEvents = 'none';
       }
     }
 
@@ -1576,36 +1587,34 @@
     if (els.staffListSection) {
       els.staffListSection.addEventListener('click', handleStaffOpenEvent);
     }
-    const modalElBind = els.detailModal || document.getElementById('detailModal');
-    const closeBtnBind = els.closeModalBtn || document.getElementById('closeModalBtn');
-    const cancelBtnBind = els.cancelModalBtn || document.getElementById('cancelModalBtn');
-    const saveBtnBind = els.saveModalBtn || document.getElementById('saveModalBtn');
+    // Delega globale per chiusura/salvataggio modale (evita problemi con riferimenti stale o spostamento in document.body)
+    document.addEventListener('click', (e) => {
+      const modalEl = document.getElementById('detailModal');
+      if (!modalEl || modalEl.classList.contains('hidden')) return;
+      const target = e.target instanceof Element ? e.target : e.target?.parentElement;
+      if (!target) return;
+      if (!modalEl.contains(target)) return;
 
-    if (modalElBind) {
-      modalElBind.addEventListener('click', (e) => {
-        const target = e.target instanceof Element ? e.target : e.target?.parentElement;
-        if (!target) return;
-        if (e.target === modalElBind || target.closest('[data-close-modal], #closeModalBtn, #cancelModalBtn')) {
-          e.preventDefault();
-          e.stopPropagation();
-          closeDetailModal();
-          return;
-        }
-        if (target.closest('#saveModalBtn')) {
-          e.preventDefault();
-          e.stopPropagation();
-          saveModalNotes();
-        }
-      });
-    }
+      if (target.closest('[data-close-modal], #closeModalBtn, #cancelModalBtn')) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeDetailModal();
+        return;
+      }
+      if (target.closest('#saveModalBtn')) {
+        e.preventDefault();
+        e.stopPropagation();
+        saveModalNotes();
+      }
+    }, true);
+
     document.addEventListener('keydown', (e) => {
-      const modalEl = els.detailModal || document.getElementById('detailModal');
+      const modalEl = document.getElementById('detailModal');
       if (e.key === 'Escape' && modalEl && !modalEl.classList.contains('hidden')) {
         closeDetailModal();
       }
     });
-
-  </script>
+</script>
 
 <!-- Modale Dettaglio Note / Scheda Dipendente -->
   <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
