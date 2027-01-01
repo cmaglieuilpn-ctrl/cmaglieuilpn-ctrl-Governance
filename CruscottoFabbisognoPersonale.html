@@ -99,7 +99,7 @@
 
     <!-- Filtri + Selettore vista e ordinamento -->
     <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-end">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5 items-end">
         <div>
           <label for="yearFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Anno Piattaforma</label>
           <select id="yearFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
@@ -110,6 +110,12 @@
           <label for="platformFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Piattaforma</label>
           <select id="platformFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
             <option value="ALL">Tutte le piattaforme</option>
+          </select>
+        </div>
+        <div>
+          <label for="deptFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Seleziona Reparto</label>
+          <select id="deptFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
+            <option value="ALL">Tutti i reparti</option>
           </select>
         </div>
         <div>
@@ -137,7 +143,7 @@
             </button>
           </div>
         </div>
-        <div class="flex items-center justify-between lg:justify-end gap-2 sm:col-span-2 lg:col-span-5">
+        <div class="flex items-center justify-between lg:justify-end gap-2 sm:col-span-2 lg:col-span-6">
           <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 cursor-pointer select-none">
             <input id="onlyActiveToday" type="checkbox" checked class="rounded border-slate-300 text-brand-600" />
             Solo attivi oggi
@@ -313,6 +319,7 @@
       kpiGap: document.getElementById('kpiGap'),
       yearFilter: document.getElementById('yearFilter'),
       platformFilter: document.getElementById('platformFilter'),
+      deptFilter: document.getElementById('deptFilter'),
       gapFilter: document.getElementById('gapFilter'),
       searchInput: document.getElementById('searchInput'),
       onlyActiveToday: document.getElementById('onlyActiveToday'),
@@ -703,6 +710,28 @@
       } else {
         els.platformFilter.value = 'ALL';
       }
+
+      const prevDept = els.deptFilter ? els.deptFilter.value : 'ALL';
+      const selectedPlat = els.platformFilter.value;
+      const deptsForSelect = state.departments
+        .filter(d => {
+          if (Number(d?.Abilitato ?? d?.abilitato) !== -1) return false;
+          const pid = getPlatformId(d);
+          if (selectedYear !== 'ALL' && getPlatformYear(pid) !== selectedYear) return false;
+          if (selectedPlat !== 'ALL' && pid !== selectedPlat) return false;
+          return true;
+        })
+        .sort((a, b) => getDeptName(a).localeCompare(getDeptName(b), 'it', { numeric: true }));
+
+      if (els.deptFilter) {
+        els.deptFilter.innerHTML = '<option value="ALL">Tutti i reparti</option>' +
+          deptsForSelect.map(d => `<option value="${escapeHtml(d.ID)}">${escapeHtml(getDeptName(d))}</option>`).join('');
+        if (prevDept && prevDept !== 'ALL' && [...els.deptFilter.options].some(o => o.value === prevDept)) {
+          els.deptFilter.value = prevDept;
+        } else {
+          els.deptFilter.value = 'ALL';
+        }
+      }
     }
 
     function gapBadge(gap) {
@@ -997,6 +1026,7 @@
       const onlyActive = els.onlyActiveToday.checked;
       const selYear = els.yearFilter.value;
       const selPlat = els.platformFilter.value;
+      const selDept = els.deptFilter ? els.deptFilter.value : 'ALL';
       const selGap = els.gapFilter.value;
       const selMonthYear = els.monthYearFilter.value;
       const query = els.searchInput.value.trim().toLowerCase();
@@ -1006,6 +1036,7 @@
         if (Number(en) !== -1) return false;
         const pid = getPlatformId(d);
         if (selPlat !== 'ALL' && pid !== selPlat) return false;
+        if (selDept !== 'ALL' && String(d.ID) !== String(selDept)) return false;
         if (selYear !== 'ALL' && getPlatformYear(pid) !== selYear) return false;
         return true;
       });
@@ -1139,6 +1170,7 @@
         els.staffListBtn.setAttribute('aria-pressed', 'true');
         const filteredStaff = state.employees.filter(emp => {
           if (!isEmployeeVisible(emp)) return false;
+          if (selDept !== 'ALL' && String(emp.IDReparto ?? '') !== String(selDept)) return false;
           if (onlyActive && !isRecordActiveToday(emp)) return false;
           if (selMonthYear && !isRecordActiveInMonth(emp, selMonthYear)) return false;
           if (query) {
@@ -1308,7 +1340,8 @@
     els.refreshBtn.addEventListener('click', loadData);
     els.exportCsvBtn.addEventListener('click', exportCsv);
     els.yearFilter.addEventListener('change', () => { populateFilters(); render(); });
-    for (const el of [els.platformFilter, els.gapFilter, els.searchInput, els.onlyActiveToday, els.monthYearFilter]) {
+    els.platformFilter.addEventListener('change', () => { populateFilters(); render(); });
+    for (const el of [els.platformFilter, els.deptFilter, els.gapFilter, els.searchInput, els.onlyActiveToday, els.monthYearFilter]) {
       el.addEventListener('input', render);
       el.addEventListener('change', render);
     }
@@ -1403,9 +1436,13 @@
       els.modalNotes.value = row.Note !== null && row.Note !== undefined ? String(row.Note) : '';
       els.modalSaveError.textContent = '';
       els.modalSaveError.classList.add('hidden');
+      if (els.detailModal.parentElement !== document.body) {
+        document.body.appendChild(els.detailModal);
+      }
       els.detailModal.classList.remove('hidden');
       els.detailModal.classList.add('flex');
       els.detailModal.style.display = 'flex';
+      els.detailModal.style.pointerEvents = 'auto';
       setTimeout(() => els.modalNotes.focus(), 50);
     }
 
