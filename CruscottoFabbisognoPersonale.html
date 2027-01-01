@@ -294,13 +294,39 @@
       return (dept?.NomeReparto || dept?.Reparto || dept?.Descrizione || `Reparto #${dept?.ID}`).trim();
     }
 
-    function getEmployeeProfile(emp) {
+    function resolveProfessionLabel(raw) {
+      if (raw === null || raw === undefined || String(raw).trim() === '') return null;
+      const s = String(raw).trim();
+      const prof = state.professions.find(p => String(p.IDProfessione ?? p.ID) === s);
+      return (prof?.Professione || s).trim();
+    }
+
+    function getAssignedRoleRaw(emp) {
+      if (!emp || typeof emp !== 'object') return null;
+      return (
+        emp['Ruolo Assegnato'] ??
+        emp.RuoloAssegnato ??
+        emp.ruolo_assegnato ??
+        emp.ruoloassegnato ??
+        null
+      );
+    }
+
+    function getEmployeeProfileMeta(emp) {
+      const assignedRaw = getAssignedRoleRaw(emp);
+      const assignedLabel = resolveProfessionLabel(assignedRaw);
+      if (assignedLabel) {
+        return { label: assignedLabel, isOverride: true };
+      }
       const arch = emp?.CICC_Tbl_Dati_Archivio_anagrafico;
-      if (!arch) return 'Non specificata';
+      if (!arch) return { label: 'Non specificata', isOverride: false };
       const raw = arch['Attività Lavorativa'] ?? arch.AttivitaLavorativa ?? arch.IDProfessione ?? arch.Professione ?? null;
-      if (raw === null || raw === undefined || String(raw).trim() === '') return 'Non specificata';
-      const prof = state.professions.find(p => String(p.IDProfessione ?? p.ID) === String(raw).trim());
-      return (prof?.Professione || String(raw)).trim();
+      const baseLabel = resolveProfessionLabel(raw);
+      return { label: baseLabel || 'Non specificata', isOverride: false };
+    }
+
+    function getEmployeeProfile(emp) {
+      return getEmployeeProfileMeta(emp).label;
     }
 
     function classifyRole(label) {
@@ -641,7 +667,13 @@
     function renderGridTable(items, showPlatformCol = false) {
       const rowsHtml = items.map(d => {
         const chips = d.profList.length
-          ? d.profList.map(([lbl, cnt]) => `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">${escapeHtml(lbl)}: <b class="ml-0.5">${cnt}</b></span>`).join('')
+          ? d.profList.map(p => {
+              const cls = p.isOverride
+                ? 'bg-sky-50 text-sky-900 border-sky-300'
+                : 'bg-amber-50 text-amber-800 border-amber-200';
+              const tag = p.isOverride ? ' <span class="text-[9px] font-semibold uppercase tracking-wide text-sky-700">(assegn.)</span>' : '';
+              return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] border whitespace-nowrap ${cls}" title="${p.isOverride ? 'Ruolo da CICC_Tbl_Dati_Dipendente' : 'Ruolo da anagrafica'}">${escapeHtml(p.label)}${tag}: <b class="ml-0.5">${p.count}</b></span>`;
+            }).join('')
           : '<span class="text-[11px] italic text-slate-400">—</span>';
 
         return `
@@ -742,13 +774,17 @@
         const profiles = new Map();
 
         for (const emp of emps) {
-          const prof = getEmployeeProfile(emp);
+          const meta = getEmployeeProfileMeta(emp);
+          const prof = meta.label;
           const role = classifyRole(prof);
-          const key = `${role}:${emp.IDArchivio ?? emp.IDDipendente}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
+          const personKey = String(emp.IDArchivio ?? emp.IDDipendente);
+          if (seen.has(personKey)) continue;
+          seen.add(personKey);
           actual[role] += 1;
-          profiles.set(prof, (profiles.get(prof) || 0) + 1);
+          const chipKey = `${prof}__${meta.isOverride ? '1' : '0'}`;
+          const prev = profiles.get(chipKey) || { label: prof, isOverride: meta.isOverride, count: 0 };
+          prev.count += 1;
+          profiles.set(chipKey, prev);
         }
 
         const need = {
@@ -773,9 +809,9 @@
         if (selGap === 'SURPLUS' && deptGap <= 0) continue;
         if (selGap === 'BALANCED' && deptGap !== 0) continue;
 
-        const profList = [...profiles.entries()].sort((a, b) => a[0].localeCompare(b[0], 'it'));
+        const profList = [...profiles.values()].sort((a, b) => a.label.localeCompare(b.label, 'it'));
         if (query) {
-          const hay = `${did} ${dname} ${pname} ${profList.map(x => x[0]).join(' ')}`.toLowerCase();
+          const hay = `${did} ${dname} ${pname} ${profList.map(x => x.label).join(' ')}`.toLowerCase();
           if (!hay.includes(query)) continue;
         }
 
@@ -844,7 +880,13 @@
           : `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${
               sortedDepts.map(d => {
                 const chips = d.profList.length
-                  ? d.profList.map(([lbl, cnt]) => `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(lbl)}: <b>${cnt}</b></span>`).join('')
+                  ? d.profList.map(p => {
+                      const cls = p.isOverride
+                        ? 'bg-sky-50 text-sky-900 border-sky-300'
+                        : 'bg-amber-50 text-amber-800 border-amber-200';
+                      const tag = p.isOverride ? ' <span class="text-[9px] font-semibold uppercase tracking-wide text-sky-700">(assegn.)</span>' : '';
+                      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] border ${cls}" title="${p.isOverride ? 'Ruolo da CICC_Tbl_Dati_Dipendente' : 'Ruolo da anagrafica'}">${escapeHtml(p.label)}${tag}: <b>${p.count}</b></span>`;
+                    }).join('')
                   : '<span class="text-[11px] italic text-slate-400">Nessun profilo presente</span>';
                 const trs = d.rows.map(r => `
                   <tr class="border-t border-slate-100 text-xs">
