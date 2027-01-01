@@ -1570,12 +1570,30 @@
     if (els.staffListSection) {
       els.staffListSection.addEventListener('click', handleStaffOpenEvent);
     }
-    if (els.closeModalBtn) els.closeModalBtn.addEventListener('click', closeDetailModal);
-    els.detailModal.querySelectorAll('[data-close-modal]').forEach(btn => btn.addEventListener('click', closeDetailModal));
-    els.cancelModalBtn.addEventListener('click', closeDetailModal);
-    els.saveModalBtn.addEventListener('click', saveModalNotes);
-    els.detailModal.addEventListener('click', (e) => {
-      if (e.target === els.detailModal) closeDetailModal();
+    const modalElBind = els.detailModal || document.getElementById('detailModal');
+    const closeBtnBind = els.closeModalBtn || document.getElementById('closeModalBtn');
+    const cancelBtnBind = els.cancelModalBtn || document.getElementById('cancelModalBtn');
+    const saveBtnBind = els.saveModalBtn || document.getElementById('saveModalBtn');
+
+    if (closeBtnBind) closeBtnBind.addEventListener('click', closeDetailModal);
+    if (cancelBtnBind) cancelBtnBind.addEventListener('click', closeDetailModal);
+    if (saveBtnBind) saveBtnBind.addEventListener('click', saveModalNotes);
+    if (modalElBind) {
+      modalElBind.querySelectorAll('[data-close-modal]').forEach(btn => btn.addEventListener('click', closeDetailModal));
+      modalElBind.addEventListener('click', (e) => {
+        if (e.target === modalElBind) closeDetailModal();
+      });
+    }
+    document.addEventListener('click', (e) => {
+      const target = e.target instanceof Element ? e.target : e.target?.parentElement;
+      if (!target) return;
+      const modalEl = els.detailModal || document.getElementById('detailModal');
+      if (!modalEl || modalEl.classList.contains('hidden')) return;
+      if (target.closest('[data-close-modal], #closeModalBtn, #cancelModalBtn')) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeDetailModal();
+      }
     });
     document.addEventListener('keydown', (e) => {
       const modalEl = els.detailModal || document.getElementById('detailModal');
