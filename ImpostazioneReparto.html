@@ -72,8 +72,17 @@
 
     <!-- Filtri -->
     <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-        <div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+        <div class="lg:col-span-2">
+          <label for="yearFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+            Anno Piattaforma
+          </label>
+          <select id="yearFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="ALL">Tutti gli anni</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-3">
           <label for="platformFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
             Piattaforma
           </label>
@@ -82,7 +91,7 @@
           </select>
         </div>
 
-        <div>
+        <div class="lg:col-span-2">
           <label for="enabledFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
             Abilitato
           </label>
@@ -94,7 +103,7 @@
           </select>
         </div>
 
-        <div class="lg:col-span-2">
+        <div class="lg:col-span-5">
           <label for="searchInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
             Ricerca rapida
           </label>
@@ -420,6 +429,7 @@
       errorBox: document.getElementById('errorBox'),
       errorTitle: document.getElementById('errorTitle'),
       errorMessage: document.getElementById('errorMessage'),
+      yearFilter: document.getElementById('yearFilter'),
       platformFilter: document.getElementById('platformFilter'),
       enabledFilter: document.getElementById('enabledFilter'),
       searchInput: document.getElementById('searchInput'),
@@ -519,6 +529,73 @@
       return map;
     }
 
+    function getPlatformYearValue(platObj) {
+      if (!platObj) return null;
+      const val = platObj.Anno ?? platObj.anno ?? platObj.ANNO ?? null;
+      if (val === null || val === undefined || String(val).trim() === '') return null;
+      return String(val).trim();
+    }
+
+    function getPlatformYearById(platId) {
+      if (platId === null || platId === undefined || String(platId).trim() === '') {
+        return null;
+      }
+      const key = String(platId).trim();
+      const found = state.platforms.find(p => {
+        const pid = p.IDPiattaforma ?? p.idpiattaforma ?? p.IDPIATTAFORMA ?? p.ID ?? null;
+        return pid !== null && pid !== undefined && String(pid).trim() === key;
+      });
+      return found ? getPlatformYearValue(found) : null;
+    }
+
+    function matchesSelectedYear(platId, selectedYear) {
+      if (!selectedYear || selectedYear === 'ALL') return true;
+      const platYear = getPlatformYearById(platId);
+      if (selectedYear === 'NONE') return platYear === null;
+      return platYear === selectedYear;
+    }
+
+    function populateYearDropdown() {
+      const currentVal = els.yearFilter.value;
+      els.yearFilter.innerHTML = '<option value="ALL">Tutti gli anni</option>';
+
+      const yearCounts = new Map();
+      let withoutYearCount = 0;
+
+      for (const p of state.platforms) {
+        const yr = getPlatformYearValue(p);
+        if (yr === null) {
+          withoutYearCount++;
+        } else {
+          yearCounts.set(yr, (yearCounts.get(yr) || 0) + 1);
+        }
+      }
+
+      const sortedYears = [...yearCounts.entries()].sort((a, b) =>
+        b[0].localeCompare(a[0], 'it', { numeric: true })
+      );
+
+      for (const [yr, count] of sortedYears) {
+        const opt = document.createElement('option');
+        opt.value = yr;
+        opt.textContent = `${yr} (${count} ${count === 1 ? 'piattaforma' : 'piattaforme'})`;
+        els.yearFilter.appendChild(opt);
+      }
+
+      if (withoutYearCount > 0) {
+        const optNone = document.createElement('option');
+        optNone.value = 'NONE';
+        optNone.textContent = `Senza anno (${withoutYearCount})`;
+        els.yearFilter.appendChild(optNone);
+      }
+
+      if (currentVal && currentVal !== 'ALL' && [...els.yearFilter.options].some(o => o.value === currentVal)) {
+        els.yearFilter.value = currentVal;
+      } else {
+        els.yearFilter.value = 'ALL';
+      }
+    }
+
     function formatPlatformLabel(p) {
       const parts = [p.Piattaforma || `Piattaforma #${p.IDPiattaforma}`];
       if (p.Sigla) parts.push(`[${p.Sigla}]`);
@@ -527,6 +604,8 @@
     }
 
     function populatePlatformSelects() {
+      const selectedYear = els.yearFilter ? els.yearFilter.value : 'ALL';
+
       const prevFilter = els.platformFilter.value;
       els.platformFilter.innerHTML = '<option value="ALL">Tutte le piattaforme</option>';
 
@@ -537,11 +616,15 @@
       for (const p of state.platforms) {
         const label = formatPlatformLabel(p);
 
-        const optF = document.createElement('option');
-        optF.value = String(p.IDPiattaforma);
-        optF.textContent = label;
-        els.platformFilter.appendChild(optF);
+        // Il filtro Piattaforma viene filtrato a cascata in base ad Anno Piattaforma
+        if (matchesSelectedYear(p.IDPiattaforma, selectedYear)) {
+          const optF = document.createElement('option');
+          optF.value = String(p.IDPiattaforma);
+          optF.textContent = label;
+          els.platformFilter.appendChild(optF);
+        }
 
+        // Il menu nella modale mantiene tutte le piattaforme per consentire la modifica di qualsiasi reparto
         const optM = document.createElement('option');
         optM.value = String(p.IDPiattaforma);
         optM.textContent = label;
@@ -550,7 +633,10 @@
 
       if ([...els.platformFilter.options].some(o => o.value === prevFilter)) {
         els.platformFilter.value = prevFilter;
+      } else {
+        els.platformFilter.value = 'ALL';
       }
+
       if ([...formSelect.options].some(o => o.value === prevForm)) {
         formSelect.value = prevForm;
       }
@@ -558,11 +644,13 @@
 
     function renderTable() {
       const platMap = getPlatformMap();
+      const selYear = els.yearFilter.value;
       const selPlat = els.platformFilter.value;
       const selEnabled = els.enabledFilter.value;
       const q = els.searchInput.value.trim().toLowerCase();
 
       const filtered = state.departments.filter(row => {
+        if (selYear !== 'ALL' && !matchesSelectedYear(row.IDPiattaforma, selYear)) return false;
         if (selPlat !== 'ALL' && String(row.IDPiattaforma ?? '') !== selPlat) return false;
         if (selEnabled !== 'ALL' && String(row.Abilitato ?? '') !== selEnabled) return false;
         if (q) {
@@ -576,7 +664,8 @@
             row['Codice Assegnazione'],
             row.Descrizione,
             plat?.Piattaforma,
-            plat?.Sigla
+            plat?.Sigla,
+            plat?.Anno
           ].filter(Boolean).join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
         }
@@ -850,6 +939,7 @@
         ]);
         state.platforms = platforms;
         state.departments = departments;
+        populateYearDropdown();
         populatePlatformSelects();
         renderTable();
         setConnectionStatus('ok', `Connesso • ${departments.length} reparti`);
@@ -872,6 +962,10 @@
       }
     });
     els.refreshBtn.addEventListener('click', loadData);
+    els.yearFilter.addEventListener('change', () => {
+      populatePlatformSelects();
+      renderTable();
+    });
     els.platformFilter.addEventListener('change', renderTable);
     els.enabledFilter.addEventListener('change', renderTable);
     els.searchInput.addEventListener('input', renderTable);
