@@ -694,6 +694,12 @@
           <span class="text-slate-500 block">Ore Settimanali</span>
           <span id="modalWeeklyHours" class="font-semibold text-slate-800">-</span>
         </div>
+        <div class="col-span-2">
+          <label for="modalAssignedRole" class="text-slate-500 block mb-1">RuoloAssegnato</label>
+          <select id="modalAssignedRole" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="">— Nessun ruolo assegnato —</option>
+          </select>
+        </div>
       </div>
 
       <div>
@@ -2876,6 +2882,51 @@
     // MODALE DETTAGLIO RIGA
     // =========================================================================
 
+    function getAssignedRoleIdFromRow(row) {
+      if (!row || typeof row !== 'object') return '';
+      const raw =
+        row.RuoloAssegnato ??
+        row.ruoloassegnato ??
+        row.ruolo_assegnato ??
+        row['Ruolo Assegnato'] ??
+        null;
+      if (raw === null || raw === undefined || String(raw).trim() === '') return '';
+      return String(raw).trim();
+    }
+
+    function populateAssignedRoleSelect(selectedId = '') {
+      const sel = document.getElementById('modalAssignedRole');
+      if (!sel) return;
+
+      const optionsMap = new Map();
+      for (const prof of (state.professions || [])) {
+        const pid = prof.IDProfessione ?? prof.idprofessione ?? prof.IDPROFESSIONE ?? prof.ID ?? null;
+        if (pid === null || pid === undefined || String(pid).trim() === '') continue;
+        const idStr = String(pid).trim();
+        const label = String(prof.Professione ?? prof.professione ?? prof.PROFESSIONE ?? idStr).trim();
+        optionsMap.set(idStr, label);
+      }
+
+      const sorted = [...optionsMap.entries()].sort((a, b) =>
+        a[1].localeCompare(b[1], 'it', { numeric: true })
+      );
+
+      let html = '<option value="">— Nessun ruolo assegnato —</option>';
+      for (const [idStr, label] of sorted) {
+        html += `<option value="${escapeHtml(idStr)}">${escapeHtml(idStr)} — ${escapeHtml(label)}</option>`;
+      }
+      sel.innerHTML = html;
+
+      const target = String(selectedId ?? '').trim();
+      if (target && ![...sel.options].some(o => o.value === target)) {
+        const extraOpt = document.createElement('option');
+        extraOpt.value = target;
+        extraOpt.textContent = `${target} (non in elenco)`;
+        sel.appendChild(extraOpt);
+      }
+      sel.value = target;
+    }
+
     function openDetailModal(idDipendente) {
       const row = state.employees.find(e => String(e.IDDipendente) === String(idDipendente));
       if (!row) return;
@@ -2905,6 +2956,7 @@
       document.getElementById('modalWeeklyDays').textContent = empWeeklyDays || 'Non specificato';
       document.getElementById('modalWeeklyHours').textContent = empWeeklyHours || 'Non specificato';
       state.currentModalEmployeeId = row.IDDipendente;
+      populateAssignedRoleSelect(getAssignedRoleIdFromRow(row));
       els.modalNotes.value = row.Note !== null && row.Note !== undefined ? String(row.Note) : '';
       els.modalSaveError.textContent = '';
       els.modalSaveError.classList.add('hidden');
@@ -2937,11 +2989,18 @@
       els.modalSaveError.classList.add('hidden');
 
       try {
+        const roleSel = document.getElementById('modalAssignedRole');
+        const newRoleId = roleSel && roleSel.value !== '' ? Number(roleSel.value) : null;
+        const rolePayloadValue = (roleSel && roleSel.value !== '')
+          ? (Number.isNaN(newRoleId) ? roleSel.value : newRoleId)
+          : null;
+
         if (state.isDemo) {
           row.Note = newNote;
+          row.RuoloAssegnato = rolePayloadValue;
           renderDashboard();
           closeDetailModal();
-          showToast('Note salvate (modalità demo)');
+          showToast('Modifiche salvate (modalità demo)');
           return;
         }
 
@@ -2957,7 +3016,7 @@
             'Content-Type': 'application/json',
             'Prefer': 'return=representation'
           },
-          body: JSON.stringify({ Note: newNote })
+          body: JSON.stringify({ Note: newNote, RuoloAssegnato: rolePayloadValue })
         });
 
         if (!res.ok) {
@@ -2968,9 +3027,10 @@
         }
 
         row.Note = newNote;
+        row.RuoloAssegnato = rolePayloadValue;
         renderDashboard();
         closeDetailModal();
-        showToast('Note salvate correttamente');
+        showToast('Modifiche salvate correttamente');
       } catch (err) {
         els.modalSaveError.textContent = err?.message || 'Impossibile salvare le note su Supabase.';
         els.modalSaveError.classList.remove('hidden');
