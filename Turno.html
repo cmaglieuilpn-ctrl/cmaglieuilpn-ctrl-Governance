@@ -3343,7 +3343,7 @@
 
       els.exportPdfBtn?.addEventListener('click', () => exportTurnsToPdf());
       els.visibileFilterSelect?.addEventListener('change', (e) => { state.visibileFilter = e.target.value; renderAllMatrices(); });
-renderAllMatrices(); });
+
       els.copySqlBtn?.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(els.sqlHintCode.textContent); showToast('Query SQL copiata'); } catch (e) {}
       });
