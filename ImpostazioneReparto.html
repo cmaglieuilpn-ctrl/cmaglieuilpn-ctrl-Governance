@@ -206,23 +206,27 @@
           </div>
         </div>
 
-        <!-- Struttura, Azienda e Stato -->
+        <!-- Struttura, Codici e Stato -->
         <div class="space-y-3">
           <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider border-b border-slate-100 pb-1.5">
             Struttura, Codici e Stato
           </h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">Abilitato</label>
-              <input type="number" id="f_Abilitato" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="-1 / 0 / 1" />
+            <div class="flex items-end pb-1">
+              <label for="f_Abilitato" class="inline-flex items-center gap-2.5 w-full rounded-xl border border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-800 cursor-pointer select-none">
+                <input type="checkbox" id="f_Abilitato" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer" />
+                <span>Abilitato</span>
+              </label>
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">Codice Assegnazione</label>
               <input type="text" id="f_CodiceAssegnazione" maxlength="50" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">IDCoordinatore</label>
-              <input type="number" id="f_IDCoordinatore" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <label for="f_IDCoordinatore" class="block text-xs font-medium text-slate-700 mb-1">IDCoordinatore</label>
+              <select id="f_IDCoordinatore" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                <option value="">— Nessun coordinatore —</option>
+              </select>
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">IDCoordinamentoReparto</label>
@@ -297,12 +301,12 @@
           <!-- Altri parametri orari / agende -->
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2 border-t border-slate-100">
             <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">OraInizio</label>
-              <input type="number" step="any" id="f_OraInizio" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <label for="f_OraInizio" class="block text-xs font-medium text-slate-700 mb-1">OraInizio</label>
+              <input type="time" step="60" id="f_OraInizio" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">OraFine</label>
-              <input type="number" step="any" id="f_OraFine" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <label for="f_OraFine" class="block text-xs font-medium text-slate-700 mb-1">OraFine</label>
+              <input type="time" step="60" id="f_OraFine" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">AgendaPosti</label>
@@ -329,8 +333,13 @@
               <input type="number" id="f_ListaLunga" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">DReparto</label>
-              <input type="number" id="f_DReparto" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <label for="f_DReparto" class="block text-xs font-medium text-slate-700 mb-1">DReparto</label>
+              <select id="f_DReparto" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                <option value="">— Seleziona —</option>
+                <option value="0">0 • Vaccini</option>
+                <option value="1">1 • Degenza</option>
+                <option value="2">2 • Servizi</option>
+              </select>
             </div>
           </div>
         </div>
@@ -356,8 +365,10 @@
 
     const state = {
       platforms: [],
+      coordinators: [],
       departments: [],
-      editingId: null
+      editingId: null,
+      originalEnabledValue: -1
     };
 
     const els = {
@@ -457,6 +468,109 @@
         from += pageSize;
       }
       return all;
+    }
+
+    async function fetchCoordinatorsSafe() {
+      const candidates = [
+        'CICC_Tbl_Dati_Archivio_anagrafico',
+        'CICC_Tbl_Dati_Archivio_Anagrafico',
+        'cicc_tbl_dati_archivio_anagrafico'
+      ];
+      let lastErr = null;
+      for (const tbl of candidates) {
+        try {
+          const rows = await fetchAllRows(tbl, 'IDArchivio.asc');
+          if (Array.isArray(rows)) return rows;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      console.warn('Impossibile caricare CICC_Tbl_Dati_Archivio_anagrafico:', lastErr);
+      return [];
+    }
+
+    function getCoordinatorId(row) {
+      return row?.IDArchivio ?? row?.idarchivio ?? row?.IDARCHIVIO ?? null;
+    }
+
+    function formatCoordinatorLabel(row) {
+      const id = getCoordinatorId(row);
+      const cognome = (row?.Cognome ?? row?.cognome ?? '').toString().trim();
+      const nome = (row?.Nome ?? row?.nome ?? '').toString().trim();
+      const fullName = [cognome, nome].filter(Boolean).join(' ') || `IDArchivio ${id}`;
+      return id !== null ? `${fullName} (${id})` : fullName;
+    }
+
+    function populateCoordinatorSelect(selectedId = null) {
+      const sel = document.getElementById('f_IDCoordinatore');
+      if (!sel) return;
+      const targetKey = (selectedId === null || selectedId === undefined || String(selectedId).trim() === '')
+        ? ''
+        : String(selectedId).trim();
+
+      const sorted = [...state.coordinators].sort((a, b) =>
+        formatCoordinatorLabel(a).localeCompare(formatCoordinatorLabel(b), 'it', { sensitivity: 'base' })
+      );
+
+      sel.innerHTML = '<option value="">— Nessun coordinatore —</option>';
+      let foundTarget = false;
+
+      for (const c of sorted) {
+        const id = getCoordinatorId(c);
+        if (id === null || id === undefined) continue;
+        const key = String(id).trim();
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = formatCoordinatorLabel(c);
+        if (targetKey !== '' && key === targetKey) {
+          opt.selected = true;
+          foundTarget = true;
+        }
+        sel.appendChild(opt);
+      }
+
+      if (targetKey !== '' && !foundTarget) {
+        const fallbackOpt = document.createElement('option');
+        fallbackOpt.value = targetKey;
+        fallbackOpt.textContent = `IDArchivio ${targetKey} (non in anagrafica)`;
+        fallbackOpt.selected = true;
+        sel.appendChild(fallbackOpt);
+      }
+    }
+
+    function timeValueToDbNumber(timeStr) {
+      if (!timeStr || String(timeStr).trim() === '') return null;
+      const parts = String(timeStr).trim().split(':');
+      const hh = parseInt(parts[0], 10);
+      const mm = parts.length > 1 ? parseInt(parts[1], 10) : 0;
+      if (Number.isNaN(hh) || Number.isNaN(mm)) return null;
+      // Access/VBA serial time fraction (es. 08:00 -> 8/24, 14:30 -> 14.5/24)
+      return Number(((hh + mm / 60) / 24).toFixed(6));
+    }
+
+    function dbValueToTimeInput(val) {
+      if (val === null || val === undefined || String(val).trim() === '') return '';
+      const raw = String(val).trim();
+      if (raw.includes(':')) {
+        const parts = raw.split(':');
+        const hh = String(parseInt(parts[0], 10) || 0).padStart(2, '0');
+        const mm = String(parseInt(parts[1], 10) || 0).padStart(2, '0');
+        return `${hh}:${mm}`;
+      }
+      const num = parseFloat(raw);
+      if (Number.isNaN(num)) return '';
+      let totalMinutes;
+      if (num >= 0 && num < 1.0001) {
+        totalMinutes = Math.round(num * 24 * 60);
+      } else {
+        const hh = Math.floor(num);
+        const mm = Math.round((num - hh) * 60);
+        totalMinutes = hh * 60 + mm;
+      }
+      totalMinutes = ((totalMinutes % 1440) + 1440) % 1440;
+      const hh = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
+      const mm = String(totalMinutes % 60).padStart(2, '0');
+      return `${hh}:${mm}`;
     }
 
     function getPlatformMap() {
@@ -692,10 +806,12 @@
 
       if (row) {
         state.editingId = row.ID;
+        state.originalEnabledValue = (row.Abilitato === 1 || row.Abilitato === -1) ? row.Abilitato : -1;
         els.modalModeBadge.textContent = 'Modifica Record';
         els.modalTitle.textContent = `Reparto: ${row.Reparto || ('IDReparto ' + row.IDReparto)}`;
       } else {
         state.editingId = null;
+        state.originalEnabledValue = -1;
         els.modalModeBadge.textContent = 'Nuovo Record';
         els.modalTitle.textContent = 'Nuovo Reparto';
       }
@@ -705,17 +821,23 @@
       setFormVal('f_IDPiattaforma', row?.IDPiattaforma);
       setFormVal('f_Reparto', row?.Reparto);
       setFormVal('f_Abbreviazione', row?.Abbreviazione);
-      setFormVal('f_Abilitato', row?.Abilitato ?? -1);
+
+      const abCheckbox = document.getElementById('f_Abilitato');
+      if (abCheckbox) {
+        const abVal = row ? row.Abilitato : -1;
+        abCheckbox.checked = (abVal === -1 || abVal === 1 || abVal === true);
+      }
+
       setFormVal('f_CodiceAssegnazione', row?.['Codice Assegnazione']);
-      setFormVal('f_IDCoordinatore', row?.IDCoordinatore);
+      populateCoordinatorSelect(row?.IDCoordinatore);
       setFormVal('f_IDCoordinamentoReparto', row?.IDCoordinamentoReparto);
       setFormVal('f_IDStrutturaSanitaria', row?.IDStrutturaSanitaria);
       setFormVal('f_CodIstat', row?.CodIstat);
       setFormVal('f_Infermieri', row?.Infermieri);
       setFormVal('f_OSS', row?.OSS);
       setFormVal('f_Amministrativi', row?.Amministrativi);
-      setFormVal('f_OraInizio', row?.OraInizio);
-      setFormVal('f_OraFine', row?.OraFine);
+      setFormVal('f_OraInizio', dbValueToTimeInput(row?.OraInizio));
+      setFormVal('f_OraFine', dbValueToTimeInput(row?.OraFine));
       setFormVal('f_AgendaPosti', row?.AgendaPosti);
       setFormVal('f_tempoP', row?.tempoP);
       setFormVal('f_TempoA', row?.TempoA);
@@ -742,13 +864,19 @@
       els.formModal.classList.add('hidden');
     }
 
+    function getEnabledPayloadValue() {
+      const checked = document.getElementById('f_Abilitato')?.checked;
+      if (!checked) return 0;
+      return state.originalEnabledValue === 1 ? 1 : -1;
+    }
+
     function buildPayload() {
       return {
         IDReparto: getIntOrNull('f_IDReparto'),
         IDPiattaforma: getIntOrNull('f_IDPiattaforma'),
         Reparto: getStrOrNull('f_Reparto'),
         Abbreviazione: getStrOrNull('f_Abbreviazione'),
-        Abilitato: getIntOrNull('f_Abilitato'),
+        Abilitato: getEnabledPayloadValue(),
         'Codice Assegnazione': getStrOrNull('f_CodiceAssegnazione'),
         IDCoordinatore: getIntOrNull('f_IDCoordinatore'),
         IDCoordinamentoReparto: getIntOrNull('f_IDCoordinamentoReparto'),
@@ -757,8 +885,8 @@
         Infermieri: getIntOrNull('f_Infermieri'),
         OSS: getIntOrNull('f_OSS'),
         Amministrativi: getIntOrNull('f_Amministrativi'),
-        OraInizio: getFloatOrNull('f_OraInizio'),
-        OraFine: getFloatOrNull('f_OraFine'),
+        OraInizio: timeValueToDbNumber(document.getElementById('f_OraInizio').value),
+        OraFine: timeValueToDbNumber(document.getElementById('f_OraFine').value),
         AgendaPosti: getIntOrNull('f_AgendaPosti'),
         tempoP: getFloatOrNull('f_tempoP'),
         TempoA: getFloatOrNull('f_TempoA'),
@@ -843,14 +971,17 @@
       hideError();
       els.loadingState.classList.remove('hidden');
       try {
-        const [platforms, departments] = await Promise.all([
+        const [platforms, departments, coordinators] = await Promise.all([
           fetchAllRows('Tbl_Impostazioni_Piattaforme', 'IDPiattaforma.asc'),
-          fetchAllRows('CICC_Tbl_Impostazioni_Reparto', 'ID.asc')
+          fetchAllRows('CICC_Tbl_Impostazioni_Reparto', 'ID.asc'),
+          fetchCoordinatorsSafe()
         ]);
         state.platforms = platforms;
         state.departments = departments;
+        state.coordinators = coordinators;
         populateYearDropdown();
         populatePlatformSelects();
+        populateCoordinatorSelect();
         renderTable();
         setConnectionStatus('ok', `Connesso • ${departments.length} reparti`);
       } catch (err) {
