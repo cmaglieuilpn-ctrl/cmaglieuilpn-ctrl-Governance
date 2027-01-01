@@ -161,8 +161,8 @@
       header a,
       #visibileFilterSelect,
       label[for="visibileFilterSelect"],
-      #activityFilterSelect,
-      label[for="activityFilterSelect"],
+      #professionFilterSelect,
+      label[for="professionFilterSelect"],
       #kpiDeptSelect,
       #kpiMonthSelect,
       #toast,
@@ -566,11 +566,11 @@
             </select>
           </div>
           <div class="inline-flex items-center gap-2">
-            <label for="activityFilterSelect" class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-              Attività lavorativa
+            <label for="professionFilterSelect" class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+              Professione
             </label>
             <select
-              id="activityFilterSelect"
+              id="professionFilterSelect"
               class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
             >
               <option value="ALL">Tutte le attività</option>
@@ -858,7 +858,7 @@
       transmittedDept: 'ALL',
       transmittedMonth: '',
       visibileFilter: 'ALL',
-      activityFilter: 'ALL',
+      professionFilter: 'ALL',
       departmentsList: [],
       departmentObj: null,
       employees: [],
@@ -909,7 +909,7 @@
       kpiDueHoursSub: document.getElementById('kpiDueHoursSub'),
       transmittedSummary: document.getElementById('transmittedSummary'),
       visibileFilterSelect: document.getElementById('visibileFilterSelect'),
-      activityFilterSelect: document.getElementById('activityFilterSelect'),
+      professionFilterSelect: document.getElementById('professionFilterSelect'),
       loadTimingText: document.getElementById('loadTimingText'),
       openModificaTurniBtn: document.getElementById('openModificaTurniBtn'),
       openModificaTurnoDipendenteBtn: document.getElementById('openModificaTurnoDipendenteBtn'),
@@ -1287,9 +1287,15 @@
       return arch.IDARCHIVIO ? `Dipendente #${arch.IDARCHIVIO}` : `Record #${empRow?.IDDipendente ?? '?'}`;
     }
 
-    function getEmployeeActivityLabel(empRow) {
+    function getEmployeeProfessionLabel(empRow) {
       const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || {};
       const candidates = [
+        empRow?.Professione,
+        empRow?.professione,
+        empRow?.PROFESSIONE,
+        arch.Professione,
+        arch.professione,
+        arch.PROFESSIONE,
         empRow?.['Attività Lavorativa'],
         empRow?.['Attività lavorativa'],
         empRow?.AttivitaLavorativa,
@@ -1307,6 +1313,14 @@
       for (const [k, v] of Object.entries(arch)) {
         if (v === null || v === undefined) continue;
         const normK = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (normK === 'professione' || normK.includes('profession')) {
+          const s = String(v).trim();
+          if (s) return s;
+        }
+      }
+      for (const [k, v] of Object.entries(arch)) {
+        if (v === null || v === undefined) continue;
+        const normK = k.toLowerCase().replace(/[^a-z0-9]/g, '');
         if (normK.includes('attivitalavorativ')) {
           const s = String(v).trim();
           if (s) return s;
@@ -1319,21 +1333,21 @@
       const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || null;
       const idArch = arch?.IDARCHIVIO ?? empRow?.IDArchivio ?? null;
       const mat = arch?.Matricola ?? arch?.matricola ?? '';
-      const attivita = getEmployeeActivityLabel(empRow) || arch?.Contratto || '';
+      const professione = getEmployeeProfessionLabel(empRow) || arch?.Contratto || '';
       const parts = [];
       if (empRow?.IDDipendente !== null && empRow?.IDDipendente !== undefined && String(empRow.IDDipendente) !== String(idArch)) {
         parts.push(`ID: ${empRow.IDDipendente}`);
       }
       if (idArch !== null && idArch !== undefined) parts.push(`Arch: ${idArch}`);
       if (mat) parts.push(String(mat).trim());
-      if (attivita) parts.push(String(attivita).trim());
+      if (professione) parts.push(String(professione).trim());
       return parts.length > 0 ? parts.join(' • ') : '—';
     }
 
-    function populateActivitySelect() {
-      const sel = els.activityFilterSelect;
+    function populateProfessionSelect() {
+      const sel = els.professionFilterSelect;
       if (!sel) return;
-      const prev = state.activityFilter || 'ALL';
+      const prev = state.professionFilter || 'ALL';
       const monthStr = state.transmittedMonth;
       const scoped = (state.employees || []).filter(emp =>
         isEmployeeActiveInMonth(emp, monthStr) &&
@@ -1342,24 +1356,24 @@
       const counts = new Map();
       let noneCount = 0;
       for (const emp of scoped) {
-        const label = getEmployeeActivityLabel(emp);
+        const label = getEmployeeProfessionLabel(emp);
         if (!label) noneCount++;
         else counts.set(label, (counts.get(label) || 0) + 1);
       }
       const sorted = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'it', { numeric: true, sensitivity: 'base' }));
-      const opts = [`<option value="ALL">Tutte le attività (${scoped.length})</option>`];
+      const opts = [`<option value="ALL">Tutte le professioni (${scoped.length})</option>`];
       for (const [label, cnt] of sorted) {
         opts.push(`<option value="${escapeHtml(label)}">${escapeHtml(label)} (${cnt})</option>`);
       }
       if (noneCount > 0) opts.push(`<option value="NONE">Non specificata (${noneCount})</option>`);
       sel.innerHTML = opts.join('');
       sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'ALL';
-      state.activityFilter = sel.value;
+      state.professionFilter = sel.value;
     }
 
-    function matchesActivityFilter(empRow, filterVal = state.activityFilter) {
+    function matchesProfessionFilter(empRow, filterVal = state.professionFilter) {
       if (!filterVal || filterVal === 'ALL') return true;
-      const label = getEmployeeActivityLabel(empRow);
+      const label = getEmployeeProfessionLabel(empRow);
       if (filterVal === 'NONE') return !label;
       return label === filterVal;
     }
@@ -2096,8 +2110,8 @@
           .filter(emp => {
             const arch = emp?.CICC_Tbl_Dati_Archivio_anagrafico || {};
             const val = arch['Giorni Settimanali'] ?? arch.giorni_settimanali ?? null;
-            const act = getEmployeeActivityLabel(emp);
-            return val === null || val === undefined || String(val).trim() === '' || !act;
+            const prof = getEmployeeProfessionLabel(emp);
+            return val === null || val === undefined || String(val).trim() === '' || !prof;
           })
           .map(emp => getEmployeeShiftKey(emp))
           .filter(id => id !== null && id !== undefined)
@@ -2105,7 +2119,7 @@
       ));
       if (missingArchIds.length === 0) return;
       const archIdList = missingArchIds.map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
-      const archSelect = encodeURIComponent('IDARCHIVIO,"Giorni Settimanali","Attività Lavorativa"');
+      const archSelect = encodeURIComponent('IDARCHIVIO,"Giorni Settimanali",Professione,"Attività Lavorativa"');
       try {
         const archRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Archivio_anagrafico', `select=${archSelect}&IDARCHIVIO=in.(${archIdList.join(',')})`);
         const archById = new Map();
@@ -2123,6 +2137,7 @@
             emp.CICC_Tbl_Dati_Archivio_anagrafico = {
               ...curArch,
               'Giorni Settimanali': curArch['Giorni Settimanali'] ?? a['Giorni Settimanali'] ?? null,
+              Professione: curArch.Professione || a.Professione || '',
               'Attività Lavorativa': curArch['Attività Lavorativa'] || a['Attività Lavorativa'] || ''
             };
           }
@@ -2575,7 +2590,7 @@
       if (Array.isArray(state.departmentsList) && state.departmentsList.length > 0) populateDepartmentSelect(state.departmentsList, deptFilter);
       else if (els.kpiDeptSelect) els.kpiDeptSelect.value = String(deptFilter);
 
-      populateActivitySelect();
+      populateProfessionSelect();
 
       els.kpiMonthLabel.textContent = monthLabel;
       if (els.kpiMonthSelect) els.kpiMonthSelect.value = monthStr;
@@ -2583,7 +2598,7 @@
 
       const visibleFilteredEmployees = state.employees.filter(e =>
         matchesVisibileFilter(e, state.visibileFilter) &&
-        matchesActivityFilter(e, state.activityFilter)
+        matchesProfessionFilter(e, state.activityFilter)
       );
       const daySet = new Set(days.map(d => d.iso));
       const empKeySet = new Set(visibleFilteredEmployees.map(e => getEmployeeShiftKey(e)).filter(k => k !== null && k !== undefined).map(k => String(k)));
@@ -2604,8 +2619,8 @@
       els.kpiDueHoursSub.textContent = `${dueHoursInfo.holidaysInMonth.length} festivita nel mese`;
 
       const visLabel = state.visibileFilter === '-1' ? 'Solo Visibili (-1)' : (state.visibileFilter === 'NOT_-1' ? 'Solo Non visibili (≠ -1)' : 'Tutti');
-      const actLabel = state.activityFilter === 'ALL' ? 'Tutte le attività' : (state.activityFilter === 'NONE' ? 'Attività non specificata' : state.activityFilter);
-      els.transmittedSummary.textContent = `Perimetro attivo • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Visibile: ${visLabel} • Attività: ${actLabel}`;
+      const profLabel = state.professionFilter === 'ALL' ? 'Tutte le professioni' : (state.professionFilter === 'NONE' ? 'Professione non specificata' : state.professionFilter);
+      els.transmittedSummary.textContent = `Perimetro attivo • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Visibile: ${visLabel} • Professione: ${profLabel}`;
 
       if (mainBuilt.sortedEmployees.length === 0) {
         els.matrixWrapper.classList.add('hidden');
@@ -2629,7 +2644,7 @@
       } else {
         els.missionsSection.classList.remove('hidden');
         els.missionsSubtitle.textContent = `Turni con Sede corrispondente a "${els.kpiDeptName.textContent}" in ${monthLabel}`;
-        const filteredMissionEmployees = state.missionEmployees.filter(e => matchesActivityFilter(e, state.activityFilter));
+        const filteredMissionEmployees = state.missionEmployees.filter(e => matchesProfessionFilter(e, state.activityFilter));
         const missionKeySet = new Set(filteredMissionEmployees.map(e => getEmployeeShiftKey(e)).filter(k => k !== null && k !== undefined).map(k => String(k)));
         const activeMissionShifts = state.missionShifts.filter(s => getShiftAbb(s) && missionKeySet.has(String(getShiftEmployeeId(s))));
         els.missionsCountBadge.textContent = `${activeMissionShifts.length} ${activeMissionShifts.length === 1 ? 'turno' : 'turni'}`;
@@ -2784,7 +2799,7 @@
 
         const visibleFilteredEmployees = state.employees.filter(e =>
           matchesVisibileFilter(e, state.visibileFilter) &&
-          matchesActivityFilter(e, state.activityFilter)
+          matchesProfessionFilter(e, state.activityFilter)
         );
         const sortedEmployees = [...visibleFilteredEmployees].sort((a, b) => compareEmployeesForMatrix(a, b, true));
 
@@ -2943,7 +2958,7 @@
             mShiftMap.set(`${String(keyId)}_${iso}`, s);
           }
 
-          const filteredMissions = state.missionEmployees.filter(e => matchesActivityFilter(e, state.activityFilter));
+          const filteredMissions = state.missionEmployees.filter(e => matchesProfessionFilter(e, state.activityFilter));
           const sortedMissions = [...filteredMissions].sort((a, b) => compareEmployeesForMatrix(a, b, false));
           const mBody = sortedMissions.map(emp => {
             const shiftKey = getEmployeeShiftKey(emp) ?? emp.IDDipendente;
@@ -3069,7 +3084,7 @@
       });
       els.exportPdfBtn?.addEventListener('click', () => exportTurnsToPdf());
       els.visibileFilterSelect?.addEventListener('change', (e) => { state.visibileFilter = e.target.value; renderAllMatrices(); });
-      els.activityFilterSelect?.addEventListener('change', (e) => { state.activityFilter = e.target.value; renderAllMatrices(); });
+      els.professionFilterSelect?.addEventListener('change', (e) => { state.professionFilter = e.target.value; renderAllMatrices(); });
 
       els.copySqlBtn?.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(els.sqlHintCode.textContent); showToast('Query SQL copiata'); } catch (e) {}
@@ -3124,7 +3139,7 @@
       state.transmittedMonth = inheritedMonth;
       populateMonthSelect(inheritedMonth);
       populateDepartmentSelect([], inheritedDept);
-      populateActivitySelect();
+      populateProfessionSelect();
       if (state.inheritedFromUrlOrStorage) els.inheritedContextPill.classList.remove('hidden');
       if (!inheritedUser) { setLoggedUser(null); setConnectionStatus('idle', 'Login richiesto'); return; }
       setLoggedUser(inheritedUser);
