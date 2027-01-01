@@ -1473,11 +1473,16 @@
       }
     }
 
+    let _savingModal = false;
     async function saveModalNotes() {
+      if (_savingModal) return;
       const idDipendente = state.currentModalEmployeeId;
       if (idDipendente === null || idDipendente === undefined) return;
-      const row = state.employees.find(e => String(e.IDDipendente) === String(idDipendente));
+      const row = state.employees.find(e =>
+        String(e.IDDipendente ?? e.iddipendente ?? e.ID ?? '').trim() === String(idDipendente).trim()
+      );
       if (!row) return;
+      _savingModal = true;
 
       const notesEl = els.modalNotes || document.getElementById('modalNotes');
       const errEl = els.modalSaveError || document.getElementById('modalSaveError');
@@ -1540,6 +1545,7 @@
           errEl.classList.remove('hidden');
         }
       } finally {
+        _savingModal = false;
         const saveBtn = els.saveModalBtn || document.getElementById('saveModalBtn');
         const cancelBtn = els.cancelModalBtn || document.getElementById('cancelModalBtn');
         if (saveBtn) {
@@ -1575,26 +1581,23 @@
     const cancelBtnBind = els.cancelModalBtn || document.getElementById('cancelModalBtn');
     const saveBtnBind = els.saveModalBtn || document.getElementById('saveModalBtn');
 
-    if (closeBtnBind) closeBtnBind.addEventListener('click', closeDetailModal);
-    if (cancelBtnBind) cancelBtnBind.addEventListener('click', closeDetailModal);
-    if (saveBtnBind) saveBtnBind.addEventListener('click', saveModalNotes);
     if (modalElBind) {
-      modalElBind.querySelectorAll('[data-close-modal]').forEach(btn => btn.addEventListener('click', closeDetailModal));
       modalElBind.addEventListener('click', (e) => {
-        if (e.target === modalElBind) closeDetailModal();
+        const target = e.target instanceof Element ? e.target : e.target?.parentElement;
+        if (!target) return;
+        if (e.target === modalElBind || target.closest('[data-close-modal], #closeModalBtn, #cancelModalBtn')) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeDetailModal();
+          return;
+        }
+        if (target.closest('#saveModalBtn')) {
+          e.preventDefault();
+          e.stopPropagation();
+          saveModalNotes();
+        }
       });
     }
-    document.addEventListener('click', (e) => {
-      const target = e.target instanceof Element ? e.target : e.target?.parentElement;
-      if (!target) return;
-      const modalEl = els.detailModal || document.getElementById('detailModal');
-      if (!modalEl || modalEl.classList.contains('hidden')) return;
-      if (target.closest('[data-close-modal], #closeModalBtn, #cancelModalBtn')) {
-        e.preventDefault();
-        e.stopPropagation();
-        closeDetailModal();
-      }
-    });
     document.addEventListener('keydown', (e) => {
       const modalEl = els.detailModal || document.getElementById('detailModal');
       if (e.key === 'Escape' && modalEl && !modalEl.classList.contains('hidden')) {
