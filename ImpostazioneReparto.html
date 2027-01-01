@@ -211,30 +211,14 @@
           <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider border-b border-slate-100 pb-1.5">
             Struttura, Codici e Stato
           </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">Azienda</label>
-              <input type="number" id="f_Azienda" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">Abilitato</label>
               <input type="number" id="f_Abilitato" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="-1 / 0 / 1" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">Ordine</label>
-              <input type="number" step="any" id="f_Ordine" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            </div>
-            <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">Codice Assegnazione</label>
               <input type="text" id="f_CodiceAssegnazione" maxlength="50" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">IDDipartimento</label>
-              <input type="number" id="f_IDDipartimento" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">CODDipartimento</label>
-              <input type="number" id="f_CODDipartimento" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">IDCoordinatore</label>
@@ -245,16 +229,8 @@
               <input type="number" id="f_IDCoordinamentoReparto" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">IDStruttura</label>
-              <input type="number" id="f_IDStruttura" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            </div>
-            <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">IDStrutturaSanitaria</label>
               <input type="number" id="f_IDStrutturaSanitaria" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">IDDistretto</label>
-              <input type="number" id="f_IDDistretto" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">CodIstat</label>
@@ -355,39 +331,6 @@
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">DReparto</label>
               <input type="number" id="f_DReparto" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            </div>
-          </div>
-        </div>
-
-        <!-- CUP, Settore, Loghi e Descrizione -->
-        <div class="space-y-3">
-          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider border-b border-slate-100 pb-1.5">
-            CUP, Loghi e Descrizione
-          </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">RepartoCup</label>
-              <input type="text" id="f_RepartoCup" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">RepartoCup1</label>
-              <input type="text" id="f_RepartoCup1" maxlength="255" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">CodSettore</label>
-              <input type="text" id="f_CodSettore" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">Logo</label>
-              <input type="text" id="f_Logo" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-slate-700 mb-1">Logo1</label>
-              <input type="text" id="f_Logo1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-slate-700 mb-1">Descrizione</label>
-              <textarea id="f_Descrizione" rows="3" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
             </div>
           </div>
         </div>
@@ -762,17 +705,11 @@
       setFormVal('f_IDPiattaforma', row?.IDPiattaforma);
       setFormVal('f_Reparto', row?.Reparto);
       setFormVal('f_Abbreviazione', row?.Abbreviazione);
-      setFormVal('f_Azienda', row?.Azienda);
       setFormVal('f_Abilitato', row?.Abilitato ?? -1);
-      setFormVal('f_Ordine', row?.Ordine);
       setFormVal('f_CodiceAssegnazione', row?.['Codice Assegnazione']);
-      setFormVal('f_IDDipartimento', row?.IDDipartimento);
-      setFormVal('f_CODDipartimento', row?.CODDipartimento);
       setFormVal('f_IDCoordinatore', row?.IDCoordinatore);
       setFormVal('f_IDCoordinamentoReparto', row?.IDCoordinamentoReparto);
-      setFormVal('f_IDStruttura', row?.IDStruttura);
       setFormVal('f_IDStrutturaSanitaria', row?.IDStrutturaSanitaria);
-      setFormVal('f_IDDistretto', row?.IDDistretto);
       setFormVal('f_CodIstat', row?.CodIstat);
       setFormVal('f_Infermieri', row?.Infermieri);
       setFormVal('f_OSS', row?.OSS);
@@ -796,12 +733,6 @@
       setFormVal('f_PAmministrativi', row?.PAmministrativi);
       setFormVal('f_PostiLetto', row?.['Posti letto']);
       setFormVal('f_PostiLetto1', row?.['Posti letto 1']);
-      setFormVal('f_RepartoCup', row?.RepartoCup);
-      setFormVal('f_RepartoCup1', row?.RepartoCup1);
-      setFormVal('f_CodSettore', row?.CodSettore);
-      setFormVal('f_Logo', row?.Logo);
-      setFormVal('f_Logo1', row?.Logo1);
-      setFormVal('f_Descrizione', row?.Descrizione);
 
       els.formModal.classList.remove('hidden');
     }
@@ -817,17 +748,11 @@
         IDPiattaforma: getIntOrNull('f_IDPiattaforma'),
         Reparto: getStrOrNull('f_Reparto'),
         Abbreviazione: getStrOrNull('f_Abbreviazione'),
-        Azienda: getIntOrNull('f_Azienda'),
         Abilitato: getIntOrNull('f_Abilitato'),
-        Ordine: getFloatOrNull('f_Ordine'),
         'Codice Assegnazione': getStrOrNull('f_CodiceAssegnazione'),
-        IDDipartimento: getIntOrNull('f_IDDipartimento'),
-        CODDipartimento: getIntOrNull('f_CODDipartimento'),
         IDCoordinatore: getIntOrNull('f_IDCoordinatore'),
         IDCoordinamentoReparto: getIntOrNull('f_IDCoordinamentoReparto'),
-        IDStruttura: getIntOrNull('f_IDStruttura'),
         IDStrutturaSanitaria: getIntOrNull('f_IDStrutturaSanitaria'),
-        IDDistretto: getIntOrNull('f_IDDistretto'),
         CodIstat: getStrOrNull('f_CodIstat'),
         Infermieri: getIntOrNull('f_Infermieri'),
         OSS: getIntOrNull('f_OSS'),
@@ -850,13 +775,7 @@
         MAmministrativi: getIntOrNull('f_MAmministrativi'),
         PAmministrativi: getIntOrNull('f_PAmministrativi'),
         'Posti letto': getIntOrNull('f_PostiLetto'),
-        'Posti letto 1': getIntOrNull('f_PostiLetto1'),
-        RepartoCup: getStrOrNull('f_RepartoCup'),
-        RepartoCup1: getStrOrNull('f_RepartoCup1'),
-        CodSettore: getStrOrNull('f_CodSettore'),
-        Logo: getStrOrNull('f_Logo'),
-        Logo1: getStrOrNull('f_Logo1'),
-        Descrizione: getStrOrNull('f_Descrizione')
+        'Posti letto 1': getIntOrNull('f_PostiLetto1')
       };
     }
 
