@@ -146,10 +146,10 @@
       }
       header button,
       header a,
-      #activityFilterSelect,
-      label[for="activityFilterSelect"],
       #visibileFilterSelect,
       label[for="visibileFilterSelect"],
+      #activityFilterSelect,
+      label[for="activityFilterSelect"],
       #kpiDeptSelect,
       #kpiMonthSelect,
       #toast,
@@ -535,21 +535,10 @@
         </div>
       </section>
 
-      <!-- Barra Stato Dati Trasmessi + Filtri Attività Lavorativa e Visibile -->
+      <!-- Barra Stato Dati Trasmessi + Filtro Visibile -->
       <section class="bg-white rounded-2xl border border-slate-200 px-5 py-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-600">
         <div id="transmittedSummary" class="font-medium text-slate-700">In attesa dei dati trasmessi...</div>
         <div class="flex items-center gap-3 flex-wrap">
-          <div class="inline-flex items-center gap-2">
-            <label for="activityFilterSelect" class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-              Attività Lavorativa
-            </label>
-            <select
-              id="activityFilterSelect"
-              class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
-            >
-              <option value="ALL">Tutte</option>
-            </select>
-          </div>
           <div class="inline-flex items-center gap-2">
             <label for="visibileFilterSelect" class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
               Visibile
@@ -561,6 +550,17 @@
               <option value="ALL">Tutti</option>
               <option value="-1">Visibile (-1)</option>
               <option value="NOT_-1">Non visibile (≠ -1)</option>
+            </select>
+          </div>
+          <div class="inline-flex items-center gap-2">
+            <label for="activityFilterSelect" class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+              Attività lavorativa
+            </label>
+            <select
+              id="activityFilterSelect"
+              class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
+            >
+              <option value="ALL">Tutte le professioni</option>
             </select>
           </div>
           <div id="loadTimingText" class="text-slate-400 font-mono"></div>
@@ -846,6 +846,7 @@
       transmittedMonth: '',
       visibileFilter: 'ALL',
       activityFilter: 'ALL',
+      professions: [],
       departmentsList: [],
       departmentObj: null,
       employees: [],
@@ -1401,47 +1402,6 @@
       return { year, monthIndex, monthStr: valid, days, firstIso, lastIso };
     }
 
-    function getEmployeeActivity(empRow) {
-      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || {};
-      const val = arch['Attività Lavorativa'] ?? arch['Attivita Lavorativa'] ?? arch.attivita_lavorativa ?? arch.Professione ?? empRow?.['Attività Lavorativa'] ?? '';
-      return val === null || val === undefined ? '' : String(val).trim();
-    }
-
-    function matchesActivityFilter(empRow, filterMode = state.activityFilter) {
-      const mode = String(filterMode || 'ALL');
-      if (mode === 'ALL') return true;
-      const act = getEmployeeActivity(empRow);
-      if (mode === '__EMPTY__') return act === '';
-      return act === mode;
-    }
-
-    function populateActivityFilterSelect(employeesList, selectedActivity = state.activityFilter) {
-      const sel = els.activityFilterSelect;
-      if (!sel) return;
-      const list = Array.isArray(employeesList) ? employeesList : [];
-      const values = new Set();
-      let hasEmpty = false;
-      for (const emp of list) {
-        const act = getEmployeeActivity(emp);
-        if (act) values.add(act);
-        else hasEmpty = true;
-      }
-      const sorted = Array.from(values).sort((a, b) => a.localeCompare(b, 'it', { sensitivity: 'base' }));
-      const opts = ['<option value="ALL">Tutte</option>'];
-      for (const v of sorted) {
-        opts.push(`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`);
-      }
-      if (hasEmpty) {
-        opts.push('<option value="__EMPTY__">Non specificata</option>');
-      }
-      sel.innerHTML = opts.join('');
-      const target = (selectedActivity && [...sel.options].some(o => o.value === selectedActivity))
-        ? selectedActivity
-        : 'ALL';
-      state.activityFilter = target;
-      sel.value = target;
-    }
-
     function isVisibileMinusOne(val) {
       if (val === undefined || val === null) return false;
       if (typeof val === 'number') return val === -1;
@@ -1981,7 +1941,7 @@
     }
 
     async function loadFromUnifiedView(baseUrl, apiKey, deptFilter, monthStr, firstIso, lastIso) {
-      const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
+      const unifiedSelectCols = encodeURIComponent('IDDipendente,IDReparto,Reparto,Descrizione,IDArchivio,DA,AL,Visibile,Turnazione,Cognome,Nome,Matricola,"Attività Lavorativa",Professione,Contratto,"Giorni Settimanali",DataTurno,ID1,IDTurnistica,IDTurno,Minuti,OraInizio,OraFine,Sede,SedeNome,Turno,Abb,Raggruppamento,Ruolo,Ruolo1,Note');
       let viewQuery = `select=${unifiedSelectCols}&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&or=(DataTurno.is.null,and(DataTurno.gte.${firstIso},DataTurno.lte.${lastIso}))&order=IDDipendente.asc`;
       if (deptFilter === 'NONE') viewQuery += '&IDReparto=is.null';
       else if (deptFilter !== 'ALL') viewQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
@@ -2486,6 +2446,75 @@
       return { totalMinutes6d, totalMinutes5d, formatted6d: formatMinutesToHoursAndMinutes(totalMinutes6d), formatted5d: formatMinutesToHoursAndMinutes(totalMinutes5d), workingDays6d, workingDays5d, holidaysInMonth };
     }
 
+    function getEmployeeActivityLabel(empRow) {
+      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || {};
+      const raw =
+        empRow?.['Attività Lavorativa'] ??
+        empRow?.Professione ??
+        arch['Attività Lavorativa'] ??
+        arch.Professione ??
+        arch.IDProfessione ??
+        null;
+      if (raw === null || raw === undefined || String(raw).trim() === '') return null;
+      const cleaned = String(raw).trim();
+      const match = (state.professions || []).find(p => {
+        const pid = p.IDProfessione ?? p.idprofessione ?? p.ID ?? null;
+        return pid !== null && pid !== undefined && String(pid).trim() === cleaned;
+      });
+      if (match && match.Professione) return String(match.Professione).trim();
+      return cleaned;
+    }
+
+    function populateActivitySelect() {
+      const sel = els.activityFilterSelect;
+      if (!sel) return;
+      const prev = state.activityFilter || 'ALL';
+      const monthStr = state.transmittedMonth;
+      const scoped = (state.employees || []).filter(emp =>
+        isEmployeeActiveInMonth(emp, monthStr) && matchesVisibileFilter(emp, state.visibileFilter)
+      );
+      const counts = new Map();
+      let noneCount = 0;
+      for (const emp of scoped) {
+        const label = getEmployeeActivityLabel(emp);
+        if (!label) noneCount++;
+        else counts.set(label, (counts.get(label) || 0) + 1);
+      }
+      const sorted = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'it', { numeric: true }));
+      const opts = [`<option value="ALL">Tutte le professioni (${sorted.length})</option>`];
+      for (const [label, cnt] of sorted) {
+        opts.push(`<option value="${escapeHtml(label)}">${escapeHtml(label)} (${cnt})</option>`);
+      }
+      if (noneCount > 0) opts.push(`<option value="NONE">Non specificata (${noneCount})</option>`);
+      sel.innerHTML = opts.join('');
+      sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'ALL';
+      state.activityFilter = sel.value;
+    }
+
+    function matchesActivityFilter(empRow, filterVal = state.activityFilter) {
+      if (!filterVal || filterVal === 'ALL') return true;
+      const label = getEmployeeActivityLabel(empRow);
+      if (filterVal === 'NONE') return !label;
+      return label === filterVal;
+    }
+
+    async function loadProfessionsLookup(baseUrl, apiKey) {
+      if (state.isDemo) {
+        state.professions = [
+          { IDProfessione: 1, Professione: 'Operaio Specializzato' },
+          { IDProfessione: 2, Professione: 'Addetto Produzione' }
+        ];
+        return state.professions;
+      }
+      try {
+        const rows = await fetchPaginated(baseUrl, apiKey, 'Tbl_Impostazioni_Professione', 'select=*&order=Professione.asc');
+        state.professions = Array.isArray(rows) ? rows : [];
+      } catch (e) {
+        state.professions = [];
+      }
+      return state.professions;
+    }
+
     function renderAllMatrices() {
       setLoading(false);
       if (!state.currentUser) return;
@@ -2504,9 +2533,8 @@
       if (els.kpiMonthSelect) els.kpiMonthSelect.value = monthStr;
       els.kpiDaysCount.textContent = `${days.length} giorni nel mese`;
 
-      const visOnlyEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter));
-      populateActivityFilterSelect(visOnlyEmployees, state.activityFilter);
-      const visibleFilteredEmployees = visOnlyEmployees.filter(e => matchesActivityFilter(e, state.activityFilter));
+      populateActivitySelect();
+      const visibleFilteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter) && matchesActivityFilter(e, state.activityFilter));
       const daySet = new Set(days.map(d => d.iso));
       const empKeySet = new Set(visibleFilteredEmployees.map(e => getEmployeeShiftKey(e)).filter(k => k !== null && k !== undefined).map(k => String(k)));
       let assignedShiftsCount = 0;
@@ -2526,8 +2554,8 @@
       els.kpiDueHoursSub.textContent = `${dueHoursInfo.holidaysInMonth.length} festivita nel mese`;
 
       const visLabel = state.visibileFilter === '-1' ? 'Solo Visibili (-1)' : (state.visibileFilter === 'NOT_-1' ? 'Solo Non visibili (≠ -1)' : 'Tutti');
-      const actLabel = state.activityFilter === 'ALL' ? 'Tutte' : (state.activityFilter === '__EMPTY__' ? 'Non specificata' : state.activityFilter);
-      els.transmittedSummary.textContent = `Perimetro attivo • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Attività Lavorativa: ${actLabel} • Visibile: ${visLabel}`;
+      const actLabel = state.activityFilter === 'ALL' ? 'Tutte' : (state.activityFilter === 'NONE' ? 'Non specificata' : state.activityFilter);
+      els.transmittedSummary.textContent = `Perimetro attivo • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Visibile: ${visLabel} • Attività: ${actLabel}`;
 
       if (mainBuilt.sortedEmployees.length === 0) {
         els.matrixWrapper.classList.add('hidden');
@@ -2596,7 +2624,7 @@
       persistSelectedFilters(state.transmittedDept, newMonth);
       if (!state.currentUser) { openLoginModal(); return; }
       if (state.isDemo) loadDemoTransmittedData();
-      else await loadTransmittedDataFromSupabase(false);
+      else await loadProfessionsLookup(state.supabaseUrl || SUPABASE_URL, state.supabaseKey || SUPABASE_ANON_KEY); await loadTransmittedDataFromSupabase(false);
       showToast('Filtro periodo aggiornato');
     }
 
@@ -2758,7 +2786,7 @@
           16.5
         );
 
-        const visibleFilteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter) && matchesActivityFilter(e, state.activityFilter));
+        const visibleFilteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter));
         const sortedEmployees = [...visibleFilteredEmployees].sort((a, b) => compareEmployeesForMatrix(a, b, true));
 
         const shiftMap = new Map();
@@ -3261,8 +3289,8 @@
     }
 
       els.exportPdfBtn?.addEventListener('click', () => exportTurnsToPdf());
-      els.activityFilterSelect?.addEventListener('change', (e) => { state.activityFilter = e.target.value; renderAllMatrices(); });
       els.visibileFilterSelect?.addEventListener('change', (e) => { state.visibileFilter = e.target.value; renderAllMatrices(); });
+      els.activityFilterSelect?.addEventListener('change', (e) => { state.activityFilter = e.target.value; renderAllMatrices(); });
       els.copySqlBtn?.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(els.sqlHintCode.textContent); showToast('Query SQL copiata'); } catch (e) {}
       });
