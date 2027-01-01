@@ -8,91 +8,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-  <!-- Modale Dettaglio Note / Scheda Dipendente -->
-  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <span id="modalDeptBadge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 mb-1">Reparto</span>
-          <h3 id="modalEmployeeName" class="text-lg font-bold text-slate-900">Nome Cognome</h3>
-          <p id="modalEmployeeIds" class="text-xs text-slate-500">ID Dipendente: - • ID Archivio: -</p>
-        </div>
-        <button type="button" id="closeModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl text-xs">
-        <div>
-          <span class="text-slate-500 block">Dal</span>
-          <span id="modalDateFrom" class="font-semibold text-slate-800">-</span>
-        </div>
-        <div>
-          <span class="text-slate-500 block">Al</span>
-          <span id="modalDateTo" class="font-semibold text-slate-800">-</span>
-        </div>
-        <div>
-          <span class="text-slate-500 block">Turnazione</span>
-          <span id="modalShift" class="font-semibold text-slate-800">-</span>
-        </div>
-        <div>
-          <span class="text-slate-500 block">Visibilità</span>
-          <span id="modalVisibility" class="font-semibold text-slate-800">-</span>
-        </div>
-        <div>
-          <span class="text-slate-500 block">Attività lavorativa</span>
-          <span id="modalActivity" class="font-semibold text-slate-800">-</span>
-        </div>
-        <div>
-          <span class="text-slate-500 block">Contratto</span>
-          <span id="modalContract" class="font-semibold text-slate-800">-</span>
-        </div>
-        <div>
-          <span class="text-slate-500 block">Giorni Settimanali</span>
-          <span id="modalWeeklyDays" class="font-semibold text-slate-800">-</span>
-        </div>
-        <div>
-          <span class="text-slate-500 block">Ore Settimanali</span>
-          <span id="modalWeeklyHours" class="font-semibold text-slate-800">-</span>
-        </div>
-        <div class="col-span-2">
-          <label for="modalAssignedRole" class="text-slate-500 block mb-1">RuoloAssegnato</label>
-          <select id="modalAssignedRole" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
-            <option value="">— Nessun ruolo assegnato —</option>
-          </select>
-        </div>
-      </div>
-
-      <div>
-        <label for="modalNotes" class="text-xs font-semibold text-slate-700 uppercase tracking-wider block mb-1">Note complete</label>
-        <textarea
-          id="modalNotes"
-          rows="5"
-          placeholder="Inserisci o modifica le note..."
-          class="w-full bg-white border border-slate-300 rounded-xl p-3.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 resize-y"
-        ></textarea>
-        <div id="modalSaveError" class="hidden mt-2 rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700"></div>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button type="button" id="cancelModalBtn" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition cursor-pointer">
-          Annulla
-        </button>
-        <button type="button" id="saveModalBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
-          Salva
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast di notifica -->
-  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg">
-    Messaggio
-  </div>
-
   <script>
     tailwind.config = {
       theme: {
@@ -110,173 +25,6 @@
         }
       }
     };
-
-    function showToast(msg) {
-      if (!els.toast) return;
-      els.toast.textContent = msg;
-      els.toast.classList.remove('hidden');
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => {
-        els.toast.classList.add('hidden');
-      }, 2800);
-    }
-
-    function getAssignedRoleIdFromRow(row) {
-      if (!row || typeof row !== 'object') return '';
-      const raw =
-        row.RuoloAssegnato ??
-        row.ruoloassegnato ??
-        row.ruolo_assegnato ??
-        row['Ruolo Assegnato'] ??
-        null;
-      if (raw === null || raw === undefined || String(raw).trim() === '') return '';
-      return String(raw).trim();
-    }
-
-    function populateAssignedRoleSelect(selectedId = '') {
-      const sel = document.getElementById('modalAssignedRole');
-      if (!sel) return;
-      const optionsMap = new Map();
-      for (const prof of (state.professions || [])) {
-        const pid = prof.IDProfessione ?? prof.idprofessione ?? prof.IDPROFESSIONE ?? prof.ID ?? null;
-        if (pid === null || pid === undefined || String(pid).trim() === '') continue;
-        const idStr = String(pid).trim();
-        const label = String(prof.Professione ?? prof.professione ?? prof.PROFESSIONE ?? idStr).trim();
-        optionsMap.set(idStr, label);
-      }
-      const sorted = [...optionsMap.entries()].sort((a, b) => a[1].localeCompare(b[1], 'it', { numeric: true }));
-      let html = '<option value="">— Nessun ruolo assegnato —</option>';
-      for (const [idStr, label] of sorted) {
-        html += `<option value="${escapeHtml(idStr)}">${escapeHtml(idStr)} — ${escapeHtml(label)}</option>`;
-      }
-      sel.innerHTML = html;
-      const target = String(selectedId ?? '').trim();
-      if (target && ![...sel.options].some(o => o.value === target)) {
-        const extraOpt = document.createElement('option');
-        extraOpt.value = target;
-        extraOpt.textContent = `${target} (non in elenco)`;
-        sel.appendChild(extraOpt);
-      }
-      sel.value = target;
-    }
-
-    function openDetailModal(idDipendente) {
-      const row = state.employees.find(e => String(e.IDDipendente) === String(idDipendente));
-      if (!row) return;
-      const arch = row.CICC_Tbl_Dati_Archivio_anagrafico || {};
-      const info = getEmployeeDisplayInfo(row);
-      const dept = state.departments.find(d => String(d.ID) === String(row.IDReparto));
-      const deptName = dept ? getDeptName(dept) : `Reparto #${row.IDReparto ?? '—'}`;
-      const isVis = isEmployeeVisible(row);
-      const meta = getEmployeeProfileMeta(row);
-      const contract = arch.Contratto ?? arch.contratto ?? 'Non specificato';
-      const weeklyDays = arch['Giorni Settimanali'] ?? arch.GiorniSettimanali ?? 'Non specificato';
-      const weeklyHours = arch['Ore Settimanali'] ?? arch.OreSettimanali ?? 'Non specificato';
-
-      document.getElementById('modalDeptBadge').textContent = deptName;
-      document.getElementById('modalEmployeeName').textContent = info.fullName;
-      document.getElementById('modalEmployeeIds').textContent = `ID Dipendente: ${row.IDDipendente} • IDReparto: ${row.IDReparto ?? '—'} • ${info.subtitle}`;
-      document.getElementById('modalDateFrom').textContent = formatDateIT(row.DA);
-      document.getElementById('modalDateTo').textContent = formatDateIT(row.AL);
-      document.getElementById('modalShift').textContent = row.Turnazione != null ? `Turno ${row.Turnazione}` : 'Non specificata';
-      document.getElementById('modalVisibility').textContent = isVis ? 'Visibile' : 'Nascosto';
-      document.getElementById('modalActivity').textContent = meta.label || 'Non specificata';
-      document.getElementById('modalContract').textContent = contract || 'Non specificato';
-      document.getElementById('modalWeeklyDays').textContent = weeklyDays || 'Non specificato';
-      document.getElementById('modalWeeklyHours').textContent = weeklyHours || 'Non specificato';
-
-      state.currentModalEmployeeId = row.IDDipendente;
-      populateAssignedRoleSelect(getAssignedRoleIdFromRow(row));
-      els.modalNotes.value = row.Note !== null && row.Note !== undefined ? String(row.Note) : '';
-      els.modalSaveError.textContent = '';
-      els.modalSaveError.classList.add('hidden');
-      els.detailModal.classList.remove('hidden');
-      setTimeout(() => els.modalNotes.focus(), 50);
-    }
-
-    function closeDetailModal() {
-      state.currentModalEmployeeId = null;
-      els.modalSaveError.textContent = '';
-      els.modalSaveError.classList.add('hidden');
-      els.detailModal.classList.add('hidden');
-    }
-
-    async function saveModalNotes() {
-      const idDipendente = state.currentModalEmployeeId;
-      if (idDipendente === null || idDipendente === undefined) return;
-      const row = state.employees.find(e => String(e.IDDipendente) === String(idDipendente));
-      if (!row) return;
-
-      const rawNote = els.modalNotes.value;
-      const newNote = rawNote.trim() === '' ? null : rawNote.trim();
-      const roleSel = document.getElementById('modalAssignedRole');
-      const newRoleId = roleSel && roleSel.value !== '' ? Number(roleSel.value) : null;
-      const rolePayloadValue = (roleSel && roleSel.value !== '')
-        ? (Number.isNaN(newRoleId) ? roleSel.value : newRoleId)
-        : null;
-
-      els.saveModalBtn.disabled = true;
-      els.cancelModalBtn.disabled = true;
-      els.saveModalBtn.textContent = 'Salvataggio...';
-      els.modalSaveError.textContent = '';
-      els.modalSaveError.classList.add('hidden');
-
-      try {
-        if (state.isDemo) {
-          row.Note = newNote;
-          row.RuoloAssegnato = rolePayloadValue;
-          render();
-          closeDetailModal();
-          showToast('Modifiche salvate (modalità demo)');
-          return;
-        }
-
-        const baseUrl = SUPABASE_URL.replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
-        const url = `${baseUrl}/rest/v1/CICC_Tbl_Dati_Dipendente?IDDipendente=eq.${encodeURIComponent(idDipendente)}`;
-        const res = await fetch(url, {
-          method: 'PATCH',
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-            'Content-Type': 'application/json',
-            Prefer: 'return=representation'
-          },
-          body: JSON.stringify({ Note: newNote, RuoloAssegnato: rolePayloadValue })
-        });
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(errBody?.message || `Errore HTTP ${res.status} durante il salvataggio.`);
-        }
-        row.Note = newNote;
-        row.RuoloAssegnato = rolePayloadValue;
-        render();
-        closeDetailModal();
-        showToast('Modifiche salvate correttamente');
-      } catch (err) {
-        els.modalSaveError.textContent = err?.message || 'Impossibile salvare le modifiche su Supabase.';
-        els.modalSaveError.classList.remove('hidden');
-      } finally {
-        els.saveModalBtn.disabled = false;
-        els.cancelModalBtn.disabled = false;
-        els.saveModalBtn.textContent = 'Salva';
-      }
-    }
-
-    els.staffTableBody.addEventListener('click', (e) => {
-      const tr = e.target.closest('tr[data-id]');
-      if (tr) openDetailModal(tr.dataset.id);
-    });
-    els.staffCardsBody.addEventListener('click', (e) => {
-      const card = e.target.closest('article[data-id]');
-      if (card) openDetailModal(card.dataset.id);
-    });
-    els.closeModalBtn.addEventListener('click', closeDetailModal);
-    els.cancelModalBtn.addEventListener('click', closeDetailModal);
-    els.saveModalBtn.addEventListener('click', saveModalNotes);
-    els.detailModal.addEventListener('click', (e) => {
-      if (e.target === els.detailModal) closeDetailModal();
-    });
-
   </script>
   <style>
     .sort-btn {
@@ -481,14 +229,38 @@
         <div id="staffCardsBody" class="md:hidden divide-y divide-slate-200 bg-slate-50/40 p-3 space-y-3"></div>
         <div class="hidden md:block overflow-x-auto">
           <table class="w-full table-fixed divide-y divide-slate-200 text-left">
-            <thead class="bg-slate-50/80 select-none">
+            <thead id="staffTableHead" class="bg-slate-50/80 select-none">
               <tr>
-                <th scope="col" class="w-[24%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Dipendente</th>
-                <th scope="col" class="w-[17%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Reparto</th>
-                <th scope="col" class="w-[21%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Note</th>
-                <th scope="col" class="w-[15%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Turnazione</th>
-                <th scope="col" class="w-[14%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Periodo (DA - AL)</th>
-                <th scope="col" class="w-[9%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Stato</th>
+                <th scope="col" class="w-[24%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                  <button type="button" data-staff-sort="name" class="sort-btn w-full justify-start" aria-sort="none">
+                    <span>Dipendente</span><span class="sort-indicator">⇅</span>
+                  </button>
+                </th>
+                <th scope="col" class="w-[17%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                  <button type="button" data-staff-sort="dept" class="sort-btn w-full justify-start" aria-sort="none">
+                    <span>Reparto</span><span class="sort-indicator">⇅</span>
+                  </button>
+                </th>
+                <th scope="col" class="w-[21%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                  <button type="button" data-staff-sort="notes" class="sort-btn w-full justify-start" aria-sort="none">
+                    <span>Note</span><span class="sort-indicator">⇅</span>
+                  </button>
+                </th>
+                <th scope="col" class="w-[15%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                  <button type="button" data-staff-sort="shift" class="sort-btn w-full justify-start" aria-sort="none">
+                    <span>Turnazione</span><span class="sort-indicator">⇅</span>
+                  </button>
+                </th>
+                <th scope="col" class="w-[14%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                  <button type="button" data-staff-sort="period" class="sort-btn w-full justify-start" aria-sort="none">
+                    <span>Periodo (DA - AL)</span><span class="sort-indicator">⇅</span>
+                  </button>
+                </th>
+                <th scope="col" class="w-[9%] px-3 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                  <button type="button" data-staff-sort="status" class="sort-btn w-full justify-start" aria-sort="none">
+                    <span>Stato</span><span class="sort-indicator">⇅</span>
+                  </button>
+                </th>
               </tr>
             </thead>
             <tbody id="staffTableBody" class="divide-y divide-slate-100 bg-white text-sm"></tbody>
@@ -522,6 +294,8 @@
       groupInGrid: true,
       sortKey: 'dname',
       sortDir: 'asc', // 'asc' | 'desc'
+      staffSortKey: 'name',
+      staffSortDir: 'asc',
       currentModalEmployeeId: null
     };
 
@@ -1116,11 +890,63 @@
       return { fullName, subtitle, initials };
     }
 
-    function renderStaffGrid(items, enabledDeptIds) {
-      const rows = items.filter(emp => isEmployeeVisible(emp) && enabledDeptIds.has(String(emp.IDReparto ?? '')));
-      els.staffListMeta.textContent = `${rows.length} ${rows.length === 1 ? 'dipendente' : 'dipendenti'}${els.monthYearFilter.value ? ` • Mese/Anno: ${els.monthYearFilter.value}` : ''}`;
+    function getStaffSortValue(row, deptMap, key) {
+      if (key === 'name') return getEmployeeDisplayInfo(row).fullName.toLowerCase();
+      if (key === 'dept') return (deptMap.get(String(row.IDReparto ?? '')) || `Reparto #${row.IDReparto ?? ''}`).toLowerCase();
+      if (key === 'notes') return String(row.Note ?? '').trim().toLowerCase();
+      if (key === 'shift') {
+        const n = Number(row.Turnazione);
+        return Number.isNaN(n) ? String(row.Turnazione ?? '').toLowerCase() : n;
+      }
+      if (key === 'period') {
+        const t = row.DA ? new Date(row.DA).getTime() : 0;
+        return Number.isNaN(t) ? 0 : t;
+      }
+      if (key === 'status') return isRecordActiveToday(row) ? 1 : 0;
+      return '';
+    }
 
+    function syncStaffSortHeaders() {
+      const head = document.getElementById('staffTableHead');
+      if (!head) return;
+      head.querySelectorAll('[data-staff-sort]').forEach(btn => {
+        const k = btn.dataset.staffSort;
+        const active = k === state.staffSortKey;
+        btn.setAttribute('aria-sort', active ? (state.staffSortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+        btn.classList.toggle('text-brand-700', active);
+        btn.classList.toggle('font-bold', active);
+        const ind = btn.querySelector('.sort-indicator');
+        if (ind) ind.textContent = active ? (state.staffSortDir === 'asc' ? '▲' : '▼') : '⇅';
+      });
+    }
+
+    function setStaffSort(key) {
+      if (state.staffSortKey === key) {
+        state.staffSortDir = state.staffSortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.staffSortKey = key;
+        state.staffSortDir = 'asc';
+      }
+      render();
+    }
+
+    function renderStaffGrid(items, enabledDeptIds) {
       const deptMap = new Map(state.departments.map(d => [String(d.ID), getDeptName(d)]));
+      const rows = items.filter(emp => isEmployeeVisible(emp) && enabledDeptIds.has(String(emp.IDReparto ?? '')));
+      const mul = state.staffSortDir === 'desc' ? -1 : 1;
+      rows.sort((a, b) => {
+        const va = getStaffSortValue(a, deptMap, state.staffSortKey);
+        const vb = getStaffSortValue(b, deptMap, state.staffSortKey);
+        if (typeof va === 'number' && typeof vb === 'number') {
+          if (va !== vb) return (va - vb) * mul;
+        } else {
+          const cmp = String(va).localeCompare(String(vb), 'it', { numeric: true });
+          if (cmp !== 0) return cmp * mul;
+        }
+        return getEmployeeDisplayInfo(a).fullName.localeCompare(getEmployeeDisplayInfo(b).fullName, 'it', { numeric: true });
+      });
+      syncStaffSortHeaders();
+      els.staffListMeta.textContent = `${rows.length} ${rows.length === 1 ? 'dipendente' : 'dipendenti'}${els.monthYearFilter.value ? ` • Mese/Anno: ${els.monthYearFilter.value}` : ''}`;
       els.staffTableBody.innerHTML = rows.map(row => {
         const info = getEmployeeDisplayInfo(row);
         const meta = getEmployeeProfileMeta(row);
@@ -1491,6 +1317,266 @@
       els.monthYearFilter.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
       loadData();
     });
+  
+    function showToast(msg) {
+      if (!els.toast) return;
+      els.toast.textContent = msg;
+      els.toast.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        els.toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    function getAssignedRoleIdFromRow(row) {
+      if (!row || typeof row !== 'object') return '';
+      const raw =
+        row.RuoloAssegnato ??
+        row.ruoloassegnato ??
+        row.ruolo_assegnato ??
+        row['Ruolo Assegnato'] ??
+        null;
+      if (raw === null || raw === undefined || String(raw).trim() === '') return '';
+      return String(raw).trim();
+    }
+
+    function populateAssignedRoleSelect(selectedId = '') {
+      const sel = document.getElementById('modalAssignedRole');
+      if (!sel) return;
+      const optionsMap = new Map();
+      for (const prof of (state.professions || [])) {
+        const pid = prof.IDProfessione ?? prof.idprofessione ?? prof.IDPROFESSIONE ?? prof.ID ?? null;
+        if (pid === null || pid === undefined || String(pid).trim() === '') continue;
+        const idStr = String(pid).trim();
+        const label = String(prof.Professione ?? prof.professione ?? prof.PROFESSIONE ?? idStr).trim();
+        optionsMap.set(idStr, label);
+      }
+      const sorted = [...optionsMap.entries()].sort((a, b) => a[1].localeCompare(b[1], 'it', { numeric: true }));
+      let html = '<option value="">— Nessun ruolo assegnato —</option>';
+      for (const [idStr, label] of sorted) {
+        html += `<option value="${escapeHtml(idStr)}">${escapeHtml(idStr)} — ${escapeHtml(label)}</option>`;
+      }
+      sel.innerHTML = html;
+      const target = String(selectedId ?? '').trim();
+      if (target && ![...sel.options].some(o => o.value === target)) {
+        const extraOpt = document.createElement('option');
+        extraOpt.value = target;
+        extraOpt.textContent = `${target} (non in elenco)`;
+        sel.appendChild(extraOpt);
+      }
+      sel.value = target;
+    }
+
+    function openDetailModal(idDipendente) {
+      const row = state.employees.find(e => String(e.IDDipendente) === String(idDipendente));
+      if (!row) return;
+      const arch = row.CICC_Tbl_Dati_Archivio_anagrafico || {};
+      const info = getEmployeeDisplayInfo(row);
+      const dept = state.departments.find(d => String(d.ID) === String(row.IDReparto));
+      const deptName = dept ? getDeptName(dept) : `Reparto #${row.IDReparto ?? '—'}`;
+      const isVis = isEmployeeVisible(row);
+      const meta = getEmployeeProfileMeta(row);
+      const contract = arch.Contratto ?? arch.contratto ?? 'Non specificato';
+      const weeklyDays = arch['Giorni Settimanali'] ?? arch.GiorniSettimanali ?? 'Non specificato';
+      const weeklyHours = arch['Ore Settimanali'] ?? arch.OreSettimanali ?? 'Non specificato';
+
+      document.getElementById('modalDeptBadge').textContent = deptName;
+      document.getElementById('modalEmployeeName').textContent = info.fullName;
+      document.getElementById('modalEmployeeIds').textContent = `ID Dipendente: ${row.IDDipendente} • IDReparto: ${row.IDReparto ?? '—'} • ${info.subtitle}`;
+      document.getElementById('modalDateFrom').textContent = formatDateIT(row.DA);
+      document.getElementById('modalDateTo').textContent = formatDateIT(row.AL);
+      document.getElementById('modalShift').textContent = row.Turnazione != null ? `Turno ${row.Turnazione}` : 'Non specificata';
+      document.getElementById('modalVisibility').textContent = isVis ? 'Visibile' : 'Nascosto';
+      document.getElementById('modalActivity').textContent = meta.label || 'Non specificata';
+      document.getElementById('modalContract').textContent = contract || 'Non specificato';
+      document.getElementById('modalWeeklyDays').textContent = weeklyDays || 'Non specificato';
+      document.getElementById('modalWeeklyHours').textContent = weeklyHours || 'Non specificato';
+
+      state.currentModalEmployeeId = row.IDDipendente;
+      populateAssignedRoleSelect(getAssignedRoleIdFromRow(row));
+      els.modalNotes.value = row.Note !== null && row.Note !== undefined ? String(row.Note) : '';
+      els.modalSaveError.textContent = '';
+      els.modalSaveError.classList.add('hidden');
+      els.detailModal.classList.remove('hidden');
+      setTimeout(() => els.modalNotes.focus(), 50);
+    }
+
+    function closeDetailModal() {
+      state.currentModalEmployeeId = null;
+      els.modalSaveError.textContent = '';
+      els.modalSaveError.classList.add('hidden');
+      els.detailModal.classList.add('hidden');
+    }
+
+    async function saveModalNotes() {
+      const idDipendente = state.currentModalEmployeeId;
+      if (idDipendente === null || idDipendente === undefined) return;
+      const row = state.employees.find(e => String(e.IDDipendente) === String(idDipendente));
+      if (!row) return;
+
+      const rawNote = els.modalNotes.value;
+      const newNote = rawNote.trim() === '' ? null : rawNote.trim();
+      const roleSel = document.getElementById('modalAssignedRole');
+      const newRoleId = roleSel && roleSel.value !== '' ? Number(roleSel.value) : null;
+      const rolePayloadValue = (roleSel && roleSel.value !== '')
+        ? (Number.isNaN(newRoleId) ? roleSel.value : newRoleId)
+        : null;
+
+      els.saveModalBtn.disabled = true;
+      els.cancelModalBtn.disabled = true;
+      els.saveModalBtn.textContent = 'Salvataggio...';
+      els.modalSaveError.textContent = '';
+      els.modalSaveError.classList.add('hidden');
+
+      try {
+        if (state.isDemo) {
+          row.Note = newNote;
+          row.RuoloAssegnato = rolePayloadValue;
+          render();
+          closeDetailModal();
+          showToast('Modifiche salvate (modalità demo)');
+          return;
+        }
+
+        const baseUrl = SUPABASE_URL.replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+        const url = `${baseUrl}/rest/v1/CICC_Tbl_Dati_Dipendente?IDDipendente=eq.${encodeURIComponent(idDipendente)}`;
+        const res = await fetch(url, {
+          method: 'PATCH',
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            Prefer: 'return=representation'
+          },
+          body: JSON.stringify({ Note: newNote, RuoloAssegnato: rolePayloadValue })
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody?.message || `Errore HTTP ${res.status} durante il salvataggio.`);
+        }
+        row.Note = newNote;
+        row.RuoloAssegnato = rolePayloadValue;
+        render();
+        closeDetailModal();
+        showToast('Modifiche salvate correttamente');
+      } catch (err) {
+        els.modalSaveError.textContent = err?.message || 'Impossibile salvare le modifiche su Supabase.';
+        els.modalSaveError.classList.remove('hidden');
+      } finally {
+        els.saveModalBtn.disabled = false;
+        els.cancelModalBtn.disabled = false;
+        els.saveModalBtn.textContent = 'Salva';
+      }
+    }
+
+    const staffHead = document.getElementById('staffTableHead');
+    if (staffHead) {
+      staffHead.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-staff-sort]');
+        if (!btn) return;
+        setStaffSort(btn.dataset.staffSort);
+      });
+    }
+    els.staffTableBody.addEventListener('click', (e) => {
+      const tr = e.target.closest('tr[data-id]');
+      if (tr) openDetailModal(tr.dataset.id);
+    });
+    els.staffCardsBody.addEventListener('click', (e) => {
+      const card = e.target.closest('article[data-id]');
+      if (card) openDetailModal(card.dataset.id);
+    });
+    els.closeModalBtn.addEventListener('click', closeDetailModal);
+    els.cancelModalBtn.addEventListener('click', closeDetailModal);
+    els.saveModalBtn.addEventListener('click', saveModalNotes);
+    els.detailModal.addEventListener('click', (e) => {
+      if (e.target === els.detailModal) closeDetailModal();
+    });
+
   </script>
+
+  <!-- Modale Dettaglio Note / Scheda Dipendente -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span id="modalDeptBadge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 mb-1">Reparto</span>
+          <h3 id="modalEmployeeName" class="text-lg font-bold text-slate-900">Nome Cognome</h3>
+          <p id="modalEmployeeIds" class="text-xs text-slate-500">ID Dipendente: - • ID Archivio: -</p>
+        </div>
+        <button type="button" id="closeModalBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl text-xs">
+        <div>
+          <span class="text-slate-500 block">Dal</span>
+          <span id="modalDateFrom" class="font-semibold text-slate-800">-</span>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Al</span>
+          <span id="modalDateTo" class="font-semibold text-slate-800">-</span>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Turnazione</span>
+          <span id="modalShift" class="font-semibold text-slate-800">-</span>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Visibilità</span>
+          <span id="modalVisibility" class="font-semibold text-slate-800">-</span>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Attività lavorativa</span>
+          <span id="modalActivity" class="font-semibold text-slate-800">-</span>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Contratto</span>
+          <span id="modalContract" class="font-semibold text-slate-800">-</span>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Giorni Settimanali</span>
+          <span id="modalWeeklyDays" class="font-semibold text-slate-800">-</span>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Ore Settimanali</span>
+          <span id="modalWeeklyHours" class="font-semibold text-slate-800">-</span>
+        </div>
+        <div class="col-span-2">
+          <label for="modalAssignedRole" class="text-slate-500 block mb-1">RuoloAssegnato</label>
+          <select id="modalAssignedRole" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="">— Nessun ruolo assegnato —</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="modalNotes" class="text-xs font-semibold text-slate-700 uppercase tracking-wider block mb-1">Note complete</label>
+        <textarea
+          id="modalNotes"
+          rows="5"
+          placeholder="Inserisci o modifica le note..."
+          class="w-full bg-white border border-slate-300 rounded-xl p-3.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 resize-y"
+        ></textarea>
+        <div id="modalSaveError" class="hidden mt-2 rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700"></div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" id="cancelModalBtn" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition cursor-pointer">
+          Annulla
+        </button>
+        <button type="button" id="saveModalBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+          Salva
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast di notifica -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg">
+    Messaggio
+  </div>
+
 </body>
 </html>
