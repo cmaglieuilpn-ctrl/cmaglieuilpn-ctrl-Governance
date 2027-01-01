@@ -88,7 +88,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
         <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Fabbisogno (Deve Essere)</p>
         <p id="kpiNeed" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
-        <p class="text-xs text-slate-500 mt-1">Infermiere + OSS + Autista</p>
+        <p class="text-xs text-slate-500 mt-1">Infermiere + OSS + Autista + Amministrativo</p>
       </div>
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
         <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Gap Totale</p>
@@ -167,6 +167,9 @@
             <option value="autActual">Aut. Attiva</option>
             <option value="autNeed">Aut. Deve Essere</option>
             <option value="autGap">Aut. Gap</option>
+            <option value="ammActual">Amm. Attiva</option>
+            <option value="ammNeed">Amm. Deve Essere</option>
+            <option value="ammGap">Amm. Gap</option>
             <option value="deptActual">Tot. Attiva</option>
             <option value="deptNeed">Tot. Fabbisogno</option>
             <option value="deptGap">Gap Totale</option>
@@ -306,6 +309,7 @@
       if (n.includes('infermier')) return 'infermieri';
       if (n.includes('oss') || n.includes('socio sanitario')) return 'oss';
       if (n.includes('autist') || n.includes('conduttore')) return 'autista';
+      if (n.includes('amministrat') || n.includes('segreter') || n.includes('coadiutor') || n.includes('assistente amministr')) return 'amministrativo';
       return 'altro';
     }
 
@@ -344,9 +348,9 @@
         { IDProfessione: 3, Professione: 'Autista' }
       ];
       state.departments = [
-        { ID: 10, NomeReparto: 'Centro Prelievi', IDPiattaforma: 1, Abilitato: -1, Infermieri: 4, OSS: 2, Autista: 0 },
-        { ID: 11, NomeReparto: 'Trasporti Sanitari', IDPiattaforma: 1, Abilitato: -1, Infermieri: 0, OSS: 1, Autista: 4 },
-        { ID: 20, NomeReparto: 'Ambulatorio Distrettuale', IDPiattaforma: 2, Abilitato: -1, Infermieri: 3, OSS: 2, Autista: 1 }
+        { ID: 10, NomeReparto: 'Centro Prelievi', IDPiattaforma: 1, Abilitato: -1, Infermieri: 4, OSS: 2, Autista: 0, Amministrativo: 2 },
+        { ID: 11, NomeReparto: 'Trasporti Sanitari', IDPiattaforma: 1, Abilitato: -1, Infermieri: 0, OSS: 1, Autista: 4, Amministrativo: 1 },
+        { ID: 20, NomeReparto: 'Ambulatorio Distrettuale', IDPiattaforma: 2, Abilitato: -1, Infermieri: 3, OSS: 2, Autista: 1, Amministrativo: 1 }
       ];
       state.employees = [
         { IDDipendente: 1, IDReparto: 10, IDArchivio: 101, Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDProfessione: 1 } },
@@ -577,6 +581,7 @@
         'did', 'infActual', 'infNeed', 'infGap',
         'ossActual', 'ossNeed', 'ossGap',
         'autActual', 'autNeed', 'autGap',
+        'ammActual', 'ammNeed', 'ammGap',
         'deptActual', 'deptNeed', 'deptGap'
       ]);
       if (numericKeys.has(key)) {
@@ -598,7 +603,7 @@
         state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
       } else {
         state.sortKey = key;
-        state.sortDir = ['deptGap', 'infGap', 'ossGap', 'autGap', 'deptActual', 'deptNeed'].includes(key) ? 'desc' : 'asc';
+        state.sortDir = ['deptGap', 'infGap', 'ossGap', 'autGap', 'ammGap', 'deptActual', 'deptNeed'].includes(key) ? 'desc' : 'asc';
       }
       syncViewControls();
       render();
@@ -653,6 +658,9 @@
             <td class="py-2 px-2.5 text-right font-mono text-slate-800">${d.autActual}</td>
             <td class="py-2 px-2.5 text-right font-mono text-slate-500">${d.autNeed}</td>
             <td class="py-2 px-2.5 text-right"><span class="inline-block font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded border ${gapBadge(d.autGap)}">${formatGap(d.autGap)}</span></td>
+            <td class="py-2 px-2.5 text-right font-mono text-slate-800">${d.ammActual}</td>
+            <td class="py-2 px-2.5 text-right font-mono text-slate-500">${d.ammNeed}</td>
+            <td class="py-2 px-2.5 text-right"><span class="inline-block font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded border ${gapBadge(d.ammGap)}">${formatGap(d.ammGap)}</span></td>
             <td class="py-2 px-2.5 text-right font-mono font-semibold text-brand-700">${d.deptActual}</td>
             <td class="py-2 px-2.5 text-right font-mono font-semibold text-slate-700">${d.deptNeed}</td>
             <td class="py-2 px-2.5 text-right"><span class="inline-block font-mono text-[11px] font-bold px-2 py-0.5 rounded border ${gapBadge(d.deptGap)}">${formatGap(d.deptGap)}</span></td>
@@ -662,7 +670,7 @@
 
       return `
         <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
-          <table class="w-full border-collapse min-w-[1040px]">
+          <table class="w-full border-collapse min-w-[1220px]">
             <thead class="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
               <tr>
                 ${sortHeaderHtml('ID', 'did', 'text-left')}
@@ -677,6 +685,9 @@
                 ${sortHeaderHtml('Aut. Att.', 'autActual', 'text-right')}
                 ${sortHeaderHtml('Aut. Req.', 'autNeed', 'text-right')}
                 ${sortHeaderHtml('Aut. Gap', 'autGap', 'text-right')}
+                ${sortHeaderHtml('Amm. Att.', 'ammActual', 'text-right')}
+                ${sortHeaderHtml('Amm. Req.', 'ammNeed', 'text-right')}
+                ${sortHeaderHtml('Amm. Gap', 'ammGap', 'text-right')}
                 ${sortHeaderHtml('Tot. Att.', 'deptActual', 'text-right')}
                 ${sortHeaderHtml('Tot. Req.', 'deptNeed', 'text-right')}
                 ${sortHeaderHtml('Gap Tot.', 'deptGap', 'text-right')}
@@ -727,7 +738,7 @@
 
         const emps = empByDept.get(did) || [];
         const seen = new Set();
-        const actual = { infermieri: 0, oss: 0, autista: 0, altro: 0 };
+        const actual = { infermieri: 0, oss: 0, autista: 0, amministrativo: 0, altro: 0 };
         const profiles = new Map();
 
         for (const emp of emps) {
@@ -743,18 +754,20 @@
         const need = {
           infermieri: toInt(dept.Infermieri ?? dept.infermieri),
           oss: toInt(dept.OSS ?? dept.oss),
-          autista: toInt(dept.Autista ?? dept.autista)
+          autista: toInt(dept.Autista ?? dept.autista),
+          amministrativo: toInt(dept.Amministrativo ?? dept.amministrativo ?? dept.Amministrativi ?? dept.amministrativi ?? dept.Amm ?? dept.amm)
         };
 
         const rows = [
           { label: 'Infermiere', actual: actual.infermieri, need: need.infermieri },
           { label: 'OSS', actual: actual.oss, need: need.oss },
-          { label: 'Autista', actual: actual.autista, need: need.autista }
+          { label: 'Autista', actual: actual.autista, need: need.autista },
+          { label: 'Amministrativo', actual: actual.amministrativo, need: need.amministrativo }
         ].map(r => ({ ...r, gap: r.actual - r.need }));
 
-        const deptActual = actual.infermieri + actual.oss + actual.autista + actual.altro;
-        const deptNeed = need.infermieri + need.oss + need.autista;
-        const deptGap = (actual.infermieri + actual.oss + actual.autista) - deptNeed;
+        const deptActual = actual.infermieri + actual.oss + actual.autista + actual.amministrativo + actual.altro;
+        const deptNeed = need.infermieri + need.oss + need.autista + need.amministrativo;
+        const deptGap = (actual.infermieri + actual.oss + actual.autista + actual.amministrativo) - deptNeed;
 
         if (selGap === 'DEFICIT' && deptGap >= 0) continue;
         if (selGap === 'SURPLUS' && deptGap <= 0) continue;
@@ -775,7 +788,8 @@
           deptActual, deptNeed, deptGap,
           infActual: actual.infermieri, infNeed: need.infermieri, infGap: actual.infermieri - need.infermieri,
           ossActual: actual.oss, ossNeed: need.oss, ossGap: actual.oss - need.oss,
-          autActual: actual.autista, autNeed: need.autista, autGap: actual.autista - need.autista
+          autActual: actual.autista, autNeed: need.autista, autGap: actual.autista - need.autista,
+          ammActual: actual.amministrativo, ammNeed: need.amministrativo, ammGap: actual.amministrativo - need.amministrativo
         };
 
         allItems.push(item);
