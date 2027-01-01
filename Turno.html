@@ -31,6 +31,12 @@
     };
   </script>
   <style>
+    .turn-col {
+      width: 82px !important;
+      min-width: 82px !important;
+      max-width: 82px !important;
+      box-sizing: border-box !important;
+    }
     .emp-col {
       width: 220px !important;
       min-width: 220px !important;
@@ -55,6 +61,18 @@
       header button {
         padding: 6px 10px !important;
         font-size: 11px !important;
+      }
+      .turn-col {
+        width: 64px !important;
+        min-width: 64px !important;
+        max-width: 64px !important;
+        padding-left: 4px !important;
+        padding-right: 4px !important;
+      }
+      .matrix-scroll col.col-turn {
+        width: 64px !important;
+        min-width: 64px !important;
+        max-width: 64px !important;
       }
       .emp-col {
         width: 132px !important;
@@ -148,8 +166,6 @@
       header a,
       #visibileFilterSelect,
       label[for="visibileFilterSelect"],
-      #activityFilterSelect,
-      label[for="activityFilterSelect"],
       #professionFilterSelect,
       label[for="professionFilterSelect"],
       #kpiDeptSelect,
@@ -858,7 +874,6 @@
       transmittedDept: 'ALL',
       transmittedMonth: '',
       visibileFilter: 'ALL',
-      activityFilter: 'ALL',
       professionFilter: 'ALL',
       professions: [],
       departmentsList: [],
@@ -910,7 +925,6 @@
       kpiDueHoursSub: document.getElementById('kpiDueHoursSub'),
       transmittedSummary: document.getElementById('transmittedSummary'),
       visibileFilterSelect: document.getElementById('visibileFilterSelect'),
-      activityFilterSelect: document.getElementById('activityFilterSelect'),
       professionFilterSelect: document.getElementById('professionFilterSelect'),
       loadTimingText: document.getElementById('loadTimingText'),
       openModificaTurniBtn: document.getElementById('openModificaTurniBtn'),
@@ -2351,6 +2365,7 @@
       const due6 = typeof dueMinutesByCycle === 'number' ? dueMinutesByCycle : (dueMinutesByCycle?.totalMinutes6d ?? 0);
       const due5 = typeof dueMinutesByCycle === 'number' ? dueMinutesByCycle : (dueMinutesByCycle?.totalMinutes5d ?? due6);
 
+      const turnColWidthPx = 82;
       const empColWidthPx = 220;
       const dayColWidthPx = 68;
       const totColWidthPx = 68;
@@ -2358,6 +2373,7 @@
 
       const colgroupHtml = `
         <colgroup>
+          <col class="col-turn" style="width: ${turnColWidthPx}px; min-width: ${turnColWidthPx}px; max-width: ${turnColWidthPx}px;" />
           <col class="col-emp" style="width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" />
           ${days.map(() => `<col class="col-day" style="width: ${dayColWidthPx}px; min-width: ${dayColWidthPx}px; max-width: ${dayColWidthPx}px;" />`).join('')}
           <col class="col-tot" style="width: ${totColWidthPx}px; min-width: ${totColWidthPx}px; max-width: ${totColWidthPx}px;" />
@@ -2367,7 +2383,8 @@
 
       const theadHtml = `
         <tr>
-          <th scope="col" style="width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col sticky top-0 left-0 z-30 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 uppercase tracking-wider w-[220px] min-w-[220px] max-w-[220px] border-b border-r border-slate-200 sticky-col-shadow">
+          <th scope="col" style="width: ${turnColWidthPx}px; min-width: ${turnColWidthPx}px; max-width: ${turnColWidthPx}px;" class="turn-col sticky top-0 left-0 z-30 bg-slate-100 px-2 py-2 text-center text-xs font-semibold text-slate-700 uppercase tracking-wider border-b border-r border-slate-200">Turn.</th>
+          <th scope="col" style="left: ${turnColWidthPx}px; width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col sticky top-0 z-30 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 uppercase tracking-wider w-[220px] min-w-[220px] max-width-[220px] border-b border-r border-slate-200 sticky-col-shadow">
             <button type="button" data-sort-employee="1" title="Clicca per ordinare: Turnazione → A-Z → Z-A" class="w-full flex items-center justify-between gap-1.5 text-left text-xs font-semibold text-slate-700 hover:text-brand-700 uppercase tracking-wider cursor-pointer focus:outline-none">
               <span>Dipendente</span>
               <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-white/80 border border-slate-300 text-[10px] font-mono text-slate-600">
@@ -2427,10 +2444,13 @@
         const isUnderDue = includeHoursCol && rowMinutesTotal < empDueMinutes;
         const diffFormatted = formatMinutesToHoursAndMinutes(rowMinutesTotal - empDueMinutes);
         const rowCls = isUnderDue ? (workCycleDays === 5 ? 'bg-rose-100/80 hover:bg-rose-100 border-l-4 border-l-rose-600 transition' : 'bg-amber-100/75 hover:bg-amber-100 border-l-4 border-l-amber-600 transition') : 'hover:bg-slate-50/70 transition';
-        const stickyNameCls = isUnderDue ? (workCycleDays === 5 ? 'sticky left-0 z-10 bg-rose-100/95 px-4 py-2.5 border-r border-rose-300 sticky-col-shadow' : 'sticky left-0 z-10 bg-amber-100/90 px-4 py-2.5 border-r border-amber-300 sticky-col-shadow') : 'sticky left-0 z-10 bg-white px-4 py-2.5 border-r border-slate-200 sticky-col-shadow';
+        const turnVal = getEmployeeTurnazione(emp);
+        const turnDisplay = turnVal !== null ? String(turnVal) : '—';
+        const stickyTurnCls = isUnderDue ? (workCycleDays === 5 ? 'sticky left-0 z-10 bg-rose-100/95 px-2 py-2.5 border-r border-rose-300 text-center font-mono text-xs font-bold text-slate-800' : 'sticky left-0 z-10 bg-amber-100/90 px-2 py-2.5 border-r border-amber-300 text-center font-mono text-xs font-bold text-slate-800') : 'sticky left-0 z-10 bg-white px-2 py-2.5 border-r border-slate-200 text-center font-mono text-xs font-bold text-slate-700';
+        const stickyNameCls = isUnderDue ? (workCycleDays === 5 ? 'sticky z-10 bg-rose-100/95 px-4 py-2.5 border-r border-rose-300 sticky-col-shadow' : 'sticky z-10 bg-amber-100/90 px-4 py-2.5 border-r border-amber-300 sticky-col-shadow') : 'sticky z-10 bg-white px-4 py-2.5 border-r border-slate-200 sticky-col-shadow';
         const deficitBadgeCls = workCycleDays === 5 ? 'bg-rose-700 text-white' : 'bg-amber-700 text-white';
 
-        return `<tr data-emp-id="${escapeHtml(idDip)}" data-arch-id="${escapeHtml(shiftKey)}" data-under-due="${isUnderDue ? '1' : '0'}" data-work-cycle="${workCycleDays}" class="${rowCls}"><td data-select-emp="1" style="width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col ${stickyNameCls} cursor-pointer w-[220px] min-w-[220px] max-w-[220px] overflow-hidden"><div class="flex flex-col gap-1 min-w-0 max-w-full"><span class="font-semibold text-slate-900 text-[11px] sm:text-xs break-words leading-tight min-w-0">${escapeHtml(empName)}</span><div class="flex flex-wrap items-center gap-1"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold leading-none ${workCycleDays === 5 ? 'bg-slate-800 text-white' : 'bg-indigo-100 text-indigo-800'}">${workCycleDays}gg</span>${isUnderDue ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold leading-none ${deficitBadgeCls}">${escapeHtml(diffFormatted)}</span>` : ''}</div><div class="text-[10px] sm:text-[11px] text-slate-500 truncate max-w-full">${escapeHtml(empSub)}</div></div></td>${cellsHtml}<td style="width: ${totColWidthPx}px;" class="tot-col px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70 border-r border-slate-200/70 w-[68px] min-w-[68px] max-width-[68px]">${rowShiftTotal}</td>${includeHoursCol ? `<td style="width: ${hoursColWidthPx}px;" class="hours-col px-3 py-2.5 text-center font-bold text-indigo-700 bg-indigo-50/40 whitespace-nowrap w-[88px] min-w-[88px] max-width-[88px]">${escapeHtml(formatMinutesToHoursAndMinutes(rowMinutesTotal))}</td>` : `<td aria-hidden="true" style="width: ${hoursColWidthPx}px;" class="hours-col px-3 py-2.5 text-center text-slate-300 bg-slate-50/40 w-[88px] min-w-[88px] max-width-[88px]">—</td>`}</tr>`;
+        return `<tr data-emp-id="${escapeHtml(idDip)}" data-arch-id="${escapeHtml(shiftKey)}" data-under-due="${isUnderDue ? '1' : '0'}" data-work-cycle="${workCycleDays}" class="${rowCls}"><td style="width: ${turnColWidthPx}px; min-width: ${turnColWidthPx}px; max-width: ${turnColWidthPx}px;" class="turn-col ${stickyTurnCls}">${escapeHtml(turnDisplay)}</td><td data-select-emp="1" style="left: ${turnColWidthPx}px; width: ${empColWidthPx}px; min-width: ${empColWidthPx}px; max-width: ${empColWidthPx}px;" class="emp-col ${stickyNameCls} cursor-pointer w-[220px] min-w-[220px] max-w-[220px] overflow-hidden"><div class="flex flex-col gap-1 min-w-0 max-w-full"><span class="font-semibold text-slate-900 text-[11px] sm:text-xs break-words leading-tight min-w-0">${escapeHtml(empName)}</span><div class="flex flex-wrap items-center gap-1"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold leading-none ${workCycleDays === 5 ? 'bg-slate-800 text-white' : 'bg-indigo-100 text-indigo-800'}">${workCycleDays}gg</span>${isUnderDue ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold leading-none ${deficitBadgeCls}">${escapeHtml(diffFormatted)}</span>` : ''}</div><div class="text-[10px] sm:text-[11px] text-slate-500 truncate max-w-full">${escapeHtml(empSub)}</div></div></td>${cellsHtml}<td style="width: ${totColWidthPx}px;" class="tot-col px-3 py-2.5 text-center font-bold text-slate-800 bg-slate-50/70 border-r border-slate-200/70 w-[68px] min-w-[68px] max-width-[68px]">${rowShiftTotal}</td>${includeHoursCol ? `<td style="width: ${hoursColWidthPx}px;" class="hours-col px-3 py-2.5 text-center font-bold text-indigo-700 bg-indigo-50/40 whitespace-nowrap w-[88px] min-w-[88px] max-width-[88px]">${escapeHtml(formatMinutesToHoursAndMinutes(rowMinutesTotal))}</td>` : `<td aria-hidden="true" style="width: ${hoursColWidthPx}px;" class="hours-col px-3 py-2.5 text-center text-slate-300 bg-slate-50/40 w-[88px] min-w-[88px] max-width-[88px]">—</td>`}</tr>`;
       }).join('');
 
       return { sortedEmployees, colgroupHtml, theadHtml, tbodyHtml };
@@ -2480,14 +2500,6 @@
       return cleaned;
     }
 
-    function getEmployeeActivityLabel(empRow) {
-      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || {};
-      const rawAttivita =
-        empRow?.['Attività Lavorativa'] ??
-        arch['Attività Lavorativa'] ??
-        null;
-      return resolveProfessionText(rawAttivita);
-    }
 
     function getEmployeeProfessionLabel(empRow) {
       const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || {};
@@ -2499,33 +2511,6 @@
       return resolveProfessionText(rawProfessione);
     }
 
-    function populateActivitySelect() {
-      const sel = els.activityFilterSelect;
-      if (!sel) return;
-      const prev = state.activityFilter || 'ALL';
-      const monthStr = state.transmittedMonth;
-      const scoped = (state.employees || []).filter(emp =>
-        isEmployeeActiveInMonth(emp, monthStr) &&
-        matchesVisibileFilter(emp, state.visibileFilter) &&
-        matchesProfessionFilter(emp, state.professionFilter)
-      );
-      const counts = new Map();
-      let noneCount = 0;
-      for (const emp of scoped) {
-        const label = getEmployeeActivityLabel(emp);
-        if (!label) noneCount++;
-        else counts.set(label, (counts.get(label) || 0) + 1);
-      }
-      const sorted = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'it', { numeric: true }));
-      const opts = [`<option value="ALL">Tutte le attività (${sorted.length})</option>`];
-      for (const [label, cnt] of sorted) {
-        opts.push(`<option value="${escapeHtml(label)}">${escapeHtml(label)} (${cnt})</option>`);
-      }
-      if (noneCount > 0) opts.push(`<option value="NONE">Non specificata (${noneCount})</option>`);
-      sel.innerHTML = opts.join('');
-      sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'ALL';
-      state.activityFilter = sel.value;
-    }
 
     function populateProfessionSelect() {
       const sel = els.professionFilterSelect;
@@ -2535,7 +2520,7 @@
       const scoped = (state.employees || []).filter(emp =>
         isEmployeeActiveInMonth(emp, monthStr) &&
         matchesVisibileFilter(emp, state.visibileFilter) &&
-        matchesActivityFilter(emp, state.activityFilter)
+        true
       );
       const counts = new Map();
       let noneCount = 0;
@@ -2555,12 +2540,6 @@
       state.professionFilter = sel.value;
     }
 
-    function matchesActivityFilter(empRow, filterVal = state.activityFilter) {
-      if (!filterVal || filterVal === 'ALL') return true;
-      const label = getEmployeeActivityLabel(empRow);
-      if (filterVal === 'NONE') return !label;
-      return label === filterVal;
-    }
 
     function matchesProfessionFilter(empRow, filterVal = state.professionFilter) {
       if (!filterVal || filterVal === 'ALL') return true;
@@ -2604,11 +2583,9 @@
       if (els.kpiMonthSelect) els.kpiMonthSelect.value = monthStr;
       els.kpiDaysCount.textContent = `${days.length} giorni nel mese`;
 
-      populateActivitySelect();
       populateProfessionSelect();
       const visibleFilteredEmployees = state.employees.filter(e =>
         matchesVisibileFilter(e, state.visibileFilter) &&
-        matchesActivityFilter(e, state.activityFilter) &&
         matchesProfessionFilter(e, state.professionFilter)
       );
       const daySet = new Set(days.map(d => d.iso));
@@ -2630,9 +2607,8 @@
       els.kpiDueHoursSub.textContent = `${dueHoursInfo.holidaysInMonth.length} festivita nel mese`;
 
       const visLabel = state.visibileFilter === '-1' ? 'Solo Visibili (-1)' : (state.visibileFilter === 'NOT_-1' ? 'Solo Non visibili (≠ -1)' : 'Tutti');
-      const actLabel = state.activityFilter === 'ALL' ? 'Tutte' : (state.activityFilter === 'NONE' ? 'Non specificata' : state.activityFilter);
       const profLabel = state.professionFilter === 'ALL' ? 'Tutte' : (state.professionFilter === 'NONE' ? 'Non specificata' : state.professionFilter);
-      els.transmittedSummary.textContent = `Perimetro attivo • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Visibile: ${visLabel} • Attività: ${actLabel} • Professione: ${profLabel}`;
+      els.transmittedSummary.textContent = `Perimetro attivo • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Visibile: ${visLabel} • Professione: ${profLabel}`;
 
       if (mainBuilt.sortedEmployees.length === 0) {
         els.matrixWrapper.classList.add('hidden');
@@ -2865,8 +2841,7 @@
 
         const visibleFilteredEmployees = state.employees.filter(e =>
           matchesVisibileFilter(e, state.visibileFilter) &&
-          matchesActivityFilter(e, state.activityFilter) &&
-          matchesProfessionFilter(e, state.professionFilter)
+            matchesProfessionFilter(e, state.professionFilter)
         );
         const sortedEmployees = [...visibleFilteredEmployees].sort((a, b) => compareEmployeesForMatrix(a, b, true));
 
@@ -3369,7 +3344,6 @@
 
       els.exportPdfBtn?.addEventListener('click', () => exportTurnsToPdf());
       els.visibileFilterSelect?.addEventListener('change', (e) => { state.visibileFilter = e.target.value; renderAllMatrices(); });
-      els.activityFilterSelect?.addEventListener('change', (e) => { state.activityFilter = e.target.value; renderAllMatrices(); });
       els.professionFilterSelect?.addEventListener('change', (e) => { state.professionFilter = e.target.value; renderAllMatrices(); });
       els.copySqlBtn?.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(els.sqlHintCode.textContent); showToast('Query SQL copiata'); } catch (e) {}
