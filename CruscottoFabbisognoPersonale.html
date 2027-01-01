@@ -83,7 +83,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
         <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Dotazione Attiva</p>
         <p id="kpiActual" class="text-2xl sm:text-3xl font-bold text-brand-700 mt-1">0</p>
-        <p id="kpiActiveModeSub" class="text-xs text-slate-500 mt-1">Dipendenti unici attivi oggi</p>
+        <p id="kpiActiveModeSub" class="text-xs text-slate-500 mt-1">Attivi alla data odierna (DA - AL)</p>
       </div>
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
         <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Fabbisogno (Deve Essere)</p>
@@ -265,11 +265,26 @@
         (mode === 'ok' ? 'bg-emerald-500' : mode === 'demo' ? 'bg-amber-500' : mode === 'err' ? 'bg-rose-500' : 'bg-slate-400');
     }
 
-    function isActiveToday(row) {
-      const today = new Date(); today.setHours(0,0,0,0);
-      if (row.DA) { const d = new Date(row.DA); d.setHours(0,0,0,0); if (!Number.isNaN(d) && today < d) return false; }
-      if (row.AL) { const d = new Date(row.AL); d.setHours(23,59,59,999); if (!Number.isNaN(d) && today > d) return false; }
+    function isRecordActiveToday(row) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const start = row.DA ? new Date(row.DA) : null;
+      const end = row.AL ? new Date(row.AL) : null;
+
+      if (start && !Number.isNaN(start.getTime())) {
+        start.setHours(0, 0, 0, 0);
+        if (today < start) return false;
+      }
+      if (end && !Number.isNaN(end.getTime())) {
+        end.setHours(23, 59, 59, 999);
+        if (today > end) return false;
+      }
       return true;
+    }
+
+    function isActiveToday(row) {
+      return isRecordActiveToday(row);
     }
 
     function getPlatformId(dept) {
@@ -749,9 +764,10 @@
 
       const empByDept = new Map();
       for (const emp of state.employees) {
-        const vis = emp?.Visibile ?? emp?.visibile;
-        if (vis !== undefined && vis !== null && Number(vis) === 0) continue;
-        if (onlyActive && !isActiveToday(emp)) continue;
+        const visRaw = emp?.Visibile ?? emp?.visibile;
+        const isVis = visRaw === 1 || visRaw === true || visRaw === -1;
+        if (visRaw !== undefined && visRaw !== null && !isVis) continue;
+        if (onlyActive && !isRecordActiveToday(emp)) continue;
         const k = String(emp.IDReparto ?? '');
         if (!k) continue;
         if (!empByDept.has(k)) empByDept.set(k, []);
@@ -864,7 +880,7 @@
       els.kpiDepts.textContent = totalDepts;
       els.kpiPlatformsSub.textContent = `${groups.size} ${groups.size === 1 ? 'piattaforma' : 'piattaforme'}`;
       els.kpiActual.textContent = totalActual;
-      els.kpiActiveModeSub.textContent = onlyActive ? 'Attivi oggi' : 'Tutti i record';
+      els.kpiActiveModeSub.textContent = onlyActive ? 'Attivi alla data odierna (DA - AL)' : 'Tutti i record visibili';
       els.kpiNeed.textContent = totalNeed;
       els.kpiGap.textContent = formatGap(totalGap);
       els.kpiGap.className = 'text-2xl sm:text-3xl font-bold mt-1 ' + (totalGap < 0 ? 'text-rose-600' : totalGap > 0 ? 'text-emerald-600' : 'text-slate-900');
