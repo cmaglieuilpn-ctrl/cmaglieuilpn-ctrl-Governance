@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cruscotto Fabbisogno Personale • Governance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-xs shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Cruscotto Fabbisogno Personale</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Reparti abilitati raggruppati per Piattaforma • Dotazione attiva, fabbisogno e gap</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="connBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+          <span id="connDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="connText">Inizializzazione...</span>
+        </span>
+        <button id="refreshBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition cursor-pointer">
+          Aggiorna
+        </button>
+        <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-brand-600 hover:bg-brand-700 text-white transition cursor-pointer">
+          Esporta CSV
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+    <!-- KPI -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Reparti Abilitati</p>
+        <p id="kpiDepts" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+        <p id="kpiPlatformsSub" class="text-xs text-slate-500 mt-1">0 piattaforme</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Dotazione Attiva</p>
+        <p id="kpiActual" class="text-2xl sm:text-3xl font-bold text-brand-700 mt-1">0</p>
+        <p id="kpiActiveModeSub" class="text-xs text-slate-500 mt-1">Attivi oggi</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Fabbisogno (Deve Essere)</p>
+        <p id="kpiNeed" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+        <p class="text-xs text-slate-500 mt-1">Infermiere + OSS + Autista</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Gap Totale</p>
+        <p id="kpiGap" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+        <p class="text-xs text-slate-500 mt-1">Attiva − Deve Essere</p>
+      </div>
+    </section>
+
+    <!-- Filtri -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-end">
+        <div>
+          <label for="yearFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Anno Piattaforma</label>
+          <select id="yearFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
+            <option value="ALL">Tutti gli anni</option>
+          </select>
+        </div>
+        <div>
+          <label for="platformFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Piattaforma</label>
+          <select id="platformFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
+            <option value="ALL">Tutte le piattaforme</option>
+          </select>
+        </div>
+        <div>
+          <label for="gapFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Stato Gap</label>
+          <select id="gapFilter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
+            <option value="ALL">Tutti i reparti</option>
+            <option value="DEFICIT">Solo in carenza (Gap &lt; 0)</option>
+            <option value="SURPLUS">Solo in eccedenza (Gap &gt; 0)</option>
+            <option value="BALANCED">In equilibrio (Gap = 0)</option>
+          </select>
+        </div>
+        <div>
+          <label for="searchInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Cerca Reparto / Profilo</label>
+          <input id="searchInput" type="text" placeholder="Nome reparto, ID, profilo..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900" />
+        </div>
+        <div class="flex items-center justify-between lg:justify-end gap-2">
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 cursor-pointer select-none">
+            <input id="onlyActiveToday" type="checkbox" checked class="rounded border-slate-300 text-brand-600" />
+            Solo attivi oggi
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loading / Error -->
+    <div id="loadingBox" class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
+      <div class="inline-block w-7 h-7 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin"></div>
+      <p id="loadingText" class="text-sm text-slate-600">Caricamento dati da Supabase...</p>
+    </div>
+    <div id="errorBox" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 text-sm text-rose-800"></div>
+
+    <!-- Contenitore raggruppato per Piattaforma -->
+    <section id="platformsContainer" class="space-y-6"></section>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://iruibthbogiktggdzrjh.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_ZDcIzD4liZx6m3rMrSQdMw_RdKEE4Zy';
+    const SHARED_PLATFORM_KEY = 'cicc_selected_piattaforma_v1';
+    const SHARED_DEMO_KEY = 'cicc_shared_demo_v1';
+
+    const state = {
+      platforms: [],
+      professions: [],
+      departments: [],
+      employees: [],
+      exportRows: []
+    };
+
+    const els = {
+      connBadge: document.getElementById('connBadge'),
+      connDot: document.getElementById('connDot'),
+      connText: document.getElementById('connText'),
+      refreshBtn: document.getElementById('refreshBtn'),
+      exportCsvBtn: document.getElementById('exportCsvBtn'),
+      kpiDepts: document.getElementById('kpiDepts'),
+      kpiPlatformsSub: document.getElementById('kpiPlatformsSub'),
+      kpiActual: document.getElementById('kpiActual'),
+      kpiActiveModeSub: document.getElementById('kpiActiveModeSub'),
+      kpiNeed: document.getElementById('kpiNeed'),
+      kpiGap: document.getElementById('kpiGap'),
+      yearFilter: document.getElementById('yearFilter'),
+      platformFilter: document.getElementById('platformFilter'),
+      gapFilter: document.getElementById('gapFilter'),
+      searchInput: document.getElementById('searchInput'),
+      onlyActiveToday: document.getElementById('onlyActiveToday'),
+      loadingBox: document.getElementById('loadingBox'),
+      loadingText: document.getElementById('loadingText'),
+      errorBox: document.getElementById('errorBox'),
+      platformsContainer: document.getElementById('platformsContainer')
+    };
+
+    const escapeHtml = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const toInt = (v) => { const n = parseInt(v, 10); return Number.isNaN(n) ? 0 : n; };
+
+    function setConn(mode, text) {
+      els.connText.textContent = text;
+      els.connBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border ' +
+        (mode === 'ok' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+        : mode === 'demo' ? 'bg-amber-50 text-amber-800 border-amber-200'
+        : mode === 'err' ? 'bg-rose-50 text-rose-700 border-rose-200'
+        : 'bg-slate-100 text-slate-600 border-slate-200');
+      els.connDot.className = 'w-2 h-2 rounded-full ' +
+        (mode === 'ok' ? 'bg-emerald-500' : mode === 'demo' ? 'bg-amber-500' : mode === 'err' ? 'bg-rose-500' : 'bg-slate-400');
+    }
+
+    function isActiveToday(row) {
+      const today = new Date(); today.setHours(0,0,0,0);
+      if (row.DA) { const d = new Date(row.DA); d.setHours(0,0,0,0); if (!Number.isNaN(d) && today < d) return false; }
+      if (row.AL) { const d = new Date(row.AL); d.setHours(23,59,59,999); if (!Number.isNaN(d) && today > d) return false; }
+      return true;
+    }
+
+    function getPlatformId(dept) {
+      const v = dept?.IDPiattaforma ?? dept?.idpiattaforma ?? null;
+      return (v === null || v === undefined || String(v).trim() === '') ? null : String(v).trim();
+    }
+
+    function getPlatformName(pid) {
+      if (!pid) return 'Senza Piattaforma';
+      const p = state.platforms.find(x => String(x.IDPiattaforma ?? x.ID) === String(pid));
+      return (p?.Piattaforma || p?.piattaforma || `Piattaforma ${pid}`).trim();
+    }
+
+    function getPlatformYear(pid) {
+      if (!pid) return null;
+      const p = state.platforms.find(x => String(x.IDPiattaforma ?? x.ID) === String(pid));
+      const y = p?.Anno ?? p?.anno ?? null;
+      return (y === null || y === undefined || String(y).trim() === '') ? null : String(y).trim();
+    }
+
+    function getDeptName(dept) {
+      return (dept?.NomeReparto || dept?.Reparto || dept?.Descrizione || `Reparto #${dept?.ID}`).trim();
+    }
+
+    function getEmployeeProfile(emp) {
+      const arch = emp?.CICC_Tbl_Dati_Archivio_anagrafico;
+      if (!arch) return 'Non specificata';
+      const raw = arch['Attività Lavorativa'] ?? arch.AttivitaLavorativa ?? arch.IDProfessione ?? arch.Professione ?? null;
+      if (raw === null || raw === undefined || String(raw).trim() === '') return 'Non specificata';
+      const prof = state.professions.find(p => String(p.IDProfessione ?? p.ID) === String(raw).trim());
+      return (prof?.Professione || String(raw)).trim();
+    }
+
+    function classifyRole(label) {
+      const n = String(label || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (n.includes('infermier')) return 'infermieri';
+      if (n.includes('oss') || n.includes('socio sanitario')) return 'oss';
+      if (n.includes('autist') || n.includes('conduttore')) return 'autista';
+      return 'altro';
+    }
+
+    async function fetchPaged(table, selectParam, orderParam) {
+      const base = SUPABASE_URL.replace(/\/+$|\/rest\/v1$/gi, '');
+      let from = 0, out = [];
+      while (true) {
+        const res = await fetch(`${base}/rest/v1/${table}?select=${selectParam}&order=${orderParam}`, {
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            Accept: 'application/json',
+            'Range-Unit': 'items',
+            Range: `${from}-${from + 999}`
+          }
+        });
+        if (res.status === 416) break;
+        if (!res.ok) throw new Error(`HTTP ${res.status} su ${table}`);
+        const chunk = await res.json();
+        if (!Array.isArray(chunk) || !chunk.length) break;
+        out = out.concat(chunk);
+        if (chunk.length < 1000) break;
+        from += 1000;
+      }
+      return out;
+    }
+
+    function loadDemo() {
+      state.platforms = [
+        { IDPiattaforma: 1, Piattaforma: 'Area Nord / Pordenone', Anno: 2026 },
+        { IDPiattaforma: 2, Piattaforma: 'Area Sud / Spilimbergo', Anno: 2026 }
+      ];
+      state.professions = [
+        { IDProfessione: 1, Professione: 'Infermiere' },
+        { IDProfessione: 2, Professione: 'OSS' },
+        { IDProfessione: 3, Professione: 'Autista' }
+      ];
+      state.departments = [
+        { ID: 10, NomeReparto: 'Centro Prelievi', IDPiattaforma: 1, Abilitato: -1, Infermieri: 4, OSS: 2, Autista: 0 },
+        { ID: 11, NomeReparto: 'Trasporti Sanitari', IDPiattaforma: 1, Abilitato: -1, Infermieri: 0, OSS: 1, Autista: 4 },
+        { ID: 20, NomeReparto: 'Ambulatorio Distrettuale', IDPiattaforma: 2, Abilitato: -1, Infermieri: 3, OSS: 2, Autista: 1 }
+      ];
+      state.employees = [
+        { IDDipendente: 1, IDReparto: 10, IDArchivio: 101, Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDProfessione: 1 } },
+        { IDDipendente: 2, IDReparto: 10, IDArchivio: 102, Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDProfessione: 1 } },
+        { IDDipendente: 3, IDReparto: 10, IDArchivio: 103, Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDProfessione: 2 } },
+        { IDDipendente: 4, IDReparto: 11, IDArchivio: 104, Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDProfessione: 3 } },
+        { IDDipendente: 5, IDReparto: 20, IDArchivio: 105, Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDProfessione: 1 } },
+        { IDDipendente: 6, IDReparto: 20, IDArchivio: 106, Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDProfessione: 1 } },
+        { IDDipendente: 7, IDReparto: 20, IDArchivio: 107, Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDProfessione: 1 } },
+        { IDDipendente: 8, IDReparto: 20, IDArchivio: 108, Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDProfessione: 2 } }
+      ];
+      setConn('demo', 'Modalità Demo');
+    }
+
+    async function loadData() {
+      els.errorBox.classList.add('hidden');
+      els.loadingBox.classList.remove('hidden');
+      const params = new URLSearchParams(location.search);
+      const isDemo = params.get('demo') === '1' || localStorage.getItem(SHARED_DEMO_KEY) === '1';
+
+      if (isDemo && !SUPABASE_ANON_KEY) {
+        loadDemo();
+      } else {
+        try {
+          const [platforms, professions, departments, employees] = await Promise.all([
+            fetchPaged('Tbl_Impostazioni_Piattaforme', '*', 'IDPiattaforma.asc'),
+            fetchPaged('Tbl_Impostazioni_Professione', '*', 'Professione.asc'),
+            fetchPaged('CICC_Tbl_Impostazioni_Reparto', '*', 'ID.asc'),
+            fetchPaged('CICC_Tbl_Dati_Dipendente', encodeURIComponent('*,CICC_Tbl_Dati_Archivio_anagrafico(*)'), 'IDDipendente.asc')
+          ]);
+          state.platforms = platforms;
+          state.professions = professions;
+          state.departments = departments;
+          state.employees = employees;
+          setConn('ok', `Connesso • ${employees.length} record`);
+        } catch (err) {
+          els.errorBox.textContent = `Errore caricamento Supabase: ${err.message}`;
+          els.errorBox.classList.remove('hidden');
+          setConn('err', 'Errore connessione');
+        }
+      }
+      els.loadingBox.classList.add('hidden');
+      populateFilters();
+      render();
+    }
+
+    function populateFilters() {
+      const years = [...new Set(state.platforms.map(p => p.Anno ?? p.anno).filter(Boolean).map(String))].sort().reverse();
+      els.yearFilter.innerHTML = '<option value="ALL">Tutti gli anni</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
+
+      const plats = [...state.platforms].sort((a, b) => String(a.Piattaforma || '').localeCompare(String(b.Piattaforma || ''), 'it'));
+      els.platformFilter.innerHTML = '<option value="ALL">Tutte le piattaforme</option>' +
+        plats.map(p => `<option value="${p.IDPiattaforma ?? p.ID}">${escapeHtml(p.Piattaforma || p.IDPiattaforma)}</option>`).join('');
+
+      const params = new URLSearchParams(location.search);
+      const qPlat = params.get('piattaforma') || localStorage.getItem(SHARED_PLATFORM_KEY);
+      if (qPlat && [...els.platformFilter.options].some(o => o.value === String(qPlat))) {
+        els.platformFilter.value = String(qPlat);
+      }
+      const qYear = params.get('anno');
+      if (qYear && [...els.yearFilter.options].some(o => o.value === String(qYear))) {
+        els.yearFilter.value = String(qYear);
+      }
+    }
+
+    function gapBadge(gap) {
+      return gap < 0 ? 'text-rose-700 bg-rose-50 border-rose-200'
+        : gap > 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+        : 'text-slate-700 bg-slate-100 border-slate-200';
+    }
+
+    function render() {
+      const onlyActive = els.onlyActiveToday.checked;
+      const selYear = els.yearFilter.value;
+      const selPlat = els.platformFilter.value;
+      const selGap = els.gapFilter.value;
+      const query = els.searchInput.value.trim().toLowerCase();
+
+      const enabledDepts = state.departments.filter(d => {
+        const en = d?.Abilitato ?? d?.abilitato;
+        if (Number(en) !== -1) return false;
+        const pid = getPlatformId(d);
+        if (selPlat !== 'ALL' && pid !== selPlat) return false;
+        if (selYear !== 'ALL' && getPlatformYear(pid) !== selYear) return false;
+        return true;
+      });
+
+      const empByDept = new Map();
+      for (const emp of state.employees) {
+        if (onlyActive && !isActiveToday(emp)) continue;
+        const k = String(emp.IDReparto ?? '');
+        if (!k) continue;
+        if (!empByDept.has(k)) empByDept.set(k, []);
+        empByDept.get(k).push(emp);
+      }
+
+      const groups = new Map();
+      const exportRows = [];
+      let totalDepts = 0, totalActual = 0, totalNeed = 0;
+
+      for (const dept of enabledDepts) {
+        const did = String(dept.ID);
+        const dname = getDeptName(dept);
+        const pid = getPlatformId(dept);
+        const pkey = pid || 'NONE';
+        const pname = getPlatformName(pid);
+
+        const emps = empByDept.get(did) || [];
+        const seen = new Set();
+        const actual = { infermieri: 0, oss: 0, autista: 0, altro: 0 };
+        const profiles = new Map();
+
+        for (const emp of emps) {
+          const prof = getEmployeeProfile(emp);
+          const role = classifyRole(prof);
+          const key = `${role}:${emp.IDArchivio ?? emp.IDDipendente}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          actual[role] += 1;
+          profiles.set(prof, (profiles.get(prof) || 0) + 1);
+        }
+
+        const need = {
+          infermieri: toInt(dept.Infermieri ?? dept.infermieri),
+          oss: toInt(dept.OSS ?? dept.oss),
+          autista: toInt(dept.Autista ?? dept.autista)
+        };
+
+        const rows = [
+          { label: 'Infermiere', actual: actual.infermieri, need: need.infermieri },
+          { label: 'OSS', actual: actual.oss, need: need.oss },
+          { label: 'Autista', actual: actual.autista, need: need.autista }
+        ].map(r => ({ ...r, gap: r.actual - r.need }));
+
+        const deptActual = actual.infermieri + actual.oss + actual.autista + actual.altro;
+        const deptNeed = need.infermieri + need.oss + need.autista;
+        const deptGap = (actual.infermieri + actual.oss + actual.autista) - deptNeed;
+
+        if (selGap === 'DEFICIT' && deptGap >= 0) continue;
+        if (selGap === 'SURPLUS' && deptGap <= 0) continue;
+        if (selGap === 'BALANCED' && deptGap !== 0) continue;
+
+        const profList = [...profiles.entries()].sort((a, b) => a[0].localeCompare(b[0], 'it'));
+        if (query) {
+          const hay = `${did} ${dname} ${pname} ${profList.map(x => x[0]).join(' ')}`.toLowerCase();
+          if (!hay.includes(query)) continue;
+        }
+
+        totalDepts += 1;
+        totalActual += deptActual;
+        totalNeed += deptNeed;
+
+        if (!groups.has(pkey)) groups.set(pkey, { pkey, pname, actual: 0, need: 0, depts: [] });
+        const g = groups.get(pkey);
+        g.actual += deptActual;
+        g.need += deptNeed;
+        g.depts.push({ did, dname, rows, profList, deptActual, deptNeed, deptGap });
+
+        for (const r of rows) {
+          exportRows.push({
+            Piattaforma: pname,
+            IDReparto: did,
+            Reparto: dname,
+            Profilo: r.label,
+            DotazioneAttiva: r.actual,
+            DeveEssere: r.need,
+            Gap: r.gap
+          });
+        }
+      }
+
+      state.exportRows = exportRows;
+      const totalGap = totalActual - totalNeed;
+      els.kpiDepts.textContent = totalDepts;
+      els.kpiPlatformsSub.textContent = `${groups.size} ${groups.size === 1 ? 'piattaforma' : 'piattaforme'}`;
+      els.kpiActual.textContent = totalActual;
+      els.kpiActiveModeSub.textContent = onlyActive ? 'Attivi oggi' : 'Tutti i record';
+      els.kpiNeed.textContent = totalNeed;
+      els.kpiGap.textContent = `${totalGap > 0 ? '+' : ''}${totalGap}`;
+      els.kpiGap.className = 'text-2xl sm:text-3xl font-bold mt-1 ' + (totalGap < 0 ? 'text-rose-600' : totalGap > 0 ? 'text-emerald-600' : 'text-slate-900');
+
+      const sortedGroups = [...groups.values()].sort((a, b) => a.pname.localeCompare(b.pname, 'it', { numeric: true }));
+      if (!sortedGroups.length) {
+        els.platformsContainer.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">Nessun reparto abilitato corrisponde ai filtri.</div>';
+        return;
+      }
+
+      els.platformsContainer.innerHTML = sortedGroups.map(g => {
+        const gGap = g.actual - g.need;
+        const cards = g.depts.sort((a, b) => a.dname.localeCompare(b.dname, 'it', { numeric: true })).map(d => {
+          const chips = d.profList.length
+            ? d.profList.map(([lbl, cnt]) => `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(lbl)}: <b>${cnt}</b></span>`).join('')
+            : '<span class="text-[11px] italic text-slate-400">Nessun profilo presente</span>';
+          const trs = d.rows.map(r => `
+            <tr class="border-t border-slate-100 text-xs">
+              <td class="py-1.5 pr-2 font-medium text-slate-700">${escapeHtml(r.label)}</td>
+              <td class="py-1.5 px-2 text-right font-mono text-slate-800">${r.actual}</td>
+              <td class="py-1.5 px-2 text-right font-mono text-slate-600">${r.need}</td>
+              <td class="py-1.5 pl-2 text-right"><span class="inline-block font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded border ${gapBadge(r.gap)}">${r.gap > 0 ? '+' : ''}${r.gap}</span></td>
+            </tr>`).join('');
+          return `
+            <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-[11px] font-mono text-slate-400">ID ${escapeHtml(d.did)}</div>
+                  <h3 class="text-sm font-bold text-slate-900 truncate" title="${escapeHtml(d.dname)}">${escapeHtml(d.dname)}</h3>
+                </div>
+                <span class="shrink-0 font-mono text-xs font-semibold px-2 py-0.5 rounded-lg border ${gapBadge(d.deptGap)}">Gap ${d.deptGap > 0 ? '+' : ''}${d.deptGap}</span>
+              </div>
+              <div class="flex flex-wrap gap-1">${chips}</div>
+              <table class="w-full border-collapse">
+                <thead><tr class="text-[10px] uppercase tracking-wider text-slate-400"><th class="text-left pb-1">Profilo</th><th class="text-right pb-1">Attiva</th><th class="text-right pb-1">Deve Essere</th><th class="text-right pb-1">Gap</th></tr></thead>
+                <tbody>${trs}</tbody>
+              </table>
+            </article>`;
+        }).join('');
+
+        return `
+          <section class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-xs">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-600"></span>
+                <h2 class="text-base font-bold text-slate-900">${escapeHtml(g.pname)}</h2>
+                <span class="text-xs text-slate-500">(${g.depts.length} ${g.depts.length === 1 ? 'reparto' : 'reparti'})</span>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <span class="font-mono text-slate-600">Attiva: <b>${g.actual}</b></span>
+                <span class="font-mono text-slate-600">Fabbisogno: <b>${g.need}</b></span>
+                <span class="font-mono font-semibold px-2 py-0.5 rounded-md border ${gapBadge(gGap)}">Gap ${gGap > 0 ? '+' : ''}${gGap}</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${cards}</div>
+          </section>`;
+      }).join('');
+    }
+
+    function exportCsv() {
+      if (!state.exportRows.length) return;
+      const headers = Object.keys(state.exportRows[0]);
+      const csv = [
+        headers.join(';'),
+        ...state.exportRows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(';'))
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Fabbisogno_Personale.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    els.refreshBtn.addEventListener('click', loadData);
+    els.exportCsvBtn.addEventListener('click', exportCsv);
+    for (const el of [els.yearFilter, els.platformFilter, els.gapFilter, els.searchInput, els.onlyActiveToday]) {
+      el.addEventListener('input', render);
+      el.addEventListener('change', render);
+    }
+    window.addEventListener('DOMContentLoaded', loadData);
+  </script>
+</body>
+</html>
