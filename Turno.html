@@ -150,6 +150,8 @@
       label[for="visibileFilterSelect"],
       #activityFilterSelect,
       label[for="activityFilterSelect"],
+      #professionFilterSelect,
+      label[for="professionFilterSelect"],
       #kpiDeptSelect,
       #kpiMonthSelect,
       #toast,
@@ -560,6 +562,17 @@
               id="activityFilterSelect"
               class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
             >
+              <option value="ALL">Tutte le attività</option>
+            </select>
+          </div>
+          <div class="inline-flex items-center gap-2">
+            <label for="professionFilterSelect" class="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+              Professione
+            </label>
+            <select
+              id="professionFilterSelect"
+              class="rounded-xl border border-slate-300 bg-slate-50 hover:bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition cursor-pointer"
+            >
               <option value="ALL">Tutte le professioni</option>
             </select>
           </div>
@@ -846,6 +859,7 @@
       transmittedMonth: '',
       visibileFilter: 'ALL',
       activityFilter: 'ALL',
+      professionFilter: 'ALL',
       professions: [],
       departmentsList: [],
       departmentObj: null,
@@ -897,6 +911,7 @@
       transmittedSummary: document.getElementById('transmittedSummary'),
       visibileFilterSelect: document.getElementById('visibileFilterSelect'),
       activityFilterSelect: document.getElementById('activityFilterSelect'),
+      professionFilterSelect: document.getElementById('professionFilterSelect'),
       loadTimingText: document.getElementById('loadTimingText'),
       openModificaTurniBtn: document.getElementById('openModificaTurniBtn'),
       openModificaTurnoDipendenteBtn: document.getElementById('openModificaTurnoDipendenteBtn'),
@@ -1278,7 +1293,7 @@
       const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || null;
       const idArch = arch?.IDARCHIVIO ?? empRow?.IDArchivio ?? null;
       const mat = arch?.Matricola ?? arch?.matricola ?? '';
-      const attivita = getEmployeeActivityLabel(empRow) || arch?.Contratto || '';
+      const attivita = getEmployeeActivityLabel(empRow) || getEmployeeProfessionLabel(empRow) || arch?.Contratto || '';
       const parts = [];
       if (empRow?.IDDipendente !== null && empRow?.IDDipendente !== undefined && String(empRow.IDDipendente) !== String(idArch)) {
         parts.push(`ID: ${empRow.IDDipendente}`);
@@ -1908,7 +1923,7 @@
       if (missionArchIds.length === 0) return { missionEmployees: [], missionShifts: [] };
 
       const archIdList = missionArchIds.map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
-      const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto,"Giorni Settimanali"');
+      const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Professione,Contratto,"Giorni Settimanali"');
       let archRows = [];
       try {
         archRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Archivio_anagrafico', `select=${archSelect}&IDARCHIVIO=in.(${archIdList.join(',')})`);
@@ -1924,7 +1939,8 @@
           Cognome: viewMatch.Cognome ?? '',
           Nome: viewMatch.Nome ?? '',
           Matricola: viewMatch.Matricola ?? '',
-          'Attività Lavorativa': viewMatch['Attività Lavorativa'] ?? viewMatch.Professione ?? '',
+          'Attività Lavorativa': viewMatch['Attività Lavorativa'] ?? '',
+          Professione: viewMatch.Professione ?? '',
           Contratto: viewMatch.Contratto ?? '',
           'Giorni Settimanali': viewMatch['Giorni Settimanali'] ?? viewMatch.giorni_settimanali ?? null
         } : { IDARCHIVIO: archId });
@@ -1973,7 +1989,8 @@
               Cognome: r.Cognome ?? '',
               Nome: r.Nome ?? '',
               Matricola: r.Matricola ?? '',
-              'Attività Lavorativa': r['Attività Lavorativa'] ?? r.Professione ?? '',
+              'Attività Lavorativa': r['Attività Lavorativa'] ?? '',
+              Professione: r.Professione ?? '',
               Contratto: r.Contratto ?? '',
               'Giorni Settimanali': r['Giorni Settimanali'] ?? r.giorni_settimanali ?? null
             }
@@ -2029,22 +2046,26 @@
       ));
       if (missingArchIds.length === 0) return;
       const archIdList = missingArchIds.map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
-      const archSelect = encodeURIComponent('IDARCHIVIO,"Giorni Settimanali"');
+      const archSelect = encodeURIComponent('IDARCHIVIO,"Giorni Settimanali","Attività Lavorativa",Professione');
       try {
         const archRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Archivio_anagrafico', `select=${archSelect}&IDARCHIVIO=in.(${archIdList.join(',')})`);
-        const giorniByArchId = new Map();
+        const archById = new Map();
         for (const a of archRows) {
           const aid = a.IDARCHIVIO ?? a.idarchivio;
           if (aid !== null && aid !== undefined) {
-            giorniByArchId.set(String(aid), a['Giorni Settimanali'] ?? a.giorni_settimanali ?? null);
+            archById.set(String(aid), a);
           }
         }
         for (const emp of employeesList) {
           const aid = getEmployeeShiftKey(emp);
-          if (aid !== null && aid !== undefined && giorniByArchId.has(String(aid))) {
+          if (aid !== null && aid !== undefined && archById.has(String(aid))) {
+            const a = archById.get(String(aid));
+            const curArch = emp.CICC_Tbl_Dati_Archivio_anagrafico || {};
             emp.CICC_Tbl_Dati_Archivio_anagrafico = {
-              ...(emp.CICC_Tbl_Dati_Archivio_anagrafico || {}),
-              'Giorni Settimanali': giorniByArchId.get(String(aid))
+              ...curArch,
+              'Giorni Settimanali': curArch['Giorni Settimanali'] ?? a['Giorni Settimanali'] ?? null,
+              'Attività Lavorativa': curArch['Attività Lavorativa'] || a['Attività Lavorativa'] || '',
+              Professione: curArch.Professione || a.Professione || ''
             };
           }
         }
@@ -2097,6 +2118,7 @@
             loadDepartmentInfo(baseUrl, apiKey, deptFilter),
             loadConTurniMinutesMap(baseUrl, apiKey)
           ]);
+          await loadProfessionsLookup(baseUrl, apiKey);
           await enrichEmployeesWithArchivioGiorniSettimanali(baseUrl, apiKey, unified.employees);
           const resolvedDeptObj = unified.deptObj || fallbackDeptObj;
 
@@ -2142,7 +2164,7 @@
 
         setLoading(true, 'Caricamento dalle tabelle...');
         const deptPromise = loadDepartmentInfo(baseUrl, apiKey, deptFilter);
-        const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Contratto,"Giorni Settimanali"');
+        const archSelect = encodeURIComponent('IDARCHIVIO,Cognome,Nome,Matricola,"Attività Lavorativa",Professione,Contratto,"Giorni Settimanali"');
         let empQuery = `select=IDDipendente,IDReparto,IDArchivio,DA,AL,Visibile,Turnazione,CICC_Tbl_Dati_Archivio_anagrafico(${archSelect})&or=(AL.is.null,AL.gte.${firstIso})&DA=lte.${lastIso}&order=IDDipendente.asc`;
         if (deptFilter === 'NONE') empQuery += '&IDReparto=is.null';
         else if (deptFilter !== 'ALL') empQuery += `&IDReparto=eq.${encodeURIComponent(deptFilter)}`;
@@ -2152,6 +2174,7 @@
           fetchPaginated(baseUrl, apiKey, 'CICC_Tbl_Dati_Dipendente', empQuery),
           loadConTurniMinutesMap(baseUrl, apiKey)
         ]);
+        await loadProfessionsLookup(baseUrl, apiKey);
 
         const filteredEmployees = rawEmployees.filter(emp => isEmployeeActiveInMonth(emp, monthStr));
         const allowedArchIds = new Set(filteredEmployees.map(e => getEmployeeShiftKey(e)).filter(id => id !== null && id !== undefined).map(id => String(id)));
@@ -2230,8 +2253,8 @@
         ? (allDemoDepts.find(d => String(d.ID) === String(deptFilter)) || { ID: deptFilter, NomeReparto: `Reparto #${deptFilter}` })
         : null;
       const allDemoEmployees = [
-        { IDDipendente: 101, IDReparto: 1, IDArchivio: 50101, Turnazione: 2, DA: '2026-01-01', AL: '2027-12-31', Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50101, Cognome: 'Rossi', Nome: 'Marco', Matricola: 'MAT-104', 'Attività Lavorativa': 'Operaio Specializzato', Contratto: 'Tempo Indeterminato', 'Giorni Settimanali': 6 } },
-        { IDDipendente: 102, IDReparto: 1, IDArchivio: 50102, Turnazione: 1, DA: '2026-01-01', AL: null, Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: 'MAT-118', 'Attività Lavorativa': 'Addetto Produzione', Contratto: 'Tempo Determinato', 'Giorni Settimanali': 5 } }
+        { IDDipendente: 101, IDReparto: 1, IDArchivio: 50101, Turnazione: 2, DA: '2026-01-01', AL: '2027-12-31', Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50101, Cognome: 'Rossi', Nome: 'Marco', Matricola: 'MAT-104', 'Attività Lavorativa': 'Operaio Specializzato', Professione: 'Infermiere', Contratto: 'Tempo Indeterminato', 'Giorni Settimanali': 6 } },
+        { IDDipendente: 102, IDReparto: 1, IDArchivio: 50102, Turnazione: 1, DA: '2026-01-01', AL: null, Visibile: 1, CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: 50102, Cognome: 'Bianchi', Nome: 'Elena', Matricola: 'MAT-118', 'Attività Lavorativa': 'Addetto Produzione', Professione: 'OSS', Contratto: 'Tempo Determinato', 'Giorni Settimanali': 5 } }
       ];
       state.employees = allDemoEmployees.filter(emp => deptFilter === 'ALL' ? isEmployeeActiveInMonth(emp, monthStr) : String(emp.IDReparto) === String(deptFilter));
       const patternA = ['M', 'M', 'P', 'P', 'N', 'R', 'R'];
@@ -2463,19 +2486,17 @@
         empRow?.['Attività Lavorativa'] ??
         arch['Attività Lavorativa'] ??
         null;
+      return resolveProfessionText(rawAttivita);
+    }
+
+    function getEmployeeProfessionLabel(empRow) {
+      const arch = empRow?.CICC_Tbl_Dati_Archivio_anagrafico || {};
       const rawProfessione =
         empRow?.Professione ??
         arch.Professione ??
         arch.IDProfessione ??
         null;
-
-      const attText = resolveProfessionText(rawAttivita);
-      const profText = resolveProfessionText(rawProfessione);
-
-      if (attText && profText && attText.toLowerCase() !== profText.toLowerCase()) {
-        return `${attText} - ${profText}`;
-      }
-      return attText || profText || null;
+      return resolveProfessionText(rawProfessione);
     }
 
     function populateActivitySelect() {
@@ -2484,12 +2505,42 @@
       const prev = state.activityFilter || 'ALL';
       const monthStr = state.transmittedMonth;
       const scoped = (state.employees || []).filter(emp =>
-        isEmployeeActiveInMonth(emp, monthStr) && matchesVisibileFilter(emp, state.visibileFilter)
+        isEmployeeActiveInMonth(emp, monthStr) &&
+        matchesVisibileFilter(emp, state.visibileFilter) &&
+        matchesProfessionFilter(emp, state.professionFilter)
       );
       const counts = new Map();
       let noneCount = 0;
       for (const emp of scoped) {
         const label = getEmployeeActivityLabel(emp);
+        if (!label) noneCount++;
+        else counts.set(label, (counts.get(label) || 0) + 1);
+      }
+      const sorted = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'it', { numeric: true }));
+      const opts = [`<option value="ALL">Tutte le attività (${sorted.length})</option>`];
+      for (const [label, cnt] of sorted) {
+        opts.push(`<option value="${escapeHtml(label)}">${escapeHtml(label)} (${cnt})</option>`);
+      }
+      if (noneCount > 0) opts.push(`<option value="NONE">Non specificata (${noneCount})</option>`);
+      sel.innerHTML = opts.join('');
+      sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'ALL';
+      state.activityFilter = sel.value;
+    }
+
+    function populateProfessionSelect() {
+      const sel = els.professionFilterSelect;
+      if (!sel) return;
+      const prev = state.professionFilter || 'ALL';
+      const monthStr = state.transmittedMonth;
+      const scoped = (state.employees || []).filter(emp =>
+        isEmployeeActiveInMonth(emp, monthStr) &&
+        matchesVisibileFilter(emp, state.visibileFilter) &&
+        matchesActivityFilter(emp, state.activityFilter)
+      );
+      const counts = new Map();
+      let noneCount = 0;
+      for (const emp of scoped) {
+        const label = getEmployeeProfessionLabel(emp);
         if (!label) noneCount++;
         else counts.set(label, (counts.get(label) || 0) + 1);
       }
@@ -2501,7 +2552,7 @@
       if (noneCount > 0) opts.push(`<option value="NONE">Non specificata (${noneCount})</option>`);
       sel.innerHTML = opts.join('');
       sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'ALL';
-      state.activityFilter = sel.value;
+      state.professionFilter = sel.value;
     }
 
     function matchesActivityFilter(empRow, filterVal = state.activityFilter) {
@@ -2511,11 +2562,18 @@
       return label === filterVal;
     }
 
+    function matchesProfessionFilter(empRow, filterVal = state.professionFilter) {
+      if (!filterVal || filterVal === 'ALL') return true;
+      const label = getEmployeeProfessionLabel(empRow);
+      if (filterVal === 'NONE') return !label;
+      return label === filterVal;
+    }
+
     async function loadProfessionsLookup(baseUrl, apiKey) {
       if (state.isDemo) {
         state.professions = [
-          { IDProfessione: 1, Professione: 'Operaio Specializzato' },
-          { IDProfessione: 2, Professione: 'Addetto Produzione' }
+          { IDProfessione: 1, Professione: 'Infermiere' },
+          { IDProfessione: 2, Professione: 'OSS' }
         ];
         return state.professions;
       }
@@ -2547,7 +2605,12 @@
       els.kpiDaysCount.textContent = `${days.length} giorni nel mese`;
 
       populateActivitySelect();
-      const visibleFilteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter) && matchesActivityFilter(e, state.activityFilter));
+      populateProfessionSelect();
+      const visibleFilteredEmployees = state.employees.filter(e =>
+        matchesVisibileFilter(e, state.visibileFilter) &&
+        matchesActivityFilter(e, state.activityFilter) &&
+        matchesProfessionFilter(e, state.professionFilter)
+      );
       const daySet = new Set(days.map(d => d.iso));
       const empKeySet = new Set(visibleFilteredEmployees.map(e => getEmployeeShiftKey(e)).filter(k => k !== null && k !== undefined).map(k => String(k)));
       let assignedShiftsCount = 0;
@@ -2568,7 +2631,8 @@
 
       const visLabel = state.visibileFilter === '-1' ? 'Solo Visibili (-1)' : (state.visibileFilter === 'NOT_-1' ? 'Solo Non visibili (≠ -1)' : 'Tutti');
       const actLabel = state.activityFilter === 'ALL' ? 'Tutte' : (state.activityFilter === 'NONE' ? 'Non specificata' : state.activityFilter);
-      els.transmittedSummary.textContent = `Perimetro attivo • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Visibile: ${visLabel} • Attività: ${actLabel}`;
+      const profLabel = state.professionFilter === 'ALL' ? 'Tutte' : (state.professionFilter === 'NONE' ? 'Non specificata' : state.professionFilter);
+      els.transmittedSummary.textContent = `Perimetro attivo • Reparto: ${els.kpiDeptName.textContent} • Periodo: ${monthLabel} • Visibile: ${visLabel} • Attività: ${actLabel} • Professione: ${profLabel}`;
 
       if (mainBuilt.sortedEmployees.length === 0) {
         els.matrixWrapper.classList.add('hidden');
@@ -2637,7 +2701,7 @@
       persistSelectedFilters(state.transmittedDept, newMonth);
       if (!state.currentUser) { openLoginModal(); return; }
       if (state.isDemo) loadDemoTransmittedData();
-      else await loadProfessionsLookup(state.supabaseUrl || SUPABASE_URL, state.supabaseKey || SUPABASE_ANON_KEY); await loadTransmittedDataFromSupabase(false);
+      else await loadTransmittedDataFromSupabase(false);
       showToast('Filtro periodo aggiornato');
     }
 
@@ -2799,7 +2863,11 @@
           16.5
         );
 
-        const visibleFilteredEmployees = state.employees.filter(e => matchesVisibileFilter(e, state.visibileFilter));
+        const visibleFilteredEmployees = state.employees.filter(e =>
+          matchesVisibileFilter(e, state.visibileFilter) &&
+          matchesActivityFilter(e, state.activityFilter) &&
+          matchesProfessionFilter(e, state.professionFilter)
+        );
         const sortedEmployees = [...visibleFilteredEmployees].sort((a, b) => compareEmployeesForMatrix(a, b, true));
 
         const shiftMap = new Map();
@@ -3152,7 +3220,6 @@
             entry.durata || '—'
           ]);
 
-          // Calcola larghezza minima adattata al contenuto per un singolo blocco legenda
           const fontSizeLegend = 6.2;
           const cellPadH = 2.6;
           doc.setFontSize(fontSizeLegend);
@@ -3186,7 +3253,6 @@
           const gapWidth = 4;
           const numBlocks = Math.max(1, Math.min(4, Math.floor((totalAvailWidth + gapWidth) / (singleBlockWidth + gapWidth))));
 
-          // Distribuisce le righe in colonne affiancate (ripetizione accanto)
           const rowsPerBlock = Math.ceil(rawEntries.length / numBlocks);
           const blocks = [];
           for (let b = 0; b < numBlocks; b++) {
@@ -3304,6 +3370,7 @@
       els.exportPdfBtn?.addEventListener('click', () => exportTurnsToPdf());
       els.visibileFilterSelect?.addEventListener('change', (e) => { state.visibileFilter = e.target.value; renderAllMatrices(); });
       els.activityFilterSelect?.addEventListener('change', (e) => { state.activityFilter = e.target.value; renderAllMatrices(); });
+      els.professionFilterSelect?.addEventListener('change', (e) => { state.professionFilter = e.target.value; renderAllMatrices(); });
       els.copySqlBtn?.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(els.sqlHintCode.textContent); showToast('Query SQL copiata'); } catch (e) {}
       });
