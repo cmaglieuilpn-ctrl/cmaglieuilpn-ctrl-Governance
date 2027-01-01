@@ -26,6 +26,19 @@
       }
     };
   </script>
+  <style>
+    .sort-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .sort-btn:hover { color: #0f172a; }
+    .sort-indicator { font-size: 10px; line-height: 1; opacity: 0.55; }
+    .sort-btn[aria-sort="ascending"] .sort-indicator,
+    .sort-btn[aria-sort="descending"] .sort-indicator { opacity: 1; color: #2563eb; }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
@@ -84,8 +97,8 @@
       </div>
     </section>
 
-    <!-- Filtri -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+    <!-- Filtri + Selettore vista e ordinamento -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-end">
         <div>
           <label for="yearFilter" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Anno Piattaforma</label>
@@ -113,9 +126,57 @@
           <input id="searchInput" type="text" placeholder="Nome reparto, ID, profilo..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900" />
         </div>
         <div class="flex items-center justify-between lg:justify-end gap-2">
-          <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 cursor-pointer select-none">
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 cursor-pointer select-none w-full justify-center">
             <input id="onlyActiveToday" type="checkbox" checked class="rounded border-slate-300 text-brand-600" />
             Solo attivi oggi
+          </label>
+        </div>
+      </div>
+
+      <!-- Barra vista (Blocchi / Griglia) e ordinamento -->
+      <div class="pt-3 border-t border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 self-start" role="group" aria-label="Modalità visualizzazione">
+          <button id="viewBlocksBtn" type="button" aria-pressed="true"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-slate-900 shadow-xs">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+            Blocchi
+          </button>
+          <button id="viewGridBtn" type="button" aria-pressed="false"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Griglia
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-slate-500 font-medium">Ordina per:</span>
+          <select id="sortFieldSelect" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 font-medium">
+            <option value="dname">Reparto</option>
+            <option value="pname">Piattaforma</option>
+            <option value="did">ID Reparto</option>
+            <option value="infActual">Inf. Attiva</option>
+            <option value="infNeed">Inf. Deve Essere</option>
+            <option value="infGap">Inf. Gap</option>
+            <option value="ossActual">OSS Attiva</option>
+            <option value="ossNeed">OSS Deve Essere</option>
+            <option value="ossGap">OSS Gap</option>
+            <option value="autActual">Aut. Attiva</option>
+            <option value="autNeed">Aut. Deve Essere</option>
+            <option value="autGap">Aut. Gap</option>
+            <option value="deptActual">Tot. Attiva</option>
+            <option value="deptNeed">Tot. Fabbisogno</option>
+            <option value="deptGap">Gap Totale</option>
+          </select>
+          <button id="sortDirBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium cursor-pointer" title="Inverti direzione ordinamento">
+            <span id="sortDirLabel">Crescente (↑)</span>
+          </button>
+          <label id="groupInGridWrap" class="hidden inline-flex items-center gap-1.5 text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 cursor-pointer select-none">
+            <input id="groupInGridCheck" type="checkbox" checked class="rounded border-slate-300 text-brand-600" />
+            Raggruppa per piattaforma
           </label>
         </div>
       </div>
@@ -128,7 +189,7 @@
     </div>
     <div id="errorBox" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 text-sm text-rose-800"></div>
 
-    <!-- Contenitore raggruppato per Piattaforma -->
+    <!-- Contenitore raggruppato per Piattaforma (Blocchi o Griglia) -->
     <section id="platformsContainer" class="space-y-6"></section>
   </main>
 
@@ -140,6 +201,7 @@
 
     const SESSION_USER_KEY = 'cicc_logged_user_v1';
     const SHARED_AUTH_KEY = 'cicc_shared_auth_v1';
+    const VIEW_MODE_KEY = 'cicc_fabbisogno_view_mode_v1';
 
     const state = {
       platforms: [],
@@ -149,7 +211,11 @@
       employees: [],
       currentUser: null,
       isDemo: false,
-      exportRows: []
+      exportRows: [],
+      viewMode: localStorage.getItem(VIEW_MODE_KEY) === 'grid' ? 'grid' : 'blocks',
+      groupInGrid: true,
+      sortKey: 'dname',
+      sortDir: 'asc' // 'asc' | 'desc'
     };
 
     const els = {
@@ -169,6 +235,13 @@
       gapFilter: document.getElementById('gapFilter'),
       searchInput: document.getElementById('searchInput'),
       onlyActiveToday: document.getElementById('onlyActiveToday'),
+      viewBlocksBtn: document.getElementById('viewBlocksBtn'),
+      viewGridBtn: document.getElementById('viewGridBtn'),
+      sortFieldSelect: document.getElementById('sortFieldSelect'),
+      sortDirBtn: document.getElementById('sortDirBtn'),
+      sortDirLabel: document.getElementById('sortDirLabel'),
+      groupInGridWrap: document.getElementById('groupInGridWrap'),
+      groupInGridCheck: document.getElementById('groupInGridCheck'),
       loadingBox: document.getElementById('loadingBox'),
       loadingText: document.getElementById('loadingText'),
       errorBox: document.getElementById('errorBox'),
@@ -394,6 +467,7 @@
       }
       els.loadingBox.classList.add('hidden');
       populateFilters();
+      syncViewControls();
       render();
     }
 
@@ -492,6 +566,127 @@
         : 'text-slate-700 bg-slate-100 border-slate-200';
     }
 
+    function formatGap(gap) {
+      return `${gap > 0 ? '+' : ''}${gap}`;
+    }
+
+    function compareItems(a, b, key, dir) {
+      const mul = dir === 'desc' ? -1 : 1;
+      const numericKeys = new Set([
+        'did', 'infActual', 'infNeed', 'infGap',
+        'ossActual', 'ossNeed', 'ossGap',
+        'autActual', 'autNeed', 'autGap',
+        'deptActual', 'deptNeed', 'deptGap'
+      ]);
+      if (numericKeys.has(key)) {
+        const na = key === 'did' ? Number(a[key]) : Number(a[key] ?? 0);
+        const nb = key === 'did' ? Number(b[key]) : Number(b[key] ?? 0);
+        if (!Number.isNaN(na) && !Number.isNaN(nb) && na !== nb) return (na - nb) * mul;
+        return String(a.dname).localeCompare(String(b.dname), 'it', { numeric: true });
+      }
+      const cmp = String(a[key] ?? '').localeCompare(String(b[key] ?? ''), 'it', { numeric: true });
+      if (cmp !== 0) return cmp * mul;
+      return String(a.dname).localeCompare(String(b.dname), 'it', { numeric: true });
+    }
+
+    function setSort(key, explicitDir) {
+      if (explicitDir) {
+        state.sortKey = key;
+        state.sortDir = explicitDir;
+      } else if (state.sortKey === key) {
+        state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.sortKey = key;
+        state.sortDir = ['deptGap', 'infGap', 'ossGap', 'autGap', 'deptActual', 'deptNeed'].includes(key) ? 'desc' : 'asc';
+      }
+      syncViewControls();
+      render();
+    }
+
+    function syncViewControls() {
+      const isGrid = state.viewMode === 'grid';
+      els.viewBlocksBtn.setAttribute('aria-pressed', String(!isGrid));
+      els.viewGridBtn.setAttribute('aria-pressed', String(isGrid));
+      els.viewBlocksBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ' +
+        (!isGrid ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900');
+      els.viewGridBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ' +
+        (isGrid ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900');
+
+      els.groupInGridWrap.classList.toggle('hidden', !isGrid);
+      els.groupInGridCheck.checked = state.groupInGrid;
+      els.sortFieldSelect.value = state.sortKey;
+      els.sortDirLabel.textContent = state.sortDir === 'asc' ? 'Crescente (↑)' : 'Decrescente (↓)';
+    }
+
+    function sortHeaderHtml(label, key, alignClass = 'text-left') {
+      const active = state.sortKey === key;
+      const ariaSort = active ? (state.sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
+      const arrow = active ? (state.sortDir === 'asc' ? '▲' : '▼') : '⇅';
+      const justify = alignClass.includes('right') ? 'justify-end' : alignClass.includes('center') ? 'justify-center' : 'justify-start';
+      return `
+        <th class="py-2.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 ${alignClass} whitespace-nowrap select-none">
+          <button type="button" data-sort-key="${key}" aria-sort="${ariaSort}" class="sort-btn w-full ${justify} ${active ? 'text-brand-700 font-bold' : ''}">
+            <span>${escapeHtml(label)}</span>
+            <span class="sort-indicator">${arrow}</span>
+          </button>
+        </th>`;
+    }
+
+    function renderGridTable(items, showPlatformCol = false) {
+      const rowsHtml = items.map(d => {
+        const chips = d.profList.length
+          ? d.profList.map(([lbl, cnt]) => `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">${escapeHtml(lbl)}: <b class="ml-0.5">${cnt}</b></span>`).join('')
+          : '<span class="text-[11px] italic text-slate-400">—</span>';
+
+        return `
+          <tr class="border-t border-slate-100 hover:bg-brand-50/40 transition-colors text-xs">
+            <td class="py-2 px-2.5 font-mono text-slate-500 whitespace-nowrap">${escapeHtml(d.did)}</td>
+            <td class="py-2 px-2.5 font-semibold text-slate-900 max-w-[240px] truncate" title="${escapeHtml(d.dname)}">${escapeHtml(d.dname)}</td>
+            ${showPlatformCol ? `<td class="py-2 px-2.5 text-slate-600 max-w-[200px] truncate" title="${escapeHtml(d.pname)}">${escapeHtml(d.pname)}</td>` : ''}
+            <td class="py-2 px-2.5 text-right font-mono text-slate-800">${d.infActual}</td>
+            <td class="py-2 px-2.5 text-right font-mono text-slate-500">${d.infNeed}</td>
+            <td class="py-2 px-2.5 text-right"><span class="inline-block font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded border ${gapBadge(d.infGap)}">${formatGap(d.infGap)}</span></td>
+            <td class="py-2 px-2.5 text-right font-mono text-slate-800">${d.ossActual}</td>
+            <td class="py-2 px-2.5 text-right font-mono text-slate-500">${d.ossNeed}</td>
+            <td class="py-2 px-2.5 text-right"><span class="inline-block font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded border ${gapBadge(d.ossGap)}">${formatGap(d.ossGap)}</span></td>
+            <td class="py-2 px-2.5 text-right font-mono text-slate-800">${d.autActual}</td>
+            <td class="py-2 px-2.5 text-right font-mono text-slate-500">${d.autNeed}</td>
+            <td class="py-2 px-2.5 text-right"><span class="inline-block font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded border ${gapBadge(d.autGap)}">${formatGap(d.autGap)}</span></td>
+            <td class="py-2 px-2.5 text-right font-mono font-semibold text-brand-700">${d.deptActual}</td>
+            <td class="py-2 px-2.5 text-right font-mono font-semibold text-slate-700">${d.deptNeed}</td>
+            <td class="py-2 px-2.5 text-right"><span class="inline-block font-mono text-[11px] font-bold px-2 py-0.5 rounded border ${gapBadge(d.deptGap)}">${formatGap(d.deptGap)}</span></td>
+            <td class="py-2 px-2.5"><div class="flex flex-wrap gap-1 min-w-[140px]">${chips}</div></td>
+          </tr>`;
+      }).join('');
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+          <table class="w-full border-collapse min-w-[1040px]">
+            <thead class="bg-slate-50 border-b border-slate-200 sticky top-0 z-10">
+              <tr>
+                ${sortHeaderHtml('ID', 'did', 'text-left')}
+                ${sortHeaderHtml('Reparto', 'dname', 'text-left')}
+                ${showPlatformCol ? sortHeaderHtml('Piattaforma', 'pname', 'text-left') : ''}
+                ${sortHeaderHtml('Inf. Att.', 'infActual', 'text-right')}
+                ${sortHeaderHtml('Inf. Req.', 'infNeed', 'text-right')}
+                ${sortHeaderHtml('Inf. Gap', 'infGap', 'text-right')}
+                ${sortHeaderHtml('OSS Att.', 'ossActual', 'text-right')}
+                ${sortHeaderHtml('OSS Req.', 'ossNeed', 'text-right')}
+                ${sortHeaderHtml('OSS Gap', 'ossGap', 'text-right')}
+                ${sortHeaderHtml('Aut. Att.', 'autActual', 'text-right')}
+                ${sortHeaderHtml('Aut. Req.', 'autNeed', 'text-right')}
+                ${sortHeaderHtml('Aut. Gap', 'autGap', 'text-right')}
+                ${sortHeaderHtml('Tot. Att.', 'deptActual', 'text-right')}
+                ${sortHeaderHtml('Tot. Req.', 'deptNeed', 'text-right')}
+                ${sortHeaderHtml('Gap Tot.', 'deptGap', 'text-right')}
+                <th class="py-2.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 text-left whitespace-nowrap">Profili presenti</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>`;
+    }
+
     function render() {
       const onlyActive = els.onlyActiveToday.checked;
       const selYear = els.yearFilter.value;
@@ -518,6 +713,7 @@
       }
 
       const groups = new Map();
+      const allItems = [];
       const exportRows = [];
       let totalDepts = 0, totalActual = 0, totalNeed = 0;
 
@@ -573,11 +769,21 @@
         totalActual += deptActual;
         totalNeed += deptNeed;
 
+        const item = {
+          did, dname, pkey, pname, rows, profList,
+          deptActual, deptNeed, deptGap,
+          infActual: actual.infermieri, infNeed: need.infermieri, infGap: actual.infermieri - need.infermieri,
+          ossActual: actual.oss, ossNeed: need.oss, ossGap: actual.oss - need.oss,
+          autActual: actual.autista, autNeed: need.autista, autGap: actual.autista - need.autista
+        };
+
+        allItems.push(item);
+
         if (!groups.has(pkey)) groups.set(pkey, { pkey, pname, actual: 0, need: 0, depts: [] });
         const g = groups.get(pkey);
         g.actual += deptActual;
         g.need += deptNeed;
-        g.depts.push({ did, dname, rows, profList, deptActual, deptNeed, deptGap });
+        g.depts.push(item);
 
         for (const r of rows) {
           exportRows.push({
@@ -599,7 +805,7 @@
       els.kpiActual.textContent = totalActual;
       els.kpiActiveModeSub.textContent = onlyActive ? 'Attivi oggi' : 'Tutti i record';
       els.kpiNeed.textContent = totalNeed;
-      els.kpiGap.textContent = `${totalGap > 0 ? '+' : ''}${totalGap}`;
+      els.kpiGap.textContent = formatGap(totalGap);
       els.kpiGap.className = 'text-2xl sm:text-3xl font-bold mt-1 ' + (totalGap < 0 ? 'text-rose-600' : totalGap > 0 ? 'text-emerald-600' : 'text-slate-900');
 
       const sortedGroups = [...groups.values()].sort((a, b) => a.pname.localeCompare(b.pname, 'it', { numeric: true }));
@@ -608,35 +814,47 @@
         return;
       }
 
+      if (state.viewMode === 'grid' && !state.groupInGrid) {
+        const flatSorted = [...allItems].sort((a, b) => compareItems(a, b, state.sortKey, state.sortDir));
+        els.platformsContainer.innerHTML = renderGridTable(flatSorted, true);
+        return;
+      }
+
       els.platformsContainer.innerHTML = sortedGroups.map(g => {
         const gGap = g.actual - g.need;
-        const cards = g.depts.sort((a, b) => a.dname.localeCompare(b.dname, 'it', { numeric: true })).map(d => {
-          const chips = d.profList.length
-            ? d.profList.map(([lbl, cnt]) => `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(lbl)}: <b>${cnt}</b></span>`).join('')
-            : '<span class="text-[11px] italic text-slate-400">Nessun profilo presente</span>';
-          const trs = d.rows.map(r => `
-            <tr class="border-t border-slate-100 text-xs">
-              <td class="py-1.5 pr-2 font-medium text-slate-700">${escapeHtml(r.label)}</td>
-              <td class="py-1.5 px-2 text-right font-mono text-slate-800">${r.actual}</td>
-              <td class="py-1.5 px-2 text-right font-mono text-slate-600">${r.need}</td>
-              <td class="py-1.5 pl-2 text-right"><span class="inline-block font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded border ${gapBadge(r.gap)}">${r.gap > 0 ? '+' : ''}${r.gap}</span></td>
-            </tr>`).join('');
-          return `
-            <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="text-[11px] font-mono text-slate-400">ID ${escapeHtml(d.did)}</div>
-                  <h3 class="text-sm font-bold text-slate-900 truncate" title="${escapeHtml(d.dname)}">${escapeHtml(d.dname)}</h3>
-                </div>
-                <span class="shrink-0 font-mono text-xs font-semibold px-2 py-0.5 rounded-lg border ${gapBadge(d.deptGap)}">Gap ${d.deptGap > 0 ? '+' : ''}${d.deptGap}</span>
-              </div>
-              <div class="flex flex-wrap gap-1">${chips}</div>
-              <table class="w-full border-collapse">
-                <thead><tr class="text-[10px] uppercase tracking-wider text-slate-400"><th class="text-left pb-1">Profilo</th><th class="text-right pb-1">Attiva</th><th class="text-right pb-1">Deve Essere</th><th class="text-right pb-1">Gap</th></tr></thead>
-                <tbody>${trs}</tbody>
-              </table>
-            </article>`;
-        }).join('');
+        const sortedDepts = [...g.depts].sort((a, b) => compareItems(a, b, state.sortKey, state.sortDir));
+
+        const bodyHtml = state.viewMode === 'grid'
+          ? renderGridTable(sortedDepts, false)
+          : `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${
+              sortedDepts.map(d => {
+                const chips = d.profList.length
+                  ? d.profList.map(([lbl, cnt]) => `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(lbl)}: <b>${cnt}</b></span>`).join('')
+                  : '<span class="text-[11px] italic text-slate-400">Nessun profilo presente</span>';
+                const trs = d.rows.map(r => `
+                  <tr class="border-t border-slate-100 text-xs">
+                    <td class="py-1.5 pr-2 font-medium text-slate-700">${escapeHtml(r.label)}</td>
+                    <td class="py-1.5 px-2 text-right font-mono text-slate-800">${r.actual}</td>
+                    <td class="py-1.5 px-2 text-right font-mono text-slate-600">${r.need}</td>
+                    <td class="py-1.5 pl-2 text-right"><span class="inline-block font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded border ${gapBadge(r.gap)}">${formatGap(r.gap)}</span></td>
+                  </tr>`).join('');
+                return `
+                  <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="text-[11px] font-mono text-slate-400">ID ${escapeHtml(d.did)}</div>
+                        <h3 class="text-sm font-bold text-slate-900 truncate" title="${escapeHtml(d.dname)}">${escapeHtml(d.dname)}</h3>
+                      </div>
+                      <span class="shrink-0 font-mono text-xs font-semibold px-2 py-0.5 rounded-lg border ${gapBadge(d.deptGap)}">Gap ${formatGap(d.deptGap)}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1">${chips}</div>
+                    <table class="w-full border-collapse">
+                      <thead><tr class="text-[10px] uppercase tracking-wider text-slate-400"><th class="text-left pb-1">Profilo</th><th class="text-right pb-1">Attiva</th><th class="text-right pb-1">Deve Essere</th><th class="text-right pb-1">Gap</th></tr></thead>
+                      <tbody>${trs}</tbody>
+                    </table>
+                  </article>`;
+              }).join('')
+            }</div>`;
 
         return `
           <section class="space-y-3">
@@ -649,10 +867,10 @@
               <div class="flex items-center gap-2 text-xs">
                 <span class="font-mono text-slate-600">Attiva: <b>${g.actual}</b></span>
                 <span class="font-mono text-slate-600">Fabbisogno: <b>${g.need}</b></span>
-                <span class="font-mono font-semibold px-2 py-0.5 rounded-md border ${gapBadge(gGap)}">Gap ${gGap > 0 ? '+' : ''}${gGap}</span>
+                <span class="font-mono font-semibold px-2 py-0.5 rounded-md border ${gapBadge(gGap)}">Gap ${formatGap(gGap)}</span>
               </div>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${cards}</div>
+            ${bodyHtml}
           </section>`;
       }).join('');
     }
@@ -672,6 +890,41 @@
       a.click();
       URL.revokeObjectURL(url);
     }
+
+    els.viewBlocksBtn.addEventListener('click', () => {
+      state.viewMode = 'blocks';
+      localStorage.setItem(VIEW_MODE_KEY, 'blocks');
+      syncViewControls();
+      render();
+    });
+
+    els.viewGridBtn.addEventListener('click', () => {
+      state.viewMode = 'grid';
+      localStorage.setItem(VIEW_MODE_KEY, 'grid');
+      syncViewControls();
+      render();
+    });
+
+    els.groupInGridCheck.addEventListener('change', () => {
+      state.groupInGrid = els.groupInGridCheck.checked;
+      render();
+    });
+
+    els.sortFieldSelect.addEventListener('change', () => {
+      setSort(els.sortFieldSelect.value, state.sortDir);
+    });
+
+    els.sortDirBtn.addEventListener('click', () => {
+      state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+      syncViewControls();
+      render();
+    });
+
+    els.platformsContainer.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-sort-key]');
+      if (!btn) return;
+      setSort(btn.dataset.sortKey);
+    });
 
     els.refreshBtn.addEventListener('click', loadData);
     els.exportCsvBtn.addEventListener('click', exportCsv);
