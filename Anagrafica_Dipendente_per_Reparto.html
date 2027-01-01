@@ -115,7 +115,7 @@
     <!-- Contenitore Dashboard Protetto da Login Utente -->
     <div id="dashboardContent" class="hidden space-y-6">
       <!-- Schede Riepilogative (KPI) -->
-      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex items-center justify-between">
           <div>
             <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Dipendenti Filtrati</p>
@@ -170,6 +170,24 @@
           </div>
           <div id="kpiProfilesList" class="mt-3 pt-2.5 border-t border-slate-100 space-y-1 max-h-24 overflow-y-auto text-xs text-slate-600">
             <span class="text-slate-400 italic">Nessun profilo</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Gap Organico</p>
+              <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Vs Fabbisogno</p>
+              <p id="kpiGapTotal" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+            </div>
+          </div>
+          <div id="kpiGapList" class="mt-3 pt-2.5 border-t border-slate-100 space-y-1 max-h-28 overflow-y-auto text-xs text-slate-600">
+            <span class="text-slate-400 italic">Nessun fabbisogno</span>
           </div>
         </div>
       </section>
@@ -762,6 +780,8 @@
       kpiSelectedDept: document.getElementById('kpiSelectedDept'),
       kpiProfilesTotal: document.getElementById('kpiProfilesTotal'),
       kpiProfilesList: document.getElementById('kpiProfilesList'),
+      kpiGapTotal: document.getElementById('kpiGapTotal'),
+      kpiGapList: document.getElementById('kpiGapList'),
       yearFilter: document.getElementById('yearFilter'),
       platformFilter: document.getElementById('platformFilter'),
       departmentSelect: document.getElementById('departmentSelect'),
@@ -2476,6 +2496,101 @@
               <span class="shrink-0 font-semibold text-slate-800">${count}</span>
             </div>
           `).join('');
+        }
+      }
+
+      // Confronto con fabbisogno da CICC_Tbl_Impostazioni_Reparto (Infermiere, OSS, Autista)
+      const classifyRole = (activityLabel) => {
+        const norm = String(activityLabel || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+        if (norm.includes('infermier')) return 'infermieri';
+        if (norm.includes('oss') || norm.includes('socio sanitario')) return 'oss';
+        if (norm.includes('autist') || norm.includes('conduttore')) return 'autista';
+        return null;
+      };
+
+      const actualByRole = { infermieri: 0, oss: 0, autista: 0 };
+      const uniqueActualIds = new Set();
+      for (const row of filtered) {
+        const role = classifyRole(getEmployeeActivityValue(row));
+        if (!role) continue;
+        const empKey = row.IDArchivio ?? row.IDDipendente;
+        const dedupKey = `${role}:${empKey ?? Math.random()}`;
+        if (empKey !== null && empKey !== undefined) {
+          if (uniqueActualIds.has(dedupKey)) continue;
+          uniqueActualIds.add(dedupKey);
+        }
+        actualByRole[role] += 1;
+      }
+
+      const selectedDeptVal = els.departmentSelect ? els.departmentSelect.value : 'ALL';
+      const selectedPlatformVal = els.platformFilter ? els.platformFilter.value : 'ALL';
+      const selectedYearVal = els.yearFilter ? els.yearFilter.value : 'ALL';
+
+      const scopedDeptsForNeed = state.departments.filter(dept => {
+        const enabledVal = dept?.Abilitato ?? dept?.abilitato ?? dept?.ABILITATO;
+        if (enabledVal !== undefined && enabledVal !== null && Number(enabledVal) === 0) return false;
+        const deptId = dept?.ID ?? dept?.id;
+        if (selectedDeptVal === 'NONE') return false;
+        if (selectedDeptVal !== 'ALL' && String(deptId) !== String(selectedDeptVal)) return false;
+
+        const deptPlat = getDepartmentPlatformValue(dept);
+        if (selectedPlatformVal === 'NONE') {
+          if (deptPlat !== null) return false;
+        } else if (selectedPlatformVal !== 'ALL') {
+          if (deptPlat !== selectedPlatformVal) return false;
+        }
+
+        if (selectedYearVal !== 'ALL' && !matchesSelectedYear(deptPlat, selectedYearVal)) return false;
+        return true;
+      });
+
+      const toIntSafe = (v) => {
+        if (v === null || v === undefined || String(v).trim() === '') return 0;
+        const n = parseInt(v, 10);
+        return Number.isNaN(n) ? 0 : n;
+      };
+
+      const needByRole = { infermieri: 0, oss: 0, autista: 0 };
+      for (const dept of scopedDeptsForNeed) {
+        needByRole.infermieri += toIntSafe(dept.Infermieri ?? dept.infermieri);
+        needByRole.oss += toIntSafe(dept.OSS ?? dept.oss);
+        needByRole.autista += toIntSafe(dept.Autista ?? dept.autista);
+      }
+
+      const roleRows = [
+        { key: 'infermieri', label: 'Infermiere', actual: actualByRole.infermieri, need: needByRole.infermieri },
+        { key: 'oss', label: 'OSS', actual: actualByRole.oss, need: needByRole.oss },
+        { key: 'autista', label: 'Autista', actual: actualByRole.autista, need: needByRole.autista }
+      ].map(r => ({ ...r, gap: r.actual - r.need }));
+
+      const totalGap = roleRows.reduce((acc, r) => acc + r.gap, 0);
+      if (els.kpiGapTotal) {
+        const sign = totalGap > 0 ? '+' : '';
+        els.kpiGapTotal.textContent = `${sign}${totalGap}`;
+        els.kpiGapTotal.className = 'text-2xl sm:text-3xl font-bold mt-1 ' + (
+          totalGap < 0 ? 'text-rose-600' : (totalGap > 0 ? 'text-emerald-600' : 'text-slate-700')
+        );
+      }
+      if (els.kpiGapList) {
+        if (scopedDeptsForNeed.length === 0) {
+          els.kpiGapList.innerHTML = '<span class="text-slate-400 italic">Nessun reparto nel filtro</span>';
+        } else {
+          els.kpiGapList.innerHTML = roleRows.map(r => {
+            const gapSign = r.gap > 0 ? '+' : '';
+            const gapColor = r.gap < 0 ? 'text-rose-700 bg-rose-50 border-rose-200'
+              : (r.gap > 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+              : 'text-slate-700 bg-slate-100 border-slate-200');
+            return `
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="truncate font-medium text-slate-700">${escapeHtml(r.label)}</span>
+                <span class="shrink-0 font-mono text-[11px] text-slate-500">${r.actual}/${r.need}</span>
+                <span class="shrink-0 font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded border ${gapColor}">${gapSign}${r.gap}</span>
+              </div>
+            `;
+          }).join('');
         }
       }
 
