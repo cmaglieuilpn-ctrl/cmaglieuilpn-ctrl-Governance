@@ -138,11 +138,17 @@
     const SHARED_PLATFORM_KEY = 'cicc_selected_piattaforma_v1';
     const SHARED_DEMO_KEY = 'cicc_shared_demo_v1';
 
+    const SESSION_USER_KEY = 'cicc_logged_user_v1';
+    const SHARED_AUTH_KEY = 'cicc_shared_auth_v1';
+
     const state = {
       platforms: [],
+      userPlatforms: [],
       professions: [],
       departments: [],
       employees: [],
+      currentUser: null,
+      isDemo: false,
       exportRows: []
     };
 
@@ -281,11 +287,84 @@
       setConn('demo', 'Modalità Demo');
     }
 
+    function resolveCurrentUser() {
+      const params = new URLSearchParams(location.search);
+      const authParam = params.get('auth');
+      if (authParam) {
+        try {
+          const decoded = decodeURIComponent(escape(atob(authParam)));
+          const parsed = JSON.parse(decoded);
+          if (parsed && parsed.account) {
+            sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(parsed));
+            localStorage.setItem(SHARED_AUTH_KEY, JSON.stringify(parsed));
+            return parsed;
+          }
+        } catch (e) {}
+      }
+      for (const key of [SESSION_USER_KEY, SHARED_AUTH_KEY]) {
+        try {
+          const raw = sessionStorage.getItem(key) || localStorage.getItem(key);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.account) return parsed;
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function getUserIdArchivio() {
+      const raw = state.currentUser?.idArchivio ?? state.currentUser?.IDArchivio ?? state.currentUser?.id_archivio ?? null;
+      if (raw === null || raw === undefined || String(raw).trim() === '') return null;
+      const num = Number(raw);
+      return Number.isNaN(num) ? String(raw).trim() : num;
+    }
+
+    async function fetchUserPlatformsFromView() {
+      const idArchivio = getUserIdArchivio();
+      if (idArchivio === null) {
+        state.userPlatforms = [];
+        return;
+      }
+      if (state.isDemo) {
+        const deptMap = new Map(state.departments.map(d => [String(d.ID), d]));
+        const platMap = new Map(state.platforms.map(p => [String(p.IDPiattaforma), p]));
+        const seen = new Set();
+        const rows = [];
+        for (const emp of state.employees) {
+          const empArch = emp.IDArchivio ?? emp.CICC_Tbl_Dati_Archivio_anagrafico?.IDARCHIVIO ?? null;
+          if (empArch === null || String(empArch) !== String(idArchivio)) continue;
+          const dept = deptMap.get(String(emp.IDReparto));
+          const platId = dept?.IDPiattaforma ?? null;
+          if (platId === null || platId === undefined || seen.has(String(platId))) continue;
+          seen.add(String(platId));
+          const platObj = platMap.get(String(platId));
+          rows.push({ IDPiattaforma: platId, piattaforma: platObj?.Piattaforma || `IDPiattaforma ${platId}`, IDArchivio: idArchivio });
+        }
+        state.userPlatforms = rows;
+        return;
+      }
+      const base = SUPABASE_URL.replace(/\/+$/ , '').replace(/\/rest\/v1$/i, '');
+      const filterExpr = typeof idArchivio === 'number' ? `IDArchivio=eq.${idArchivio}` : `IDArchivio=eq.${encodeURIComponent(idArchivio)}`;
+      const res = await fetch(`${base}/rest/v1/vw_CICC_Piattaforma_Archivio_distinti?select=*&${filterExpr}`, {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          Accept: 'application/json'
+        }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status} su vw_CICC_Piattaforma_Archivio_distinti`);
+      const rows = await res.json();
+      state.userPlatforms = Array.isArray(rows) ? rows : [];
+    }
+
     async function loadData() {
       els.errorBox.classList.add('hidden');
       els.loadingBox.classList.remove('hidden');
       const params = new URLSearchParams(location.search);
       const isDemo = params.get('demo') === '1' || localStorage.getItem(SHARED_DEMO_KEY) === '1';
+      state.isDemo = isDemo;
+      state.currentUser = resolveCurrentUser();
 
       if (isDemo && !SUPABASE_ANON_KEY) {
         loadDemo();
@@ -301,6 +380,11 @@
           state.professions = professions;
           state.departments = departments;
           state.employees = employees;
+          if (state.currentUser) {
+            await fetchUserPlatformsFromView().catch(() => { state.userPlatforms = []; });
+          } else {
+            state.userPlatforms = [];
+          }
           setConn('ok', `Connesso • ${employees.length} record`);
         } catch (err) {
           els.errorBox.textContent = `Errore caricamento Supabase: ${err.message}`;
@@ -314,21 +398,91 @@
     }
 
     function populateFilters() {
+      const prevYear = els.yearFilter.value;
+      const prevPlat = els.platformFilter.value;
+
       const years = [...new Set(state.platforms.map(p => p.Anno ?? p.anno).filter(Boolean).map(String))].sort().reverse();
       els.yearFilter.innerHTML = '<option value="ALL">Tutti gli anni</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
 
-      const plats = [...state.platforms].sort((a, b) => String(a.Piattaforma || '').localeCompare(String(b.Piattaforma || ''), 'it'));
-      els.platformFilter.innerHTML = '<option value="ALL">Tutte le piattaforme</option>' +
-        plats.map(p => `<option value="${p.IDPiattaforma ?? p.ID}">${escapeHtml(p.Piattaforma || p.IDPiattaforma)}</option>`).join('');
-
       const params = new URLSearchParams(location.search);
-      const qPlat = params.get('piattaforma') || localStorage.getItem(SHARED_PLATFORM_KEY);
-      if (qPlat && [...els.platformFilter.options].some(o => o.value === String(qPlat))) {
-        els.platformFilter.value = String(qPlat);
-      }
       const qYear = params.get('anno');
-      if (qYear && [...els.yearFilter.options].some(o => o.value === String(qYear))) {
+      if (prevYear && prevYear !== 'ALL' && [...els.yearFilter.options].some(o => o.value === prevYear)) {
+        els.yearFilter.value = prevYear;
+      } else if (qYear && [...els.yearFilter.options].some(o => o.value === String(qYear))) {
         els.yearFilter.value = String(qYear);
+      }
+
+      const selectedYear = els.yearFilter.value;
+      const idArchivio = getUserIdArchivio();
+
+      const deptCountsByPlatform = new Map();
+      for (const dept of state.departments) {
+        if (Number(dept?.Abilitato ?? dept?.abilitato) !== -1) continue;
+        const pid = getPlatformId(dept);
+        if (pid !== null) deptCountsByPlatform.set(pid, (deptCountsByPlatform.get(pid) || 0) + 1);
+      }
+
+      els.platformFilter.innerHTML = '<option value="ALL">Tutte le piattaforme</option>';
+
+      if (state.currentUser && idArchivio !== null) {
+        const uniquePlatforms = new Map();
+        for (const row of state.userPlatforms) {
+          const rowArch = row.IDArchivio ?? row.idarchivio ?? row.IDARCHIVIO ?? null;
+          if (rowArch !== null && String(rowArch) !== String(idArchivio)) continue;
+
+          const pid = row.IDPiattaforma ?? row.idpiattaforma ?? row.IDPIATTAFORMA ?? null;
+          const nomeVista = row.piattaforma ?? row.Piattaforma ?? row.PIATTAFORMA ?? null;
+          const resolvedId = (pid !== null && pid !== undefined && String(pid).trim() !== '')
+            ? String(pid).trim()
+            : (state.platforms.find(p => String(p.Piattaforma || '').trim() === String(nomeVista || '').trim())?.IDPiattaforma ?? null);
+          if (!resolvedId) continue;
+
+          const pYear = getPlatformYear(resolvedId);
+          if (selectedYear !== 'ALL' && pYear !== selectedYear) continue;
+
+          const displayName = (nomeVista && String(nomeVista).trim() !== '')
+            ? String(nomeVista).trim()
+            : getPlatformName(resolvedId);
+
+          if (!uniquePlatforms.has(String(resolvedId))) {
+            uniquePlatforms.set(String(resolvedId), {
+              id: String(resolvedId),
+              name: displayName,
+              year: pYear,
+              deptCount: deptCountsByPlatform.get(String(resolvedId)) || 0
+            });
+          }
+        }
+
+        const sortedPlatforms = [...uniquePlatforms.values()].sort((a, b) => a.name.localeCompare(b.name, 'it', { numeric: true }));
+        for (const plat of sortedPlatforms) {
+          const opt = document.createElement('option');
+          opt.value = plat.id;
+          const yearSuffix = (selectedYear === 'ALL' && plat.year) ? ` • ${plat.year}` : '';
+          opt.textContent = `${plat.name}${yearSuffix} (${plat.deptCount} ${plat.deptCount === 1 ? 'reparto' : 'reparti'})`;
+          els.platformFilter.appendChild(opt);
+        }
+      } else {
+        const plats = state.platforms
+          .filter(p => selectedYear === 'ALL' || String(p.Anno ?? p.anno ?? '') === selectedYear)
+          .sort((a, b) => String(a.Piattaforma || '').localeCompare(String(b.Piattaforma || ''), 'it'));
+        for (const p of plats) {
+          const pid = String(p.IDPiattaforma ?? p.ID);
+          const cnt = deptCountsByPlatform.get(pid) || 0;
+          const opt = document.createElement('option');
+          opt.value = pid;
+          opt.textContent = `${p.Piattaforma || pid} (${cnt} ${cnt === 1 ? 'reparto' : 'reparti'})`;
+          els.platformFilter.appendChild(opt);
+        }
+      }
+
+      const qPlat = params.get('piattaforma') || localStorage.getItem(SHARED_PLATFORM_KEY);
+      if (prevPlat && prevPlat !== 'ALL' && [...els.platformFilter.options].some(o => o.value === prevPlat)) {
+        els.platformFilter.value = prevPlat;
+      } else if (qPlat && [...els.platformFilter.options].some(o => o.value === String(qPlat))) {
+        els.platformFilter.value = String(qPlat);
+      } else {
+        els.platformFilter.value = 'ALL';
       }
     }
 
@@ -521,7 +675,8 @@
 
     els.refreshBtn.addEventListener('click', loadData);
     els.exportCsvBtn.addEventListener('click', exportCsv);
-    for (const el of [els.yearFilter, els.platformFilter, els.gapFilter, els.searchInput, els.onlyActiveToday]) {
+    els.yearFilter.addEventListener('change', () => { populateFilters(); render(); });
+    for (const el of [els.platformFilter, els.gapFilter, els.searchInput, els.onlyActiveToday]) {
       el.addEventListener('input', render);
       el.addEventListener('change', render);
     }
