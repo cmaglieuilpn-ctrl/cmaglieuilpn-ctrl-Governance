@@ -83,7 +83,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
         <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Dotazione Attiva</p>
         <p id="kpiActual" class="text-2xl sm:text-3xl font-bold text-brand-700 mt-1">0</p>
-        <p id="kpiActiveModeSub" class="text-xs text-slate-500 mt-1">Attivi oggi</p>
+        <p id="kpiActiveModeSub" class="text-xs text-slate-500 mt-1">Dipendenti unici attivi oggi</p>
       </div>
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
         <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Fabbisogno (Deve Essere)</p>
@@ -749,6 +749,8 @@
 
       const empByDept = new Map();
       for (const emp of state.employees) {
+        const vis = emp?.Visibile ?? emp?.visibile;
+        if (vis !== undefined && vis !== null && Number(vis) === 0) continue;
         if (onlyActive && !isActiveToday(emp)) continue;
         const k = String(emp.IDReparto ?? '');
         if (!k) continue;
@@ -759,6 +761,7 @@
       const groups = new Map();
       const allItems = [];
       const exportRows = [];
+      const seenGlobalPeople = new Set();
       let totalDepts = 0, totalActual = 0, totalNeed = 0;
 
       for (const dept of enabledDepts) {
@@ -770,6 +773,7 @@
 
         const emps = empByDept.get(did) || [];
         const seen = new Set();
+        const deptPeopleKeys = [];
         const actual = { infermieri: 0, oss: 0, autista: 0, amministrativo: 0, altro: 0 };
         const profiles = new Map();
 
@@ -780,6 +784,7 @@
           const personKey = String(emp.IDArchivio ?? emp.IDDipendente);
           if (seen.has(personKey)) continue;
           seen.add(personKey);
+          deptPeopleKeys.push(personKey);
           actual[role] += 1;
           const chipKey = `${prof}__${meta.isOverride ? '1' : '0'}`;
           const prev = profiles.get(chipKey) || { label: prof, isOverride: meta.isOverride, count: 0 };
@@ -816,7 +821,12 @@
         }
 
         totalDepts += 1;
-        totalActual += deptActual;
+        for (const pk of deptPeopleKeys) {
+          if (!seenGlobalPeople.has(pk)) {
+            seenGlobalPeople.add(pk);
+            totalActual += 1;
+          }
+        }
         totalNeed += deptNeed;
 
         const item = {
