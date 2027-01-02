@@ -1647,6 +1647,79 @@
       );
     }
 
+    function isRestShiftRow(row, confMap = null) {
+      if (!row) return false;
+      const turnoText = String(row.Turno ?? row.turno ?? '').trim().toLowerCase();
+      const abbText = String(row.Abb ?? row.abb ?? row.ABB ?? '').trim().toLowerCase();
+      if (turnoText.includes('riposo') || abbText === 'r' || abbText === 'riposo') return true;
+      const idTurno = String(row.IDTurno ?? row.idturno ?? '').trim();
+      if (idTurno === '1839') return true;
+      if (idTurno && confMap && confMap.has(idTurno)) {
+        const conf = confMap.get(idTurno);
+        const cTurno = String(conf.turno ?? '').trim().toLowerCase();
+        const cAbb = String(conf.abb ?? '').trim().toLowerCase();
+        if (cTurno.includes('riposo') || cAbb === 'r' || cAbb === 'riposo') return true;
+      }
+      return false;
+    }
+
+
+    function normalizeMatrixCode(rawVal, confMap = null) {
+      const s = String(rawVal ?? '').trim().toUpperCase();
+      if (!s) return '';
+      if (s === 'RIPOSO' || s === 'R') return 'R';
+      if (confMap && confMap.has(s)) {
+        const c = confMap.get(s);
+        const abb = String(c.abb || '').trim().toUpperCase();
+        if (abb) return abb === 'RIPOSO' ? 'R' : abb;
+      }
+      return s;
+    }
+
+    function computeNextMonthMatrixOffset(rows, pattern, confById = null, confByCode = null) {
+      if (!Array.isArray(rows) || !rows.length || !Array.isArray(pattern) || !pattern.length) return 0;
+      const sorted = [...rows].sort((a, b) => (getShiftDateIso(a) || '').localeCompare(getShiftDateIso(b) || ''));
+      const lastRow = sorted[sorted.length - 1];
+      const idTurno = String(lastRow?.IDTurno ?? lastRow?.idturno ?? '').trim();
+      let code = '';
+      if (idTurno && confById && confById.has(idTurno)) {
+        const c = confById.get(idTurno);
+        code = normalizeMatrixCode(c.abb || c.turno || idTurno, confByCode);
+      } else {
+        code = normalizeMatrixCode(extractRawAbbFromRow(lastRow) || getShiftCode(lastRow) || idTurno, confByCode);
+      }
+      if (!code) return 0;
+      const idx = pattern.findIndex(p => normalizeMatrixCode(p, confByCode) === code);
+      if (idx === -1) return 0;
+      return (idx + 1) % pattern.length;
+    }
+
+    async function fetchPreviousMonthRowsForMatrix(archRaw, targetMonth) {
+      const prevMonth = shiftMonthStr(targetMonth, -1);
+      const { firstIso, lastIso } = getMonthDays(prevMonth);
+      const archStr = String(archRaw ?? '').trim();
+      const localPrev = (state.shifts || []).filter(s => {
+        const k = String(getShiftEmployeeId(s) ?? '').trim();
+        const iso = getShiftDateIso(s);
+        return k === archStr && iso && iso >= firstIso && iso <= lastIso;
+      });
+      if (state.isDemo) return localPrev;
+      try {
+        const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+        const apiKey = SUPABASE_ANON_KEY.trim();
+        const archFilter = /^-?\d+$/.test(archStr) ? archStr : `"${archStr.replace(/"/g, '')}"`;
+        const cols = encodeURIComponent('ID1,IDTurnistica,IDTurno,IDArchivio,DataTurno,Sede,Reparto,Turno,Abb,Ruolo,Ruolo1,Note');
+        const remoteRows = await fetchPaginated(
+          baseUrl,
+          apiKey,
+          'CICC_Vw_Turnistica_Griglia',
+          `select=${cols}&IDArchivio=eq.${encodeURIComponent(archFilter)}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=DataTurno.asc`
+        );
+        if (Array.isArray(remoteRows) && remoteRows.length) return remoteRows;
+      } catch (e) {}
+      return localPrev;
+    }
+
     async function applyShiftMatrixToMonth() {
       if (!state.editingCell) return;
       const archRaw = String(state.editingCell.archId ?? '').trim();
@@ -1662,8 +1735,32 @@
         return;
       }
 
-      const offsetRaw = parseInt(document.getElementById('shiftMatrixOffsetInput')?.value || '0', 10);
-      const startOffset = Number.isNaN(offsetRaw) || offsetRaw < 0 ? 0 : offsetRaw;
+      const offsetInputEl = document.getElementById('shiftMatrixOffsetInput');
+      const offsetRaw = parseInt(offsetInputEl?.value || '0', 10);
+      const manualOverride = offsetInputEl?.dataset?.manualOverride === '1';
+
+      const allConfRows = state.turniConfList.length ? state.turniConfList : state.turniConfViewRows.map(normalizeTurniConfRow);
+      const confByCode = new Map();
+      for (const c of allConfRows) {
+        if (c.abb) confByCode.set(String(c.abb).trim().toUpperCase(), c);
+        if (c.turno) confByCode.set(String(c.turno).trim().toUpperCase(), c);
+      }
+
+      const confById = new Map();
+      for (const r of (state.turniConfList || [])) {
+        if (r && r.idTurno) confById.set(String(r.idTurno).trim(), r);
+      }
+
+      let startOffset = Number.isNaN(offsetRaw) || offsetRaw < 0 ? 0 : offsetRaw;
+      let resumedFromPrev = false;
+      if (!manualOverride) {
+        const prevRows = await fetchPreviousMonthRowsForMatrix(archRaw, targetMonth);
+        if (prevRows && prevRows.length) {
+          startOffset = computeNextMonthMatrixOffset(prevRows, pattern, confById, confByCode);
+          if (offsetInputEl) offsetInputEl.value = String(startOffset);
+          resumedFromPrev = true;
+        }
+      }
       const keepRoles = Boolean(document.getElementById('shiftMatrixKeepRolesInput')?.checked);
 
       const preferredSede = (els.cellShiftSedeInput?.value || '').trim();
@@ -1704,14 +1801,19 @@
         'Prefer': 'return=representation'
       };
 
+
+
       let patched = 0;
+      let overwrittenRest = 0;
       let skipped = 0;
       const rowsToInsert = [];
 
       for (let i = 0; i < days.length; i++) {
         const iso = days[i].iso;
         const prev = existingByDate.get(iso);
-        if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+        const isRest = prev ? isRestShiftRow(prev, confById) : false;
+
+        if (prev && !isRest && shouldSkipExistingShiftIdTurno(prev)) {
           skipped++;
           continue;
         }
@@ -1728,9 +1830,12 @@
         }
 
         const rowId1 = prev ? getShiftId1(prev) : null;
-        if (rowId1 && !state.isDemo) {
-          const id1Filter = /^-?\d+$/.test(rowId1) ? rowId1 : `"${rowId1.replace(/"/g, '')}"`;
-          const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=eq.${encodeURIComponent(id1Filter)}`, {
+        const rowIdTurnistica = prev ? String(prev.IDTurnistica ?? prev.ID ?? '').trim() : '';
+        if (!state.isDemo && (rowId1 || rowIdTurnistica)) {
+          const patchUrl = rowId1
+            ? `${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=eq.${encodeURIComponent(/^-?\d+$/.test(rowId1) ? rowId1 : `"${rowId1.replace(/"/g, '')}"`)}`
+            : `${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID=eq.${encodeURIComponent(/^-?\d+$/.test(rowIdTurnistica) ? rowIdTurnistica : `"${rowIdTurnistica.replace(/"/g, '')}"`)}`;
+          const res = await fetch(patchUrl, {
             method: 'PATCH',
             headers,
             body: JSON.stringify(patchPayload)
@@ -1741,9 +1846,10 @@
           }
           const updatedArr = await res.json().catch(() => []);
           const updatedRow = Array.isArray(updatedArr) && updatedArr[0]
-            ? { ...prev, ...updatedArr[0], Data: iso }
+            ? { ...prev, ...updatedArr[0], Data: iso, Turno: step.conf.turno, Abb: step.conf.abb }
             : { ...prev, ...patchPayload, Turno: step.conf.turno, Abb: step.conf.abb, Data: iso };
           if (prev) state.shifts = state.shifts.map(s => (s === prev ? updatedRow : s));
+          if (isRest) overwrittenRest++;
           patched++;
         } else if (!state.isDemo) {
           rowsToInsert.push({
@@ -1754,6 +1860,7 @@
         } else {
           if (prev) {
             Object.assign(prev, patchPayload, { Turno: step.conf.turno, Abb: step.conf.abb });
+            if (isRest) overwrittenRest++;
           } else {
             state.shifts.push({
               ID: Date.now() + i,
@@ -1795,7 +1902,8 @@
         state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`);
       }
       await loadCalendarMonthForModal(archRaw, '', '', monthStr);
-      showToast(`Matrice applicata su ${monthStr}: ${patched + rowsToInsert.length} giorni (saltati ${skipped})`);
+      const resumeInfo = resumedFromPrev ? ` (ripresa da mese prec. offset=${startOffset})` : ` (offset=${startOffset})`;
+      showToast(`Matrice su ${monthStr}${resumeInfo}: ${patched} aggiornati (${overwrittenRest} Riposi sovrascritti), ${rowsToInsert.length} inseriti, ${skipped} saltati`);
     }
 
     function bindUiEvents() {
@@ -1814,9 +1922,26 @@
         const nm = shiftMonthStr(els.calendarMonthSelect.value || state.transmittedMonth, 1);
         await loadCalendarMonthForModal(state.editingCell.archId, '', '', nm);
       });
+      const offsetInputElBind = document.getElementById('shiftMatrixOffsetInput');
+      offsetInputElBind?.addEventListener('input', () => {
+        offsetInputElBind.dataset.manualOverride = '1';
+      });
       els.calendarMonthSelect.addEventListener('change', async (e) => {
         if (!state.editingCell) return;
+        if (offsetInputElBind) delete offsetInputElBind.dataset.manualOverride;
         await loadCalendarMonthForModal(state.editingCell.archId, '', '', e.target.value);
+        const allConf = state.turniConfList.length ? state.turniConfList : state.turniConfViewRows.map(normalizeTurniConfRow);
+        const cById = new Map(allConf.filter(c => c.idTurno).map(c => [String(c.idTurno).trim(), c]));
+        const cByCode = new Map();
+        for (const c of allConf) {
+          if (c.abb) cByCode.set(String(c.abb).trim().toUpperCase(), c);
+          if (c.turno) cByCode.set(String(c.turno).trim().toUpperCase(), c);
+        }
+        const pattern = parseShiftMatrix(document.getElementById('shiftMatrixInput')?.value || '');
+        const prevRows = await fetchPreviousMonthRowsForMatrix(state.editingCell.archId, e.target.value);
+        if (prevRows.length && pattern.length && offsetInputElBind) {
+          offsetInputElBind.value = String(computeNextMonthMatrixOffset(prevRows, pattern, cById, cByCode));
+        }
       });
       els.calendarMonthListTbody.addEventListener('click', (e) => {
         const row = e.target.closest('div[data-cal-index]');
