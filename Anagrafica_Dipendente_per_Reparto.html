@@ -2558,7 +2558,7 @@
 
       const scopedDeptsForNeed = state.departments.filter(dept => {
         const enabledVal = dept?.Abilitato ?? dept?.abilitato ?? dept?.ABILITATO;
-        if (enabledVal !== undefined && enabledVal !== null && Number(enabledVal) === 0) return false;
+        if (Number(enabledVal) !== -1) return false;
         const deptId = dept?.ID ?? dept?.id;
         if (selectedDeptVal === 'NONE') return false;
         if (selectedDeptVal !== 'ALL' && String(deptId) !== String(selectedDeptVal)) return false;
