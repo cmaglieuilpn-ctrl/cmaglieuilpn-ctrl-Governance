@@ -1694,10 +1694,7 @@
       for (let i = 0; i < days.length; i++) {
         const iso = days[i].iso;
         const prev = existingByDate.get(iso);
-        if (prev && shouldSkipExistingShiftIdTurno(prev)) {
-          skipped++;
-          continue;
-        }
+
 
         const step = resolvedPattern[(i + startOffset) % resolvedPattern.length];
         const patchPayload = {
