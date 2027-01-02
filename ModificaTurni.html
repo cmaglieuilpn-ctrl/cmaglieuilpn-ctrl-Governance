@@ -187,6 +187,28 @@
               <label for="cellShiftNoteInput" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5 no-truncate">Nota Turno (opzionale)</label>
               <textarea id="cellShiftNoteInput" rows="2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-y"></textarea>
             </div>
+            <div class="rounded-xl border border-brand-200 bg-brand-50/50 p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <label for="shiftMatrixInput" class="text-[11px] font-bold text-brand-900 uppercase tracking-wider no-truncate">Matrice Turni Mese</label>
+                <span class="text-[10px] font-mono text-brand-700">ciclica</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-[1fr_76px] gap-2">
+                <input type="text" id="shiftMatrixInput" value="M,M,P,P,N,N,SN,R,R,R" placeholder="es. M,M,P,P,N,N,SN,R,R,R" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                <div>
+                  <label for="shiftMatrixOffsetInput" class="sr-only">Offset</label>
+                  <input type="number" id="shiftMatrixOffsetInput" min="0" value="0" title="Offset iniziale nella matrice" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="shiftMatrixKeepRolesInput" class="h-3.5 w-3.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                  <span>Mantieni Ruolo/Ruolo1/Note</span>
+                </label>
+                <button type="button" id="applyShiftMatrixBtn" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold shadow-xs transition cursor-pointer">
+                  Applica matrice mese
+                </button>
+              </div>
+            </div>
             <div class="flex flex-col gap-2 pt-1">
               <label for="cellShiftInMissioneInput" class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 cursor-pointer hover:bg-slate-100 transition">
                 <input type="checkbox" id="cellShiftInMissioneInput" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer shrink-0" />
@@ -1600,6 +1622,182 @@
       );
     }
 
+    function parseShiftMatrix(rawMatrix) {
+      return String(rawMatrix || '')
+        .split(/[\s,;]+/)
+        .map(t => t.trim().toUpperCase())
+        .filter(Boolean);
+    }
+
+    function resolveConfByCode(code, preferredSede = '') {
+      const allRows = state.turniConfList.length
+        ? state.turniConfList
+        : state.turniConfViewRows.map(normalizeTurniConfRow);
+      const targetSede = resolveActiveRepartoIdForTurniConf(preferredSede).id;
+
+      const bySede = targetSede
+        ? allRows.filter(r => String(r.sede).trim() === targetSede)
+        : allRows;
+
+      const upper = String(code || '').trim().toUpperCase();
+      return (
+        bySede.find(r => r.abb.toUpperCase() === upper || r.turno.toUpperCase() === upper) ||
+        allRows.find(r => r.abb.toUpperCase() === upper || r.turno.toUpperCase() === upper) ||
+        null
+      );
+    }
+
+    async function applyShiftMatrixToMonth() {
+      if (!state.editingCell) return;
+      const archRaw = String(state.editingCell.archId ?? '').trim();
+      if (!archRaw) {
+        showToast('IDArchivio non disponibile');
+        return;
+      }
+
+      const rawMatrix = document.getElementById('shiftMatrixInput')?.value || '';
+      const pattern = parseShiftMatrix(rawMatrix);
+      if (!pattern.length) {
+        showToast('Inserisci una matrice turni (es. M,M,P,P,N,N,SN,R,R,R)');
+        return;
+      }
+
+      const offsetRaw = parseInt(document.getElementById('shiftMatrixOffsetInput')?.value || '0', 10);
+      const startOffset = Number.isNaN(offsetRaw) || offsetRaw < 0 ? 0 : offsetRaw;
+      const keepRoles = Boolean(document.getElementById('shiftMatrixKeepRolesInput')?.checked);
+
+      const preferredSede = (els.cellShiftSedeInput?.value || '').trim();
+      const resolvedPattern = [];
+      for (const code of pattern) {
+        const conf = resolveConfByCode(code, preferredSede);
+        if (!conf) {
+          showToast(`Codice turno non trovato in configurazione: ${code}`);
+          return;
+        }
+        resolvedPattern.push({ code, conf });
+      }
+
+      const targetMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
+        ? els.calendarMonthSelect.value
+        : (state.calendarMonthMonthStr || state.transmittedMonth);
+      const { monthStr, days } = getMonthDays(targetMonth);
+      const idArchivio = /^-?\d+$/.test(archRaw) ? Number(archRaw) : archRaw;
+
+      const existingByDate = new Map();
+      for (const s of state.shifts) {
+        if (String(getShiftEmployeeId(s) ?? '').trim() !== archRaw) continue;
+        const iso = getShiftDateIso(s);
+        if (iso) existingByDate.set(iso, s);
+      }
+      for (const r of (state.calendarMonthRows || [])) {
+        const iso = getShiftDateIso(r);
+        if (iso && !existingByDate.has(iso)) existingByDate.set(iso, r);
+      }
+
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const headers = {
+        'apikey': apiKey,
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Prefer': 'return=representation'
+      };
+
+      let patched = 0;
+      let skipped = 0;
+      const rowsToInsert = [];
+
+      for (let i = 0; i < days.length; i++) {
+        const iso = days[i].iso;
+        const prev = existingByDate.get(iso);
+        if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+          skipped++;
+          continue;
+        }
+
+        const step = resolvedPattern[(i + startOffset) % resolvedPattern.length];
+        const patchPayload = {
+          IDTurno: parseNullableNumberOrString(step.conf.idTurno),
+          Sede: parseNullableNumberOrString(step.conf.sede)
+        };
+        if (!keepRoles) {
+          patchPayload.Ruolo = null;
+          patchPayload.Ruolo1 = null;
+          patchPayload.Note = null;
+        }
+
+        const rowId1 = prev ? getShiftId1(prev) : null;
+        if (rowId1 && !state.isDemo) {
+          const id1Filter = /^-?\d+$/.test(rowId1) ? rowId1 : `"${rowId1.replace(/"/g, '')}"`;
+          const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=eq.${encodeURIComponent(id1Filter)}`, {
+            method: 'PATCH',
+            headers,
+            body: JSON.stringify(patchPayload)
+          });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody?.message || `Errore PATCH (${res.status}) su ${iso}`);
+          }
+          const updatedArr = await res.json().catch(() => []);
+          const updatedRow = Array.isArray(updatedArr) && updatedArr[0]
+            ? { ...prev, ...updatedArr[0], Data: iso }
+            : { ...prev, ...patchPayload, Turno: step.conf.turno, Abb: step.conf.abb, Data: iso };
+          if (prev) state.shifts = state.shifts.map(s => (s === prev ? updatedRow : s));
+          patched++;
+        } else if (!state.isDemo) {
+          rowsToInsert.push({
+            IDArchivio: idArchivio,
+            Data: `${iso}T00:00:00Z`,
+            ...patchPayload
+          });
+        } else {
+          if (prev) {
+            Object.assign(prev, patchPayload, { Turno: step.conf.turno, Abb: step.conf.abb });
+          } else {
+            state.shifts.push({
+              ID: Date.now() + i,
+              IDArchivio: idArchivio,
+              Data: iso,
+              ...patchPayload,
+              Turno: step.conf.turno,
+              Abb: step.conf.abb
+            });
+          }
+          patched++;
+        }
+      }
+
+      if (!state.isDemo && rowsToInsert.length > 0) {
+        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(rowsToInsert)
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody?.message || `Errore POST (${res.status}) durante applicazione matrice`);
+        }
+        const inserted = await res.json().catch(() => rowsToInsert);
+        const insertedList = Array.isArray(inserted) ? inserted : rowsToInsert;
+        for (const r of insertedList) {
+          const iso = getShiftDateIso(r) || String(r.Data || '').slice(0, 10);
+          state.shifts.push({
+            ...r,
+            ID: r.ID ?? r.IDTurnistica ?? null,
+            IDArchivio: r.IDArchivio ?? idArchivio,
+            Data: iso
+          });
+        }
+      }
+
+      if (state.dataCache && typeof state.dataCache.delete === 'function') {
+        state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`);
+      }
+      await loadCalendarMonthForModal(archRaw, '', '', monthStr);
+      showToast(`Matrice applicata su ${monthStr}: ${patched + rowsToInsert.length} giorni (saltati ${skipped})`);
+    }
+
     function bindUiEvents() {
       els.tabBtnTurno.addEventListener('click', () => setCol3ActiveTab('turno'));
       els.tabBtnRuolo.addEventListener('click', () => setCol3ActiveTab('ruolo'));
@@ -1777,6 +1975,7 @@
       }
 
       bindModAction('resetTurno1841Btn', resetTurno1841, 'Reset...', 'Errore Reset Turno');
+      bindModAction('applyShiftMatrixBtn', applyShiftMatrixToMonth, 'Applicazione...', 'Errore Matrice Mese');
 
 
       els.clearCellShiftBtn.addEventListener('click', async () => {
