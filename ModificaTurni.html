@@ -29,6 +29,7 @@
     };
   </script>
   <style>
+    /* Mobile-first: scorrimento naturale della pagina su smartphone */
     html, body {
       margin: 0;
       padding: 0;
@@ -39,6 +40,7 @@
       -webkit-overflow-scrolling: touch;
     }
 
+    /* Desktop: layout a 4 colonne fisse con scroll indipendente */
     @media (min-width: 1024px) {
       html, body {
         height: 100%;
@@ -58,6 +60,7 @@
       }
     }
 
+    /* Scrollbar personalizzate */
     .matrix-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
     .matrix-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
     .matrix-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
@@ -68,6 +71,7 @@
     .calendar-scroll::-webkit-scrollbar-thumb { background: #64748b; border-radius: 9999px; border: 2px solid #e2e8f0; }
     .calendar-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
 
+    /* Eliminazione troncamenti automatici: il testo va a capo in modo pulito */
     .no-truncate {
       white-space: normal !important;
       overflow: visible !important;
@@ -76,6 +80,7 @@
       overflow-wrap: anywhere;
     }
 
+    /* Miglioramento touch su smartphone */
     @media (max-width: 1023px) {
       button, select, input {
         min-height: 40px;
@@ -88,6 +93,7 @@
   <div id="shiftCellModal" class="w-full min-h-screen lg:h-full flex flex-col bg-white lg:overflow-hidden">
     <div class="w-full flex-1 flex flex-col lg:h-full lg:overflow-hidden">
 
+      <!-- HEADER: sticky su smartphone per avere sempre Salva/Annulla a portata di mano -->
       <header class="sticky top-0 lg:static shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex flex-col gap-2.5 z-30 shadow-sm lg:shadow-none">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
@@ -104,6 +110,7 @@
           </div>
         </div>
 
+        <!-- Pulsanti azioni rapide: griglia comoda su mobile, flex inline su desktop -->
         <nav class="grid grid-cols-2 sm:grid-cols-4 lg:flex lg:flex-wrap lg:justify-end gap-1.5">
           <button type="button" id="createMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-2 lg:py-1.5 rounded-xl lg:rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer no-truncate text-center">Crea Mese</button>
           <button type="button" id="deleteMonthBtn" class="inline-flex items-center justify-center gap-1 px-2.5 py-2 lg:py-1.5 rounded-xl lg:rounded-lg text-[11px] font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition cursor-pointer no-truncate text-center">Elimina Mese</button>
@@ -116,8 +123,10 @@
         </nav>
       </header>
 
+      <!-- MAIN CONTAINER: impilato verticalmente con altezza automatica su smartphone, 4 colonne su desktop -->
       <div class="modal-4col-grid flex-1 flex flex-col lg:grid lg:min-h-0">
 
+        <!-- COLONNA 1: DATI DIPENDENTE E FORM -->
         <section class="w-full p-4 sm:p-5 flex flex-col gap-4 bg-white panel-desktop-scroll matrix-scroll border-b lg:border-b-0 border-slate-200">
           <div class="space-y-2.5 shrink-0">
             <div class="min-w-0">
@@ -221,6 +230,7 @@
           </form>
         </section>
 
+        <!-- COLONNA 2: CALENDARIO MENSILE (autoridimensionato su smartphone) -->
         <section id="calendarMonthPanel" class="w-full min-w-0 border-b lg:border-b-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col lg:h-full lg:min-h-0 lg:overflow-hidden">
           <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
@@ -236,6 +246,7 @@
               <button type="button" id="nextCalendarMonthBtn" class="inline-flex items-center justify-center w-10 h-10 lg:w-8 lg:h-8 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0 font-bold">&gt;</button>
             </div>
           </div>
+          <!-- Nessuna altezza fissa su mobile: si espande in base al numero di righe -->
           <div class="w-full h-auto lg:flex-1 lg:min-h-0 lg:overflow-y-auto overflow-x-auto calendar-scroll">
             <div class="w-full text-left text-xs">
               <div class="lg:sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 grid grid-cols-[minmax(68px,0.9fr)_minmax(60px,1fr)_minmax(60px,1fr)_minmax(60px,1fr)_minmax(52px,0.7fr)_minmax(52px,0.7fr)_minmax(90px,1.2fr)] font-semibold items-start">
@@ -252,6 +263,7 @@
           </div>
         </section>
 
+        <!-- COLONNA 3: ELENCO TURNI / RUOLO / RUOLO1 (autoridimensionato su smartphone) -->
         <section id="turniConfPanel" class="w-full min-w-0 border-b lg:border-b-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col lg:h-full lg:min-h-0 lg:overflow-hidden">
           <div class="px-3 pt-3 pb-2.5 border-b border-slate-200 bg-white shrink-0">
             <div class="grid grid-cols-3 gap-1.5" role="tablist">
@@ -295,6 +307,7 @@
           </div>
         </section>
 
+        <!-- COLONNA 4: REPARTI ABILITATI (autoridimensionato su smartphone) -->
         <section class="w-full min-w-0 lg:border-l border-slate-200 bg-slate-50/70 flex flex-col lg:h-full lg:min-h-0 lg:overflow-hidden pb-8 lg:pb-0">
           <div class="px-4 py-3 border-b border-slate-200 bg-white shrink-0">
             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider no-truncate">Reparti (Abilitati)</h4>
@@ -593,7 +606,18 @@
     }
     function getShiftId1(s) { const v = s?.ID1 ?? s?.id1; return (v === null || v === undefined || String(v).trim() === '') ? null : String(v).trim(); }
     function getShiftIdTurno(s) { const v = s?.IDTurno ?? s?.idturno; return (v === null || v === undefined || String(v).trim() === '') ? null : String(v).trim(); }
-    function shouldSkipExistingShiftIdTurno(r) { const v = getShiftIdTurno(r); return v !== null && SKIP_ID_TURNO_SET.has(String(v).trim()); }
+    function shouldSkipExistingShiftIdTurno(r) {
+      if (!r) return false;
+      const candidates = [
+        getShiftIdTurno(r),
+        r.IDTurnoOrig ?? r.idturno_orig ?? r.IDTurnoPrecedente ?? null
+      ];
+      return candidates.some(v => {
+        if (v === null || v === undefined) return false;
+        const s = String(v).trim();
+        return s !== '' && SKIP_ID_TURNO_SET.has(s);
+      });
+    }
     function formatTimeValue(v) { const m = String(v ?? '').trim().match(/(?:T|\s|^)(\d{1,2})[:.](\d{2})/); return m ? `${m[1].padStart(2,'0')}:${m[2]}` : String(v ?? '').trim(); }
     function normalizeTurniConfRow(r) {
       return {
@@ -1037,7 +1061,10 @@
     async function createMonthRecordsForSelectedEmployee() {
       if (!state.editingCell) return;
       const archRaw = String(state.editingCell.archId ?? '').trim();
-      if (!archRaw) { showToast('IDArchivio non disponibile'); return; }
+      if (!archRaw) {
+        showToast('IDArchivio non disponibile');
+        return;
+      }
       const idArchivio = /^-?\d+$/.test(archRaw) ? Number(archRaw) : archRaw;
       const selectedReparto = resolveSelectedRepartoForMonthCreation();
       const targetMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
@@ -1047,8 +1074,15 @@
 
       const payloadRows = days.map(d => {
         const isWeekend = d.dow === 0 || d.dow === 6;
-        const row = { IDArchivio: idArchivio, Data: `${d.iso}T00:00:00Z`, IDTurno: isWeekend ? 1839 : 1841 };
-        if (selectedReparto !== null) { row.Reparto = selectedReparto; row.Sede = selectedReparto; }
+        const row = {
+          IDArchivio: idArchivio,
+          Data: `${d.iso}T00:00:00Z`,
+          IDTurno: isWeekend ? 1839 : 1841
+        };
+        if (selectedReparto !== null) {
+          row.Reparto = selectedReparto;
+          row.Sede = selectedReparto;
+        }
         return row;
       });
 
@@ -1056,26 +1090,63 @@
         for (const d of days) {
           const isWeekend = d.dow === 0 || d.dow === 6;
           const idTurno = isWeekend ? 1839 : 1841;
-          state.shifts.push({ ID: Date.now() + d.day, IDArchivio: idArchivio, Data: d.iso, Reparto: selectedReparto, Sede: selectedReparto, IDTurno: idTurno, Turno: String(idTurno), Abb: String(idTurno) });
+          state.shifts.push({
+            ID: Date.now() + d.day,
+            IDArchivio: idArchivio,
+            Data: d.iso,
+            Reparto: selectedReparto,
+            Sede: selectedReparto,
+            IDTurno: idTurno,
+            Turno: String(idTurno),
+            Abb: String(idTurno)
+          });
         }
+        if (typeof renderAllMatrices === 'function') renderAllMatrices();
         await loadCalendarMonthForModal(archRaw, '', state.editingCell.isoDate || '', monthStr);
         showToast(`Creati ${payloadRows.length} record per ${monthStr} (demo)`);
         return;
       }
 
-      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const headers = {
+        'apikey': apiKey,
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Prefer': 'return=representation'
+      };
+
       const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica`, {
         method: 'POST',
-        headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Accept': 'application/json', 'Prefer': 'return=representation' },
+        headers,
         body: JSON.stringify(payloadRows)
       });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `Errore POST (${res.status}) durante Crea Mese`);
-      const inserted = await res.json().catch(() => payloadRows);
-      for (const r of (Array.isArray(inserted) ? inserted : payloadRows)) {
-        const iso = getShiftDateIso(r) || String(r.Data || '').slice(0, 10);
-        state.shifts.push({ ...r, ID: r.ID ?? r.IDTurnistica ?? null, IDArchivio: r.IDArchivio ?? idArchivio, Data: iso, Reparto: r.Reparto ?? selectedReparto, Sede: r.Sede ?? selectedReparto, IDTurno: r.IDTurno, Turno: r.Turno ?? String(r.IDTurno ?? ''), Abb: r.Abb ?? String(r.IDTurno ?? '') });
+
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody?.message || `Errore POST (${res.status}) durante Crea Mese`);
       }
-      if (state.dataCache?.delete) state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`);
+
+      const inserted = await res.json().catch(() => payloadRows);
+      const insertedList = Array.isArray(inserted) ? inserted : payloadRows;
+      for (const r of insertedList) {
+        const iso = getShiftDateIso(r) || String(r.Data || '').slice(0, 10);
+        state.shifts.push({
+          ...r,
+          ID: r.ID ?? r.IDTurnistica ?? null,
+          IDArchivio: r.IDArchivio ?? idArchivio,
+          Data: iso,
+          Reparto: r.Reparto ?? selectedReparto,
+          Sede: r.Sede ?? selectedReparto,
+          IDTurno: r.IDTurno,
+          Turno: r.Turno ?? String(r.IDTurno ?? ''),
+          Abb: r.Abb ?? String(r.IDTurno ?? '')
+        });
+      }
+
+      if (state.dataCache && typeof state.dataCache.delete === 'function') { state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`); }
+      if (typeof renderAllMatrices === 'function') renderAllMatrices();
       await loadCalendarMonthForModal(archRaw, '', state.editingCell.isoDate || '', monthStr);
       showToast(`Creati ${payloadRows.length} record per ${monthStr}`);
     }
@@ -1083,13 +1154,21 @@
     async function deleteMonthRecordsForSelectedEmployee() {
       if (!state.editingCell) return;
       const archRaw = String(state.editingCell.archId ?? '').trim();
-      if (!archRaw) { showToast('IDArchivio non disponibile'); return; }
+      if (!archRaw) {
+        showToast('IDArchivio non disponibile');
+        return;
+      }
+
       const targetMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
         ? els.calendarMonthSelect.value
         : (state.calendarMonthMonthStr || state.transmittedMonth);
       const { year, monthIndex, monthStr, firstIso, lastIso } = getMonthDays(targetMonth);
       const nextMonthIso = new Date(Date.UTC(year, monthIndex + 1, 1)).toISOString().slice(0, 10);
-      if (!window.confirm(`Eliminare tutti i record del mese ${monthStr} per IDArchivio ${archRaw} in CICC_Tbl_Dati_Turnistica?`)) return;
+
+      const confirmed = window.confirm(
+        `Eliminare tutti i record del mese ${monthStr} per IDArchivio ${archRaw} in CICC_Tbl_Dati_Turnistica?`
+      );
+      if (!confirmed) return;
 
       const isInRange = (s) => {
         const k = String(getShiftEmployeeId(s) ?? '').trim();
@@ -1097,24 +1176,94 @@
         return k === archRaw && iso && iso >= firstIso && iso <= lastIso;
       };
 
-      const cleanup = () => {
+      const cleanupMemoryAndGrids = () => {
         state.shifts = state.shifts.filter(s => !isInRange(s));
-        state.calendarMonthRows = (state.calendarMonthRows || []).filter(r => !(getShiftDateIso(r) >= firstIso && getShiftDateIso(r) <= lastIso));
+        if (Array.isArray(state.missionShifts)) {
+          state.missionShifts = state.missionShifts.filter(s => !isInRange(s));
+        }
+        state.calendarMonthRows = (state.calendarMonthRows || []).filter(r => {
+          const iso = getShiftDateIso(r);
+          return !(iso && iso >= firstIso && iso <= lastIso);
+        });
+
+        for (const key of Array.from((state.dataCache && state.dataCache.keys()) || [])) {
+          if (key.endsWith(`|${monthStr}`)) {
+            state.dataCache.delete(key);
+          }
+        }
+
+        if (state.editingCell?.isoDate && state.editingCell.isoDate >= firstIso && state.editingCell.isoDate <= lastIso) {
+          state.editingCell.existingRow = null;
+          state.editingCell.id1 = '';
+          state.editingCell.idTurnistica = '';
+        }
+
         populateCalendarMonthList(state.calendarMonthRows, '', '');
+        if (typeof renderAllMatrices === 'function') renderAllMatrices();
       };
 
-      if (state.isDemo) { cleanup(); showToast(`Record del mese ${monthStr} eliminati (demo)`); return; }
+      if (state.isDemo) {
+        const beforeCount = state.shifts.filter(isInRange).length;
+        cleanupMemoryAndGrids();
+        showToast(`Eliminati ${beforeCount} record per ${monthStr} (demo)`);
+        return;
+      }
 
-      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const headers = {
+        'apikey': apiKey,
+        'Authorization': `Bearer ${apiKey}`,
+        'Accept': 'application/json',
+        'Prefer': 'return=representation'
+      };
+
       const archFilter = /^-?\d+$/.test(archRaw) ? archRaw : `"${archRaw.replace(/"/g, '')}"`;
-      const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?IDArchivio=eq.${encodeURIComponent(archFilter)}&Data=gte.${encodeURIComponent(firstIso)}&Data=lt.${encodeURIComponent(nextMonthIso)}`, {
-        method: 'DELETE',
-        headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Accept': 'application/json', 'Prefer': 'return=representation' }
-      });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `Errore DELETE (${res.status})`);
-      const deleted = await res.json().catch(() => []);
-      cleanup();
-      showToast(`Eliminati ${Array.isArray(deleted) ? deleted.length : 0} record per ${monthStr}`);
+
+      const deleteUrlRange =
+        `${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica` +
+        `?IDArchivio=eq.${encodeURIComponent(archFilter)}` +
+        `&Data=gte.${encodeURIComponent(firstIso)}` +
+        `&Data=lt.${encodeURIComponent(nextMonthIso)}`;
+
+      const res = await fetch(deleteUrlRange, { method: 'DELETE', headers });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody?.message || `Errore DELETE (${res.status}) durante Elimina Mese`);
+      }
+
+      let deletedRows = await res.json().catch(() => []);
+      let deletedCount = Array.isArray(deletedRows) ? deletedRows.length : 0;
+
+      if (deletedCount === 0) {
+        const candidateRows = [
+          ...(state.shifts || []).filter(isInRange),
+          ...(Array.isArray(state.missionShifts) ? state.missionShifts.filter(isInRange) : []),
+          ...(state.calendarMonthRows || []).filter(r => {
+            const iso = getShiftDateIso(r);
+            return iso && iso >= firstIso && iso <= lastIso;
+          })
+        ];
+        const ids1 = Array.from(new Set(candidateRows.map(getShiftId1).filter(Boolean)));
+        if (ids1.length > 0) {
+          const idList = ids1.map(id => (/^-?\d+$/.test(id) ? id : `"${id.replace(/"/g, '')}"`));
+          const fallbackUrl = `${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=in.(${encodeURIComponent(idList.join(','))})`;
+          const resFb = await fetch(fallbackUrl, { method: 'DELETE', headers });
+          if (resFb.ok) {
+            deletedRows = await resFb.json().catch(() => []);
+            deletedCount = Array.isArray(deletedRows) ? deletedRows.length : 0;
+          }
+        }
+      }
+
+      cleanupMemoryAndGrids();
+
+      if (deletedCount === 0) {
+        showToast(`Nessun record eliminato su DB per ${monthStr} (verifica policy RLS DELETE o tipo colonna Data)`);
+      } else {
+        showToast(`Eliminati ${deletedCount} record per ${monthStr}`);
+      }
+
       await loadCalendarMonthForModal(archRaw, '', '', monthStr);
     }
 
@@ -1124,16 +1273,24 @@
       const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
       if (Number.isNaN(dt.getTime())) return null;
       const dow = dt.getUTCDay();
-      const monday = new Date(dt.getTime() + (dow === 0 ? -6 : 1 - dow) * 86400000);
+      const diffToMonday = dow === 0 ? -6 : 1 - dow;
+      const monday = new Date(dt.getTime() + diffToMonday * 86400000);
       const sunday = new Date(monday.getTime() + 6 * 86400000);
-      return { startIso: monday.toISOString().slice(0, 10), endIso: sunday.toISOString().slice(0, 10) };
+      return {
+        startIso: monday.toISOString().slice(0, 10),
+        endIso: sunday.toISOString().slice(0, 10)
+      };
     }
 
     async function applyCurrentShiftToRange(scope = 'month') {
       if (!state.editingCell) return;
       const archRaw = String(state.editingCell.archId ?? '').trim();
-      if (!archRaw) { showToast('IDArchivio non disponibile'); return; }
+      if (!archRaw) {
+        showToast('IDArchivio non disponibile');
+        return;
+      }
       const idArchivio = /^-?\d+$/.test(archRaw) ? Number(archRaw) : archRaw;
+
       const selectedIdTurno = (els.cellShiftIdTurnoInput?.value || '').trim();
       const selectedTurno = (els.cellShiftCodeInput?.value || '').trim();
       const selectedAbb = (els.cellShiftAbbInput?.value || '').trim();
@@ -1141,125 +1298,364 @@
       const selectedRuolo = (els.cellShiftRuoloInput?.value || '').trim();
       const selectedRuolo1 = (els.cellShiftRuolo1Input?.value || '').trim();
       const selectedNote = (els.cellShiftNoteInput?.value || '').trim();
-      if (!selectedIdTurno && !selectedTurno && !selectedAbb && !selectedSede) { showToast('Seleziona prima un turno o una sede'); return; }
 
-      const targetMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
-        ? els.calendarMonthSelect.value : (state.calendarMonthMonthStr || state.transmittedMonth);
-      const { monthStr, firstIso, days } = getMonthDays(targetMonth);
-      let targetDates = days.map(d => d.iso);
-      let scopeLabel = `mese ${monthStr}`;
-      if (scope === 'week') {
-        const bounds = getIsoWeekBounds(state.editingCell.isoDate || firstIso);
-        if (!bounds) { showToast('Data di riferimento non valida per la settimana'); return; }
-        targetDates = days.map(d => d.iso).filter(iso => iso >= bounds.startIso && iso <= bounds.endIso);
-        scopeLabel = `settimana ${targetDates[0]} → ${targetDates[targetDates.length - 1]}`;
-      }
-
-      const patchPayload = buildTurnisticaSavePayload(selectedIdTurno, selectedSede, selectedRuolo, selectedRuolo1, selectedNote);
-      const existingByDate = new Map();
-      for (const s of state.shifts) {
-        if (String(getShiftEmployeeId(s) ?? '').trim() === archRaw && targetDates.includes(getShiftDateIso(s))) existingByDate.set(getShiftDateIso(s), s);
-      }
-
-      if (state.isDemo) {
-        for (const iso of targetDates) {
-          const prev = existingByDate.get(iso);
-          if (prev && shouldSkipExistingShiftIdTurno(prev)) continue;
-          if (prev) Object.assign(prev, patchPayload, { Turno: selectedTurno, Abb: selectedAbb || selectedTurno });
-          else state.shifts.push({ ID: Date.now() + Math.random(), IDArchivio: idArchivio, Data: iso, Turno: selectedTurno, Abb: selectedAbb || selectedTurno, ...patchPayload });
-        }
-        await loadCalendarMonthForModal(archRaw, '', '', monthStr);
-        showToast(`Aggiornati ${targetDates.length} giorni (${scopeLabel}, demo)`);
+      if (!selectedIdTurno && !selectedTurno && !selectedAbb && !selectedSede) {
+        showToast('Seleziona prima un turno o una sede');
         return;
       }
 
-      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
-      const headers = { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Accept': 'application/json', 'Prefer': 'return=representation' };
+      const targetMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
+        ? els.calendarMonthSelect.value
+        : (state.calendarMonthMonthStr || state.transmittedMonth);
+      const { monthStr, firstIso, days } = getMonthDays(targetMonth);
+
+      let targetDates = days.map(d => d.iso);
+      let scopeLabel = `mese ${monthStr}`;
+
+      if (scope === 'week') {
+        const refDate = state.editingCell.isoDate || firstIso;
+        const bounds = getIsoWeekBounds(refDate);
+        if (!bounds) {
+          showToast('Data di riferimento non valida per la settimana');
+          return;
+        }
+        targetDates = days
+          .map(d => d.iso)
+          .filter(iso => iso >= bounds.startIso && iso <= bounds.endIso);
+        if (targetDates.length === 0) {
+          targetDates = [refDate];
+        }
+        scopeLabel = `settimana ${targetDates[0]} → ${targetDates[targetDates.length - 1]}`;
+      }
+
+      const patchPayload = buildTurnisticaSavePayload(
+        selectedIdTurno,
+        selectedSede,
+        selectedRuolo,
+        selectedRuolo1,
+        selectedNote
+      );
+
+      const existingByDate = new Map();
+      for (const s of state.shifts) {
+        if (String(getShiftEmployeeId(s) ?? '').trim() !== archRaw) continue;
+        const iso = getShiftDateIso(s);
+        if (iso && targetDates.includes(iso)) {
+          existingByDate.set(iso, s);
+        }
+      }
+      for (const r of (state.calendarMonthRows || [])) {
+        const iso = getShiftDateIso(r);
+        if (iso && targetDates.includes(iso) && !existingByDate.has(iso)) {
+          existingByDate.set(iso, r);
+        }
+      }
+
+      if (state.isDemo) {
+        let updatedCount = 0;
+        let skippedCount = 0;
+        for (const iso of targetDates) {
+          const prev = existingByDate.get(iso);
+          if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+            skippedCount++;
+            continue;
+          }
+          if (prev) {
+            prev.IDTurno = patchPayload.IDTurno;
+            prev.Sede = patchPayload.Sede;
+            prev.Ruolo = patchPayload.Ruolo;
+            prev.Ruolo1 = patchPayload.Ruolo1;
+            prev.Note = patchPayload.Note;
+            if (selectedTurno) prev.Turno = selectedTurno;
+            if (selectedAbb || selectedTurno) prev.Abb = selectedAbb || selectedTurno;
+          } else {
+            state.shifts.push({
+              ID: Date.now() + Math.random(),
+              IDArchivio: idArchivio,
+              Data: iso,
+              Turno: selectedTurno,
+              Abb: selectedAbb || selectedTurno,
+              ...patchPayload
+            });
+          }
+          updatedCount++;
+        }
+        if (typeof renderAllMatrices === 'function') renderAllMatrices();
+        await loadCalendarMonthForModal(archRaw, state.editingCell.idTurnistica || '', state.editingCell.isoDate || '', monthStr);
+        showToast(`Aggiornati ${updatedCount} giorni (${scopeLabel}, saltati ${skippedCount}, demo)`);
+        return;
+      }
+
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const headers = {
+        'apikey': apiKey,
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Prefer': 'return=representation'
+      };
+
       const rowsToInsert = [];
       let patchedCount = 0;
+      let skippedCount = 0;
       for (const iso of targetDates) {
         const prev = existingByDate.get(iso);
-        if (prev && shouldSkipExistingShiftIdTurno(prev)) continue;
+        if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+          skippedCount++;
+          continue;
+        }
         const rowId1 = prev ? getShiftId1(prev) : null;
         if (rowId1) {
           const id1Filter = /^-?\d+$/.test(rowId1) ? rowId1 : `"${rowId1.replace(/"/g, '')}"`;
-          const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=eq.${encodeURIComponent(id1Filter)}`, { method: 'PATCH', headers, body: JSON.stringify(patchPayload) });
-          if (!res.ok) throw new Error(`Errore PATCH (${res.status}) su ID1=${rowId1}`);
+          const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=eq.${encodeURIComponent(id1Filter)}`, {
+            method: 'PATCH',
+            headers,
+            body: JSON.stringify(patchPayload)
+          });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody?.message || `Errore PATCH (${res.status}) su ID1=${rowId1}`);
+          }
+          const updatedArr = await res.json().catch(() => []);
+          const updatedRow = Array.isArray(updatedArr) && updatedArr[0]
+            ? { ...prev, ...updatedArr[0], Data: iso }
+            : { ...prev, ...patchPayload, Abb: selectedAbb || selectedTurno, Data: iso };
+          state.shifts = state.shifts.map(s => (s === prev ? updatedRow : s));
           patchedCount++;
         } else {
-          rowsToInsert.push({ IDArchivio: idArchivio, Data: `${iso}T00:00:00Z`, ...patchPayload });
+          rowsToInsert.push({
+            IDArchivio: idArchivio,
+            Data: `${iso}T00:00:00Z`,
+            ...patchPayload
+          });
         }
       }
-      if (rowsToInsert.length) {
-        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica`, { method: 'POST', headers, body: JSON.stringify(rowsToInsert) });
-        if (!res.ok) throw new Error(`Errore POST (${res.status})`);
+
+      if (rowsToInsert.length > 0) {
+        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(rowsToInsert)
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody?.message || `Errore POST (${res.status}) durante aggiornamento`);
+        }
+        const inserted = await res.json().catch(() => rowsToInsert);
+        const insertedList = Array.isArray(inserted) ? inserted : rowsToInsert;
+        for (const r of insertedList) {
+          const iso = getShiftDateIso(r) || String(r.Data || '').slice(0, 10);
+          state.shifts.push({
+            ...r,
+            ID: r.ID ?? r.IDTurnistica ?? null,
+            IDArchivio: r.IDArchivio ?? idArchivio,
+            Data: iso,
+            Abb: r.Abb ?? (selectedAbb || selectedTurno)
+          });
+        }
       }
-      await loadCalendarMonthForModal(archRaw, '', '', monthStr);
-      showToast(`Aggiornati ${patchedCount + rowsToInsert.length} giorni (${scopeLabel})`);
+
+      if (state.dataCache && typeof state.dataCache.delete === 'function') { state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`); }
+      if (typeof renderAllMatrices === 'function') renderAllMatrices();
+      await loadCalendarMonthForModal(archRaw, state.editingCell.idTurnistica || '', state.editingCell.isoDate || '', monthStr);
+      showToast(`Aggiornati ${patchedCount + rowsToInsert.length} giorni (${scopeLabel}, saltati ${skippedCount})`);
     }
 
     async function applyRoleFieldToRange(fieldName, scope = 'month') {
       if (!state.editingCell) return;
-      const rawVal = (fieldName === 'Ruolo1' ? els.cellShiftRuolo1Input?.value : els.cellShiftRuoloInput?.value || '').trim();
+      const isRuolo1 = fieldName === 'Ruolo1';
+      const rawVal = isRuolo1
+        ? (els.cellShiftRuolo1Input?.value || '').trim()
+        : (els.cellShiftRuoloInput?.value || '').trim();
       const payloadValue = rawVal || null;
+
       const archRaw = String(state.editingCell.archId ?? '').trim();
-      if (!archRaw) { showToast('IDArchivio non disponibile'); return; }
-      const idArchivio = /^-?\d+$/.test(archRaw) ? Number(archRaw) : archRaw;
-      const targetMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
-        ? els.calendarMonthSelect.value : (state.calendarMonthMonthStr || state.transmittedMonth);
-      const { monthStr, firstIso, days } = getMonthDays(targetMonth);
-      let targetDates = days.map(d => d.iso);
-      if (scope === 'week') {
-        const bounds = getIsoWeekBounds(state.editingCell.isoDate || firstIso);
-        if (!bounds) return;
-        targetDates = days.map(d => d.iso).filter(iso => iso >= bounds.startIso && iso <= bounds.endIso);
-      }
-      const existingByDate = new Map();
-      for (const s of state.shifts) {
-        if (String(getShiftEmployeeId(s) ?? '').trim() === archRaw && targetDates.includes(getShiftDateIso(s))) existingByDate.set(getShiftDateIso(s), s);
-      }
-      if (state.isDemo) {
-        for (const iso of targetDates) {
-          const prev = existingByDate.get(iso);
-          if (prev) prev[fieldName] = payloadValue;
-        }
-        await loadCalendarMonthForModal(archRaw, '', '', monthStr);
-        showToast(`${fieldName} aggiornato (${scope}, demo)`);
+      if (!archRaw) {
+        showToast('IDArchivio non disponibile');
         return;
       }
-      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
-      const headers = { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Accept': 'application/json', 'Prefer': 'return=representation' };
+      const idArchivio = /^-?\d+$/.test(archRaw) ? Number(archRaw) : archRaw;
+
+      const targetMonth = (els.calendarMonthSelect && /^\d{4}-\d{2}$/.test(els.calendarMonthSelect.value))
+        ? els.calendarMonthSelect.value
+        : (state.calendarMonthMonthStr || state.transmittedMonth);
+      const { monthStr, firstIso, days } = getMonthDays(targetMonth);
+
+      let targetDates = days.map(d => d.iso);
+      let scopeLabel = `mese ${monthStr}`;
+
+      if (scope === 'week') {
+        const refDate = state.editingCell.isoDate || firstIso;
+        const bounds = getIsoWeekBounds(refDate);
+        if (!bounds) {
+          showToast('Data di riferimento non valida per la settimana');
+          return;
+        }
+        targetDates = days
+          .map(d => d.iso)
+          .filter(iso => iso >= bounds.startIso && iso <= bounds.endIso);
+        if (targetDates.length === 0) {
+          targetDates = [refDate];
+        }
+        scopeLabel = `settimana ${targetDates[0]} → ${targetDates[targetDates.length - 1]}`;
+      }
+
+      const existingByDate = new Map();
+      for (const s of state.shifts) {
+        if (String(getShiftEmployeeId(s) ?? '').trim() !== archRaw) continue;
+        const iso = getShiftDateIso(s);
+        if (iso && targetDates.includes(iso)) {
+          existingByDate.set(iso, s);
+        }
+      }
+      for (const r of (state.calendarMonthRows || [])) {
+        const iso = getShiftDateIso(r);
+        if (iso && targetDates.includes(iso) && !existingByDate.has(iso)) {
+          existingByDate.set(iso, r);
+        }
+      }
+
+      if (state.isDemo) {
+        let updatedCount = 0;
+        let skippedCount = 0;
+        for (const iso of targetDates) {
+          const prev = existingByDate.get(iso);
+          if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+            skippedCount++;
+            continue;
+          }
+          if (prev) {
+            prev[fieldName] = payloadValue;
+          } else {
+            state.shifts.push({
+              ID: Date.now() + Math.random(),
+              IDArchivio: idArchivio,
+              Data: iso,
+              [fieldName]: payloadValue
+            });
+          }
+          updatedCount++;
+        }
+        if (typeof renderAllMatrices === 'function') renderAllMatrices();
+        await loadCalendarMonthForModal(archRaw, state.editingCell.idTurnistica || '', state.editingCell.isoDate || '', monthStr);
+        showToast(`${fieldName} aggiornato su ${updatedCount} giorni (${scopeLabel}, saltati ${skippedCount}, demo)`);
+        return;
+      }
+
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const headers = {
+        'apikey': apiKey,
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Prefer': 'return=representation'
+      };
+
+      const rowsToInsert = [];
+      let patchedCount = 0;
+      let skippedCount = 0;
       for (const iso of targetDates) {
         const prev = existingByDate.get(iso);
+        if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+          skippedCount++;
+          continue;
+        }
         const rowId1 = prev ? getShiftId1(prev) : null;
         if (rowId1) {
           const id1Filter = /^-?\d+$/.test(rowId1) ? rowId1 : `"${rowId1.replace(/"/g, '')}"`;
-          await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=eq.${encodeURIComponent(id1Filter)}`, { method: 'PATCH', headers, body: JSON.stringify({ [fieldName]: payloadValue }) });
+          const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=eq.${encodeURIComponent(id1Filter)}`, {
+            method: 'PATCH',
+            headers,
+            body: JSON.stringify({ [fieldName]: payloadValue })
+          });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody?.message || `Errore PATCH (${res.status}) su ID1=${rowId1}`);
+          }
+          const updatedArr = await res.json().catch(() => []);
+          const updatedRow = Array.isArray(updatedArr) && updatedArr[0]
+            ? { ...prev, ...updatedArr[0], Data: iso }
+            : { ...prev, [fieldName]: payloadValue, Data: iso };
+          state.shifts = state.shifts.map(s => (s === prev ? updatedRow : s));
+          patchedCount++;
+        } else {
+          rowsToInsert.push({
+            IDArchivio: idArchivio,
+            Data: `${iso}T00:00:00Z`,
+            [fieldName]: payloadValue
+          });
         }
       }
-      await loadCalendarMonthForModal(archRaw, '', '', monthStr);
-      showToast(`${fieldName} aggiornato (${scope})`);
+
+      if (rowsToInsert.length > 0) {
+        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(rowsToInsert)
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody?.message || `Errore POST (${res.status}) durante aggiornamento ${fieldName}`);
+        }
+        const inserted = await res.json().catch(() => rowsToInsert);
+        const insertedList = Array.isArray(inserted) ? inserted : rowsToInsert;
+        for (const r of insertedList) {
+          const iso = getShiftDateIso(r) || String(r.Data || '').slice(0, 10);
+          state.shifts.push({
+            ...r,
+            ID: r.ID ?? r.IDTurnistica ?? null,
+            IDArchivio: r.IDArchivio ?? idArchivio,
+            Data: iso
+          });
+        }
+      }
+
+      if (state.dataCache && typeof state.dataCache.delete === 'function') { state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`); }
+      if (typeof renderAllMatrices === 'function') renderAllMatrices();
+      await loadCalendarMonthForModal(archRaw, state.editingCell.idTurnistica || '', state.editingCell.isoDate || '', monthStr);
+      showToast(`${fieldName} aggiornato su ${patchedCount + rowsToInsert.length} giorni (${scopeLabel}, saltati ${skippedCount})`);
     }
 
     async function saveCurrentFormCellSilently() {
       if (!state.editingCell) return;
       const id1Str = (els.cellShiftId1Input.value || '').trim() || getShiftId1(state.editingCell.existingRow) || '';
       if (!id1Str) return;
-      await persistShiftCell(els.cellShiftCodeInput.value, els.cellShiftRuoloInput.value, els.cellShiftRuolo1Input.value, els.cellShiftNoteInput.value, els.cellShiftIdTurnoInput.value, els.cellShiftSedeInput.value, { clearOnly: false });
+      await persistShiftCell(
+        els.cellShiftCodeInput.value,
+        els.cellShiftRuoloInput.value,
+        els.cellShiftRuolo1Input.value,
+        els.cellShiftNoteInput.value,
+        els.cellShiftIdTurnoInput.value,
+        els.cellShiftSedeInput.value,
+        { clearOnly: false }
+      );
     }
 
     function parseShiftMatrix(rawMatrix) {
-      return String(rawMatrix || '').split(/[\s,;]+/).map(t => t.trim().toUpperCase()).filter(Boolean);
+      return String(rawMatrix || '')
+        .split(/[\s,;]+/)
+        .map(t => t.trim().toUpperCase())
+        .filter(Boolean);
     }
 
     function resolveConfByCode(code, preferredSede = '') {
-      const allRows = state.turniConfList.length ? state.turniConfList : state.turniConfViewRows.map(normalizeTurniConfRow);
+      const allRows = state.turniConfList.length
+        ? state.turniConfList
+        : state.turniConfViewRows.map(normalizeTurniConfRow);
       const targetSede = resolveActiveRepartoIdForTurniConf(preferredSede).id;
-      const bySede = targetSede ? allRows.filter(r => String(r.sede).trim() === targetSede) : allRows;
+
+      const bySede = targetSede
+        ? allRows.filter(r => String(r.sede).trim() === targetSede)
+        : allRows;
+
       const upper = String(code || '').trim().toUpperCase();
-      return bySede.find(r => r.abb.toUpperCase() === upper || r.turno.toUpperCase() === upper)
-        || allRows.find(r => r.abb.toUpperCase() === upper || r.turno.toUpperCase() === upper)
-        || null;
+      return (
+        bySede.find(r => r.abb.toUpperCase() === upper || r.turno.toUpperCase() === upper) ||
+        allRows.find(r => r.abb.toUpperCase() === upper || r.turno.toUpperCase() === upper) ||
+        null
+      );
     }
 
     function isRestShiftRow(row, confMap = null) {
@@ -1271,17 +1667,21 @@
       if (idTurno === '1839') return true;
       if (idTurno && confMap && confMap.has(idTurno)) {
         const conf = confMap.get(idTurno);
-        if (String(conf.turno ?? '').toLowerCase().includes('riposo') || String(conf.abb ?? '').toLowerCase() === 'r') return true;
+        const cTurno = String(conf.turno ?? '').trim().toLowerCase();
+        const cAbb = String(conf.abb ?? '').trim().toLowerCase();
+        if (cTurno.includes('riposo') || cAbb === 'r' || cAbb === 'riposo') return true;
       }
       return false;
     }
+
 
     function normalizeMatrixCode(rawVal, confMap = null) {
       const s = String(rawVal ?? '').trim().toUpperCase();
       if (!s) return '';
       if (s === 'RIPOSO' || s === 'R') return 'R';
       if (confMap && confMap.has(s)) {
-        const abb = String(confMap.get(s).abb || '').trim().toUpperCase();
+        const c = confMap.get(s);
+        const abb = String(c.abb || '').trim().toUpperCase();
         if (abb) return abb === 'RIPOSO' ? 'R' : abb;
       }
       return s;
@@ -1316,10 +1716,16 @@
       });
       if (state.isDemo) return localPrev;
       try {
-        const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
+        const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+        const apiKey = SUPABASE_ANON_KEY.trim();
         const archFilter = /^-?\d+$/.test(archStr) ? archStr : `"${archStr.replace(/"/g, '')}"`;
         const cols = encodeURIComponent('ID1,IDTurnistica,IDTurno,IDArchivio,DataTurno,Sede,Reparto,Turno,Abb,Ruolo,Ruolo1,Note');
-        const remoteRows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', `select=${cols}&IDArchivio=eq.${encodeURIComponent(archFilter)}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=DataTurno.asc`);
+        const remoteRows = await fetchPaginated(
+          baseUrl,
+          apiKey,
+          'CICC_Vw_Turnistica_Griglia',
+          `select=${cols}&IDArchivio=eq.${encodeURIComponent(archFilter)}&DataTurno=gte.${firstIso}&DataTurno=lte.${lastIso}&order=DataTurno.asc`
+        );
         if (Array.isArray(remoteRows) && remoteRows.length) return remoteRows;
       } catch (e) {}
       return localPrev;
@@ -1328,10 +1734,17 @@
     async function applyShiftMatrixToMonth() {
       if (!state.editingCell) return;
       const archRaw = String(state.editingCell.archId ?? '').trim();
-      if (!archRaw) { showToast('IDArchivio non disponibile'); return; }
+      if (!archRaw) {
+        showToast('IDArchivio non disponibile');
+        return;
+      }
 
-      const pattern = parseShiftMatrix(document.getElementById('shiftMatrixInput')?.value || '');
-      if (!pattern.length) { showToast('Inserisci una matrice turni (es. M,M,P,P,N,N,SN,R,R,R)'); return; }
+      const rawMatrix = document.getElementById('shiftMatrixInput')?.value || '';
+      const pattern = parseShiftMatrix(rawMatrix);
+      if (!pattern.length) {
+        showToast('Inserisci una matrice turni (es. M,M,P,P,N,N,SN,R,R,R)');
+        return;
+      }
 
       const offsetInputEl = document.getElementById('shiftMatrixOffsetInput');
       const offsetRaw = parseInt(offsetInputEl?.value || '0', 10);
@@ -1343,6 +1756,7 @@
         if (c.abb) confByCode.set(String(c.abb).trim().toUpperCase(), c);
         if (c.turno) confByCode.set(String(c.turno).trim().toUpperCase(), c);
       }
+
       const confById = new Map();
       for (const r of (state.turniConfList || [])) {
         if (r && r.idTurno) confById.set(String(r.idTurno).trim(), r);
@@ -1352,7 +1766,6 @@
         ? els.calendarMonthSelect.value
         : (state.calendarMonthMonthStr || state.transmittedMonth);
       const { monthStr, days } = getMonthDays(targetMonth);
-
       let startOffset = Number.isNaN(offsetRaw) || offsetRaw < 0 ? 0 : offsetRaw;
       let resumedFromPrev = false;
       if (!manualOverride) {
@@ -1363,17 +1776,22 @@
           resumedFromPrev = true;
         }
       }
-
       const keepRoles = Boolean(document.getElementById('shiftMatrixKeepRolesInput')?.checked);
+
       const preferredSede = (els.cellShiftSedeInput?.value || '').trim();
       const resolvedPattern = [];
       for (const code of pattern) {
         const conf = resolveConfByCode(code, preferredSede);
-        if (!conf) { showToast(`Codice turno non trovato in configurazione: ${code}`); return; }
+        if (!conf) {
+          showToast(`Codice turno non trovato in configurazione: ${code}`);
+          return;
+        }
         resolvedPattern.push({ code, conf });
       }
 
+
       const idArchivio = /^-?\d+$/.test(archRaw) ? Number(archRaw) : archRaw;
+
       const existingByDate = new Map();
       for (const s of state.shifts) {
         if (String(getShiftEmployeeId(s) ?? '').trim() !== archRaw) continue;
@@ -1385,21 +1803,44 @@
         if (iso && !existingByDate.has(iso)) existingByDate.set(iso, r);
       }
 
-      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
-      const headers = { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Accept': 'application/json', 'Prefer': 'return=representation' };
+      const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+      const apiKey = SUPABASE_ANON_KEY.trim();
+      const headers = {
+        'apikey': apiKey,
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Prefer': 'return=representation'
+      };
 
-      let patched = 0, overwrittenRest = 0, skipped = 0;
+
+
+      let patched = 0;
+      let overwrittenRest = 0;
+      let skipped = 0;
       const rowsToInsert = [];
 
       for (let i = 0; i < days.length; i++) {
         const iso = days[i].iso;
         const prev = existingByDate.get(iso);
+        if (prev && shouldSkipExistingShiftIdTurno(prev)) { skipped++; continue; }
         const isRest = prev ? isRestShiftRow(prev, confById) : false;
-        if (prev && !isRest && shouldSkipExistingShiftIdTurno(prev)) { skipped++; continue; }
+
+        if (prev && !isRest && shouldSkipExistingShiftIdTurno(prev)) {
+          skipped++;
+          continue;
+        }
 
         const step = resolvedPattern[(i + startOffset) % resolvedPattern.length];
-        const patchPayload = { IDTurno: parseNullableNumberOrString(step.conf.idTurno), Sede: parseNullableNumberOrString(step.conf.sede) };
-        if (!keepRoles) { patchPayload.Ruolo = null; patchPayload.Ruolo1 = null; patchPayload.Note = null; }
+        const patchPayload = {
+          IDTurno: parseNullableNumberOrString(step.conf.idTurno),
+          Sede: parseNullableNumberOrString(step.conf.sede)
+        };
+        if (!keepRoles) {
+          patchPayload.Ruolo = null;
+          patchPayload.Ruolo1 = null;
+          patchPayload.Note = null;
+        }
 
         const rowId1 = prev ? getShiftId1(prev) : null;
         const rowIdTurnistica = prev ? String(prev.IDTurnistica ?? prev.ID ?? '').trim() : '';
@@ -1407,25 +1848,72 @@
           const patchUrl = rowId1
             ? `${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=eq.${encodeURIComponent(/^-?\d+$/.test(rowId1) ? rowId1 : `"${rowId1.replace(/"/g, '')}"`)}`
             : `${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID=eq.${encodeURIComponent(/^-?\d+$/.test(rowIdTurnistica) ? rowIdTurnistica : `"${rowIdTurnistica.replace(/"/g, '')}"`)}`;
-          const res = await fetch(patchUrl, { method: 'PATCH', headers, body: JSON.stringify(patchPayload) });
-          if (!res.ok) throw new Error(`Errore PATCH (${res.status}) su ${iso}`);
+          const res = await fetch(patchUrl, {
+            method: 'PATCH',
+            headers,
+            body: JSON.stringify(patchPayload)
+          });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody?.message || `Errore PATCH (${res.status}) su ${iso}`);
+          }
+          const updatedArr = await res.json().catch(() => []);
+          const updatedRow = Array.isArray(updatedArr) && updatedArr[0]
+            ? { ...prev, ...updatedArr[0], Data: iso, Turno: step.conf.turno, Abb: step.conf.abb }
+            : { ...prev, ...patchPayload, Turno: step.conf.turno, Abb: step.conf.abb, Data: iso };
+          if (prev) state.shifts = state.shifts.map(s => (s === prev ? updatedRow : s));
           if (isRest) overwrittenRest++;
           patched++;
         } else if (!state.isDemo) {
-          rowsToInsert.push({ IDArchivio: idArchivio, Data: `${iso}T00:00:00Z`, ...patchPayload });
+          rowsToInsert.push({
+            IDArchivio: idArchivio,
+            Data: `${iso}T00:00:00Z`,
+            ...patchPayload
+          });
         } else {
-          if (prev) { Object.assign(prev, patchPayload, { Turno: step.conf.turno, Abb: step.conf.abb }); if (isRest) overwrittenRest++; }
-          else state.shifts.push({ ID: Date.now() + i, IDArchivio: idArchivio, Data: iso, ...patchPayload, Turno: step.conf.turno, Abb: step.conf.abb });
+          if (prev) {
+            Object.assign(prev, patchPayload, { Turno: step.conf.turno, Abb: step.conf.abb });
+            if (isRest) overwrittenRest++;
+          } else {
+            state.shifts.push({
+              ID: Date.now() + i,
+              IDArchivio: idArchivio,
+              Data: iso,
+              ...patchPayload,
+              Turno: step.conf.turno,
+              Abb: step.conf.abb
+            });
+          }
           patched++;
         }
       }
 
       if (!state.isDemo && rowsToInsert.length > 0) {
-        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica`, { method: 'POST', headers, body: JSON.stringify(rowsToInsert) });
-        if (!res.ok) throw new Error(`Errore POST (${res.status}) durante applicazione matrice`);
+        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(rowsToInsert)
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody?.message || `Errore POST (${res.status}) durante applicazione matrice`);
+        }
+        const inserted = await res.json().catch(() => rowsToInsert);
+        const insertedList = Array.isArray(inserted) ? inserted : rowsToInsert;
+        for (const r of insertedList) {
+          const iso = getShiftDateIso(r) || String(r.Data || '').slice(0, 10);
+          state.shifts.push({
+            ...r,
+            ID: r.ID ?? r.IDTurnistica ?? null,
+            IDArchivio: r.IDArchivio ?? idArchivio,
+            Data: iso
+          });
+        }
       }
 
-      if (state.dataCache?.delete) state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`);
+      if (state.dataCache && typeof state.dataCache.delete === 'function') {
+        state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`);
+      }
       await loadCalendarMonthForModal(archRaw, '', '', monthStr);
       const resumeInfo = resumedFromPrev ? ` (ripresa da mese prec. offset=${startOffset})` : ` (offset=${startOffset})`;
       showToast(`Matrice su ${monthStr}${resumeInfo}: ${patched} aggiornati (${overwrittenRest} Riposi sovrascritti), ${rowsToInsert.length} inseriti, ${skipped} saltati`);
@@ -1439,14 +1927,18 @@
       els.nextEmployeeBtn.addEventListener('click', () => stepEmployeeInModal(1));
       els.prevCalendarMonthBtn.addEventListener('click', async () => {
         if (!state.editingCell) return;
-        await loadCalendarMonthForModal(state.editingCell.archId, '', '', shiftMonthStr(els.calendarMonthSelect.value || state.transmittedMonth, -1));
+        const nm = shiftMonthStr(els.calendarMonthSelect.value || state.transmittedMonth, -1);
+        await loadCalendarMonthForModal(state.editingCell.archId, '', '', nm);
       });
       els.nextCalendarMonthBtn.addEventListener('click', async () => {
         if (!state.editingCell) return;
-        await loadCalendarMonthForModal(state.editingCell.archId, '', '', shiftMonthStr(els.calendarMonthSelect.value || state.transmittedMonth, 1));
+        const nm = shiftMonthStr(els.calendarMonthSelect.value || state.transmittedMonth, 1);
+        await loadCalendarMonthForModal(state.editingCell.archId, '', '', nm);
       });
       const offsetInputElBind = document.getElementById('shiftMatrixOffsetInput');
-      offsetInputElBind?.addEventListener('input', () => { offsetInputElBind.dataset.manualOverride = '1'; });
+      offsetInputElBind?.addEventListener('input', () => {
+        offsetInputElBind.dataset.manualOverride = '1';
+      });
       els.calendarMonthSelect.addEventListener('change', async (e) => {
         if (!state.editingCell) return;
         if (offsetInputElBind) delete offsetInputElBind.dataset.manualOverride;
@@ -1481,21 +1973,33 @@
         els.cellShiftCodeInput.value = row.dataset.turno || '';
         populateTurniConfList(row.dataset.idTurno || '', row.dataset.sede || '');
         populateRepartiModalList(row.dataset.sede || '');
-        try { await saveCurrentFormCellSilently(); } catch (err) { showToast(err.message); }
+        try {
+          await saveCurrentFormCellSilently();
+        } catch (err) {
+          showToast(err.message);
+        }
       });
       els.ruoloListTbody.addEventListener('click', async (e) => {
         const row = e.target.closest('div[data-ruolo-val]');
         if (!row) return;
         els.cellShiftRuoloInput.value = row.dataset.ruoloVal || '';
         populateRuoloList(row.dataset.ruoloVal || '', els.cellShiftSedeInput.value || '');
-        try { await saveCurrentFormCellSilently(); } catch (err) { showToast(err.message); }
+        try {
+          await saveCurrentFormCellSilently();
+        } catch (err) {
+          showToast(err.message);
+        }
       });
       els.ruolo1ListTbody.addEventListener('click', async (e) => {
         const row = e.target.closest('div[data-ruolo1-val]');
         if (!row) return;
         els.cellShiftRuolo1Input.value = row.dataset.ruolo1Val || '';
         populateRuolo1List(row.dataset.ruolo1Val || '', els.cellShiftSedeInput.value || '');
-        try { await saveCurrentFormCellSilently(); } catch (err) { showToast(err.message); }
+        try {
+          await saveCurrentFormCellSilently();
+        } catch (err) {
+          showToast(err.message);
+        }
       });
       els.repartiModalListTbody.addEventListener('click', async (e) => {
         const row = e.target.closest('div[data-reparto-id]');
@@ -1512,8 +2016,9 @@
         e.preventDefault();
         if (!state.editingCell) return;
         els.saveCellShiftBtn.disabled = true;
-        try { await persistShiftCell(els.cellShiftCodeInput.value, els.cellShiftRuoloInput.value, els.cellShiftRuolo1Input.value, els.cellShiftNoteInput.value, els.cellShiftIdTurnoInput.value, els.cellShiftSedeInput.value, { clearOnly: false }); }
-        catch (err) { showToast(err.message); } finally { els.saveCellShiftBtn.disabled = false; }
+        try {
+          await persistShiftCell(els.cellShiftCodeInput.value, els.cellShiftRuoloInput.value, els.cellShiftRuolo1Input.value, els.cellShiftNoteInput.value, els.cellShiftIdTurnoInput.value, els.cellShiftSedeInput.value, { clearOnly: false });
+        } catch (err) { showToast(err.message); } finally { els.saveCellShiftBtn.disabled = false; }
       });
 
       const bindModAction = (btnId, fn, busyLabel, errTitle) => {
@@ -1523,7 +2028,15 @@
           const origHtml = btn.innerHTML;
           btn.disabled = true;
           btn.textContent = busyLabel;
-          try { await fn(); } catch (err) { showToast(err?.message || errTitle); } finally { btn.disabled = false; btn.innerHTML = origHtml; }
+          try {
+            await fn();
+          } catch (err) {
+            console.error(errTitle, err);
+            showToast(err?.message || errTitle);
+          } finally {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+          }
         });
       };
 
@@ -1535,36 +2048,87 @@
       bindModAction('addRoleSelectedWeekBtn', () => applyRoleFieldToRange('Ruolo', 'week'), 'Aggiornamento Ruolo...', 'Errore Aggiornamento Ruolo (Settimana)');
       bindModAction('addRole1WholeMonthBtn', () => applyRoleFieldToRange('Ruolo1', 'month'), 'Aggiornamento Ruolo1...', 'Errore Aggiornamento Ruolo1 (Mese)');
       bindModAction('addRole1SelectedWeekBtn', () => applyRoleFieldToRange('Ruolo1', 'week'), 'Aggiornamento Ruolo1...', 'Errore Aggiornamento Ruolo1 (Settimana)');
-      bindModAction('applyShiftMatrixBtn', applyShiftMatrixToMonth, 'Applicazione...', 'Errore Matrice Mese');
-
-      document.getElementById('resetTurno1841Btn')?.addEventListener('click', async () => {
+      async function resetTurno1841() {
         if (!state.editingCell) return;
         const id1Str = (els.cellShiftId1Input.value || '').trim() || getShiftId1(state.editingCell.existingRow) || '';
-        if (!id1Str) { showToast('ID1 non presente nel modale.'); return; }
-        if (!state.isDemo) {
-          const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL), apiKey = SUPABASE_ANON_KEY.trim();
-          const id1Filter = /^-?\d+$/.test(id1Str) ? id1Str : `"${id1Str.replace(/"/g, '')}"`;
-          const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=eq.${encodeURIComponent(id1Filter)}`, {
-            method: 'PATCH',
-            headers: { 'apikey': apiKey, 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Accept': 'application/json', 'Prefer': 'return=representation' },
-            body: JSON.stringify({ IDTurno: 1841, Ruolo: null, Ruolo1: null, Note: null })
-          });
-          if (!res.ok) { showToast(`Errore PATCH (${res.status})`); return; }
+        if (!id1Str) {
+          showToast('ID1 non presente nel modale.');
+          return;
+        }
+        const payload = {
+          IDTurno: 1841,
+          Ruolo: null,
+          Ruolo1: null,
+          Note: null
+        };
+        if (state.isDemo) {
+          els.cellShiftIdTurnoInput.value = '1841';
+          els.cellShiftRuoloInput.value = '';
+          els.cellShiftRuolo1Input.value = '';
+          els.cellShiftNoteInput.value = '';
+          if (state.editingCell.existingRow) {
+            state.editingCell.existingRow.IDTurno = 1841;
+            state.editingCell.existingRow.Ruolo = null;
+            state.editingCell.existingRow.Ruolo1 = null;
+            state.editingCell.existingRow.Note = null;
+          }
+          showToast(`Reset Turno (IDTurno=1841) su ID1=${id1Str} (demo)`);
+          return;
+        }
+        const baseUrl = normalizeSupabaseBaseUrl(SUPABASE_URL);
+        const apiKey = SUPABASE_ANON_KEY.trim();
+        const id1Filter = /^-?\d+$/.test(id1Str) ? id1Str : `"${id1Str.replace(/"/g, '')}"`;
+        const res = await fetch(`${baseUrl}/rest/v1/CICC_Tbl_Dati_Turnistica?ID1=eq.${encodeURIComponent(id1Filter)}`, {
+          method: 'PATCH',
+          headers: {
+            'apikey': apiKey,
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody?.message || `Errore PATCH (${res.status}) durante Reset Turno`);
         }
         els.cellShiftIdTurnoInput.value = '1841';
         els.cellShiftRuoloInput.value = '';
         els.cellShiftRuolo1Input.value = '';
         els.cellShiftNoteInput.value = '';
+        if (state.editingCell.existingRow) {
+          state.editingCell.existingRow.IDTurno = 1841;
+          state.editingCell.existingRow.Ruolo = null;
+          state.editingCell.existingRow.Ruolo1 = null;
+          state.editingCell.existingRow.Note = null;
+        }
         showToast(`Reset Turno (IDTurno=1841) su ID1=${id1Str}`);
-      });
+        await loadCalendarMonthForModal(
+          state.editingCell.archId,
+          state.editingCell.idTurnistica,
+          state.editingCell.isoDate,
+          els.calendarMonthSelect.value || state.transmittedMonth
+        );
+      }
+
+      bindModAction('resetTurno1841Btn', resetTurno1841, 'Reset...', 'Errore Reset Turno');
+      bindModAction('applyShiftMatrixBtn', applyShiftMatrixToMonth, 'Applicazione...', 'Errore Matrice Mese');
+
 
       els.clearCellShiftBtn.addEventListener('click', async () => {
         if (!state.editingCell) return;
         try { await persistShiftCell('', '', '', '', '', '', { clearOnly: true }); } catch (err) { showToast(err.message); }
       });
 
-      els.cancelCellModalBtn?.addEventListener('click', () => { if (window.history.length > 1) window.history.back(); else window.close(); });
-      els.closeCellModalBtnDesktop?.addEventListener('click', () => { if (window.history.length > 1) window.history.back(); else window.close(); });
+      els.cancelCellModalBtn?.addEventListener('click', () => {
+        if (window.history.length > 1) window.history.back();
+        else window.close();
+      });
+      els.closeCellModalBtnDesktop?.addEventListener('click', () => {
+        if (window.history.length > 1) window.history.back();
+        else window.close();
+      });
     }
 
     async function loadDirectRecordFromUrlParams(baseUrl, apiKey, ctx) {
@@ -1572,13 +2136,30 @@
       const attempts = [];
       if (ctx.id1Param) attempts.push(`ID1=eq.${encodeURIComponent(ctx.id1Param)}`);
       if (ctx.idTurnisticaParam) attempts.push(`IDTurnistica=eq.${encodeURIComponent(ctx.idTurnisticaParam)}`);
+      if (ctx.archIdParam && ctx.idDipendenteParam) {
+        attempts.push(`IDArchivio=eq.${encodeURIComponent(ctx.archIdParam)}&IDDipendente=eq.${encodeURIComponent(ctx.idDipendenteParam)}`);
+      }
       if (ctx.archIdParam) attempts.push(`IDArchivio=eq.${encodeURIComponent(ctx.archIdParam)}`);
       if (ctx.idDipendenteParam) attempts.push(`IDDipendente=eq.${encodeURIComponent(ctx.idDipendenteParam)}`);
+      if (!attempts.length) return null;
+
       for (const f of attempts) {
         let q = `select=${cols}&${f}&order=DataTurno.desc.nullslast&limit=100`;
-        if (ctx.isoDateParam && /^\d{4}-\d{2}-\d{2}$/.test(ctx.isoDateParam)) q += `&DataTurno=eq.${encodeURIComponent(ctx.isoDateParam)}`;
+        if (ctx.isoDateParam && /^\d{4}-\d{2}-\d{2}$/.test(ctx.isoDateParam)) {
+          q += `&DataTurno=eq.${encodeURIComponent(ctx.isoDateParam)}`;
+        }
         const rows = await fetchPaginated(baseUrl, apiKey, 'CICC_Vw_Turnistica_Griglia', q).catch(() => []);
-        if (rows?.length) return rows[0];
+        if (rows && rows.length) {
+          if (ctx.hasExplicitMonthParam && !ctx.isoDateParam) {
+            const monthMatch = rows.find(r => (getShiftDateIso(r) || '').startsWith(ctx.inheritedMonth));
+            if (monthMatch) return monthMatch;
+          }
+          return rows.find(r =>
+            (ctx.id1Param && String(r.ID1 ?? '') === ctx.id1Param) ||
+            (ctx.idTurnisticaParam && String(r.IDTurnistica ?? '') === ctx.idTurnisticaParam) ||
+            (ctx.isoDateParam && getShiftDateIso(r) === ctx.isoDateParam)
+          ) || rows[0];
+        }
       }
       return null;
     }
@@ -1611,31 +2192,78 @@
         state.turniConfList = confRes.confList || [];
         state.turniConfViewRows = confRes.viewRows || [];
 
-        const directRow = (!state.isDemo && ctx.hasEmployeeUrlParams) ? await loadDirectRecordFromUrlParams(baseUrl, apiKey, ctx) : null;
+        let directRow = null;
+        if (!state.isDemo && ctx.hasEmployeeUrlParams) {
+          directRow = await loadDirectRecordFromUrlParams(baseUrl, apiKey, ctx);
+          if (directRow) {
+            if ((state.transmittedDept === 'ALL' || state.transmittedDept === 'NONE') && directRow.IDReparto != null) {
+              state.transmittedDept = String(directRow.IDReparto).trim();
+            }
+            const directMonth = getShiftDateIso(directRow)?.slice(0, 7);
+            if (!ctx.hasExplicitMonthParam && directMonth && /^\d{4}-\d{2}$/.test(directMonth) && directMonth !== state.transmittedMonth) {
+              state.transmittedMonth = directMonth;
+              populateCalendarMonthSelect(directMonth);
+              const md = getMonthDays(directMonth);
+              const reloaded = await loadFromUnifiedView(baseUrl, apiKey, state.transmittedDept, md.monthStr, md.firstIso, md.lastIso).catch(() => null);
+              if (reloaded) {
+                state.departmentObj = reloaded.deptObj || state.departmentObj;
+                state.employees = reloaded.employees || [];
+                state.shifts = reloaded.shifts || [];
+              }
+            }
+          }
+        }
+
         let list = getFilteredMainEmployeesSorted();
         let selectedEmp = null;
         if (ctx.archIdParam) selectedEmp = list.find(e => String(getEmployeeShiftKey(e)) === ctx.archIdParam) || state.employees.find(e => String(getEmployeeShiftKey(e)) === ctx.archIdParam);
-        if (!selectedEmp && ctx.idDipendenteParam) selectedEmp = list.find(e => String(e.IDDipendente) === ctx.idDipendenteParam);
+        if (!selectedEmp && ctx.idDipendenteParam) selectedEmp = list.find(e => String(e.IDDipendente) === ctx.idDipendenteParam) || state.employees.find(e => String(e.IDDipendente) === ctx.idDipendenteParam);
+        if (!selectedEmp && directRow) {
+          const dArch = String(directRow.IDArchivio ?? ctx.archIdParam ?? ctx.idDipendenteParam ?? '');
+          selectedEmp = {
+            IDDipendente: directRow.IDDipendente ?? ctx.idDipendenteParam ?? dArch,
+            IDReparto: directRow.IDReparto ?? state.transmittedDept,
+            Reparto: directRow.Reparto ?? null,
+            IDArchivio: dArch,
+            Turnazione: directRow.Turnazione ?? null,
+            CICC_Tbl_Dati_Archivio_anagrafico: { IDARCHIVIO: dArch, Cognome: directRow.Cognome ?? '', Nome: directRow.Nome ?? '', 'Giorni Settimanali': directRow['Giorni Settimanali'] ?? null }
+          };
+          if (!state.employees.some(e => String(getEmployeeShiftKey(e)) === dArch || String(e.IDDipendente) === String(selectedEmp.IDDipendente))) {
+            state.employees.unshift(selectedEmp);
+            list = getFilteredMainEmployeesSorted();
+          }
+        }
         if (!selectedEmp && list.length) selectedEmp = list[0];
 
         if (selectedEmp) {
           const archId = getEmployeeShiftKey(selectedEmp) ?? selectedEmp.IDDipendente;
           const targetDate = directRow ? (getShiftDateIso(directRow) || firstIso) : ((ctx.isoDateParam && /^\d{4}-\d{2}-\d{2}$/.test(ctx.isoDateParam)) ? ctx.isoDateParam : firstIso);
-          const existingRow = directRow || state.shifts.find(s => String(getShiftEmployeeId(s)) === String(archId) && getShiftDateIso(s) === targetDate) || null;
+          const existingRow = directRow
+            || state.shifts.find(s => String(getShiftEmployeeId(s)) === String(archId) && getShiftDateIso(s) === targetDate)
+            || state.shifts.find(s => String(getShiftEmployeeId(s)) === String(archId))
+            || null;
           const resolvedDate = existingRow ? (getShiftDateIso(existingRow) || targetDate) : targetDate;
           const idTurnVal = ctx.idTurnisticaParam || (existingRow ? (existingRow.IDTurnistica ?? existingRow.ID ?? '') : '');
           const id1Val = ctx.id1Param || (existingRow ? (existingRow.ID1 ?? '') : '');
 
-          state.editingCell = { idDipendente: selectedEmp.IDDipendente, archId, isoDate: resolvedDate, existingRow, employeeName: getEmployeeName(selectedEmp), sourceTable: 'main', idTurnistica: idTurnVal, id1: id1Val };
+          state.editingCell = {
+            idDipendente: selectedEmp.IDDipendente, archId, isoDate: resolvedDate,
+            existingRow, employeeName: getEmployeeName(selectedEmp), sourceTable: 'main',
+            idTurnistica: idTurnVal, id1: id1Val
+          };
           applyTurnisticaRecordToLeftModal(existingRow, selectedEmp, archId, resolvedDate);
           if (idTurnVal) els.cellShiftIdTurnisticaInput.value = String(idTurnVal);
           if (id1Val) els.cellShiftId1Input.value = String(id1Val);
           updateEmployeeNavButtons();
           await loadCalendarMonthForModal(archId, idTurnVal, resolvedDate, state.transmittedMonth);
+        } else {
+          populateRepartiModalList(''); populateTurniConfList('', ''); populateRuoloList('', ''); populateRuolo1List('', '');
         }
         showToast(`Dati caricati: ${state.employees.length} dipendenti, ${state.shifts.length} turni`);
       } catch (err) {
-        showToast(err?.message || 'Errore caricamento dati Supabase');
+        console.error('Errore initApp Supabase:', err);
+        const detail = err?.body?.message || err?.message || (err?.status ? `HTTP ${err.status}` : '');
+        showToast(detail ? `Errore Supabase: ${detail}` : 'Errore caricamento dati Supabase');
       }
     }
 
