@@ -193,7 +193,7 @@
                 <span class="text-[10px] font-mono text-brand-700">ciclica</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-[1fr_76px] gap-2">
-                <input type="text" id="shiftMatrixInput" value="M,M,P,P,N,N,SN,R,R,R" placeholder="es. M,M,P,P,N,N,SN,R,R,R" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                <input type="text" id="shiftMatrixInput" value="M,M,P,P,N,N,SN,R,R,R" placeholder="es. M,M,P,P,MAL,N,SN,R,R,R" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 <div>
                   <label for="shiftMatrixOffsetInput" class="sr-only">Offset</label>
                   <input type="number" id="shiftMatrixOffsetInput" min="0" value="0" title="Offset iniziale nella matrice" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500" />
@@ -610,7 +610,11 @@
       if (!r) return false;
       const candidates = [
         getShiftIdTurno(r),
-        r.IDTurnoOrig ?? r.idturno_orig ?? r.IDTurnoPrecedente ?? null
+        r.IDTurno,
+        r.idturno,
+        r.IDTurnoOrig,
+        r.idturno_orig,
+        r.IDTurnoPrecedente
       ];
       return candidates.some(v => {
         if (v === null || v === undefined) return false;
@@ -1823,7 +1827,10 @@
       for (let i = 0; i < days.length; i++) {
         const iso = days[i].iso;
         const prev = existingByDate.get(iso);
-        if (prev && shouldSkipExistingShiftIdTurno(prev)) { skipped++; continue; }
+        if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+          skipped++;
+          continue;
+        }
         const isRest = prev ? isRestShiftRow(prev, confById) : false;
 
         if (prev && !isRest && shouldSkipExistingShiftIdTurno(prev)) {
