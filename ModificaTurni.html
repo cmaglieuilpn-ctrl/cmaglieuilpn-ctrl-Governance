@@ -1342,9 +1342,13 @@
 
       if (state.isDemo) {
         let updatedCount = 0;
+        let skippedCount = 0;
         for (const iso of targetDates) {
           const prev = existingByDate.get(iso);
-
+          if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+            skippedCount++;
+            continue;
+          }
           if (prev) {
             prev.IDTurno = patchPayload.IDTurno;
             prev.Sede = patchPayload.Sede;
@@ -1367,7 +1371,7 @@
         }
         if (typeof renderAllMatrices === 'function') renderAllMatrices();
         await loadCalendarMonthForModal(archRaw, state.editingCell.idTurnistica || '', state.editingCell.isoDate || '', monthStr);
-        showToast(`Aggiornati ${updatedCount} giorni (${scopeLabel}, demo)`);
+        showToast(`Aggiornati ${updatedCount} giorni (${scopeLabel}, saltati ${skippedCount}, demo)`);
         return;
       }
 
@@ -1383,9 +1387,13 @@
 
       const rowsToInsert = [];
       let patchedCount = 0;
+      let skippedCount = 0;
       for (const iso of targetDates) {
         const prev = existingByDate.get(iso);
-
+        if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+          skippedCount++;
+          continue;
+        }
         const rowId1 = prev ? getShiftId1(prev) : null;
         if (rowId1) {
           const id1Filter = /^-?\d+$/.test(rowId1) ? rowId1 : `"${rowId1.replace(/"/g, '')}"`;
@@ -1440,7 +1448,7 @@
       if (state.dataCache && typeof state.dataCache.delete === 'function') { state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`); }
       if (typeof renderAllMatrices === 'function') renderAllMatrices();
       await loadCalendarMonthForModal(archRaw, state.editingCell.idTurnistica || '', state.editingCell.isoDate || '', monthStr);
-      showToast(`Aggiornati ${patchedCount + rowsToInsert.length} giorni (${scopeLabel})`);
+      showToast(`Aggiornati ${patchedCount + rowsToInsert.length} giorni (${scopeLabel}, saltati ${skippedCount})`);
     }
 
     async function applyRoleFieldToRange(fieldName, scope = 'month') {
@@ -1499,9 +1507,13 @@
 
       if (state.isDemo) {
         let updatedCount = 0;
+        let skippedCount = 0;
         for (const iso of targetDates) {
           const prev = existingByDate.get(iso);
-
+          if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+            skippedCount++;
+            continue;
+          }
           if (prev) {
             prev[fieldName] = payloadValue;
           } else {
@@ -1516,7 +1528,7 @@
         }
         if (typeof renderAllMatrices === 'function') renderAllMatrices();
         await loadCalendarMonthForModal(archRaw, state.editingCell.idTurnistica || '', state.editingCell.isoDate || '', monthStr);
-        showToast(`${fieldName} aggiornato su ${updatedCount} giorni (${scopeLabel}, demo)`);
+        showToast(`${fieldName} aggiornato su ${updatedCount} giorni (${scopeLabel}, saltati ${skippedCount}, demo)`);
         return;
       }
 
@@ -1532,9 +1544,13 @@
 
       const rowsToInsert = [];
       let patchedCount = 0;
+      let skippedCount = 0;
       for (const iso of targetDates) {
         const prev = existingByDate.get(iso);
-
+        if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+          skippedCount++;
+          continue;
+        }
         const rowId1 = prev ? getShiftId1(prev) : null;
         if (rowId1) {
           const id1Filter = /^-?\d+$/.test(rowId1) ? rowId1 : `"${rowId1.replace(/"/g, '')}"`;
@@ -1588,7 +1604,7 @@
       if (state.dataCache && typeof state.dataCache.delete === 'function') { state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`); }
       if (typeof renderAllMatrices === 'function') renderAllMatrices();
       await loadCalendarMonthForModal(archRaw, state.editingCell.idTurnistica || '', state.editingCell.isoDate || '', monthStr);
-      showToast(`${fieldName} aggiornato su ${patchedCount + rowsToInsert.length} giorni (${scopeLabel})`);
+      showToast(`${fieldName} aggiornato su ${patchedCount + rowsToInsert.length} giorni (${scopeLabel}, saltati ${skippedCount})`);
     }
 
     async function saveCurrentFormCellSilently() {
@@ -1629,22 +1645,6 @@
         allRows.find(r => r.abb.toUpperCase() === upper || r.turno.toUpperCase() === upper) ||
         null
       );
-    }
-
-    function isRestShiftRow(row, confMap = null) {
-      if (!row) return false;
-      const turnoText = String(row.Turno ?? row.turno ?? '').trim().toLowerCase();
-      const abbText = String(row.Abb ?? row.abb ?? row.ABB ?? '').trim().toLowerCase();
-      if (turnoText.includes('riposo') || abbText === 'r' || abbText === 'riposo') return true;
-      const idTurno = String(row.IDTurno ?? row.idturno ?? '').trim();
-      if (idTurno === '1839') return true;
-      if (idTurno && confMap && confMap.has(idTurno)) {
-        const conf = confMap.get(idTurno);
-        const cTurno = String(conf.turno ?? '').trim().toLowerCase();
-        const cAbb = String(conf.abb ?? '').trim().toLowerCase();
-        if (cTurno.includes('riposo') || cAbb === 'r' || cAbb === 'riposo') return true;
-      }
-      return false;
     }
 
     async function applyShiftMatrixToMonth() {
@@ -1704,22 +1704,15 @@
         'Prefer': 'return=representation'
       };
 
-      const confById = new Map();
-      for (const r of (state.turniConfList || [])) {
-        if (r && r.idTurno) confById.set(String(r.idTurno).trim(), r);
-      }
-
       let patched = 0;
-      let skippedNonRest = 0;
+      let skipped = 0;
       const rowsToInsert = [];
 
       for (let i = 0; i < days.length; i++) {
         const iso = days[i].iso;
         const prev = existingByDate.get(iso);
-
-        const isRest = prev ? isRestShiftRow(prev, confById) : false;
-        if (prev && !isRest) {
-          skippedNonRest++;
+        if (prev && shouldSkipExistingShiftIdTurno(prev)) {
+          skipped++;
           continue;
         }
 
@@ -1802,7 +1795,7 @@
         state.dataCache.delete(`${String(state.transmittedDept)}|${monthStr}`);
       }
       await loadCalendarMonthForModal(archRaw, '', '', monthStr);
-      showToast(`Matrice su Riposi (${monthStr}): ${patched} Riposi sovrascritti, ${rowsToInsert.length} inseriti, ${skippedNonRest} non-riposo mantenuti`);
+      showToast(`Matrice applicata su ${monthStr}: ${patched + rowsToInsert.length} giorni (saltati ${skipped})`);
     }
 
     function bindUiEvents() {
