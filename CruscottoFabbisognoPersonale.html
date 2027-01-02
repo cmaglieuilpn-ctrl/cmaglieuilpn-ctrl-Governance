@@ -312,7 +312,8 @@
       sortDir: 'asc', // 'asc' | 'desc'
       staffSortKey: 'name',
       staffSortDir: 'asc',
-      currentModalEmployeeId: null
+      currentModalEmployeeId: null,
+      userClearedPlatform: false
     };
 
     const els = {
@@ -715,6 +716,8 @@
       const qPlat = params.get('piattaforma') || localStorage.getItem(SHARED_PLATFORM_KEY);
       if (prevPlat && prevPlat !== 'ALL' && [...els.platformFilter.options].some(o => o.value === prevPlat)) {
         els.platformFilter.value = prevPlat;
+      } else if (prevPlat === 'ALL' && state.userClearedPlatform) {
+        els.platformFilter.value = 'ALL';
       } else if (qPlat && [...els.platformFilter.options].some(o => o.value === String(qPlat))) {
         els.platformFilter.value = String(qPlat);
       } else {
@@ -1350,7 +1353,25 @@
     els.refreshBtn.addEventListener('click', loadData);
     els.exportCsvBtn.addEventListener('click', exportCsv);
     els.yearFilter.addEventListener('change', () => { populateFilters(); render(); });
-    els.platformFilter.addEventListener('change', () => { populateFilters(); render(); });
+    els.platformFilter.addEventListener('change', () => {
+      const val = els.platformFilter.value;
+      state.userClearedPlatform = (val === 'ALL');
+
+      if (val === 'ALL') {
+        localStorage.removeItem(SHARED_PLATFORM_KEY);
+      } else {
+        localStorage.setItem(SHARED_PLATFORM_KEY, val);
+      }
+
+      const url = new URL(location.href);
+      if (url.searchParams.has('piattaforma')) {
+        url.searchParams.delete('piattaforma');
+        history.replaceState({}, '', url);
+      }
+
+      populateFilters();
+      render();
+    });
     for (const el of [els.platformFilter, els.deptFilter, els.gapFilter, els.searchInput, els.onlyActiveToday, els.monthYearFilter]) {
       el.addEventListener('input', render);
       el.addEventListener('change', render);
